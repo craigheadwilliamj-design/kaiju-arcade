@@ -952,4 +952,8 @@ export const SARG = {lashReach:[1,1.2,1.6] as number[],lashPull:24,
  snareSeconds:8,snareCap:7,snareW:56,snareWrapSeconds:.5,snareSpentSeconds:2,snareJamGap:90,snarePlayerSeconds:1.5,snareMash:.2,
  // Producers: the crouch-light pound drops one snare poundSnareAhead px (x scale) in front of him; an Undertow charged to undertowSnareCharge or more throws
  // undertowSnares of them out ahead, undertowSnareSpacing px (x scale) apart.
- poundSnareAhead:70,undertowSnareCharge:.8,undertowSnares:3,undertowSnareSpacing:130};
+ poundSnareAhead:70,undertowSnareCharge:.8,undertowSnares:3,undertowSnareSpacing:130,
+ // Kelp Line (ranged, grounded; docs/SARGATHOTH_KIT.md): a strand lashes lineSpeed px/s out to lineRange x sqrt(stage scale) (x holdfastRange while anchored), latches the first troop,
+ // vehicle, building or the rival (lineDamage, and Tangles it) and cools down lineCooldown s. A second L tap within reelWindow s of the hit reels it in at reelSpeed px/s: troops
+ // and cars land reelLand px (x scale) off his leading edge, the rival is pulled reelRivalPull px and staggered reelStagger s, a building takes reelBuildingDamage and has a facade chunk flung at his feet.
+ lineRange:520,lineSpeed:900,lineCooldown:.7,lineDamage:14,reelWindow:1,reelRivalPull:140,holdfastRange:1.5,reelSpeed:1400,reelLand:24,reelStagger:.8,reelBuildingDamage:30};

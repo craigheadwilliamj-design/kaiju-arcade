@@ -98,6 +98,12 @@ Hold → rear → slam (`heavy-hold` / `heavy-rear` / `heavy-slam`), the arm swe
   - The rival gets a short pull (`reelRivalPull`) plus a stagger.
   - On a Tangled building, he tears off a chunk of façade, which is flung down at his feet as debris.
 - **Strips:** `line-start`, `line-hold` (loop), `line-reel`.
+- **Implemented (Stage 1):** `startLine` / `tickLine` / `reelLine` / `drawLine` in `src/game.ts`; numbers in `SARG` (`lineRange` 520, `lineSpeed` 900, `lineCooldown` .7, `lineDamage` 14, `reelWindow` 1, `reelRivalPull` 140, `holdfastRange` 1.5, plus `reelSpeed`, `reelLand`, `reelStagger`, `reelBuildingDamage`).
+  - L on the ground (airborne or clinging he still fires the shared shot until Bladder Bomb) lashes the strand at `lineSpeed`. It latches the first low target along the street (troop, driving/parked vehicle, building or the rival; lamps, poles, flat wrecks and air units are skipped), deals `lineDamage` and calls `tangle()`. A miss hangs at full range while L is held (at least .25 s), then retracts.
+  - A second L tap (a fresh press, not key repeat) within `reelWindow` reels: troops and cars slide in at `reelSpeed` and stop `reelLand` x scale off his leading edge (still Tangled, so grabbable); the rival is pulled up to `reelRivalPull` and staggered `reelStagger` s; a building takes `reelBuildingDamage` and chunks of façade are flung toward his feet (visual debris, `spawnChunks`).
+  - Anchored in Holdfast, range x `holdfastRange`. Hold L keeps the strand out; the `lineHold` strip loops while latched.
+  - **Art:** `lineStart` (6 frames), `lineHold` (4, loop), `lineReel` (8) from PixelLab (`tools/sargathoth_s1_line.py`, prompts in its header); the strand's far end is drawn in game (`drawLine`). Crouched/Holdfast reuses the standing strips for now.
+  - Tests: `tests/sargathoth-line.test.ts`; `kaijuDebug.line` shows the phase.
 
 ### Ranged (airborne / clinging) — Bladder Bomb
 Replaces the shared single shot, as Mogurodon keeps his quill. He lobs a gas bladder that pops into a cloud of toxic bloom.
