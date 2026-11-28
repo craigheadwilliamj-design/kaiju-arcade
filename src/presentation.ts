@@ -954,6 +954,8 @@ export const SPRITES:Record<string,Form&{stages?:Record<number,Form>}>={
   throw:{src:'assets/sargathoth-s1-throw.png',frames:8,fps:18,once:true,...SG1_LEFT},
   // Kelp Line (tools/sargathoth_s1_line.py, PixelLab art): the rope lashes out along the street, hangs quivering (loop) while latched, then yanks back into the mound. The far end of the strand is drawn in game.
   lineStart:{src:'assets/sargathoth-s1-line-start.png',frames:6,fps:24,once:true,...SG1_LEFT},lineHold:{src:'assets/sargathoth-s1-line-hold.png',frames:4,fps:10,...SG1_LEFT},lineReel:{src:'assets/sargathoth-s1-line-reel.png',frames:8,fps:24,once:true,...SG1_LEFT},
+  // Bladder Bomb (tools/sargathoth_s1_bladder.py, PixelLab art): a gas bladder swells on the crown, a tentacle flicks it away on the impact frame (the bladder itself is drawn in game, leaving from `mouth`), then it sinks back.
+  bladderThrow:{src:'assets/sargathoth-s1-bladder-throw.png',frames:8,fps:18,once:true,impact:4,...SG1_LEFT,mouth:[89,108]},
   light1:{src:'assets/sargathoth-s1-light1.png',frames:8,fps:24,once:true,...SG1_LEFT},light2:{src:'assets/sargathoth-s1-light2.png',frames:8,fps:21,once:true,...SG1_LEFT},
   light3:{src:'assets/sargathoth-s1-light3.png',frames:8,fps:20,once:true,...SG1_LEFT},
   // Undertow (heavy): the mound swells into a tall column whose crest curls forward (tools/sargathoth_s1_heavy.py), trembles while held, then topples and crashes flat like a breaking wave, spraying debris.
