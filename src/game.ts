@@ -1586,7 +1586,7 @@ function loadBlock(drill=false){
   if(!drill)setupPocket();else pocketRoof=null;
   stations=[];garageDrops=[];rampage=createRampage();rampFlash=0;wires=[];splashes=[];fired=new Set();ultKill=new Set();
   subs=substations(buildings,block.grids);power=gridPowered(subs);roofs=createRoofProps(buildings,block.grids);roofOf=new Map(roofs.map(p=>[p.b,p]));gridOfB=new Map(buildings.map(b=>[b,gridOf(b.x+b.w/2,block.grids)]));
-  poleXs=block.poles??[];poles=createPoles(poleXs,poleXs.map(x=>gridOf(x,block.grids)),Y.poleH,800);vehicles.push(...poles);for(const [kind,xs,color,label] of [['tram',block.streetcars,'#b9402f',''],['cablecar',block.cablecars,'#8a2f2a',''],['bus',block.trolleys,'#c9c3a2','TROLLEY'],['firetruck',block.firetrucks,'#c0392b',''],['bus',block.buses,'#3d6f8a','TRANSIT'],['bull',block.bull===undefined?undefined:[block.bull],'#3b2e24',''],['pole',block.pole===undefined?undefined:[block.pole-FLAG.thick/2],'#d9d6c8',''],['stone',block.stone===undefined?undefined:[block.stone-STONE.d/2],'#b9a37a',''],['carriage',block.carriages,'#2b2830','']] as const)if(xs&&!drill){vehicles.push(...createFleet(kind,xs,nextVehicle,color,label));nextVehicle+=xs.length;}bullBroken=false;bullHinted=false;bullBumpT=0;bullLastX=-1e9;if(block.bull!==undefined&&!drill){const z0=block.bull-BL.clear,z1=block.bull+BL.w+BL.clear;vehicles=vehicles.filter(v=>v.kind==='bull'||v.pole!==undefined||v.x+v.w<z0||v.x>z1);population.civilians=population.civilians.filter(c=>c.x+8<z0||c.x>z1);}if(block.pole!==undefined&&!drill){const z0=block.pole-FLAG.clear,z1=block.pole+FLAG.clear;vehicles=vehicles.filter(v=>v.kind==='pole'||v.pole!==undefined||v.x+v.w<z0||v.x>z1);population.civilians=population.civilians.filter(c=>c.x+8<z0||c.x>z1);}held=null;trafficTimer=0;trafficBudget=!drill&&block.kind!=='boss'?Math.round(worldWidth/C.width*VC.trafficPerScreen):0;shots=[];spit=null;brew=null;clouds=[];poison.clear();snares=[];tangled.clear();playerSnared=0;swarm=null;wasps=[];hive=null;stings=[];keys.clear();shards=[];growths=[];waves=[];tremor=null;debris=null;jet=null;jetFuel=1;jetLocked=false;burns=[];burnHits=new Map();rocks=[];globs=[];pools=[];corr=new Map();spewState={pts:[],land:null,landOn:null};stampede=null;eruption=null;resetVolcano();deluge=null;rain=[];delugeLandings=[];ambientTimer=0;growthTimer=0;ultimateTimer=0;
+  poleXs=block.poles??[];poles=createPoles(poleXs,poleXs.map(x=>gridOf(x,block.grids)),Y.poleH,800);vehicles.push(...poles);for(const [kind,xs,color,label] of [['tram',block.streetcars,'#b9402f',''],['cablecar',block.cablecars,'#8a2f2a',''],['bus',block.trolleys,'#c9c3a2','TROLLEY'],['firetruck',block.firetrucks,'#c0392b',''],['bus',block.buses,'#3d6f8a','TRANSIT'],['bull',block.bull===undefined?undefined:[block.bull],'#3b2e24',''],['pole',block.pole===undefined?undefined:[block.pole-FLAG.thick/2],'#d9d6c8',''],['stone',block.stone===undefined?undefined:[block.stone-STONE.d/2],'#b9a37a',''],['carriage',block.carriages,'#2b2830','']] as const)if(xs&&!drill){vehicles.push(...createFleet(kind,xs,nextVehicle,color,label));nextVehicle+=xs.length;}bullBroken=false;bullHinted=false;bullBumpT=0;bullLastX=-1e9;if(block.bull!==undefined&&!drill){const z0=block.bull-BL.clear,z1=block.bull+BL.w+BL.clear;vehicles=vehicles.filter(v=>v.kind==='bull'||v.pole!==undefined||v.x+v.w<z0||v.x>z1);population.civilians=population.civilians.filter(c=>c.x+8<z0||c.x>z1);}if(block.pole!==undefined&&!drill){const z0=block.pole-FLAG.clear,z1=block.pole+FLAG.clear;vehicles=vehicles.filter(v=>v.kind==='pole'||v.pole!==undefined||v.x+v.w<z0||v.x>z1);population.civilians=population.civilians.filter(c=>c.x+8<z0||c.x>z1);}held=null;trafficTimer=0;trafficBudget=!drill&&block.kind!=='boss'?Math.round(worldWidth/C.width*VC.trafficPerScreen):0;shots=[];spit=null;brew=null;clouds=[];poison.clear();snares=[];kline=null;tangled.clear();playerSnared=0;swarm=null;wasps=[];hive=null;stings=[];keys.clear();shards=[];growths=[];waves=[];tremor=null;debris=null;jet=null;jetFuel=1;jetLocked=false;burns=[];burnHits=new Map();rocks=[];globs=[];pools=[];corr=new Map();spewState={pts:[],land:null,landOn:null};stampede=null;eruption=null;resetVolcano();deluge=null;rain=[];delugeLandings=[];ambientTimer=0;growthTimer=0;ultimateTimer=0;
  // Campaign levels with their own growth set the stage window; Free Play, drills and the original cities stay fully dynamic.
  if(!drill&&session==='campaign'&&block.startStage)setGrowth(combat,block.startStage,block.cap??3);
  cancelCharge(combat);combat.cooldown=0;combat.rangedCooldown=0;combat.combo=0;combat.comboWindow=0;attack=null;combat.stagger=0;combat.staggerGuard=0;combat.knockback=0;
@@ -1986,8 +1986,69 @@ function tickSnares(dt:number){
   if(prey){sn.state='wrap';sn.t=0;}}
  snares=snares.filter(sn=>sn.state==='rest'?sn.life>0:sn.state==='spent'?sn.life>0:true);}
 function snareMash(){if(playerSnared>0)playerSnared=Math.max(0,playerSnared-SARG.snareMash);}
-function sargDebug(){return {snares:snares.map(q=>({x:q.x,w:q.w,state:q.state,life:q.life,hostile:!!q.hostile})),tangledCount:tangled.size+military.units.filter(u=>(u.tangle??0)>0).length,tangledBuildings:buildings.filter(b=>tangled.has(b)).length,tangledRival:!!rival&&isTangled(rival),playerSnared,jammed:jammedCars().size};}
+function sargDebug(){return {line:lineDebug(),snares:snares.map(q=>({x:q.x,w:q.w,state:q.state,life:q.life,hostile:!!q.hostile})),tangledCount:tangled.size+military.units.filter(u=>(u.tangle??0)>0).length,tangledBuildings:buildings.filter(b=>tangled.has(b)).length,tangledRival:!!rival&&isTangled(rival),playerSnared,jammed:jammedCars().size};}
 // Kelp wrap on everything tangled, and the snares themselves (resting heap / wrapping up / spent tatters): all procedural for now.
+// Kelp Line (docs/SARGATHOTH_KIT.md, Ranged grounded): L lashes a strand out along the street (phase 'out'), it latches the first troop, vehicle, building or the rival (damage + tangle()),
+// hangs for SARG.reelWindow ('latched'), and a second L tap in that window reels the target in ('reel'). Otherwise it retracts ('back').
+type LineTarget={o:object,kind:'troop'|'vehicle'|'building'|'rival'};
+type KelpLine={phase:'out'|'latched'|'reel'|'back',len:number,range:number,face:number,t:number,win:number,tgt:LineTarget|null};
+let kline:KelpLine|null=null;
+const lineBox=(t:LineTarget)=>t.kind==='building'?{x:(t.o as any).x,y:(t.o as any).base-(t.o as any).h,w:(t.o as any).w,h:(t.o as any).h}:t.kind==='vehicle'?vehicleBox(t.o as Vehicle):t.o as {x:number,y:number,w:number,h:number};
+const lineAlive=(t:LineTarget)=>t.kind==='troop'?(t.o as {hp:number}).hp>0&&isTroop(t.o):t.kind==='vehicle'?vehicles.includes(t.o as Vehicle)&&(t.o as Vehicle).state!=='held':t.kind==='building'?(t.o as any).hpNow>0:!!rival&&rival===t.o&&!rival.dead;
+const lineOrigin=()=>({x:player.x+bodyWidth()/2+player.face*bodyWidth()*.45,y:player.y+bodyHeight()-8});
+function startLine(){if(kline||!canAct(combat)||!player.grounded||clingTo||held||combat.ultimateTime>0)return;
+ combat.rangedCooldown=SARG.lineCooldown;attack=null;kline={phase:'out',len:0,range:SARG.lineRange*Math.sqrt(scale(combat))*(holdfast.on?SARG.holdfastRange:1),face:player.face,t:0,win:0,tgt:null};}
+// The first thing the strand's tip has reached: [distance along it, target] (low boxes only: the strand runs along the street).
+function lineProbe(l:KelpLine,from:number,to:number):[number,LineTarget]|null{
+ const o=lineOrigin(),lo=o.y-22,hi=o.y+10,span={x:l.face>0?o.x+from:o.x-to,y:lo,w:to-from,h:hi-lo};let best:[number,LineTarget]|null=null;
+ const front=player.face>0?player.x+bodyWidth():player.x,test=(t:LineTarget)=>{const b=lineBox(t);if(!overlaps(span,b)||(l.face>0?b.x+b.w<=front:b.x>=front))return;const d=Math.max(from,l.face>0?b.x-o.x:o.x-(b.x+b.w));if(!best||d<best[0])best=[d,t];};
+ for(const u of military.units)if(u.hp>0&&!UNITS[u.type].air&&!NAVAL_UNITS.has(u.type))test({o:u,kind:'troop'});
+ for(const v of vehicles)if(v.pole===undefined&&(v.state==='driving'||v.state==='parked'||loose(v))&&v.kind!=='bull'&&v.kind!=='tether'&&v.kind!=='lamp')test({o:v,kind:'vehicle'});
+ for(const b of buildings)if(b.hpNow>0)test({o:b,kind:'building'});
+ if(rival&&!rival.dead&&!rival.hidden)test({o:rival,kind:'rival'});
+ return best;}
+function lineLatch(l:KelpLine,d:number,t:LineTarget){
+ l.len=Math.max(0,d);l.tgt=t;l.phase='latched';l.win=SARG.reelWindow;l.t=0;const dmg=SARG.lineDamage*damageMultiplier(combat),o=t.o as any;
+ if(t.kind==='troop')hitUnit(military,o,dmg,'player',0,l.face,false,'ranged');
+ else if(t.kind==='building')hit(o,dmg,false,l.face,{x:o.x+(l.face>0?0:o.w),y:lineOrigin().y},true);
+ else if(t.kind==='rival')strikeRival(dmg,0,l.face);
+ if(lineAlive(t))tangle(t.o);
+ freeze(Math.min(F.hitstopMax,F.hitstopBase+dmg*F.hitstopPerDamage));burst(lineOrigin().x+l.face*l.len,lineOrigin().y,'#7fbf4f',6);}
+// Second L tap: yank the latched target in.
+function reelLine():boolean{const l=kline;if(!l||l.phase!=='latched'||l.win<=0||!l.tgt||!lineAlive(l.tgt))return false;
+ const t=l.tgt,o=t.o as any,s=scale(combat),w=bodyWidth();l.win=0;l.t=0;
+ if(t.kind==='rival'){const r=rival!,dir=-l.face,ce=r.x+r.w/2,pc=player.x+w/2,gap=Math.abs(ce-pc)-(r.w+w)/2,pull=Math.max(0,Math.min(SARG.reelRivalPull,gap));r.x+=dir*pull;r.stagger=Math.max(r.stagger,SARG.reelStagger);l.phase='back';action='REELED IN';actionTime=.8;}
+ else if(t.kind==='building'){const b=o,fx=l.face>0?b.x:b.x+b.w,fy=b.base-Math.min(b.h,90)*.6;
+  hit(b,SARG.reelBuildingDamage*damageMultiplier(combat),false,-l.face,{x:fx,y:fy},true);
+  spawnChunks(fx,fy,-l.face,'#b8ad92',16,1.6);burst(fx,fy,'#e8d8ab',10);shake=Math.max(shake,5);l.phase='back';action='FACADE TORN';actionTime=1;}
+ else{l.phase='reel';action='REELED IN';actionTime=.8;}
+ attack={anim:'lineReel',t:0};return true;}
+function tickLine(dt:number){const l=kline;if(!l)return;
+ if(!canAct(combat)||!player.grounded||clingTo||held||combat.ultimateTime>0||mode!=='playing'){kline=null;attack=null;return;}
+ l.t+=dt;const s=scale(combat),front=player.face>0?player.x+bodyWidth():player.x,o=lineOrigin();
+ if(l.phase==='out'){const to=Math.min(l.range,l.len+SARG.lineSpeed*dt),hitT=lineProbe(l,l.len,to);
+  if(hitT){lineLatch(l,hitT[0],hitT[1]);}
+  else{l.len=to;if(l.len>=l.range&&l.t>=.25&&!keys.has('KeyL'))l.phase='back';}
+  if(l.phase==='out')attack=l.len>=l.range?{anim:'lineHold',t:l.t}:{anim:'lineStart',t:Math.min(l.t,animDuration(activeKaiju,'lineStart',combat.stage)-.001)};}
+ if(l.phase==='latched'){l.win-=dt;if(!l.tgt||!lineAlive(l.tgt)||l.win<=0)l.phase='back';else{
+   // The strand follows a latched target that moves (a troop stepping, a car sliding).
+   const b=lineBox(l.tgt);l.len=Math.max(0,l.face>0?b.x-o.x:o.x-(b.x+b.w));}
+  if(l.phase==='latched')attack={anim:'lineHold',t:l.t};}
+ if(l.phase==='reel'){const t=l.tgt;if(!t||!lineAlive(t)){l.phase='back';}else{const b=lineBox(t),stop=SARG.reelLand*s;
+   // Near edge of the target (relative to his leading edge) closes at reelSpeed, then the strand lets go.
+   const gap=l.face>0?b.x-front:front-(b.x+b.w);const step=Math.min(Math.max(0,gap-stop),SARG.reelSpeed*dt),dx=-l.face*step,o2=t.o as any;
+   if(t.kind==='vehicle'){const v=o2 as Vehicle;v.x+=dx;v.vx=0;}else o2.x+=dx;
+   l.len=Math.max(0,l.face>0?lineBox(t).x-o.x:o.x-(lineBox(t).x+lineBox(t).w));
+   if(gap-stop<=.5){l.phase='back';shake=Math.max(shake,3);burst(front+l.face*stop,o.y,'#c9a77c',6);}}}
+ if(l.phase==='back'){l.len-=SARG.lineSpeed*1.5*dt;if(l.len<=0){kline=null;if(attack&&attack.anim.startsWith('line'))attack=null;return;}
+  if(!attack||!attack.anim.startsWith('line'))attack={anim:'lineReel',t:animDuration(activeKaiju,'lineReel',combat.stage)*.5};}}
+function drawLine(){const l=kline;if(!l||l.len<=0)return;const o=lineOrigin(),x0=o.x-camera,len=l.len,f=l.face,seg=10;
+ // A thick kelp rope with a little sag and shiver, net and fronds at the tip, and a knot where it holds.
+ for(let a=0;a<len;a+=seg){const u=a/len,sag=Math.sin(u*Math.PI)*(l.phase==='latched'?1.5:5)+Math.sin(time*18+a*.05)*(l.phase==='latched'?1:2),x=f>0?x0+a:x0-a-seg;
+  rect(x,o.y-3+sag,seg,6,(a/seg)%2?'#6b8f2a':'#8aa832');rect(x,o.y-3+sag,seg,2,'#b4cc4a');if((a/seg)%3===0)rect(x+3,o.y+3+sag,3,3,'#3f6b2a');}
+ const tx=f>0?x0+len:x0-len;for(let k=0;k<3;k++)rect(tx+f*k*3-(f>0?0:4),o.y-8+k*4+Math.sin(time*12+k)*2,4,3,k%2?'#8a5a2a':'#4f8a35');
+ if(l.phase==='latched'){rect(tx-5,o.y-6,10,12,'#3f6b2a');rect(tx-4,o.y-5,8,2,'#8fd05a');}}
+function lineDebug(){return kline?{phase:kline.phase,len:kline.len,range:kline.range,win:kline.win,target:kline.tgt?.kind??null}:null;}
 function drawSnares(){for(const q of snares){const x=q.x-camera,gy=groundAt(q.x+q.w/2);if(x>viewW()+40||x+q.w<-40)continue;
  const f=q.state==='spent'?Math.min(1,q.life/SARG.snareSpentSeconds):1,w=q.w;ctx.globalAlpha=q.state==='spent'?.35+.4*f:1;
  if(q.state==='spent'){rect(x+w*.1,gy-3,w*.8,3,'#3c4a2a');rect(x+w*.3,gy-4,w*.15,2,'#55663a');rect(x+w*.62,gy-4,w*.2,2,'#55663a');}
@@ -2208,6 +2269,8 @@ function performStrike(strike:Strike|null,late=false){
  // Airborne or clinging there is no street to scoop, so he fires the shared single shot like everyone else.
  if(kind==='ranged'&&activeKaiju==='Kaiban'&&player.grounded&&!clingTo){combat.rangedCooldown=B.debrisCooldown;
   debris={t:animImpact(activeKaiju,player.crouched?'rangedCrouch':'rangedStand',combat.stage),dir:player.face};if(debris.t<=0)launchDebris();return;}
+ // Sargathoth on the ground: Kelp Line. Airborne or clinging he fires the shared single shot (Bladder Bomb comes later).
+ if(kind==='ranged'&&activeKaiju==='Sargathoth'&&player.grounded&&!clingTo){startLine();return;}
  // Myrmex: L starts brewing a Venom Bomb (thrown on release), on the ground, in the air or on a wall.
  if(kind==='ranged'&&isMyrmex()){if(!brew&&!spit){attack=null;brew={t:0};}return;}
  if(kind==='ranged'){if(shots.length<B.rangedMax)shots.push({x:player.x+w/2+player.face*w*.52,y,vx:player.face*C.projectileSpeed,life:1.8,damage,knockback:strike.knockback});return;}
@@ -2626,6 +2689,7 @@ window.addEventListener('keydown',e=>{
  // While carrying a vehicle H/J/K throw it (L is ignored); otherwise H grabs.
  if(held){if(held.kind==='pole'&&(k==='KeyJ'||k==='KeyK'))swingPole();else if(k==='KeyH'||k==='KeyJ'||k==='KeyK')throwHeld();if(k==='KeyU'){dropHeld();useUltimate();}return;}
  if(k==='KeyH'){tryGrab();return;}
+ if(k==='KeyL'&&activeKaiju==='Sargathoth'&&kline&&reelLine())return;
  if(k==='KeyJ')performStrike(light(combat));if(k==='KeyK')beginHeavy(combat);if(k==='KeyL')performStrike(ranged(combat));if(k==='KeyU')useUltimate();if(k==='KeyI')useSuper();
 });window.addEventListener('keyup',e=>{keys.delete(e.code);if(!keys.has('KeyA')&&!keys.has('KeyD'))runLatch=false;if(e.code==='KeyK'&&mode==='playing')performStrike(releaseHeavy(combat));});window.addEventListener('blur',pause);document.addEventListener('visibilitychange',()=>{if(document.hidden)pause();});
 document.querySelector('#fullscreen')!.addEventListener('click',toggleFullscreen);
@@ -2637,6 +2701,7 @@ function update(dt:number){
  if(endIfDead())return;
  actionTime=Math.max(0,actionTime-dt);shake=Math.max(0,shake-dt*14);player.pose=Math.max(0,player.pose-dt);
  if(attack){attack.t+=dt;if(attack.t>=animDuration(activeKaiju,attack.anim,combat.stage))attack=null;}
+ tickLine(dt);
  if(tremor){tremor.t-=dt;if(tremor.t<=0)launchTremor();}
  chargeArmor.on=activeKaiju==='Sargathoth';
  {const sg=activeKaiju==='Sargathoth'&&player.crouched&&player.grounded&&canAct(combat);holdfastT=sg?holdfastT+dt:0;const was=holdfast.on;holdfast.on=sg&&holdfastT>=SARG.holdfastDelay;holdfast.resist=SARG.holdfastResistance;
@@ -4499,7 +4564,7 @@ function render(){
  if(mode==='ending'){drawEnding(ctx,endingName);return;}
  if(['title','setup','selection','freeplay-select','gallery','settings','scores','confirm','progress','conquered'].includes(mode)){drawMenuBackdrop(ctx,time);if(mode==='selection')paintPreviews();return;}
  ctx.clearRect(0,0,960,540);rect(0,0,960,540,CITIES[cityIndex].sky);ctx.save();if(display.shake&&(shake>0||Math.abs(kickX)+Math.abs(kickY)>.3))ctx.translate(Math.round(Math.sin(time*63)*shake+kickX),Math.round(Math.cos(time*77)*shake*.5+kickY));
- rect(0,0,960,540,CITIES[cityIndex].sky);ctx.save();ctx.translate(0,C.ground);ctx.scale(zoom,zoom);ctx.translate(0,-C.ground+cameraY);background();drawKaiban();drawSubway();drawPits();drawPitRuins();drawRock();drawSoft();drawBowl();drawSinkholes();drawCableLines();drawSubwayTrains();drawTren();drawBridge();drawCracks();for(const b of buildings)if(b.topple===2)drawFallen(b);for(const b of buildings)if(b.topple!==1)drawBuilding(b);for(const b of buildings)if(b.topple===1)drawBuilding(b);if(showHitboxes)drawHitboxes();drawMounds();drawTarps();drawBurns();drawSnares();drawDecals();drawPowerLines();drawLanterns();drawPicados();for(const c of chunks){const cx=c.x-camera;if(cx<-20||cx>viewW()+20)continue;ctx.globalAlpha=Math.min(1,c.life/.5);rect(cx,c.y,c.s,c.s,c.color);rect(cx,c.y+c.s-1,c.s,1,'#26343a');ctx.globalAlpha=1;}drawVehicles(0);drawPopulation();drawMilitary(0);drawSprays();drawTangles();drawCampaignObjective();
+ rect(0,0,960,540,CITIES[cityIndex].sky);ctx.save();ctx.translate(0,C.ground);ctx.scale(zoom,zoom);ctx.translate(0,-C.ground+cameraY);background();drawKaiban();drawSubway();drawPits();drawPitRuins();drawRock();drawSoft();drawBowl();drawSinkholes();drawCableLines();drawSubwayTrains();drawTren();drawBridge();drawCracks();for(const b of buildings)if(b.topple===2)drawFallen(b);for(const b of buildings)if(b.topple!==1)drawBuilding(b);for(const b of buildings)if(b.topple===1)drawBuilding(b);if(showHitboxes)drawHitboxes();drawMounds();drawTarps();drawBurns();drawSnares();drawLine();drawDecals();drawPowerLines();drawLanterns();drawPicados();for(const c of chunks){const cx=c.x-camera;if(cx<-20||cx>viewW()+20)continue;ctx.globalAlpha=Math.min(1,c.life/.5);rect(cx,c.y,c.s,c.s,c.color);rect(cx,c.y+c.s-1,c.s,1,'#26343a');ctx.globalAlpha=1;}drawVehicles(0);drawPopulation();drawMilitary(0);drawSprays();drawTangles();drawCampaignObjective();
  const exitX=worldWidth-65-camera;
  rect(exitX,groundAt(worldWidth-65)-90,5,90,objectiveOpen()?'#c7ee83':'#6a7d75');
  if(objectiveOpen()){poly([[exitX-20,358],[exitX+6,358],[exitX+6,348],[exitX+27,365],[exitX+6,382],[exitX+6,372],[exitX-20,372]],'#c7ee83');text('EXIT',exitX,342,10,'#213d35','center');}

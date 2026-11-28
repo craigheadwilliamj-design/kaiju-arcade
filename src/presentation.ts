@@ -952,6 +952,8 @@ export const SPRITES:Record<string,Form&{stages?:Record<number,Form>}>={
   carryWalk:{src:'assets/sargathoth-s1-walk.png',frames:8,fps:10,...SG1_NATIVE,hold:[[136,113],[138,118],[138,121],[138,119],[136,113],[134,107],[132,104],[134,107]]},
   // Throw (tools/sargathoth_s1_throw.py, PixelLab art): the prop leaves on the key press, so it starts mid-whip: a tentacle snaps forward and up off the crown, recoils, and he settles on the base.
   throw:{src:'assets/sargathoth-s1-throw.png',frames:8,fps:18,once:true,...SG1_LEFT},
+  // Kelp Line (tools/sargathoth_s1_line.py, PixelLab art): the rope lashes out along the street, hangs quivering (loop) while latched, then yanks back into the mound. The far end of the strand is drawn in game.
+  lineStart:{src:'assets/sargathoth-s1-line-start.png',frames:6,fps:24,once:true,...SG1_LEFT},lineHold:{src:'assets/sargathoth-s1-line-hold.png',frames:4,fps:10,...SG1_LEFT},lineReel:{src:'assets/sargathoth-s1-line-reel.png',frames:8,fps:24,once:true,...SG1_LEFT},
   light1:{src:'assets/sargathoth-s1-light1.png',frames:8,fps:24,once:true,...SG1_LEFT},light2:{src:'assets/sargathoth-s1-light2.png',frames:8,fps:21,once:true,...SG1_LEFT},
   light3:{src:'assets/sargathoth-s1-light3.png',frames:8,fps:20,once:true,...SG1_LEFT},
   // Undertow (heavy): the mound swells into a tall column whose crest curls forward (tools/sargathoth_s1_heavy.py), trembles while held, then topples and crashes flat like a breaking wave, spraying debris.
