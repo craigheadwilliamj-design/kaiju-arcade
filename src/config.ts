@@ -943,4 +943,13 @@ export const SARG = {lashReach:[1,1.2,1.6] as number[],lashPull:24,
  jump:.85,fallGravity:.85,
  // Holdfast: crouch for holdfastDelay s on the ground to anchor (the crouch strips). Anchored he takes holdfastResistance less damage and can't be staggered or
  // knocked back; he heals holdfastRegen HP/s, but only in water or rain. Walking is already off while crouched.
- holdfastDelay:.6,holdfastResistance:.35,holdfastRegen:1.5};
+ holdfastDelay:.6,holdfastResistance:.35,holdfastRegen:1.5,
+ // Tangled (docs/SARGATHOTH_KIT.md): troops, vehicles and the rival are pinned for tangleSeconds (a troop's wind-up runs at tangleWindup x speed meanwhile)
+ // and take tangleMeleeVuln more from his melee; a building is kelp-wrapped for tangleBuildingSeconds and takes tangleBuildingVuln more from everything.
+ tangleSeconds:2.5,tangleWindup:.5,tangleMeleeVuln:.25,tangleBuildingSeconds:6,tangleBuildingVuln:.2,
+ // Kelp Snares: snareSeconds waiting for prey (snareCap at once, oldest removed), snareW wide, snareWrapSeconds wrapping once triggered, then snareSpentSeconds spent.
+ // A car held by one stalls the traffic within snareJamGap px behind it. A boss snare holds the player snarePlayerSeconds; each move or attack press shaves snareMash.
+ snareSeconds:8,snareCap:7,snareW:56,snareWrapSeconds:.5,snareSpentSeconds:2,snareJamGap:90,snarePlayerSeconds:1.5,snareMash:.2,
+ // Producers: the crouch-light pound drops one snare poundSnareAhead px (x scale) in front of him; an Undertow charged to undertowSnareCharge or more throws
+ // undertowSnares of them out ahead, undertowSnareSpacing px (x scale) apart.
+ poundSnareAhead:70,undertowSnareCharge:.8,undertowSnares:3,undertowSnareSpacing:130};

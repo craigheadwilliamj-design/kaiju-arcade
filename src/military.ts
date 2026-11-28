@@ -1,5 +1,5 @@
 import {groundAt,submerged,waterAt,depthAt,bedAt,platformFloor} from './terrain.ts';
-import {CONFIG as C,MILITARY as M,MILITARY_FEEL as MF,UNIT_CONFIG,WEAPON_CONFIG,WATER as W} from './config.ts';
+import {CONFIG as C,SARG,MILITARY as M,MILITARY_FEEL as MF,UNIT_CONFIG,WEAPON_CONFIG,WATER as W} from './config.ts';
 import {overlaps} from './rules.ts';
 export type Rect={x:number,y:number,w:number,h:number};
 export type UnitType='police'|'patrol'|'soldier'|'apc'|'tank'|'helicopter'|'artillery'|'emplacement'|'jet'|'bomber'|'boat'|'gunboat'|'destroyer';
@@ -29,7 +29,7 @@ const fielded=(s:{units:Unit[]})=>s.units.filter(u=>u.hp>0&&!NAVAL_UNITS.has(u.t
 // spotter: carries a radio and calls in a strike after `call` reaches MF.spotterSeconds. vy/flash are presentation physics.
 export type Pending='shell'|'rockets'|'strafe'|null;
 export type Unit=Rect&{id:number,type:UnitType,hp:number,maxHP:number,face:number,pass:number,cooldown:number,burst:number,gap:number,shots:number,kb:number,
- windup:number,windTotal:number,aimX:number,aimY:number,pending:Pending,stun:number,spotter:boolean,call:number,vy:number,flash:number};
+ windup:number,windTotal:number,aimX:number,aimY:number,pending:Pending,stun:number,tangle?:number,spotter:boolean,call:number,vy:number,flash:number};
 export type Projectile={id:number,weapon:Weapon,x:number,y:number,vx:number,vy:number,life:number,owner:number,damage:number,radius:number,strength:number,dead:boolean,age:number,startX:number,startY:number,targetX:number,flight:number};
 export type Effect={x:number,y:number,radius:number,life:number,harmless:boolean};
 // Aircraft wrecks fall (vx/vy/spin) and crash once on the street; `credit` is who downed it (their crash blast is credited the same).
@@ -180,10 +180,12 @@ export function tickMilitary(s:MilitaryState,dt:number,camera:number,worldWidth:
   }
   if(u.hp<=0)continue;
   if(u.stun>0){u.stun=Math.max(0,u.stun-dt);continue;}
+  // Tangled (Sargathoth): pinned in place, and the crew's wind-up drags.
+  const pinned=(u.tangle??0)>0;if(pinned)u.tangle=Math.max(0,u.tangle!-dt);
   // A boat out of sight of its target patrols its stretch of water, turning back at the shore; in sight it closes like a patrol car.
   if(naval&&Math.abs(target.x+target.w/2-u.x-u.w/2)>W.boatSight){const nx=u.x+u.pass*d.speed*.5*dt;if(navigable(nx+u.w/2)&&navigable(nx+(u.pass>0?u.w:0)))u.x=nx;else u.pass=-u.pass;u.face=u.pass;u.cooldown=Math.max(0,u.cooldown-dt);continue;}
   u.face=target.x+target.w/2>=u.x+u.w/2?1:-1;
-  if(u.type!=='jet'&&u.type!=='bomber'&&d.speed>0&&u.windup<=0&&Math.abs(target.x+target.w/2-u.x-u.w/2)>d.range*.7){const nx=u.x+u.face*d.speed*dt,c0=u.x+u.w/2,c1=nx+u.w/2;
+  if(!pinned&&u.type!=='jet'&&u.type!=='bomber'&&d.speed>0&&u.windup<=0&&Math.abs(target.x+target.w/2-u.x-u.w/2)>d.range*.7){const nx=u.x+u.face*d.speed*dt,c0=u.x+u.w/2,c1=nx+u.w/2;
    if(naval?navigable(c1)&&navigable(nx+(u.face>0?u.w:0)):d.air||!(submerged(c1)&&!submerged(c0))&&Math.abs(groundAt(c1)-groundAt(c0))<12)u.x=nx;}
   u.cooldown=Math.max(0,u.cooldown-dt);
   // Rounds may only be launched inside the engagement window: the native 960 width around the player, kept inside the
@@ -193,7 +195,7 @@ export function tickMilitary(s:MilitaryState,dt:number,camera:number,worldWidth:
   if(u.windup>0){
    // Track until the lock, then hold the aim; fire when the wind-up ends.
    if(u.windup>MF.lockAt){u.aimX=target.x+target.w/2;u.aimY=target.y+target.h*.65;if(u.pending==='strafe')u.aimY=groundAt(u.aimX)-4;}
-   u.windup=Math.max(0,u.windup-dt);if(u.windup===0)fire(s,u);
+   u.windup=Math.max(0,u.windup-dt*(pinned?SARG.tangleWindup:1));if(u.windup===0)fire(s,u);
   }
   else if(u.cooldown===0&&u.burst===0&&!u.pending){startBurst(s,u,target);u.cooldown=d.cooldown;}
   if(u.burst>0){u.gap-=dt;if(u.gap<=0){

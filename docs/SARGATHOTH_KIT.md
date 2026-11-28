@@ -42,6 +42,13 @@ A heap of kelp and old net lying on the street.
 - **Against the player** (boss fight): the player can be caught too. They're held briefly and mash or jump to break free.
 - **Art:** an effect sprite with three states (resting / triggered-wrapping / spent). It's not a body strip.
 
+**Implemented (Tangled + Kelp Snares card):**
+- **API (`src/game.ts`):** `tangle(target, seconds?)` pins a troop, driving vehicle, the rival or a building (default `SARG.tangleSeconds`, or `tangleBuildingSeconds` for a building; a repeat call only ever extends). `isTangled(target)` asks. `placeSnare(x, hostile=false)` lays a snare centred on x (cap and oldest-removal handled). Other cards (Kelp Line reel, Anchor Drop, Verdant Eruption, the boss) should call just these.
+- **Troops:** the `tangle` field on a unit (`src/military.ts`) stops movement and runs the wind-up at `tangleWindup` x speed. **Vehicles/rival:** a pinned driving car skips `tickDriving`; a pinned rival skips `tickRival`. **Melee vuln:** `meleeVuln()` multiplies his light/heavy/pound damage on tangled troops and the rival (not ranged). **Buildings:** `vuln()` adds `tangleBuildingVuln` for every source of damage.
+- **Snares:** `tickSnares`; resting -> wrapping (`snareWrapSeconds`) -> spent (`snareSpentSeconds`), `snareW` wide. Cars: `jammedCars()` stalls any driving car in the same lane/direction within `snareJamGap` behind a pinned one (chains). A `hostile` snare catches the player instead (`playerSnared`, `snarePlayerSeconds`): jump frees at once, each A/D/J/K/L press shaves `snareMash`. Nothing places hostile snares until the boss card.
+- **Producers:** the crouch-light pound (`pound()`) lays one snare `poundSnareAhead` ahead; Undertow at >= `undertowSnareCharge` lays `undertowSnares`, `undertowSnareSpacing` apart.
+- **Art:** procedural for now (`drawSnares`, `drawTangles`); final strips can replace them. Tests: `tests/sargathoth-snare.test.ts`; debug state via `kaijuDebug.snares` etc. and `kaijuTest.placeSnare/tangle/driveVehicle`.
+
 ## Passive — Holdfast
 
 Kelp anchors with a holdfast, so this is his stance.
@@ -77,7 +84,7 @@ Kelp anchors with a holdfast, so this is his stance.
 **Crouch light (pound):** a holdfast stomp that **places one Kelp Snare** just in front of him.
 
 ### Heavy — Undertow
-**Implemented so far (Stage 1):** a breaking-wave strip set (`tools/sargathoth_s1_heavy.py`); the hit lands on the slam's crash frame, reaches `SARG.undertowReach` x the normal heavy reach and rolls a surge wave ahead (`SARG.surge*`); charging is super armor (`chargeArmor` in `src/combat.ts`). The snare throw below waits on Kelp Snares.
+**Implemented so far (Stage 1):** a breaking-wave strip set (`tools/sargathoth_s1_heavy.py`); the hit lands on the slam's crash frame, reaches `SARG.undertowReach` x the normal heavy reach and rolls a surge wave ahead (`SARG.surge*`); charging is super armor (`chargeArmor` in `src/combat.ts`). The snare throw is implemented (see Kelp Snares).
 
 Hold → rear → slam (`heavy-hold` / `heavy-rear` / `heavy-slam`), the arm swelling as fronds bunch up on it. At
 `undertowSnareCharge` or more of a full charge, the slam throws `undertowSnares` Kelp Snares out across the street ahead.
@@ -152,7 +159,9 @@ holdfastDelay:.6,holdfastResistance:.35,holdfastRange:1.3,holdfastRegen:1.5,
 // Tangled
 tangleSeconds:2.5,tangleMeleeVuln:.25,tangleBuildingSeconds:6,tangleBuildingVuln:.2,
 // Kelp Snares
-snareSeconds:8,snareCap:7,
+snareSeconds:8,snareCap:7,snareW:56,snareWrapSeconds:.5,snareSpentSeconds:2,snareJamGap:90,snarePlayerSeconds:1.5,snareMash:.2,
+// Tangled extras / producers
+tangleWindup:.5,poundSnareAhead:70,undertowSnareSpacing:130,
 // Undertow (heavy) / Anchor Drop (dive)
 undertowSnareCharge:.8,undertowSnares:3,anchorSnares:2,
 // Kelp Line (grounded ranged)
