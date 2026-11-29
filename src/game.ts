@@ -2207,15 +2207,24 @@ function slamLand(){
  // Belial's Acid Pounce: the impact bursts his gland. Everything the slam struck is soaked to pounceStacks of corrosion (one more on
  // a pounceFullPower drop), applied after the hit so the slam itself isn't boosted; on the street it leaves a row of acid puddles.
  if(isBelial())acidPounce(struck,cx,feet,w,power,street);
+ // Sargathoth's Anchor Drop: he lands on a ship's anchor. Ground troops, driving cars and the rival in the landing radius are Tangled, the chain lays snares to either side, and a big drop wraps the buildings it touched.
+ if(activeKaiju==='Sargathoth')anchorDrop(cx,feet,zone,power,street,struck);
  burst(cx,feet-3,'#c9a77c',18+Math.round(power*6));spawnChunks(cx,feet-6,1,'#8d7a66',3);spawnChunks(cx,feet-6,-1,'#8d7a66',3);
  shake=Math.max(shake,6+power*4);freeze(.05+power*.02);
  // A form's own slamLand starts at impact; otherwise borrow heavySlam from its crash frames.
  attack=hasAnim(activeKaiju,'slamLand',combat.stage)?{anim:'slamLand',t:0}:{anim:hasAnim(activeKaiju,'heavySlam',combat.stage)?'heavySlam':'jumpLand',t:hasAnim(activeKaiju,'heavySlam',combat.stage)?animDuration(activeKaiju,'heavySlam',combat.stage)*.35:0};
- combat.cooldown=Math.max(combat.cooldown,MV.diveCooldown);action=broke?'SLAM · CRASHED THROUGH':(activeKaiju==='Kaiban'?'METEOR DROP':activeKaiju==='Tlézcatl'?'MAGMA DIVE':isBelial()?'ACID POUNCE':isMyrmex()?'STING DIVE':power>1.8?'MEGA SLAM':'SLAM');actionTime=.9;
+ combat.cooldown=Math.max(combat.cooldown,MV.diveCooldown);action=broke?'SLAM · CRASHED THROUGH':(activeKaiju==='Kaiban'?'METEOR DROP':activeKaiju==='Tlézcatl'?'MAGMA DIVE':isBelial()?'ACID POUNCE':isMyrmex()?'STING DIVE':activeKaiju==='Sargathoth'?'ANCHOR DROP':power>1.8?'MEGA SLAM':'SLAM');actionTime=.9;
  // A cannonball form keeps rolling if a direction was touched at any point in the dive (street or rooftop).
  const steer=(keys.has('KeyD')?1:0)-(keys.has('KeyA')?1:0)||dive.dir;
  if(!broke&&steer&&canRoll()){roll={dir:steer,t:MV.rollSeconds,t0:dive.t0,power,bounced:false,hits:new Set()};player.face=steer;attack=null;action='CANNONBALL';actionTime=1;}
  return broke;}
+function anchorDrop(cx:number,feet:number,zone:{x:number,y:number,w:number,h:number},power:number,street:boolean,struck:object[]){
+ for(const u of military.units)if(u.hp>0&&!UNITS[u.type].air&&!NAVAL_UNITS.has(u.type)&&overlaps(zone,u))tangle(u);
+ for(const v of vehicles)if(v.state==='driving'&&overlaps(zone,vehicleBox(v)))tangle(v);
+ if(rival&&!rival.dead&&overlaps(zone,rival))tangle(rival);
+ if(power>=SARG.anchorBigPower)for(const o of struck)if(isBuilding(o)&&(o as {hpNow:number}).hpNow>0)tangle(o);
+ if(street){const gap=SARG.anchorSnareSpacing*Math.sqrt(scale(combat));for(let i=1;i<=SARG.anchorSnares;i++)for(const dir of [-1,1])placeSnare(cx+dir*gap*i);}
+ burst(cx,feet-8,'#b86a2a',10);burst(cx,feet-4,'#79ad91',10);}
 function acidPounce(struck:object[],cx:number,feet:number,w:number,power:number,street:boolean){
  const st=Math.min(B.corrodeMax,MV.pounceStacks+(power>=MV.pounceFullPower?1:0));
  for(const o of struck){const d=o as {hpNow?:number,hp?:number};if((d.hpNow??1)<=0||(d.hp??1)<=0)continue;corrode(o,0);const c=corr.get(o)!;c.expo=Math.max(c.expo,st*B.corrodePerStack);c.stacks=Math.max(c.stacks,st);}
@@ -4675,6 +4684,8 @@ if((window as any).__kaijuTest)Object.defineProperty(window,'kaijuTest',{value:{
  gotoCity:(id:string,bi:number,px?:number)=>{if(!run||cityIndexOf(id)<0)return false;cityIndex=cityIndexOf(id);activeKaiju=run.kaiju;score=0;citySettled=false;combat=createCombat();blockIndex=bi;run.block=bi;run.phase='playing';cleared=false;loadBlock(false);if(px!==undefined)teleport(px);return true;},
  goto:(bi:number,px?:number)=>{if(!run)return false;blockIndex=bi;run.block=bi;run.phase='playing';cleared=false;loadBlock(false);if(px!==undefined)teleport(px);return true;},
  teleport:(px:number)=>teleport(px),
+ // Lifts the kaiju px into the air (a high drop for dive tests).
+ lift:(px:number)=>{player.y-=px;player.grounded=false;},
  // Sargathoth's Tangled / Kelp Snares: drop a snare centred on x (`hostile` = the boss's, which catches the player), or Tangle the i-th unit, vehicle, building or the rival.
  placeSnare:(x:number,hostile=false)=>placeSnare(x,hostile),
  driveVehicle:(i:number,dir:1|-1,speed=80)=>{const v=vehicles[i];if(!v)return false;v.state='driving';v.traffic=true;v.dir=dir;v.cruise=v.speed=speed;v.panic=0;return true;},

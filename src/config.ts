@@ -957,6 +957,9 @@ export const SARG = {lashReach:[1,1.2,1.6] as number[],lashPull:24,
  // Producers: the crouch-light pound drops one snare poundSnareAhead px (x scale) in front of him; an Undertow charged to undertowSnareCharge or more throws
  // undertowSnares of them out ahead, undertowSnareSpacing px (x scale) apart.
  poundSnareAhead:70,undertowSnareCharge:.8,undertowSnares:3,undertowSnareSpacing:130,
+ // Anchor Drop (dive; docs/SARGATHOTH_KIT.md): the landing Tangles every ground troop, driving car and the rival within the dive's landing radius (already scaled by drop power),
+ // and the chain lays anchorSnares Kelp Snares to either side, anchorSnareSpacing px (x scale) apart. A drop with power >= anchorBigPower (a fall of about anchorBigPower-1 x diveFallBonus px) also Tangles the buildings touching the landing.
+ anchorSnares:2,anchorSnareSpacing:110,anchorBigPower:1.5,
  // Kelp Line (ranged, grounded; docs/SARGATHOTH_KIT.md): a strand lashes lineSpeed px/s out to lineRange x sqrt(stage scale) (x holdfastRange while anchored), latches the first troop,
  // vehicle, building or the rival (lineDamage, and Tangles it) and cools down lineCooldown s. A second L tap within reelWindow s of the hit reels it in at reelSpeed px/s: troops
  // and cars land reelLand px (x scale) off his leading edge, the rival is pulled reelRivalPull px and staggered reelStagger s, a building takes reelBuildingDamage and has a facade chunk flung at his feet.
