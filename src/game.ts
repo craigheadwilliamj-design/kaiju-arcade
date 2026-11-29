@@ -1586,7 +1586,7 @@ function loadBlock(drill=false){
   if(!drill)setupPocket();else pocketRoof=null;
   stations=[];garageDrops=[];rampage=createRampage();rampFlash=0;wires=[];splashes=[];fired=new Set();ultKill=new Set();
   subs=substations(buildings,block.grids);power=gridPowered(subs);roofs=createRoofProps(buildings,block.grids);roofOf=new Map(roofs.map(p=>[p.b,p]));gridOfB=new Map(buildings.map(b=>[b,gridOf(b.x+b.w/2,block.grids)]));
-  poleXs=block.poles??[];poles=createPoles(poleXs,poleXs.map(x=>gridOf(x,block.grids)),Y.poleH,800);vehicles.push(...poles);for(const [kind,xs,color,label] of [['tram',block.streetcars,'#b9402f',''],['cablecar',block.cablecars,'#8a2f2a',''],['bus',block.trolleys,'#c9c3a2','TROLLEY'],['firetruck',block.firetrucks,'#c0392b',''],['bus',block.buses,'#3d6f8a','TRANSIT'],['bull',block.bull===undefined?undefined:[block.bull],'#3b2e24',''],['pole',block.pole===undefined?undefined:[block.pole-FLAG.thick/2],'#d9d6c8',''],['stone',block.stone===undefined?undefined:[block.stone-STONE.d/2],'#b9a37a',''],['carriage',block.carriages,'#2b2830','']] as const)if(xs&&!drill){vehicles.push(...createFleet(kind,xs,nextVehicle,color,label));nextVehicle+=xs.length;}bullBroken=false;bullHinted=false;bullBumpT=0;bullLastX=-1e9;if(block.bull!==undefined&&!drill){const z0=block.bull-BL.clear,z1=block.bull+BL.w+BL.clear;vehicles=vehicles.filter(v=>v.kind==='bull'||v.pole!==undefined||v.x+v.w<z0||v.x>z1);population.civilians=population.civilians.filter(c=>c.x+8<z0||c.x>z1);}if(block.pole!==undefined&&!drill){const z0=block.pole-FLAG.clear,z1=block.pole+FLAG.clear;vehicles=vehicles.filter(v=>v.kind==='pole'||v.pole!==undefined||v.x+v.w<z0||v.x>z1);population.civilians=population.civilians.filter(c=>c.x+8<z0||c.x>z1);}held=null;trafficTimer=0;trafficBudget=!drill&&block.kind!=='boss'?Math.round(worldWidth/C.width*VC.trafficPerScreen):0;shots=[];spit=null;brew=null;clouds=[];poison.clear();snares=[];kline=null;tangled.clear();playerSnared=0;swarm=null;wasps=[];hive=null;stings=[];keys.clear();shards=[];growths=[];waves=[];tremor=null;debris=null;jet=null;jetFuel=1;jetLocked=false;burns=[];burnHits=new Map();rocks=[];globs=[];pools=[];corr=new Map();spewState={pts:[],land:null,landOn:null};stampede=null;eruption=null;resetVolcano();deluge=null;rain=[];delugeLandings=[];ambientTimer=0;growthTimer=0;ultimateTimer=0;
+  poleXs=block.poles??[];poles=createPoles(poleXs,poleXs.map(x=>gridOf(x,block.grids)),Y.poleH,800);vehicles.push(...poles);for(const [kind,xs,color,label] of [['tram',block.streetcars,'#b9402f',''],['cablecar',block.cablecars,'#8a2f2a',''],['bus',block.trolleys,'#c9c3a2','TROLLEY'],['firetruck',block.firetrucks,'#c0392b',''],['bus',block.buses,'#3d6f8a','TRANSIT'],['bull',block.bull===undefined?undefined:[block.bull],'#3b2e24',''],['pole',block.pole===undefined?undefined:[block.pole-FLAG.thick/2],'#d9d6c8',''],['stone',block.stone===undefined?undefined:[block.stone-STONE.d/2],'#b9a37a',''],['carriage',block.carriages,'#2b2830','']] as const)if(xs&&!drill){vehicles.push(...createFleet(kind,xs,nextVehicle,color,label));nextVehicle+=xs.length;}bullBroken=false;bullHinted=false;bullBumpT=0;bullLastX=-1e9;if(block.bull!==undefined&&!drill){const z0=block.bull-BL.clear,z1=block.bull+BL.w+BL.clear;vehicles=vehicles.filter(v=>v.kind==='bull'||v.pole!==undefined||v.x+v.w<z0||v.x>z1);population.civilians=population.civilians.filter(c=>c.x+8<z0||c.x>z1);}if(block.pole!==undefined&&!drill){const z0=block.pole-FLAG.clear,z1=block.pole+FLAG.clear;vehicles=vehicles.filter(v=>v.kind==='pole'||v.pole!==undefined||v.x+v.w<z0||v.x>z1);population.civilians=population.civilians.filter(c=>c.x+8<z0||c.x>z1);}held=null;trafficTimer=0;trafficBudget=!drill&&block.kind!=='boss'?Math.round(worldWidth/C.width*VC.trafficPerScreen):0;shots=[];spit=null;brew=null;clouds=[];bladderT=null;bladders=[];blooms=[];poison.clear();snares=[];kline=null;tangled.clear();playerSnared=0;swarm=null;wasps=[];hive=null;stings=[];keys.clear();shards=[];growths=[];waves=[];tremor=null;debris=null;jet=null;jetFuel=1;jetLocked=false;burns=[];burnHits=new Map();rocks=[];globs=[];pools=[];corr=new Map();spewState={pts:[],land:null,landOn:null};stampede=null;eruption=null;resetVolcano();deluge=null;rain=[];delugeLandings=[];ambientTimer=0;growthTimer=0;ultimateTimer=0;
  // Campaign levels with their own growth set the stage window; Free Play, drills and the original cities stay fully dynamic.
  if(!drill&&session==='campaign'&&block.startStage)setGrowth(combat,block.startStage,block.cap??3);
  cancelCharge(combat);combat.cooldown=0;combat.rangedCooldown=0;combat.combo=0;combat.comboWindow=0;attack=null;combat.stagger=0;combat.staggerGuard=0;combat.knockback=0;
@@ -1986,13 +1986,46 @@ function tickSnares(dt:number){
   if(prey){sn.state='wrap';sn.t=0;}}
  snares=snares.filter(sn=>sn.state==='rest'?sn.life>0:sn.state==='spent'?sn.life>0:true);}
 function snareMash(){if(playerSnared>0)playerSnared=Math.max(0,playerSnared-SARG.snareMash);}
-function sargDebug(){return {line:lineDebug(),snares:snares.map(q=>({x:q.x,w:q.w,state:q.state,life:q.life,hostile:!!q.hostile})),tangledCount:tangled.size+military.units.filter(u=>(u.tangle??0)>0).length,tangledBuildings:buildings.filter(b=>tangled.has(b)).length,tangledRival:!!rival&&isTangled(rival),playerSnared,jammed:jammedCars().size};}
+function sargDebug(){return {line:lineDebug(),bladders:bladders.map(b=>({x:b.x,y:b.y,vx:b.vx,vy:b.vy})),blooms:blooms.map(c=>({x:c.x,y:c.y,r:c.r,life:c.life})),bladderPending:!!bladderT,gassed:military.units.filter(u=>(u.gas??0)>0).length,snares:snares.map(q=>({x:q.x,w:q.w,state:q.state,life:q.life,hostile:!!q.hostile})),tangledCount:tangled.size+military.units.filter(u=>(u.tangle??0)>0).length,tangledBuildings:buildings.filter(b=>tangled.has(b)).length,tangledRival:!!rival&&isTangled(rival),playerSnared,jammed:jammedCars().size};}
 // Kelp wrap on everything tangled, and the snares themselves (resting heap / wrapping up / spent tatters): all procedural for now.
 // Kelp Line (docs/SARGATHOTH_KIT.md, Ranged grounded): L lashes a strand out along the street (phase 'out'), it latches the first troop, vehicle, building or the rival (damage + tangle()),
 // hangs for SARG.reelWindow ('latched'), and a second L tap in that window reels the target in ('reel'). Otherwise it retracts ('back').
 type LineTarget={o:object,kind:'troop'|'vehicle'|'building'|'rival'};
 type KelpLine={phase:'out'|'latched'|'reel'|'back',len:number,range:number,face:number,t:number,win:number,tgt:LineTarget|null};
 let kline:KelpLine|null=null;
+// Bladder Bomb (docs/SARGATHOTH_KIT.md): `bladderT` waits for the throw strip's impact frame, `bladders` are the lobbed gas bladders in flight; they pop into
+// `clouds`-style bloom (`bloom`) that damages and slows everything inside, aircraft included.
+type Bloom={x:number,y:number,r:number,life:number,max:number,tick:number};
+let bladderT:{t:number,dir:number}|null=null,bladders:{x:number,y:number,vx:number,vy:number,life:number}[]=[],blooms:Bloom[]=[];
+function launchBladder(){if(!bladderT)return;const {dir}=bladderT;bladderT=null;if(combat.dead)return;
+ const s=scale(combat),w=bodyWidth(),h=bodyHeight(),m=holdPoint(activeKaiju,'bladderThrow',animImpact(activeKaiju,'bladderThrow',combat.stage),combat.stage,'mouth')??[89,-100],
+  a=(keys.has('KeyW')?SARG.bladderLobAngle:SARG.bladderAngle)*Math.PI/180;
+ const x=player.x+w/2+dir*m[0]*s,y=player.y+h+C.spriteDrop+m[1]*s;
+ bladders.push({x,y,vx:dir*Math.cos(a)*SARG.bladderSpeed,vy:-Math.sin(a)*SARG.bladderSpeed,life:SARG.bladderLife});burst(x,y,'#d6cf3a',6);}
+function popBladder(x:number,y:number){const g=Math.sqrt(scale(combat));blooms.push({x,y:Math.min(y,groundAt(x)-20),r:SARG.bladderCloud*g,life:SARG.bladderCloudSeconds,max:SARG.bladderCloudSeconds,tick:time});
+ if(blooms.length>8)blooms.shift();burst(x,y,'#c9c43a',14);burst(x,y,'#8fb04a',8);shake=Math.max(shake,2);}
+function tickBladders(dt:number){
+ if(bladderT){bladderT.t-=dt;if(bladderT.t<=0)launchBladder();}
+ for(const b of bladders){b.life-=dt;b.vy+=SARG.bladderGravity*dt;const nx=b.x+b.vx*dt,ny=b.y+b.vy*dt,box={x:Math.min(b.x,nx)-8,y:Math.min(b.y,ny)-8,w:Math.abs(nx-b.x)+16,h:Math.abs(ny-b.y)+16};
+  let pop=b.life<=0||ny>=groundAt(nx)-6||nx<0||nx>worldWidth;
+  if(!pop)for(const u of military.units)if(u.hp>0&&!NAVAL_UNITS.has(u.type)&&overlaps(box,u)){pop=true;break;}
+  if(!pop&&rival&&!rival.dead&&overlaps(box,rival))pop=true;
+  if(!pop)for(const bd of buildings)if(bd.hpNow>0&&partHit(bd,box)){pop=true;break;}
+  b.x=nx;b.y=ny;if(pop){b.life=0;popBladder(nx,ny);}}
+ bladders=bladders.filter(b=>b.life>0);
+ const dm=damageMultiplier(combat);
+ for(const c of blooms){c.life-=dt;const r=c.r*(1+.15*(1-c.life/c.max)),tick=time-c.tick>=SARG.bladderTick;if(tick)c.tick=time;
+  for(const u of military.units)if(u.hp>0&&circleRect(c.x,c.y,r,u)){u.gas=.15;
+   if(tick){const wu=u.windup,pd=u.pending,bu=u.burst;hitUnit(military,u,SARG.bladderDamage*dm,'player',0,1,false,'ranged');if(u.hp>0){u.windup=wu;u.pending=pd;u.burst=bu;}}}
+  if(tick&&rival&&!rival.dead&&circleRect(c.x,c.y,r,rival))strikeRival(SARG.bladderDamage*dm,0,1);}
+ blooms=blooms.filter(c=>c.life>0);}
+function drawBladders(){
+ for(const c of blooms){const sx=c.x-camera,f=Math.min(1,c.life/c.max*2.5),r=c.r*(1+.15*(1-c.life/c.max));if(sx+r<-20||sx-r>viewW()+20)continue;
+  for(let k=0;k<7;k++){const a=k*0.9+time*.35+c.x*.01,d=r*(.25+.35*((k*37)%10)/10),pr=r*(.45+.15*Math.sin(time*1.7+k));
+   ctx.globalAlpha=.17*f;ctx.fillStyle=k%2?'#8fb04a':'#cfc83c';ctx.beginPath();ctx.arc(sx+Math.cos(a)*d,c.y+Math.sin(a)*d*.55,pr,0,Math.PI*2);ctx.fill();}
+  ctx.globalAlpha=.22*f;ctx.fillStyle='#e8e27a';ctx.beginPath();ctx.arc(sx,c.y,r*.35,0,Math.PI*2);ctx.fill();ctx.globalAlpha=1;}
+ for(const b of bladders){const sx=b.x-camera,z=7*Math.sqrt(scale(combat));rect(sx-b.vx*.02-z*.5,b.y-b.vy*.02-z*.5,z,z,'#cfc83c55');
+  ctx.fillStyle='#4f5b12';ctx.beginPath();ctx.arc(sx,b.y,z+1.5,0,Math.PI*2);ctx.fill();ctx.fillStyle='#bcb523';ctx.beginPath();ctx.arc(sx,b.y,z,0,Math.PI*2);ctx.fill();ctx.fillStyle='#f4f0a0';ctx.beginPath();ctx.arc(sx-z*.3,b.y-z*.3,z*.3,0,Math.PI*2);ctx.fill();}}
 const lineBox=(t:LineTarget)=>t.kind==='building'?{x:(t.o as any).x,y:(t.o as any).base-(t.o as any).h,w:(t.o as any).w,h:(t.o as any).h}:t.kind==='vehicle'?vehicleBox(t.o as Vehicle):t.o as {x:number,y:number,w:number,h:number};
 const lineAlive=(t:LineTarget)=>t.kind==='troop'?(t.o as {hp:number}).hp>0&&isTroop(t.o):t.kind==='vehicle'?vehicles.includes(t.o as Vehicle)&&(t.o as Vehicle).state!=='held':t.kind==='building'?(t.o as any).hpNow>0:!!rival&&rival===t.o&&!rival.dead;
 const lineOrigin=()=>({x:player.x+bodyWidth()/2+player.face*bodyWidth()*.45,y:player.y+bodyHeight()-8});
@@ -2269,7 +2302,10 @@ function performStrike(strike:Strike|null,late=false){
  // Airborne or clinging there is no street to scoop, so he fires the shared single shot like everyone else.
  if(kind==='ranged'&&activeKaiju==='Kaiban'&&player.grounded&&!clingTo){combat.rangedCooldown=B.debrisCooldown;
   debris={t:animImpact(activeKaiju,player.crouched?'rangedCrouch':'rangedStand',combat.stage),dir:player.face};if(debris.t<=0)launchDebris();return;}
- // Sargathoth on the ground: Kelp Line. Airborne or clinging he fires the shared single shot (Bladder Bomb comes later).
+ // Sargathoth airborne or clinging: Bladder Bomb. The bladder leaves on the throw strip's impact frame (a wall-clinging throw reuses the same strip).
+ if(kind==='ranged'&&activeKaiju==='Sargathoth'&&(!player.grounded||clingTo)){if(bladderT)return;attack={anim:'bladderThrow',t:0};player.pose=.3;combat.rangedCooldown=SARG.bladderCooldown;
+  bladderT={t:animImpact(activeKaiju,'bladderThrow',combat.stage),dir:player.face};if(bladderT.t<=0)launchBladder();return;}
+ // Sargathoth on the ground: Kelp Line.
  if(kind==='ranged'&&activeKaiju==='Sargathoth'&&player.grounded&&!clingTo){startLine();return;}
  // Myrmex: L starts brewing a Venom Bomb (thrown on release), on the ground, in the air or on a wall.
  if(kind==='ranged'&&isMyrmex()){if(!brew&&!spit){attack=null;brew={t:0};}return;}
@@ -2701,7 +2737,7 @@ function update(dt:number){
  if(endIfDead())return;
  actionTime=Math.max(0,actionTime-dt);shake=Math.max(0,shake-dt*14);player.pose=Math.max(0,player.pose-dt);
  if(attack){attack.t+=dt;if(attack.t>=animDuration(activeKaiju,attack.anim,combat.stage))attack=null;}
- tickLine(dt);
+ tickLine(dt);tickBladders(dt);
  if(tremor){tremor.t-=dt;if(tremor.t<=0)launchTremor();}
  chargeArmor.on=activeKaiju==='Sargathoth';
  {const sg=activeKaiju==='Sargathoth'&&player.crouched&&player.grounded&&canAct(combat);holdfastT=sg?holdfastT+dt:0;const was=holdfast.on;holdfast.on=sg&&holdfastT>=SARG.holdfastDelay;holdfast.resist=SARG.holdfastResistance;
@@ -4607,7 +4643,7 @@ function render(){
  // Debris Shotgun rocks: tumbling slabs of street with a dark rim.
  for(const r of rocks){rect(r.x-camera-Math.sign(r.vx)*r.size*2.2-r.size*.6,r.y-r.size*.3-r.vy*.012,r.size*1.2,r.size*.6,'#c9a77c66');const sx=r.x-camera,z=r.size,c=Math.cos(r.spin),n=Math.sin(r.spin),pts=[[-1,-.6],[.7,-1],[1,.4],[-.3,.85]],at=(k:number)=>pts.map(([px,py])=>[sx+(px*c-py*n)*z*k,r.y+(px*n+py*c)*z*k]);poly(at(1.3),'#3b2f28');poly(at(1),'#9a8670');}
  // Magma Dive globs: a dark crust round a molten core with a short trailing streak.
- drawSwarm();
+ drawSwarm();drawBladders();
  // Poison clouds: soft purple puffs that churn, swell and thin out as they fade.
  for(const c of clouds){const sx=c.x-camera,f=Math.min(1,c.life/c.max*2.5),r=c.r*(1+MV.cloudGrow*(1-c.life/c.max));if(sx+r<-20||sx-r>viewW()+20)continue;
   for(let k=0;k<7;k++){const a=k*0.9+time*.35+c.x*.01,d=r*(.25+.35*((k*37)%10)/10),pr=r*(.45+.15*Math.sin(time*1.7+k));
@@ -4646,6 +4682,10 @@ if((window as any).__kaijuTest)Object.defineProperty(window,'kaijuTest',{value:{
  tangle:(what:'unit'|'vehicle'|'building'|'rival',i=0,seconds?:number)=>{const o=what==='unit'?military.units[i]:what==='vehicle'?vehicles[i]:what==='building'?buildings[i]:rival;if(!o)return false;tangle(o,seconds);return true;},
  // Put the camera's centre at world x without moving the kaiju (the mood ramp reads the camera: tests/nyc-mood.test.ts).
  setCamera:(cx:number)=>{camera=cx-viewW()/2;},
+ // Field a military unit of `type` centred at x, `alt` px above the street (aircraft hover there); returns its index in the debug unit list.
+ moveUnit:(i:number,cx:number,cy:number)=>{const u=military.units[i];if(u){u.x=cx-u.w/2;u.y=cy-u.h/2;}},
+ placeBloom:(x:number,y:number)=>{popBladder(x,y);},
+ fieldUnit:(type:string,x:number,alt=0)=>{const u=spawnUnit(military,type as any,x,1);u.x=x-u.w/2;if(alt)u.y=groundAt(x)-alt-u.h/2;return military.units.indexOf(u);},
  // Play as another kaiju (the campaign forces Kaiban in New York; tests that need a weaker carrier switch here).
  setKaiju:(k:string)=>{activeKaiju=k;},
  // Set building i alight, or smash the most valuable buildings until the block is `frac` destroyed.
