@@ -120,6 +120,11 @@ wet slap. Ground units within the landing radius (scaled by drop power, like the
 lays `anchorSnares` Kelp Snares to either side. Off a big drop, buildings touching the landing are Tangled. Uses the
 shared `dive` / `slam-land` strips.
 
+**Implemented (Anchor Drop card):**
+- **Gameplay (`anchorDrop()` in `src/game.ts`, called from `slamLand()` like Myrmex's Sting Dive / Tlézcatl's Magma Dive):** the normal dive damage and shockwave still happen. On top, every ground troop (no air, no naval), driving car and the rival inside the dive's landing zone (radius `MOVE.diveRadius` x scale, already grown by drop power) is `tangle()`d; a unit the slam killed is not. On the street the chain lays `SARG.anchorSnares` (2) Kelp Snares to either side, `anchorSnareSpacing` x scale apart (`placeSnare`, so the snare cap applies). A drop with power >= `SARG.anchorBigPower` (1.5, about a 150px fall) also Tangles every building the slam struck. The action banner reads ANCHOR DROP.
+- **Art:** `dive` (4 frames) and `slamLand` (8) registered on the Sargathoth entry in `src/presentation.ts` (SG1_LEFT, 256x192). PixelLab PixMiniMax clips assembled by `tools/sargathoth_s1_dive.py` (prompts in its header): the mound lifts and tentacles swing a rusty anchor on its chain under him; slam-land drops him onto it, squashes and sinks the anchor into the kelp. No extra procedural drawing yet.
+- **Not done:** no audio system exists in the repo, so the chain clank / wet slap is not played. Tests: `tests/sargathoth-dive.test.ts` (uses the `kaijuTest.lift(px)` hook to start a dive from height).
+
 ### Ultimate — Verdant Eruption
 Planted. It goes out, then **comes back**.
 

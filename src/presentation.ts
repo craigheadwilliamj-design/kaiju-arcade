@@ -956,6 +956,8 @@ export const SPRITES:Record<string,Form&{stages?:Record<number,Form>}>={
   lineStart:{src:'assets/sargathoth-s1-line-start.png',frames:6,fps:24,once:true,...SG1_LEFT},lineHold:{src:'assets/sargathoth-s1-line-hold.png',frames:4,fps:10,...SG1_LEFT},lineReel:{src:'assets/sargathoth-s1-line-reel.png',frames:8,fps:24,once:true,...SG1_LEFT},
   // Bladder Bomb (tools/sargathoth_s1_bladder.py, PixelLab art): a gas bladder swells on the crown, a tentacle flicks it away on the impact frame (the bladder itself is drawn in game, leaving from `mouth`), then it sinks back.
   bladderThrow:{src:'assets/sargathoth-s1-bladder-throw.png',frames:8,fps:18,once:true,impact:4,...SG1_LEFT,mouth:[89,108]},
+  // Anchor Drop (tools/sargathoth_s1_dive.py, PixelLab art, SG1_LEFT): dive lifts him and swings a rusty ship anchor on its chain down beneath him (held on the last frame); slamLand drops him onto it with a wet slap, the chain clanks slack and the anchor sinks into the kelp.
+  dive:{src:'assets/sargathoth-s1-dive.png',frames:4,fps:24,once:true,...SG1_LEFT},slamLand:{src:'assets/sargathoth-s1-slam-land.png',frames:8,fps:16,once:true,...SG1_LEFT},
   light1:{src:'assets/sargathoth-s1-light1.png',frames:8,fps:24,once:true,...SG1_LEFT},light2:{src:'assets/sargathoth-s1-light2.png',frames:8,fps:21,once:true,...SG1_LEFT},
   light3:{src:'assets/sargathoth-s1-light3.png',frames:8,fps:20,once:true,...SG1_LEFT},
   // Undertow (heavy): the mound swells into a tall column whose crest curls forward (tools/sargathoth_s1_heavy.py), trembles while held, then topples and crashes flat like a breaking wave, spraying debris.
