@@ -962,7 +962,10 @@ export const SPRITES:Record<string,Form&{stages?:Record<number,Form>}>={
   light3:{src:'assets/sargathoth-s1-light3.png',frames:8,fps:20,once:true,...SG1_LEFT},
   // Undertow (heavy): the mound swells into a tall column whose crest curls forward (tools/sargathoth_s1_heavy.py), trembles while held, then topples and crashes flat like a breaking wave, spraying debris.
   heavyRear:{src:'assets/sargathoth-s1-heavy-rear.png',frames:5,fps:20,once:true,...SG1_LEFT},heavyHold:{src:'assets/sargathoth-s1-heavy-hold.png',frames:4,fps:10,...SG1_LEFT},
-  heavySlam:{src:'assets/sargathoth-s1-heavy-slam.png',frames:9,fps:18,once:true,impact:3,...SG1_LEFT}}},
+  heavySlam:{src:'assets/sargathoth-s1-heavy-slam.png',frames:9,fps:18,once:true,impact:3,...SG1_LEFT},
+  // Verdant Eruption (tools/sargathoth_s1_ult.py, PixelLab art, SG1_LEFT, re-centred on the base): ultCharge (16 frames at 18 fps ~ SARG.vErupCharge) digs in and swells under pressure as seawater pools at the base; ultRoar bursts and a kelp column shoots up on impact frame 3 (`mouth` = its root on the crown) and holds tall; ultSettle (the Undertow) collapses it back to a low heap. The forest, flood, drains and debris are drawn in game.
+  ultCharge:{src:'assets/sargathoth-s1-ult-charge.png',frames:16,fps:18,once:true,...SG1_LEFT},ultRoar:{src:'assets/sargathoth-s1-ult-roar.png',frames:8,fps:16,once:true,impact:3,...SG1_LEFT,mouth:[105,111]},
+  ultSettle:{src:'assets/sargathoth-s1-ult-settle.png',frames:8,fps:14,once:true,...SG1_LEFT}}},
 };
 // Resolves the form drawn for a kaiju at a stage (stage omitted = base form).
 function form(name:string,stage?:number):Form|undefined{const s=SPRITES[name];return s&&((stage&&s.stages?.[stage])||s);}

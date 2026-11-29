@@ -1,6 +1,6 @@
 # Sargathoth — kit design
 
-Status: **design only.** Nothing here is implemented, and there is no art yet. This doc exists so the moveset is settled
+Status: **in progress.** Sections marked *Implemented* are in the game; the rest is still design. This doc exists so the moveset is settled
 before animation starts. All numbers are provisional starting points in `src/config.ts` style; tune in play.
 
 ## Identity
@@ -148,6 +148,17 @@ Planted. It goes out, then **comes back**.
 
 All of it counts as Ultimate damage, so none of it refills the meter.
 
+**Implemented (Verdant Eruption card):**
+- **Code (`src/game.ts`: `startVerdant` / `tickVerdant` / `verdantReach` / `verdantUndertow` / `drawVerdant`, state in `verdant`; numbers in `SARG`):** `useUltimate()` starts it and fixes the Ultimate's length: `vErupCharge` + the roar strip's time to its impact frame + `vErupRange / vErupSpeed` (the sweep) + the settle strip (about 3.2 s; he is invulnerable throughout like the other Ultimates). Range and speed both scale by √stage scale, so the sweep always takes the same time. Generic Ultimate pulses are off for him. Everything is Ultimate damage (`hit(..., true)`, `hitUnit(..., 'ultimate')`, `strikeRival(..., true)`), and `drainMilitary()` skips the interrupt-a-wind-up meter bonus for his Ultimate hits so nothing refills the meter.
+- **1 Charge:** Holdfast is on for the whole Ultimate (`holdfast.on`, no crouch needed). Nine drains `vErupDrain` apart gush green water (particles) and their manhole covers hop; the flood band grows out to 30 % of the range (`floodAt()`).
+- **2 Eruption (`ultRoar` impact frame, 3):** a bang at the strip's `mouth`, then the front moves out both ways at `vErupSpeed`. Each unit (aircraft too), loose vehicle (driving or parked, not lamps/held), the rival and building it passes is hit once: units and the rival take `vErupDamage`, then are `tangle()`d for the rest of the Ultimate plus `tangleSeconds` and hoisted `vErupHoist` px over `vErupHoistTime` (aircraft and boats are pinned where they are; the rival is lifted half as far); vehicles are Tangled and hoisted but take no HP damage (they have none). Buildings are Tangled and take `vErupBuildingDamage`; one left at or below `vErupWeak` of its HP drains the rest over `vErupCrumble` s in 0.15 s steps. Stipes (procedural: a swaying stalk to the top of the view, fronds, gas bladders) spring up every ~`vErupStipe` px behind the front.
+- **Debris:** `vErupDebris` pieces, half per side, each appearing above the view when the front reaches its x and falling; on landing each hits ground troops, the rival and buildings within `vErupDebrisRadius` + 0.4 x its width for `vErupDebrisDamage`. Stage sets the kit: S1 crates and buoys, S2 adds barrels and dinghies, S3 containers, a trawler hull and crates (bigger pieces, so a bigger blast).
+- **3 Undertow (`ultSettle`):** when the settle strip starts, every troop, vehicle and the rival that is still Tangled within `vErupRange` x 1.05 (this includes ones Tangled earlier by the Kelp Line, snares or Anchor Drop) is dragged in over the strip's length to a pile at his feet, each on the side it came from and back on the street. The stipes bend in and shrink away as the pile arrives, and pale streaks of water run toward him. When the Ultimate ends the pile is still Tangled for a fresh `tangleSeconds`, ready to grab or lash.
+- **4 Aftermath:** the flood (`vErupFloodDepth` px, a translucent band over the street `x +- range`) stays `vErupFloodSeconds`, fading over the last second; `vErupSnares` snares are laid alternately either side at about 30 % and 90 % of the range, with jitter (the snare cap still applies). Holdfast regen counts `floodAt()` as water, so anchoring in it heals him. `vErupUltRegen` (.5) scales that regen while the Ultimate itself is running.
+- **Art:** `ultCharge` (16 frames, 18 fps), `ultRoar` (8, 16 fps, `impact` 3, `mouth` [105,111]) and `ultSettle` (8, 14 fps) are PixelLab PixMiniMax clips chained into each other (`tools/sargathoth_s1_ult.py`, prompts in its header), SG1_LEFT, re-centred on the base (PixelLab drifts the swelling mound sideways). The charge swells the mound to nearly twice its base width, and the tallest roar frames touch the cell's top edge (PixelLab clips the fronds there). The forest, flood, drains, debris and the Tangle wraps are procedural for now.
+- **Not done:** no audio (no audio system in the repo); Stage 2 and 3 strips (Stage 1 art only so far); the forest's wraps and stipes are placeholders for final effect sprites.
+- Tests: `tests/sargathoth-ultimate.test.ts`; `kaijuDebug.verdant` shows the phase, front, tied targets, debris and flood.
+
 **Tuning risk:** the Undertow pull + snares + water regen together could snowball. If he feels too safe after his
 Ultimate, cut regen in the Ultimate's own water first. Keep the pull: that's the fun part.
 
@@ -187,6 +198,7 @@ bladderSpeed:480,bladderCloud:60,bladderCloudSeconds:2.5,bladderDamage:4,bladder
 // Verdant Eruption (Ultimate)
 vErupCharge:.9,vErupSpeed:700,vErupRange:1100,vErupDamage:60,vErupBuildingDamage:260,vErupCrumble:2,
 vErupDebris:14,vErupDebrisDamage:20,vErupFloodSeconds:6,vErupSnares:4,
+// plus the implementation's extras: vErupHoist:110,vErupHoistTime:.35,vErupWeak:.5,vErupDebrisRadius:34,vErupFloodDepth:14,vErupUltRegen:.5,vErupStipe:64,vErupDrain:130,
 // Boss
 bossHoldfastBreak:120,bossHoldfastStagger:1.5,
 ```
@@ -210,7 +222,7 @@ The dive uses the shared `dive` / `slam-land` strips, with the anchor and chain 
 to the dive only, which is why the stance strips are `holdfast-*`.
 
 **Effects and props (not body strips):** Kelp Snare (3 states), Kelp Line strand, bladder + bloom cloud, kelp forest
-stipes, debris pieces (per-stage set), floodwater and draining drains.
+stipes, debris pieces (per-stage set), floodwater and draining drains (procedural, done in `drawVerdant`).
 
 ## Open questions
 

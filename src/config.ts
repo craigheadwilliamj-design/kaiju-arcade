@@ -963,4 +963,12 @@ export const SARG = {lashReach:[1,1.2,1.6] as number[],lashPull:24,
  // Kelp Line (ranged, grounded; docs/SARGATHOTH_KIT.md): a strand lashes lineSpeed px/s out to lineRange x sqrt(stage scale) (x holdfastRange while anchored), latches the first troop,
  // vehicle, building or the rival (lineDamage, and Tangles it) and cools down lineCooldown s. A second L tap within reelWindow s of the hit reels it in at reelSpeed px/s: troops
  // and cars land reelLand px (x scale) off his leading edge, the rival is pulled reelRivalPull px and staggered reelStagger s, a building takes reelBuildingDamage and has a facade chunk flung at his feet.
- lineRange:520,lineSpeed:900,lineCooldown:.7,lineDamage:14,reelWindow:1,reelRivalPull:140,holdfastRange:1.5,reelSpeed:1400,reelLand:24,reelStagger:.8,reelBuildingDamage:30};
+ lineRange:520,lineSpeed:900,lineCooldown:.7,lineDamage:14,reelWindow:1,reelRivalPull:140,holdfastRange:1.5,reelSpeed:1400,reelLand:24,reelStagger:.8,reelBuildingDamage:30,
+ // Verdant Eruption (Ultimate; docs/SARGATHOTH_KIT.md): planted. He anchors (Holdfast) for vErupCharge s while the drains gush and the street floods, then on the roar strip's impact
+ // frame a kelp forest bursts up and races both ways at vErupSpeed px/s out to vErupRange px (both x sqrt stage scale, so the sweep always takes range/speed s). Troops, vehicles, aircraft
+ // and the rival it reaches take vErupDamage, are Tangled and hoisted vErupHoist px; every building takes vErupBuildingDamage and is Tangled, and one left under vErupWeak of its HP
+ // crumbles over vErupCrumble s. vErupDebris maritime pieces rain down in front of the forest, each vErupDebrisDamage on landing within vErupDebrisRadius px (pieces grow with stage).
+ // The settle strip is the Undertow: everything still Tangled is dragged to his feet. The street is left vErupFloodDepth px deep in water for vErupFloodSeconds and vErupSnares snares
+ // are laid through it. vErupUltRegen scales Holdfast's regen while the Ultimate itself runs (the tuning dial in the kit doc's risk note). All of it is Ultimate damage.
+ vErupCharge:.9,vErupSpeed:700,vErupRange:1100,vErupDamage:60,vErupBuildingDamage:260,vErupCrumble:2,vErupDebris:14,vErupDebrisDamage:20,vErupFloodSeconds:6,vErupSnares:4,
+ vErupHoist:110,vErupHoistTime:.35,vErupWeak:.5,vErupDebrisRadius:34,vErupFloodDepth:14,vErupUltRegen:.5,vErupStipe:64,vErupDrain:130};
