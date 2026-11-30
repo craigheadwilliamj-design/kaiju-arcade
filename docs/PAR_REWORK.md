@@ -69,7 +69,7 @@ Columns: screens / kind / growth `startStage-cap(capLift)` / military `tier`.
 - **Route:** start in the sewer outfall in the embankment wall below the island, waist-deep in the Seine. Climb the quay wall onto the lower quay, then up to street level. Notre-Dame (`|twin`, the rebuilt spire), the Sainte-Chapelle, the Pont Neuf. Police boats on the river, bateaux-mouches moored at the quay, patrol cars on the bridges.
 - **Swarm:** state 1. The first stray drones over the cathedral.
 - **Reuses:** water bands, police boats, climbing, a `spawn` start (Templo Mayor's pit start, drawn as a sewer outfall).
-- **New:** **the drain dive.** Marked storm drains in the street (`drains:[x,x][]`, linked in pairs): stand on one and press S to drop in, come up out of its partner with a short burst of acid. Any kaiju that fits can use it: Stage 1 and 2 drop in, Stage 3 is too big and stands on the grate like a manhole. Belial is the only one who comes out spitting acid; everyone else just comes up. It's the level's escape hatch and the city's sewer identity.
+- **New:** **the drain dive.** Marked storm drains in the street (`drains:[x,x][]`, linked in pairs): stand on one and press S to drop in, come up out of its partner with a short burst of acid. Only three kaiju can use it, the ones that already live underground: **Mogurodon** (the burrower), **Belial** (the sewers) and **Tlézcatl** (the magma). Each comes up its own way: Belial in an acid splash, Tlézcatl in a lava burst, Mogurodon in a spray of earth and paving. Still size-gated: Stage 1 and 2 drop in, Stage 3 is too big and stands on the grate like a manhole. For Kaiban, Myrmex, Sargathoth and Atomotitan in Free Play a grate is just a grate. It's the level's escape hatch and the city's sewer identity.
 
 **2. Le Marais and the Hôtel de Ville** (7 / stronghold / 1-1 / tier 2)
 - **Route:** east into the Marais: narrow medieval streets, then the Place de l'Hôtel de Ville. The target is the Hôtel de Ville: an ornate Renaissance-revival facade with the police command post in the square.
@@ -150,7 +150,7 @@ Columns: screens / kind / growth `startStage-cap(capLift)` / military `tier`.
 4. **Act 2 stronghold.** Settled: Champs-Élysées, the Grand Palais target, and the jet flypast (built on the existing `jet` unit).
 5. **Water cannons rinsing corrosion.** Settled: one stack per pass (fountains at Versailles rinse at the same rate).
 6. **Night level.** Settled: none. Paris stays soft overcast; the swarm's darkening sky at state 3 and 4 is its one change of light.
-7. **Drain dive scope.** Settled: any kaiju that fits (Stage 1 and 2). Only Belial surfaces with an acid burst.
+7. **Drain dive scope.** Settled: Mogurodon, Belial and Tlézcatl only, at Stage 1 and 2. Each surfaces with its own burst (acid, lava, earth).
 
 ## Shared notes (every card)
 
@@ -266,7 +266,7 @@ Each card stands alone: start a session with the card's text. Read this whole fi
 - **1. Île de la Cité** (`parCite` in `src/levels.ts`):
   - **The start.** `spawn` in a water band at the foot of the quay wall, in a sewer outfall arch (draw it; reuse The Battery's start-in-water). The lower quay, then the upper street: a step in `ground`, climbable, plus a ramp (the river ramp down to the quay, so a non-climber is never stuck).
   - Notre-Dame (`NOTRE-DAME|twin`, with the rebuilt spire), Sainte-Chapelle, the Pont Neuf (bridge system), police boats, moored bateaux-mouches as props (they float, card 4 makes them rideable).
-  - **The drain dive** (`drains?:[number,number][]`, linked pairs; config `DRAIN`): a grate in the street. A Stage 1 or 2 kaiju standing on one presses S to drop in (a short splash-down), is hidden and invulnerable for `DRAIN.travel` s, and comes up out of the partner grate with a burst that knocks back anything on it. Belial's burst is an acid splash (puddles, one stack). Stage 3 can't fit: S on a grate does what it does anywhere. `DRAIN.cooldown` per grate. Troops lose track of the kaiju while it's under. Three or four pairs here; later levels may reuse them.
+  - **The drain dive** (`drains?:[number,number][]`, linked pairs; config `DRAIN`): a grate in the street. Only Mogurodon, Belial and Tlézcatl can use it (`DRAIN.kaiju`, a list in config, not a check scattered through the code), and only at Stage 1 or 2. One standing on a grate presses S to drop in (a short splash-down), is hidden and invulnerable for `DRAIN.travel` s, and comes up out of the partner grate with a burst that knocks back anything on it, in its own element: Belial an acid splash (puddles, one stack), Tlézcatl a lava burst (a small lava pool, his Magma Dive glob code), Mogurodon a spray of earth and paving (debris, no hazard). Any other kaiju, or any at Stage 3: S on a grate does what it does anywhere. `DRAIN.cooldown` per grate. Troops lose track of the kaiju while it's under. Three or four pairs here; later levels may reuse them.
 - **2. Le Marais and the Hôtel de Ville** (`parMarais`):
   - Narrow streets of the Marais (tight gaps, low rooflines), then the square and the target.
   - **Target art** `art:'mairie'`: a long ornate Renaissance-revival facade with a central clock pavilion, the police command post in the square. `garrison`, flank toppling.
@@ -278,7 +278,7 @@ Each card stands alone: start a session with the card's text. Read this whole fi
 
 **Tests** (`tests/par-act1.test.ts`):
 - Each level's layout, growth, tier and crystal match the table.
-- A drain carries a Stage 1 and a Stage 2 kaiju to its partner, not a Stage 3; only Belial's exit leaves acid; troops lose aim while it's under.
+- A drain carries Mogurodon, Belial and Tlézcatl at Stage 1 and 2 to its partner; not at Stage 3, and never Kaiban, Myrmex, Sargathoth or Atomotitan. Each of the three surfaces with its own burst (acid puddles, a lava pool, debris). Troops lose aim while it's under.
 - A water cannon rinses one stack per pass, no faster, and nothing else rinses.
 - One run of each level with a non-Belial kaiju.
 
