@@ -110,12 +110,24 @@ A heap of kelp and old net lying on the street.
   is bottom-aligned like Stage 1 (it hangs 8 below the feet, the sprite drop). The drawn body is much bigger than that box: it runs 81-88
   world units back from his centre (the crown sticks out from the wall) and stands 109-120 above his feet, where the box is 69 tall. A
   box covering all of it would be about 110 x 115 world units (before the stage scale).
+- **Done (grab, carry, throw):** `grab` (13 @ 22, once) and `throw` (8 @ 18, once), as Stage 1, from `tools/sargathoth_s2_grab.py`, PixelLab
+  art on `SG2_LEFT` snapped to the base palette. Grab: the near claw reaches down to the street in front, closes round the prop, hoists it
+  high overhead and sets it on his **crown** (the top of the frond hair, picked over the shoulder because the carry strips are the plain
+  idle and walk with the claw back at his side, and the near shoulder sits against his face), pats it down and lowers the arm; the strip
+  ends on the base pose. The hold points (printed by the script) follow the claw: on the street at frame x 162 while it reaches and closes
+  (frames 0-3), in the fist at the waist, overhead and over the crown (4-6), then on the crown (7-12; it rises with him on 7-8 as he
+  stretches up). `carry` / `carry-walk` reuse the Stage 2 idle and walk on `SG2_NATIVE` with the crown spot (frame x 138, the frond top
+  sunk 6px in) as the hold. Throw starts with the claw up overhead (the prop leaves on the key press), hurls it forward and down overhand,
+  flings open at full stretch and swings back to his side. The release frame's hairline swoosh is stripped by a 3x3 opening.
+- **Reach (grab), for card 9:** `SARG.grabReach` 2 puts the Stage 2 grab box end at the shared body's half width plus 46 x 2, 116 world units
+  ahead of his centre (162 after the 1.4 stage scale). The claw closes on the prop about 69 units ahead (frame x 147-177) and its
+  farthest tip, mid-reach on frame 1, is about 88. So the box overreaches the closing claw by about 47 and the tip by about 28. A Stage 2
+  `grabReach` of about 1.0 matches the closing claw and 1.4 the tip; Stage 1's tentacle keeps 2.
 - **Registered:** `SARGATHOTH_S2` in `src/presentation.ts` as `stages[2]` with `borrow`, so every move without Stage 2 art plays the
   Stage 1 strip until it's drawn.
 - **Body box:** `sargBody()` only applies `SARG.body` at Stage 1, so Stage 2 uses the shared upright body, which suits this shape.
   Revisit once the strips are in and the reach of his arms is known.
-- **Still to draw:** grab/carry/throw, Kelp Line, Bladder Bomb, Anchor Drop
-  and Verdant Eruption.
+- **Still to draw:** Kelp Line, Bladder Bomb, Anchor Drop and Verdant Eruption.
 
 ## Passive — Holdfast
 
@@ -140,7 +152,7 @@ Kelp anchors with a holdfast, so this is his stance.
   - **Implemented (Stage 1):** `SARG.moveSpeed` (.8) scales both walking and running (shift or double-tap dash), so his run is a lumbering surge, not a sprint; the run strip is `tools/sargathoth_s1_run.py`. No water speed-up yet (open question 1).
 
 - **Climb strips (Stage 1 and 2, done):** Stage 2's are claw-hauling warps from `tools/sargathoth_s2_climb.py` (see "Stage 2 body and art"). Stage 1: `climb-grab` / `climb` (loop) / `climb-punch` / `climb-mantle` from `tools/sargathoth_s1_climb.py`: his walk rotated a quarter turn (belly to the wall), so the slime crawls up; grab tips him onto his side, mantle tips him back upright onto the roof. Climbing uses the shared climb rules at `SARG.climbSpeed` (.8) of normal speed, matching his walk.
-- **Grab strips (Stage 1, done):** `grab` from `tools/sargathoth_s1_grab.py` (PixelLab art: a kelp tentacle lashes out of the crown, coils round the prop, hauls it onto the top of the mound and withdraws; `SARG.grabReach` doubles his grab reach to match); `carry` and `carry-walk` reuse his idle and walk with the prop riding on the crown (hold points). `throw` (`tools/sargathoth_s1_throw.py`, PixelLab art) starts mid-whip, since the prop leaves on the key press: a tentacle snaps forward and up off the crown and recoils. Props leave `SARG.throwSpeed` (1.25) times as fast as the generic throw.
+- **Grab strips (Stage 1 and 2, done):** Stage 2's near claw sets the prop on his crown, from `tools/sargathoth_s2_grab.py` (see "Stage 2 body and art"). Stage 1: `grab` from `tools/sargathoth_s1_grab.py` (PixelLab art: a kelp tentacle lashes out of the crown, coils round the prop, hauls it onto the top of the mound and withdraws; `SARG.grabReach` doubles his grab reach to match); `carry` and `carry-walk` reuse his idle and walk with the prop riding on the crown (hold points). `throw` (`tools/sargathoth_s1_throw.py`, PixelLab art) starts mid-whip, since the prop leaves on the key press: a tentacle snaps forward and up off the crown and recoils. Props leave `SARG.throwSpeed` (1.25) times as fast as the generic throw.
 
 ## Moves
 
