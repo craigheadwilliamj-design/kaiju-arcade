@@ -82,11 +82,20 @@ A heap of kelp and old net lying on the street.
 - **Reach (Frond Lash):** Stage 2 has its own `SARG.lashReachStage[2]` = [1.3, 1.23, 1.75]. With the shared body (Stage 2 doesn't use
   `SARG.body`) each box ends 14 + 76 x reach ahead of his centre, about 113 / 108 / 147 world units: where the claw lands on each strip's
   reach frame. Stages 1 and 3 keep `lashReach` [1.6, 1.75, 1.7] (Stage 3 still plays the Stage 1 strips).
+- **Done (Undertow):** `heavy-rear` (5 @ 20, once), `heavy-hold` (4 @ 10, loop) and `heavy-slam` (9 @ 18, once, impact 3), as Stage 1,
+  from `tools/sargathoth_s2_heavy.py`, PixelLab art on `SG2_LEFT`. Both arms swell and rise overhead, tremble at the top while held, then
+  crash down on the street in front; a breaking wave of kelp and spray bursts up on frame 3 and washes out ahead. The body is snapped to
+  the base palette; the spray gets four water colours of its own (the base has no blues, and snapping it flattened the wave to cream and
+  dark green). The in-game surge and snares still leave from the crash frame.
+- **Reach (Undertow), for card 9:** `undertowReach` 1.5 puts the Stage 2 box end 14 + 96 x 1.5 = 158 world units ahead of his centre,
+  frame x 268 on `SG2_LEFT`: past the 256px frame. The wave reaches frame x 235 on the impact frame (about 131 world units, 1.22x) and
+  247 at its widest (141, 1.32x). So the box overreaches the drawn crash by about 27; card 9 can give Stage 2 its own `undertowReach`
+  (about 1.25) or leave it, since the surge rolls on ahead anyway.
 - **Registered:** `SARGATHOTH_S2` in `src/presentation.ts` as `stages[2]` with `borrow`, so every move without Stage 2 art plays the
   Stage 1 strip until it's drawn.
 - **Body box:** `sargBody()` only applies `SARG.body` at Stage 1, so Stage 2 uses the shared upright body, which suits this shape.
   Revisit once the strips are in and the reach of his arms is known.
-- **Still to draw:** run, jump, crouch, climb, grab/carry/throw, Undertow, Kelp Line, Bladder Bomb, Anchor Drop
+- **Still to draw:** run, jump, crouch, climb, grab/carry/throw, Kelp Line, Bladder Bomb, Anchor Drop
   and Verdant Eruption.
 
 ## Passive — Holdfast
@@ -124,7 +133,7 @@ Kelp anchors with a holdfast, so this is his stance.
 **Crouch light (pound):** a holdfast stomp that **places one Kelp Snare** just in front of him.
 
 ### Heavy — Undertow
-**Implemented so far (Stage 1):** a breaking-wave strip set (`tools/sargathoth_s1_heavy.py`); the hit lands on the slam's crash frame, reaches `SARG.undertowReach` x the normal heavy reach and rolls a surge wave ahead (`SARG.surge*`); charging is super armor (`chargeArmor` in `src/combat.ts`). The snare throw is implemented (see Kelp Snares).
+**Implemented so far (Stage 1):** a breaking-wave strip set (`tools/sargathoth_s1_heavy.py`; Stage 2 slams both arms down instead, `tools/sargathoth_s2_heavy.py`, see "Stage 2 body and art"); the hit lands on the slam's crash frame, reaches `SARG.undertowReach` x the normal heavy reach and rolls a surge wave ahead (`SARG.surge*`); charging is super armor (`chargeArmor` in `src/combat.ts`). The snare throw is implemented (see Kelp Snares).
 
 Hold → rear → slam (`heavy-hold` / `heavy-rear` / `heavy-slam`), the arm swelling as fronds bunch up on it. At
 `undertowSnareCharge` or more of a full charge, the slam throws `undertowSnares` Kelp Snares out across the street ahead.
