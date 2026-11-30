@@ -1,6 +1,6 @@
 # Paris rework plan (campaign redesign, city 4)
 
-**Status: draft. Design only, no cards written yet.** This is the first pass at the city: fixed decisions, story, the levels, and the open questions to settle before the work cards get written. Format follows `docs/MEX_REWORK.md`; read that first, since most of what Paris reuses was built there.
+**Status: draft. Design only, no cards written yet.** Settled: the boss arena (Eiffel Tower), the secret (Versailles), the boss breaks (corrode the legs) and water cannons (one stack per pass). Still open: questions 4, 6 and 7. The work cards get written once those are settled. Format follows `docs/MEX_REWORK.md`; read that first, since most of what Paris reuses was built there.
 
 Paris gets the treatment San Francisco, New York and Mexico City got: nine route levels plus one secret level in three acts, its own playable kaiju and boss, per-level growth, and one new opt-in mechanic per level (a `BlockDef` field or config block).
 
@@ -74,7 +74,7 @@ Columns: screens / kind / growth `startStage-cap(capLift)` / military `tier`.
 **2. Le Marais and the Hôtel de Ville** (7 / stronghold / 1-1 / tier 2)
 - **Route:** east into the Marais: narrow medieval streets, then the Place de l'Hôtel de Ville. The target is the Hôtel de Ville: an ornate Renaissance-revival facade with the police command post in the square.
 - **Reuses:** stronghold, `garrison`, flank toppling, police and SWAT.
-- **New:** **CRS water cannons.** Riot-police water-cannon trucks (a vehicle kind) that hose the kaiju back and, more importantly, **rinse corrosion** off buildings and units they spray. They're the first enemy that undoes Belial's work, so you learn to kill them first. Plus Hôtel de Ville target art (`art:'mairie'`).
+- **New:** **CRS water cannons.** Riot-police water-cannon trucks (a vehicle kind) that hose the kaiju back and **rinse corrosion** off the buildings and units they spray: **one stack per pass** of the jet (`rinseStacks:1`), not a full wipe. A target at full stacks under steady spray drifts back down; a quick Acid Vomit tops it up again. They're the first enemy that pushes back on Belial's work, so you learn to kill them first, but they slow you down rather than undo you. Plus Hôtel de Ville target art (`art:'mairie'`).
 
 **3. Les Halles and Châtelet** (7 / district / 1-1(2) / tier 2)
 - **Route:** the Forum des Halles under its canopy, the Saint-Eustache church, the Châtelet fountain. The RER and Metro hub runs underneath. The crystal is under the Forum, and it lifts the cap to 2. The Gendarmerie rolls in at the exit (`guard`).
@@ -117,14 +117,18 @@ Columns: screens / kind / growth `startStage-cap(capLift)` / military `tier`.
 **9. Tour Eiffel** (6 / boss / 3-3 / tier 5)
 - **The approach:** two screens of the Champ de Mars and the last push.
 - **The arena:** the tower, its four legs, the first and second platforms, the summit. Myrmex has built his hive into the lattice. He's a jumper and glider with the longest reach in the roster (3/4/2/5): he works from the platforms, throws venom bombs that leave poison clouds, and brings the Swarm.
-- **Breaks: the iron goes.** The tower is `iron` and acid is the only thing that hurts it. At each health break, a corroded section gives way and a level of the hive comes down:
-  1. The ground: Myrmex on the first platform, Belial below. Corrode a leg.
-  2. A leg fails, the tower lists, the first platform drops to a ramp: the fight goes up it.
-  3. The second platform: the hive is exposed.
-  4. The last stretch near the summit.
+- **Breaks: corrode the legs.** Myrmex's HP alone doesn't move the fight on. Each break needs **both**: his health down to the break fraction, **and** the current leg (or section) corroded through. Whichever lands second triggers the break. Until the leg goes he heals nothing but keeps his perch, so damage past the fraction is banked, not lost.
+  - **The legs** are `iron` tower parts with their own corrosion meter (`EIFFEL.legHP`, stacks from Acid Vomit, Pounce and Deluge, decaying slowly out of the acid). A leg at full corrosion and `corrodeBreak` gives way.
+  - **Myrmex fights for them.** He drops venom bombs onto the leg you're working, and his drones go for you while you stand at it, so corroding a leg is a commitment under fire, which suits a fragile kaiju that has to dart in and out.
+  - **The order:**
+    1. The ground: Myrmex on the first platform, Belial below. Corrode the first leg.
+    2. The leg fails, the tower lists, the first platform drops to a ramp: the fight goes up it. Corrode the second-platform supports.
+    3. The second platform falls away: the hive is exposed. Corrode the hive's mounting.
+    4. The last stretch near the summit, HP only.
+  - **Other kaiju (Free Play).** Without acid, heavy hits, slams and the Ultimate chip the legs directly (`EIFFEL.bluntIron`, a fraction of their damage), so any kaiju can win, just slower. Tlézcatl's fire heats the iron for a short damage bonus. Belial is the fastest by a distance, which is how it should be in his city.
 - **Reuses:** the `finale` machinery (`wake`, `breaks`, `retreats`), the climbing finale's perches from the Empire State (`finale.perches`, `perchesOf`, `cutLedge`), `iron`, `HIVE` drones.
 - **Finale:** at 0 health Myrmex lifts off the summit with the swarm and is gone south-east. `conquerCity` unlocks Myrmex and Sydney.
-- **New:** **Myrmex's boss kit** (its own card) and **a corrodable finale**: break progress tied to corrosion on the tower's legs, not only the rival's HP. *Open question 3 below.*
+- **New:** **Myrmex's boss kit** (its own card) and **a corrodable finale**: an opt-in `finale.legs` where each break needs the rival's HP fraction and the matching tower section corroded through. Test that HP alone never breaks, a leg alone never breaks, both together do in either order, blunt damage works for a non-acid kaiju, and no other finale picks it up.
 
 ### Secret: Versailles (5 / district / 3-3 / tier 5, `secret:true`, `after:'Montparnasse and the Catacombs'`)
 
@@ -135,16 +139,16 @@ Columns: screens / kind / growth `startStage-cap(capLift)` / military `tier`.
 - **Military:** tier 5 but light: the Garde Républicaine (mounted, ceremonial), a few helicopters.
 - **New:**
   - **The Hall of Mirrors reflects acid.** A mirrored wall bounces the Acid Vomit stream instead of stopping it, so you can bank shots down the gallery. Any other ranged attack bounces too (Free Play).
-  - **Fountains rinse.** The fountains run as standing water-cannon zones: corrosion washes off anything in their spray, so you have to break the fountain (or work around it) before the acid sticks.
+  - **Fountains rinse.** The fountains run as standing water-cannon zones, at the same rate (one stack per `rinseTick` in the spray), so a target in a fountain's spray needs more acid to stay corroded; break the fountain and the acid sticks.
 - **Tests:** mirrors bounce the stream (and only the stream's own level picks them up); fountains rinse corrosion; none of it appears elsewhere.
 
 ## Open questions
 
-1. **Boss arena.** Proposal: the Eiffel Tower, with the iron/corrosion breaks. The Empire State was a vertical boss fight two cities ago, so the risk is repetition. What differs: there the player climbed to the boss; here the boss owns the air and the player brings the tower down to him. Alternatives: **Sacré-Cœur on Montmartre** (a hill fight on the steps, the basilica as the hive; less vertical, less iron), or **the catacombs** (Belial's home turf, but dark and cramped, the reason Mexico rejected the Drenaje Profundo).
-2. **The secret.** Versailles (proposal) or **the Empire of the Dead**, a fully underground catacomb level. Picking the catacombs as the secret would move the twist out of level 7.
-3. **Corrodable finale.** Do the boss's breaks come from his HP (the usual) with the tower failing as set dressing, or must the player corrode the legs to force each break? The second is more Paris and more Belial, but other kaiju in Free Play need a way to break iron (heavy hits do slow damage?).
+1. **Boss arena.** Settled: the Eiffel Tower. What separates it from the Empire State: there the player climbed to the boss; here the boss owns the air and the player brings the tower down to him.
+2. **The secret.** Settled: Versailles. The catacombs stay in level 7.
+3. **Corrodable finale.** Settled: corrode the legs. Each break needs the HP fraction and the leg; blunt damage chips iron for other kaiju in Free Play.
 4. **Act 2 stronghold.** Champs-Élysées with the Grand Palais as the target. The jet strafing runs are the least certain "new" in the plan. Alternative: the Concorde obelisk as a heavy spear prop (but that's Zócalo's flagpole again).
-5. **Water cannons rinsing corrosion.** Strong counterplay, but it could feel like the game taking your work away. Rinse fully, or knock off one stack per pass?
+5. **Water cannons rinsing corrosion.** Settled: one stack per pass (fountains at Versailles rinse at the same rate).
 6. **Night level.** Paris is soft overcast today. Proposal: one night level, Act 2's Opéra (the lit boulevards, the Opéra at night), to give the city a change of light the way the eruption gave Mexico City one. Or keep it all overcast.
 7. **Drain dive scope.** Any kaiju that fits (proposal) or Belial only?
 
@@ -158,7 +162,7 @@ To be written once the open questions are settled. Same shape and order as Mexic
 4. **Act 2** (levels 4–6): `iron`, jets, Grand Palais art, bateaux-mouches. Needs 3.
 5. **Myrmex boss kit** (`MYRMEX_BOSS`): can run in parallel after 1.
 6. **Act 3 levels 7–8:** galleries, `comb`, the swarm rising. Needs 2 and 3.
-7. **Tour Eiffel:** needs 2, 4 (`iron`) and 5.
+7. **Tour Eiffel:** the arena, `finale.legs`, the perches. Needs 2, 4 (`iron`) and 5.
 8. **Versailles:** needs 1; the fountains need card 3's rinse.
 
 Shared rules carry over from `docs/MEX_REWORK.md` unchanged (opt-in only, SF/NYC/Mexico City/`*-classic` byte-identical, Sydney/HK/Tokyo unchanged, `tests/sydney.test.ts` re-pins `par` only, revert `qa/stress.json` unless intended). Paris block indices after card 1: 0 Île de la Cité, 1 Le Marais, 2 Les Halles, 3 Opéra, 4 Champs-Élysées, 5 Louvre, 6 Montparnasse, 7 Les Invalides, 8 Tour Eiffel, 9 Versailles.
