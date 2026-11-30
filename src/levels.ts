@@ -55,7 +55,8 @@ export const CITIES:City[]=[
  {id:'mex',name:'Mexico City',code:'MEX',kaiju:'Tlézcatl',boss:'Belial',difficulty:1,sky:'#d3a476',haze:'#f0c98a',colors:['#d9846a','#e7c07a','#8fb39a','#c9879c','#e2d6b8'],signs:['MERCADO','CAFE','HOTEL','TIENDA'],
   mood:{top:'#b7845e',bottom:'#f4c886',far:'#b48d78',mid:'#94735f',near:'#6f5a4d',win:'#ffd89a',lights:.45,sun:'#ffb35c',smog:true},style:'mex',
   material:{debris:['#e2d6b8','#d9846a','#c9b79c'],slab:.9},taxi:'#e8789f',cars:['#c25b3c','#6d8f5f','#d8c27a','#4f6f8f','#e4dccb'],ink:'#4a2f22'},
- {id:'par',name:'Paris',code:'PAR',boss:'Belial',difficulty:2,sky:'#a5bbca',haze:'#d7d6c0',colors:['#d8ccae','#cfc2a3','#e0d6bd','#c8bc9e'],signs:['CAFE','CINEMA','HOTEL','LIBRAIRIE'],
+ // Paris (PAR rework): Belial plays here, the final boss is Myrmex (the next city's kaiju).
+ {id:'par',name:'Paris',code:'PAR',kaiju:'Belial',boss:'Myrmex',difficulty:2,sky:'#a5bbca',haze:'#d7d6c0',colors:['#d8ccae','#cfc2a3','#e0d6bd','#c8bc9e'],signs:['CAFE','CINEMA','HOTEL','LIBRAIRIE'],
   mood:{top:'#9fb0bd',bottom:'#dcdbcf',far:'#a3acb2',mid:'#8b969c',near:'#6e7a80',win:'#efd9a0',lights:.25,sun:'#f4efe0'},style:'par',
   material:{debris:['#d8ccae','#bfb293','#e6dcc4'],slab:1.45},taxi:'#2b2f33',cars:['#7a8c99','#b9473b','#d6cdb5','#4b5d4f','#9aa0a6'],ink:'#33404a'},
  {id:'hkg',name:'Hong Kong',code:'HKG',boss:'Sargathoth',difficulty:3,sky:'#1c2740',haze:'#3b3f63',colors:['#c9c3b4','#a9b8b9','#d3b8a8','#9fb3a8'],signs:['MARKET','HOTEL','ARCADE','CAFE'],
@@ -79,6 +80,11 @@ export const CITIES:City[]=[
  {id:'mex-classic',name:'Mexico City (classic)',code:'MEX',boss:'Tlézcatl',difficulty:1,sky:'#d3a476',haze:'#f0c98a',colors:['#d9846a','#e7c07a','#8fb39a','#c9879c','#e2d6b8'],signs:['MERCADO','CAFE','HOTEL','TIENDA'],
   mood:{top:'#b7845e',bottom:'#f4c886',far:'#b48d78',mid:'#94735f',near:'#6f5a4d',win:'#ffd89a',lights:.45,sun:'#ffb35c',smog:true},style:'mex',
   material:{debris:['#e2d6b8','#d9846a','#c9b79c'],slab:.9},taxi:'#e8789f',cars:['#c25b3c','#6d8f5f','#d8c27a','#4f6f8f','#e4dccb'],ink:'#4a2f22'},
+ // The old Paris districts, off the route: a test fixture city (tests boot it through kaijuTest.gotoCity). Not in CAMPAIGN, so it
+ // never reaches Free Play, the campaign map, records or progress. Appended after mex-classic so no city index moved.
+ {id:'par-classic',name:'Paris (classic)',code:'PAR',boss:'Belial',difficulty:2,sky:'#a5bbca',haze:'#d7d6c0',colors:['#d8ccae','#cfc2a3','#e0d6bd','#c8bc9e'],signs:['CAFE','CINEMA','HOTEL','LIBRAIRIE'],
+  mood:{top:'#9fb0bd',bottom:'#dcdbcf',far:'#a3acb2',mid:'#8b969c',near:'#6e7a80',win:'#efd9a0',lights:.25,sun:'#f4efe0'},style:'par',
+  material:{debris:['#d8ccae','#bfb293','#e6dcc4'],slab:1.45},taxi:'#2b2f33',cars:['#7a8c99','#b9473b','#d6cdb5','#4b5d4f','#9aa0a6'],ink:'#33404a'},
 ];
 // `start`: open layouts set a mid-map spawn x; the player can roam both ways and leave by either end once the quota is met.
 // Blocks without it keep the classic west spawn and single eastern exit.
@@ -103,6 +109,9 @@ export type BlockDef={name:string,screens:number,kind:'district'|'stronghold'|'b
  // Mexico City rework (card 1), opt-in: `sinking` makes the lake-bed ground soft on this level (src/game.ts sinkAround): a heavy landing sinks the
  // buildings round it and one sunk far enough gives way. Set on Templo Mayor and the five `mex-classic` blocks only.
  sinking?:true,
+ // Paris rework (card 1), opt-in: `catacombs` puts the catacombs under every street on this level (src/game.ts): a slam caves the street in
+ // anywhere, catacombDepth deep, drawn as an ossuary. Set on Montparnasse and the five `par-classic` blocks only (never on a boss arena: its pits stay ordinary).
+ catacombs?:true,
  // Mexico City rework (card 2), opt-in: `volcano` is Popocatépetl's state on this level (1 wisp, 2 plume, 3 ash, 4 erupting; absent = today's skyline, state 0;
  // src/game.ts, CONFIG VOLCANO). `volcanoOn:'target'` (a level that starts at 3) switches to 4 when its stronghold target dies, once. `ashLate:x` (state 2) starts ash
  // falling after the kaiju passes x. Only the Mexico City route levels set them; the other cities and `mex-classic` never do.
@@ -1245,17 +1254,53 @@ const MEX_CLASSIC:BlockDef[]=[
  {...district('mex','Chapultepec Assault',8,[[400,'x'],[514,'h'],[647,'h'],[784,'s','tank'],[1075,'L','CASTILLO DE CHAPULTEPEC|twin'],[1300,'s','tank'],[1386,'m','cache'],[1512,'S'],[1793,'x'],[1909,'h'],[2047,'x'],[2163,'l'],[2327,'F'],[2589,'m'],[2707,'m','cache'],[2827,'L','MUSEO SOUMAYA|dome'],[3254,'n'],[3326,'h'],[3464,'x'],[3577,'m'],[3930,'x','radar'],[4042,'h'],[4175,'m','tank'],[4292,'m','tank'],[4661,'h'],[4794,'L','TORRE REFORMA|tower'],[5043,'h'],[5187,'F'],[5454,'m'],[5574,'m'],[5689,'h'],[5823,'s'],[5917,'S'],[6164,'l'],[6320,'m'],[6440,'l'],[6598,'L','ESTELA DE LUZ|needle'],[6897,'s'],[6982,'n'],[7054,'m'],[7169,'h']],[220,950,1650,2360,3120,4040,4730,5500,6230,6950],[590,1320,2030,2770,3650,4390,5100,5840,6580,7300],'district',3840),sinking:true as const},
  {...district('mex','Tlézcatl Arena',4,[[510,'h'],[940,'m'],[1360,'l'],[1800,'s'],[2220,'t'],[2600,'m'],[3040,'h'],[3450,'s']],[370,820,1670,2480,3330],[390,1240,2080,2930],'boss'),sinking:true as const},
 ];
+// ---- Paris (PAR rework scaffold, docs/PAR_REWORK.md) ----
+// Nine route levels plus the secret Versailles, as placeholders drawn with cityLevel() and the existing presets. Names, screens, kind,
+// growth, exits and the rejoin are final; the layouts and each level's one new mechanic come in the later cards. Belial plays here.
+const PAR_ROW='s,m,m,_,h,m,s,_,m,h,_,l,m,_',PAR_TALL='h,l,m,_,x,h,_,l,s,_',PAR_LOW='r,s,m,s,_';
+const parRep=(unit:string,n:number)=>Array(n).fill(unit).join(',');
+const PARIS:BlockDef[]=[
+ // 1. Act 1 (Stage 1, cap 1). Île de la Cité: up out of a sewer outfall in the Seine.
+ {...cityLevel('par','Île de la Cité',7,'district',parRep(PAR_LOW,6),[],{startStage:1,cap:1,tier:1}),police:true,air:[sc(3600)]},
+ // 2. Le Marais and the Hôtel de Ville.
+ {...cityLevel('par','Le Marais and the Hôtel de Ville',7,'stronghold',parRep(PAR_ROW,4),[],{startStage:1,cap:1,tier:2},{target:4000}),
+  target:{x:sc(4000),label:'HÔTEL DE VILLE',art:'command'},police:true,air:[sc(3000)]},
+ // 3. Les Halles and Châtelet: the crystal under the Forum lifts the cap to 2, the Gendarmerie rolls in.
+ {...cityLevel('par','Les Halles and Châtelet',7,'district',`${PAR_ROW},${parRep(PAR_LOW,4)}`,[],{startStage:1,cap:1,capLift:2,tier:2}),crystal:sc(3900),guard:true,police:true,air:[sc(3000)]},
+ // 4. Act 2 (Stage 2, cap 2). Opéra and the Grands Boulevards.
+ {...cityLevel('par','Opéra and the Grands Boulevards',7,'district',parRep(PAR_TALL,5),[],{startStage:2,cap:2,tier:2}),guard:true,police:true,air:[sc(2400),sc(4800)]},
+ // 5. Champs-Élysées: the avenue and the Grand Palais.
+ {...cityLevel('par','Champs-Élysées',8,'stronghold',parRep(PAR_ROW,5),[],{startStage:2,cap:2,tier:3},{target:6000}),
+  target:{x:sc(6000),label:'GRAND PALAIS',art:'command'},guard:true,police:true,air:[sc(2600)]},
+ // 6. The Louvre and the Tuileries: there and back from mid-map. The crystal under the inverted pyramid lifts the cap to 3. East exit leads on
+ // to Montparnasse (the main route); the west exit, along the river, leads to the secret Versailles.
+ {...cityLevel('par','The Louvre and the Tuileries',8,'district',`${parRep(PAR_LOW,3)},>2400,=,=,>4200,=,>5400,${parRep(PAR_LOW,2)}`,[],{startStage:2,cap:2,capLift:3,tier:3}),
+  start:sc(3840),crystal:sc(4400),guard:true,exits:{east:'Montparnasse and the Catacombs',west:'Versailles'}},
+ // 7. Act 3 (Stage 3, cap 3). Montparnasse and the Catacombs: the one reworked level with the catacombs twist.
+ {...cityLevel('par','Montparnasse and the Catacombs',8,'district',parRep(PAR_TALL,6),[],{startStage:3,cap:3,tier:4}),catacombs:true,guard:true,police:true,air:[sc(2600),sc(4400),sc(6400)]},
+ // 8. Les Invalides: the Military Governor's command post.
+ {...cityLevel('par','Les Invalides',8,'stronghold',`${parRep(PAR_LOW,3)},${parRep(PAR_ROW,3)}`,[],{startStage:3,cap:3,tier:4},{target:5600}),
+  target:{x:sc(5600),label:'LES INVALIDES',art:'command'},guard:true,police:true,air:[sc(2600),sc(4000)]},
+ // 9. Tour Eiffel (boss): the approach, then the arena. Myrmex is the rival (shared moveset until his kit).
+ cityLevel('par','Tour Eiffel',6,'boss',`s,m,h,_,m,s,l,_,h,m`,[],{startStage:3,cap:3,tier:5}),
+ // Secret. Versailles, reached from the Louvre's west exit; rejoins the route at Montparnasse.
+ {...cityLevel('par','Versailles',5,'district',parRep('s,r,s,_',5),[],{startStage:3,cap:3,tier:5,secret:true}),
+  after:'Montparnasse and the Catacombs',secretId:'versailles',lore:'THE RER C RUNS WEST TO THE PALACE.',guard:true,police:true},
+];
+// The old five Paris blocks, kept verbatim as the off-route fixture city 'par-classic' (not in CAMPAIGN, never shown in Free Play,
+// the map or the records). Each has the catacombs (`catacombs`), as the whole city did before the rework.
+const PAR_CLASSIC:BlockDef[]=[
+ {...district('par','Left Bank',4,[[400,'n'],[468,'l'],[625,'L','NOTRE-DAME|twin'],[829,'S'],[1208,'h','cache'],[1344,'m','tank'],[1462,'l'],[1618,'h','cache'],[2085,'s','tank'],[2171,'L','PANTHÉON|dome'],[2423,'l'],[2587,'S'],[2825,'l','radar'],[2980,'m','tank'],[3097,'h'],[3231,'L','TOUR MONTPARNASSE|tower'],[3435,'F'],[3573,'l']],[200,810,1370,2010,2730,3360],[460,1020,1640,2180,3060,3590],'district',1920),catacombs:true as const},
+ {...district('par','Grand Boulevards',6,[[400,'n'],[471,'m','tank'],[588,'n'],[655,'s','tank'],[749,'F'],[939,'L','ARC DE TRIOMPHE|arch'],[1248,'s'],[1336,'m','cache'],[1462,'S'],[1723,'h'],[1861,'l'],[2019,'m','cache'],[2136,'m'],[2525,'h'],[3102,'L','OPÉRA GARNIER|dome'],[3353,'m','tank'],[3695,'m','tank'],[3812,'n'],[3879,'s'],[3965,'h'],[4109,'S'],[4349,'l'],[4502,'h'],[4640,'m'],[4757,'L','GALERIES LAFAYETTE|tower'],[4961,'F'],[5151,'m'],[5269,'s'],[5353,'h'],[5491,'x','radar']],[210,840,1510,2110,2810,3670,4270,4960,5590],[500,1180,1800,2470,3090,3910,4580,5270],'district',2880),catacombs:true as const},
+ {...district('par','Crystal Citadel',8,[[400,'s'],[485,'m'],[604,'l'],[762,'m'],[877,'h'],[1010,'x'],[1125,'s'],[1211,'l'],[1367,'s'],[1455,'s'],[1541,'m'],[1656,'x'],[1772,'m'],[1889,'n'],[1960,'x'],[2073,'x'],[2185,'l'],[2338,'l'],[2491,'l'],[2649,'l'],[2803,'m'],[2922,'n'],[2991,'h'],[3310,'b'],[3580,'b'],[3760,'b'],[4020,'b'],[4350,'b'],[4480,'m'],[4595,'m'],[4710,'h'],[4846,'x'],[4961,'s'],[5049,'s'],[5135,'m'],[5252,'m'],[5367,'h'],[5503,'m'],[5619,'m'],[5734,'h'],[5870,'m'],[5987,'x'],[6098,'s'],[6182,'m'],[6297,'x'],[6411,'n'],[6479,'h'],[6615,'n'],[6682,'s'],[6768,'x'],[6882,'l'],[7040,'s'],[7128,'n'],[7195,'s'],[7281,'h'],[7418,'m'],[7537,'n']],[200,1110,1950,2790,4550,5400,6280,7130],[650,1500,2360,3170,4540,5390,6250,7100],'stronghold'),catacombs:true as const},
+ {...district('par','Seine Offensive',8,[[400,'s','tank'],[483,'l'],[638,'s','tank'],[725,'s'],[1054,'L','TOUR EIFFEL|lattice'],[1276,'h'],[1412,'s'],[1506,'S'],[1792,'h'],[1930,'s'],[2015,'m','cache'],[2131,'h'],[2275,'F'],[2464,'x'],[2577,'x'],[2693,'x'],[2804,'L','SACRÉ-CŒUR|dome'],[3147,'s'],[3230,'h'],[3366,'m'],[3484,'h','cache'],[3977,'n'],[4045,'m','tank'],[4165,'m','tank'],[4282,'l'],[4675,'h'],[4808,'L','LES INVALIDES|dome'],[5100,'l'],[5264,'F'],[5530,'l'],[5687,'m'],[5805,'m'],[5922,'s'],[6016,'S'],[6248,'s'],[6335,'x','radar'],[6447,'l'],[6600,'L','GRANDE ARCHE|arch'],[7006,'s'],[7091,'n'],[7162,'n'],[7234,'x']],[210,870,1540,2150,2860,3470,4140,4840,5750,6470,7140],[530,1180,1810,2470,3170,3760,4510,5400,6100,6780,7430],'district',3840),catacombs:true as const},
+ {...district('par','Belial Arena',4,[[480,'s'],[870,'h'],[1300,'m'],[1720,'l'],[2150,'t'],[2540,'h'],[2980,'s'],[3380,'m']],[340,760,1180,2010,2850,3260],[360,1150,1980,2810,3590],'boss'),catacombs:true as const},
+];
 export const LEVELS:BlockDef[][]=[
  SAN_FRANCISCO,
  NEW_YORK,
  MEXICO_CITY,
- [
- district('par','Left Bank',4,[[400,'n'],[468,'l'],[625,'L','NOTRE-DAME|twin'],[829,'S'],[1208,'h','cache'],[1344,'m','tank'],[1462,'l'],[1618,'h','cache'],[2085,'s','tank'],[2171,'L','PANTHÉON|dome'],[2423,'l'],[2587,'S'],[2825,'l','radar'],[2980,'m','tank'],[3097,'h'],[3231,'L','TOUR MONTPARNASSE|tower'],[3435,'F'],[3573,'l']],[200,810,1370,2010,2730,3360],[460,1020,1640,2180,3060,3590],'district',1920),
- district('par','Grand Boulevards',6,[[400,'n'],[471,'m','tank'],[588,'n'],[655,'s','tank'],[749,'F'],[939,'L','ARC DE TRIOMPHE|arch'],[1248,'s'],[1336,'m','cache'],[1462,'S'],[1723,'h'],[1861,'l'],[2019,'m','cache'],[2136,'m'],[2525,'h'],[3102,'L','OPÉRA GARNIER|dome'],[3353,'m','tank'],[3695,'m','tank'],[3812,'n'],[3879,'s'],[3965,'h'],[4109,'S'],[4349,'l'],[4502,'h'],[4640,'m'],[4757,'L','GALERIES LAFAYETTE|tower'],[4961,'F'],[5151,'m'],[5269,'s'],[5353,'h'],[5491,'x','radar']],[210,840,1510,2110,2810,3670,4270,4960,5590],[500,1180,1800,2470,3090,3910,4580,5270],'district',2880),
- district('par','Crystal Citadel',8,[[400,'s'],[485,'m'],[604,'l'],[762,'m'],[877,'h'],[1010,'x'],[1125,'s'],[1211,'l'],[1367,'s'],[1455,'s'],[1541,'m'],[1656,'x'],[1772,'m'],[1889,'n'],[1960,'x'],[2073,'x'],[2185,'l'],[2338,'l'],[2491,'l'],[2649,'l'],[2803,'m'],[2922,'n'],[2991,'h'],[3310,'b'],[3580,'b'],[3760,'b'],[4020,'b'],[4350,'b'],[4480,'m'],[4595,'m'],[4710,'h'],[4846,'x'],[4961,'s'],[5049,'s'],[5135,'m'],[5252,'m'],[5367,'h'],[5503,'m'],[5619,'m'],[5734,'h'],[5870,'m'],[5987,'x'],[6098,'s'],[6182,'m'],[6297,'x'],[6411,'n'],[6479,'h'],[6615,'n'],[6682,'s'],[6768,'x'],[6882,'l'],[7040,'s'],[7128,'n'],[7195,'s'],[7281,'h'],[7418,'m'],[7537,'n']],[200,1110,1950,2790,4550,5400,6280,7130],[650,1500,2360,3170,4540,5390,6250,7100],'stronghold'),
- district('par','Seine Offensive',8,[[400,'s','tank'],[483,'l'],[638,'s','tank'],[725,'s'],[1054,'L','TOUR EIFFEL|lattice'],[1276,'h'],[1412,'s'],[1506,'S'],[1792,'h'],[1930,'s'],[2015,'m','cache'],[2131,'h'],[2275,'F'],[2464,'x'],[2577,'x'],[2693,'x'],[2804,'L','SACRÉ-CŒUR|dome'],[3147,'s'],[3230,'h'],[3366,'m'],[3484,'h','cache'],[3977,'n'],[4045,'m','tank'],[4165,'m','tank'],[4282,'l'],[4675,'h'],[4808,'L','LES INVALIDES|dome'],[5100,'l'],[5264,'F'],[5530,'l'],[5687,'m'],[5805,'m'],[5922,'s'],[6016,'S'],[6248,'s'],[6335,'x','radar'],[6447,'l'],[6600,'L','GRANDE ARCHE|arch'],[7006,'s'],[7091,'n'],[7162,'n'],[7234,'x']],[210,870,1540,2150,2860,3470,4140,4840,5750,6470,7140],[530,1180,1810,2470,3170,3760,4510,5400,6100,6780,7430],'district',3840),
- district('par','Belial Arena',4,[[480,'s'],[870,'h'],[1300,'m'],[1720,'l'],[2150,'t'],[2540,'h'],[2980,'s'],[3380,'m']],[340,760,1180,2010,2850,3260],[360,1150,1980,2810,3590],'boss'),
- ],
+ PARIS,
  [
  terrain(district('hkg','Kowloon Streets',4,[[400,'s','tank'],[486,'n'],[553,'m','tank'],[668,'L','CHUNGKING MANSIONS|tower'],[1026,'h'],[1160,'s'],[1243,'x'],[1358,'m'],[2091,'h','radar'],[2224,'L','TIN HAU TEMPLE|pagoda'],[2425,'m','tank'],[2776,'m','tank'],[2895,'m','cache'],[3010,'m'],[3126,'L','LADIES MARKET|tower'],[3461,'n'],[3533,'s'],[3618,'s']],[210,830,1500,2000,2680,3300],[530,1130,1710,2310,2990,3620],'district',1920),[[0,0],[380,0],[872,0],[1012,22],[1484,22],[2077,44],[2551,44],[2762,66],[3330,66],[3447,88],[3840,88]]),
  terrain(district('hkg','Nathan Road',6,[[400,'m','cache'],[516,'m','tank'],[633,'l'],[789,'L','PENINSULA HOTEL|twin'],[1180,'s','tank'],[1263,'m'],[1381,'n'],[1451,'m'],[1859,'m'],[1979,'h','cache'],[2116,'h'],[2250,'h'],[3046,'m','tank'],[3165,'L','CLOCK TOWER|tower'],[3454,'m','tank'],[3885,'m'],[4001,'h'],[4135,'x','radar'],[4248,'s'],[4624,'m'],[4740,'L','ICC TOWER|needle'],[4995,'m'],[5350,'l'],[5503,'x'],[5614,'n']],[210,930,1570,2250,2930,3600,4340,5050,5660],[540,1240,1930,2560,3280,3990,4660,5360],'district',2880),[[0,0],[380,0],[993,0],[1166,22],[1577,22],[1845,44],[2394,44],[3032,66],[3580,66],[3871,88],[4342,88],[4610,88],[5121,88],[5336,88],[5760,88]]),
@@ -1273,6 +1318,7 @@ export const LEVELS:BlockDef[][]=[
  NYC_CLASSIC,
  SYDNEY,
  MEX_CLASSIC,
+ PAR_CLASSIC,
 ];
 // City systems for every city's open blocks (and Midtown): a west and an east grid and, outside Paris (cables run underground there),
 // a line of power poles down the street. Their substations, fuel stations, radars and rooftop tanks are in the entries above.

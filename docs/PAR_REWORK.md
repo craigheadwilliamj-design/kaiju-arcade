@@ -1,6 +1,6 @@
 # Paris rework plan (campaign redesign, city 4)
 
-**Status: planned, no cards started.** Every open question is settled (see "Open questions"). The eight work cards are at the end of this file; card 1 (scaffold) blocks the rest. Format follows `docs/MEX_REWORK.md`; read that first, since most of what Paris reuses was built there.
+**Status: card 1 (scaffold) code in, QA playthrough blocked.** Every open question is settled (see "Open questions"). The eight work cards are at the end of this file. The city entry, the nine placeholder route levels and Versailles, the `par-classic` fixture city, the opt-in `catacombs` field, the retargeted tests, `tests/par-scaffold.test.ts` and the README are in, and `npm test` is green. **`npm run qa` fails in Paris:** the bot, now forced to play Belial, dies in Act 1 (see "Open: the QA bot and Belial" under the card 1 notes). `qa/playthrough.json` is still the last passing 47-level run. Cards 2, 5 and 8 can start; the blocker needs a decision first. Format follows `docs/MEX_REWORK.md`; read that first, since most of what Paris reuses was built there.
 
 Paris gets the treatment San Francisco, New York and Mexico City got: nine route levels plus one secret level in three acts, its own playable kaiju and boss, per-level growth, and one new opt-in mechanic per level (a `BlockDef` field or config block).
 
@@ -184,6 +184,8 @@ Each card stands alone: start a session with the card's text. Read this whole fi
 ---
 
 ## Card 1: Scaffold — the city entry, the route and the `par-classic` fixture
+
+**Done except the QA playthrough** (see the card 1 notes under "Done: notes for later cards").
 
 **Goal.** Paris is laid out the redesign way: nine route levels and one secret level, as placeholders with the right names, sizes, kinds, growth, tiers, exits and rejoin. Belial is forced, Myrmex is the boss, and the old five districts survive as an off-route fixture city. *Blocks every other card.*
 
@@ -424,3 +426,24 @@ Each card stands alone: start a session with the card's text. Read this whole fi
 - One run with a non-Belial kaiju.
 
 **Done when** the tests are green and screenshots show a banked shot down the Hall of Mirrors and a fountain rinsing (`par-8-*.png`).
+
+---
+
+## Done: notes for later cards
+
+- **Card 1 (scaffold).**
+  - `PARIS` and `PAR_CLASSIC` are in `src/levels.ts` (just before `LEVELS`). The placeholders are `cityLevel('par', …)` over three patterns (`PAR_ROW`, `PAR_TALL`, `PAR_LOW`) with `parRep`; each act card replaces its levels' entries with a `parXxx()` builder the way Mexico City's cards did. Every layout must stay distinct (`tests/campaign.test.ts` hashes building x/w across all levels).
+  - The three placeholder strongholds use `art:'command'`; card 3 adds `mairie`, card 4 `nave`, card 6 `invalides` to the `target.art` union.
+  - **The catacombs gate** is `block.catacombs` in two places in `src/game.ts`: the pit code (`cata=!!block.catacombs&&block.kind!=='boss'`, beside `addPit(…TW.catacombDepth…)`) and `drawPits` (the ossuary). Montparnasse sets it in the placeholder already; card 6 must keep it on `parMontparnasse`. Without it a Paris level has no pits at all unless it has a `subway` or `garage`, so Île de la Cité's slams open nothing.
+  - **Pins.** `tests/sydney.test.ts` re-pins `par` (`0b33a64d67cb4580`) and checks that `par-classic` with its id/name put back and `catacombs` stripped is the old `par` pin `990f83d9c463c3ec`. Every later card that changes Paris's levels re-pins `par` only.
+  - `par-classic` is appended last in `CITIES`/`LEVELS` (after `mex-classic`); Sydney is now `CITIES.length-3`.
+  - Versailles has `secretId:'versailles'`, `after:'Montparnasse and the Catacombs'`; `tests/alcatraz.test.ts` lists it in `secretIds()` and excludes it from the "nobody else has secret fields" check.
+  - `tests/belial-boss.test.ts`'s "Paris's arena" check now boots `par-classic`'s Belial Arena; the real Tour Eiffel has Myrmex on the shared moveset until card 5.
+  - The header label in `public/index.html` (`7 CITIES / 51 LEVELS`) is hardcoded; it had been left at 43 since the Mexico City rework.
+  - Screenshots: `docs/screenshots/par-1-*.png`.
+  - **Open: the QA bot and Belial.** `npm run qa` plays the campaign with a melee-only bot (Heavy and the Ultimate, never ranged). Paris is the first city that forces a defence-1 kaiju, and the bot can't keep him alive:
+    - At `difficulty:2` it dies in Le Marais (level 2): 147 damage in the level, against Tlézcatl's 72 in the Zócalo.
+    - At `difficulty:1` (tried, not kept) it clears Act 1 on fumes (25 HP after Les Halles), shrinks to Stage 1 and dies in the Opéra (level 4).
+    - A Belial-only bot rule that stood off and spewed Acid Vomit in bursts did worse (died in level 1: standing still to spew is standing in the fire).
+    - The options are a real kiting bot routine for Belial (move, spew on the move, back off), a balance change (Paris's military early on, or Belial's Stage 1 toughness), or both. The bot result is also a playtest signal: Act 1 as Belial against `difficulty:2` may be harsh for players too.
+

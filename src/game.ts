@@ -527,7 +527,8 @@ function dropSpan(s:Span,ult:boolean){if(!s.alive)return;s.alive=false;s.fall=.0
 // Cave the street in over a subway line at cx (never under a standing building). Returns true if a pit opened.
 function caveIn(cx:number,width:number,ult=false){
  if(block.sinkholes&&strikeSinkholes(cx,ult))return true;
- const cata=style()==='par'&&block.kind!=='boss',gar=block.garage?.find(([p,q])=>cx>=p&&cx<q);if(!(cata||gar||block.subway?.some(([a,z])=>cx>=a&&cx<z))||pitAt(cx))return false;let a=cx-(gar?Math.max(width,SFC.garageWidth):width)/2,z=cx+(gar?Math.max(width,SFC.garageWidth):width)/2;
+ const cata=!!block.catacombs&&block.kind!=='boss',// Paris's catacombs, opt-in per level (BlockDef.catacombs)
+gar=block.garage?.find(([p,q])=>cx>=p&&cx<q);if(!(cata||gar||block.subway?.some(([a,z])=>cx>=a&&cx<z))||pitAt(cx))return false;let a=cx-(gar?Math.max(width,SFC.garageWidth):width)/2,z=cx+(gar?Math.max(width,SFC.garageWidth):width)/2;
  for(const b of buildings)if(b.kind!=='tiny'&&b.hpNow>0){if(b.x+b.w<=cx&&b.x+b.w>a)a=b.x+b.w;if(b.x>=cx&&b.x<z)z=b.x;}
  const [la,lz]=cata?[0,worldWidth]:(block.subway?.find(([p,q])=>cx>=p&&cx<q)??gar)!;a=Math.max(a,la);z=Math.min(z,lz);if(z-a<60||deckAt(cx)||submerged(cx))return false;
  const fresh=true;addPit(a,z,groundAt(cx)+(cata?TW.catacombDepth:pitDepth()));
@@ -3714,7 +3715,7 @@ function drawTrains(a:number,z:number){const f=tunnelFloor(),car=R.trainLength/3
    for(let w=cx+10;w<cx+car-14;w+=22)if(w>ca&&w+12<cz)rect(w,f-33,12,10,'#f2e6a8');}
   const nose=t.dir>0?x0+R.trainLength:x0;if(!t.crashed&&nose>a&&nose<z)rect(nose-(t.dir>0?4:0),f-30,4,6,'#fff4c0');}}
 // Subway cave-ins: a hole through the street onto the tunnel, rails at the bottom, a train when one is passing.
-function drawPits(){const cata=style()==='par'&&!block.subway;for(const p of pitList()){const a=p.x0-camera,z=p.x1-camera;if(z<-20||a>viewW()+20)continue;const top=C.ground-4,f=p.floor;
+function drawPits(){const cata=!!block.catacombs&&!block.subway;for(const p of pitList()){const a=p.x0-camera,z=p.x1-camera;if(z<-20||a>viewW()+20)continue;const top=C.ground-4,f=p.floor;
  if(block.sinkholes?.some(([sa,sz],i)=>sinkOpen.has(i)&&p.x0>=sa-1&&p.x1<=sz+1)){// A sinkhole: raw earth, broken stone and a skin of acid at the bottom.
   rect(a,top,z-a,f-top+4,'#2a2018');for(let yy=top+8;yy<f-6;yy+=11)for(let x=a+((yy*5)%13);x<z-6;x+=17)rect(x,yy,9+((x+yy)%6),3,'#3a2d22');
   rect(a,f-4,z-a,4,'#4a3a2a');for(let x=a;x<z;x+=22)rect(x,f-12-((x*3)%7),10,4+((x*3)%7),'#5a4a3a');ctx.globalAlpha=.7;rect(a,f-3,z-a,3,'#8fb62a');ctx.globalAlpha=1;
