@@ -68,16 +68,25 @@ A heap of kelp and old net lying on the street.
   long clawed frond arms (near arm reaching forward, far arm hanging with chain wrapped round it).
 - **Base:** the user's render keyed with `tools/key_render.py --square` (an 8.9px grid; without `--square` the y period locks a little
   long and squashes him), a 143x129 sprite bottom-aligned at x=56 in a 256x192 frame (`SG2_NATIVE`). That leaves about 57px in front
-  of the near claw; attack strips that reach further will want a shifted base like the other kaiju's `*_LEFT` presets.
+  of the near claw. Attack strips use the shifted base `tools/sargathoth-s2-left.png` (same sprite at x=8, `SG2_LEFT`), which leaves
+  105px in front of the claw. PixelLab keeps that base's size and placement (the first frame of each clip matches it), so no `SG2_PL`.
 - **Done:** `sargathoth-s2.png` (base, 64 colours by max coverage so the cream buoys and net and the orange chain keep their own
   colours), `idle` and `walk` (8 frames each) from `tools/sargathoth_s2_anim.py`: procedural warps like Stage 1. Idle swells from the
   mound up, sways the hair with a lag and drifts the claws out of phase; walk rolls the mound forward on a pedal wave while the trunk
   heaves and the arms swing against each other.
+- **Done (Frond Lash):** `light1` / `light2` / `light3` (8 frames at 24 / 21 / 20 fps, once, as Stage 1) from `tools/sargathoth_s2_light.py`,
+  PixelLab art on `SG2_LEFT`, snapped to the base palette with only the largest shape kept (drops PixelLab's streaks and leaf debris).
+  light1 lifts the near claw and rakes it down onto the street; light2 winds the chain-wrapped far arm up behind the trunk (it clips the
+  left frame edge for three frames) and sweeps it round in front; light3 lashes the near arm out long with net trailing off the claw and
+  curls it back in.
+- **Reach mismatch for card 9:** with the shared body (Stage 2 doesn't use `SARG.body`), the box ends at 14 + 76 x `lashReach` ahead of
+  his centre: 135.6 / 147 / 143.2 world units. The claw tips on the reach frames land at about 113 / 108 / 147. light1 overreaches by 23
+  and light2 by 39; light3 is within 4. A Stage 2 `lashReach` of about [1.30, 1.23, 1.75] would match the art. Not retuned here.
 - **Registered:** `SARGATHOTH_S2` in `src/presentation.ts` as `stages[2]` with `borrow`, so every move without Stage 2 art plays the
   Stage 1 strip until it's drawn.
 - **Body box:** `sargBody()` only applies `SARG.body` at Stage 1, so Stage 2 uses the shared upright body, which suits this shape.
   Revisit once the strips are in and the reach of his arms is known.
-- **Still to draw:** run, jump, crouch, climb, grab/carry/throw, the Frond Lash combo, Undertow, Kelp Line, Bladder Bomb, Anchor Drop
+- **Still to draw:** run, jump, crouch, climb, grab/carry/throw, Undertow, Kelp Line, Bladder Bomb, Anchor Drop
   and Verdant Eruption.
 
 ## Passive — Holdfast

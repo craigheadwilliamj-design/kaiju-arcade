@@ -1,6 +1,6 @@
 import {test} from 'node:test';import assert from 'node:assert/strict';
 import {CONFIG as C,SARG} from '../src/config.ts';
-import {animDuration} from '../src/presentation.ts';
+import {animDuration,animImpact,SPRITES} from '../src/presentation.ts';
 import {bootCampaign} from './helpers/game-harness.ts';
 // Frond Lash (docs/SARGATHOTH_KIT.md): Sargathoth's light combo plays his own strips, its fronds reach far past a fist, and the third hit hauls troops in.
 test('Frond Lash: his three light strips are registered, timed like the other kaiju, and each hit reaches as far as its frond tip lands',()=>{
@@ -25,4 +25,13 @@ test('Frond Lash in the real loop: combo anims play in order; the fronds reach w
   const r=swing(3);assert.ok(!r.after||r.after.hp<r.before.hp,'hit 3 reaches');
   if(r.after)assert.ok(r.after.x<r.x,'and hauls it in toward him instead of knocking it away');
  }finally{h.cleanup();}
+});
+test('Frond Lash at Stage 2: the S2 form draws its own claw strips with exactly the Stage 1 timing',()=>{
+ const s2=SPRITES.Sargathoth.stages![2];
+ for(const a of ['light1','light2','light3']){
+  assert.match(s2.anims[a]?.src??'',/sargathoth-s2-/,`${a} comes from the Stage 2 form`);
+  assert.equal(animDuration('Sargathoth',a,2),animDuration('Sargathoth',a,1),`${a} duration`);
+  assert.equal(animImpact('Sargathoth',a,2),animImpact('Sargathoth',a,1),`${a} impact`);
+  assert.equal(!!s2.anims[a].once,!!SPRITES.Sargathoth.anims[a].once,`${a} once`);
+ }
 });
