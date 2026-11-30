@@ -42,9 +42,67 @@ A heap of kelp and old net lying on the street.
 - **Against the player** (boss fight): the player can be caught too. They're held briefly and mash or jump to break free.
 - **Art:** an effect sprite with three states (resting / triggered-wrapping / spent). It's not a body strip.
 
+**Implemented (Tangled + Kelp Snares card):**
+- **API (`src/game.ts`):** `tangle(target, seconds?)` pins a troop, driving vehicle, the rival or a building (default `SARG.tangleSeconds`, or `tangleBuildingSeconds` for a building; a repeat call only ever extends). `isTangled(target)` asks. `placeSnare(x, hostile=false)` lays a snare centred on x (cap and oldest-removal handled). Other cards (Kelp Line reel, Anchor Drop, Verdant Eruption, the boss) should call just these.
+- **Troops:** the `tangle` field on a unit (`src/military.ts`) stops movement and runs the wind-up at `tangleWindup` x speed. **Vehicles/rival:** a pinned driving car skips `tickDriving`; a pinned rival skips `tickRival`. **Melee vuln:** `meleeVuln()` multiplies his light/heavy/pound damage on tangled troops and the rival (not ranged). **Buildings:** `vuln()` adds `tangleBuildingVuln` for every source of damage.
+- **Snares:** `tickSnares`; resting -> wrapping (`snareWrapSeconds`) -> spent (`snareSpentSeconds`), `snareW` wide. Cars: `jammedCars()` stalls any driving car in the same lane/direction within `snareJamGap` behind a pinned one (chains). A `hostile` snare catches the player instead (`playerSnared`, `snarePlayerSeconds`): jump frees at once, each A/D/J/K/L press shaves `snareMash`. Nothing places hostile snares until the boss card.
+- **Producers:** the crouch-light pound (`pound()`) lays one snare `poundSnareAhead` ahead; Undertow at >= `undertowSnareCharge` lays `undertowSnares`, `undertowSnareSpacing` apart.
+- **Art:** procedural for now (`drawSnares`, `drawTangles`); final strips can replace them. Tests: `tests/sargathoth-snare.test.ts`; debug state via `kaijuDebug.snares` etc. and `kaijuTest.placeSnare/tangle/driveVehicle`.
+
+## Stage 1 body and art alignment
+
+- **Body box:** at Stage 1 he no longer uses the shared 48x69 upright body. `SARG.body` gives him an 80x46 box (the mound is 120x46),
+  28 tall crouched, and 44x100 while clinging (turned a quarter, belly to the wall; the wall-side edge stays put when he turns). Other
+  stages fall back to the shared body until they have art. The water/drowning checks still use the shared stand height.
+- **Reach follows the art:** Frond Lash `lashReach` [1.6, 1.75, 1.7] (Stage 2: `lashReachStage[2]`), Undertow `undertowReach` 1.5, grab `grabReach` 2, so each box
+  ends where the strip's frond, wave crest or tentacle lands.
+- **Strip presets:** the PixelLab strips (grab, throw, Kelp Line, Bladder Bomb, dive, slam-land) were drawn from a 128px mound, not
+  the 118px `SG1_LEFT` base, so they use `SG1_PL`. The dive/slam-land art drifts forward across its frames, so those take a per-frame
+  `anchor` (the mound's centre) and he drops straight down.
+- **Debug:** the backtick hitbox view now also outlines the kaiju's body (yellow), grab reach (green) and last melee swing (red).
+
+## Stage 2 body and art (in progress)
+
+- **Who he is now:** he has risen out of the Stage 1 heap into a slumped kelp giant. The mound is still his base (no legs), with a
+  hunched trunk crusted with net, buoys, chain and broken spars, a head of frond hair with the lime eyes and a gaping maw, and two
+  long clawed frond arms (near arm reaching forward, far arm hanging with chain wrapped round it).
+- **Base:** the user's render keyed with `tools/key_render.py --square` (an 8.9px grid; without `--square` the y period locks a little
+  long and squashes him), a 143x129 sprite bottom-aligned at x=56 in a 256x192 frame (`SG2_NATIVE`). That leaves about 57px in front
+  of the near claw. Attack strips use the shifted base `tools/sargathoth-s2-left.png` (same sprite at x=8, `SG2_LEFT`), which leaves
+  105px in front of the claw. PixelLab keeps that base's size and placement (the first frame of each clip matches it), so no `SG2_PL`.
+- **Done:** `sargathoth-s2.png` (base, 64 colours by max coverage so the cream buoys and net and the orange chain keep their own
+  colours), `idle` and `walk` (8 frames each) from `tools/sargathoth_s2_anim.py`: procedural warps like Stage 1. Idle swells from the
+  mound up, sways the hair with a lag and drifts the claws out of phase; walk rolls the mound forward on a pedal wave while the trunk
+  heaves and the arms swing against each other.
+- **Done (Frond Lash):** `light1` / `light2` / `light3` (8 frames at 24 / 21 / 20 fps, once, as Stage 1) from `tools/sargathoth_s2_light.py`,
+  PixelLab art on `SG2_LEFT`, snapped to the base palette with only the largest shape kept (drops PixelLab's streaks and leaf debris).
+  light1 lifts the near claw and rakes it down onto the street; light2 winds the chain-wrapped far arm up behind the trunk (it clips the
+  left frame edge for three frames) and sweeps it round in front; light3 lashes the near arm out long with net trailing off the claw and
+  curls it back in.
+- **Reach (Frond Lash):** Stage 2 has its own `SARG.lashReachStage[2]` = [1.3, 1.23, 1.75]. With the shared body (Stage 2 doesn't use
+  `SARG.body`) each box ends 14 + 76 x reach ahead of his centre, about 113 / 108 / 147 world units: where the claw lands on each strip's
+  reach frame. Stages 1 and 3 keep `lashReach` [1.6, 1.75, 1.7] (Stage 3 still plays the Stage 1 strips).
+- **Done (Undertow):** `heavy-rear` (5 @ 20, once), `heavy-hold` (4 @ 10, loop) and `heavy-slam` (9 @ 18, once, impact 3), as Stage 1,
+  from `tools/sargathoth_s2_heavy.py`, PixelLab art on `SG2_LEFT`. Both arms swell and rise overhead, tremble at the top while held, then
+  crash down on the street in front; a breaking wave of kelp and spray bursts up on frame 3 and washes out ahead. The body is snapped to
+  the base palette; the spray gets four water colours of its own (the base has no blues, and snapping it flattened the wave to cream and
+  dark green). The in-game surge and snares still leave from the crash frame.
+- **Reach (Undertow), for card 9:** `undertowReach` 1.5 puts the Stage 2 box end 14 + 96 x 1.5 = 158 world units ahead of his centre,
+  frame x 268 on `SG2_LEFT`: past the 256px frame. The wave reaches frame x 235 on the impact frame (about 131 world units, 1.22x) and
+  247 at its widest (141, 1.32x). So the box overreaches the drawn crash by about 27; card 9 can give Stage 2 its own `undertowReach`
+  (about 1.25) or leave it, since the surge rolls on ahead anyway.
+- **Registered:** `SARGATHOTH_S2` in `src/presentation.ts` as `stages[2]` with `borrow`, so every move without Stage 2 art plays the
+  Stage 1 strip until it's drawn.
+- **Body box:** `sargBody()` only applies `SARG.body` at Stage 1, so Stage 2 uses the shared upright body, which suits this shape.
+  Revisit once the strips are in and the reach of his arms is known.
+- **Still to draw:** run, jump, crouch, climb, grab/carry/throw, Kelp Line, Bladder Bomb, Anchor Drop
+  and Verdant Eruption.
+
 ## Passive — Holdfast
 
 Kelp anchors with a holdfast, so this is his stance.
+- **Crouch strips (Stage 1, done):** `crouch-down` / `crouch` (loop) / `crouch-up` from `tools/sargathoth_s1_crouch.py`, about .6 of his height. Holdfast itself isn't implemented yet and can reuse them.
+- **Implemented (Stage 1):** crouching on the ground for `SARG.holdfastDelay` anchors him (`holdfast` in `src/combat.ts`): `holdfastResistance` less damage, no stagger or knockback, and `holdfastRegen` HP/s in water or rain only (`regenHP`, which never charges Super). It reuses the crouch strips and flashes HOLDFAST when it sets. Kelp Line range x`holdfastRange` and the crouch-light Kelp Snare wait on those moves.
 - **Entering it:** hold crouch for `holdfastDelay` and he anchors (`holdfast-down` → `holdfast-idle` loop → `holdfast-up`).
 - **While anchored:**
   - He can't be knocked back or staggered.
@@ -56,9 +114,14 @@ Kelp anchors with a holdfast, so this is his stance.
   turf. (Regen from squashing civilians was considered and dropped: it would make crowd-hunting the best play, where water
   makes positioning and weather the skill.)
 - **Gas bladders:** he has the worst ground jump on the roster (`sargJump`), but falls a little slower than normal
+  - **Implemented (Stage 1):** `SARG.jump` (.85 launch speed, so about .72x the height) and `SARG.fallGravity` (.85, falling only, not in a dive or roll); strips `jump-rise` / `jump-air` / `jump-land` from `tools/sargathoth_s1_jump.py`. Sinking slowly in water is not done.
   (`sargFallGravity`) and sinks slowly in water. Keep it subtle: Myrmex is the floaty one, and Sargathoth gets no extra jumps.
 - **Super armour while charging a heavy.**
 - **Walk** at `sargMoveSpeed` of normal.
+  - **Implemented (Stage 1):** `SARG.moveSpeed` (.8) scales both walking and running (shift or double-tap dash), so his run is a lumbering surge, not a sprint; the run strip is `tools/sargathoth_s1_run.py`. No water speed-up yet (open question 1).
+
+- **Climb strips (Stage 1, done):** `climb-grab` / `climb` (loop) / `climb-punch` / `climb-mantle` from `tools/sargathoth_s1_climb.py`: his walk rotated a quarter turn (belly to the wall), so the slime crawls up; grab tips him onto his side, mantle tips him back upright onto the roof. Climbing uses the shared climb rules at `SARG.climbSpeed` (.8) of normal speed, matching his walk.
+- **Grab strips (Stage 1, done):** `grab` from `tools/sargathoth_s1_grab.py` (PixelLab art: a kelp tentacle lashes out of the crown, coils round the prop, hauls it onto the top of the mound and withdraws; `SARG.grabReach` doubles his grab reach to match); `carry` and `carry-walk` reuse his idle and walk with the prop riding on the crown (hold points). `throw` (`tools/sargathoth_s1_throw.py`, PixelLab art) starts mid-whip, since the prop leaves on the key press: a tentacle snaps forward and up off the crown and recoils. Props leave `SARG.throwSpeed` (1.25) times as fast as the generic throw.
 
 ## Moves
 
@@ -70,6 +133,8 @@ Kelp anchors with a holdfast, so this is his stance.
 **Crouch light (pound):** a holdfast stomp that **places one Kelp Snare** just in front of him.
 
 ### Heavy — Undertow
+**Implemented so far (Stage 1):** a breaking-wave strip set (`tools/sargathoth_s1_heavy.py`; Stage 2 slams both arms down instead, `tools/sargathoth_s2_heavy.py`, see "Stage 2 body and art"); the hit lands on the slam's crash frame, reaches `SARG.undertowReach` x the normal heavy reach and rolls a surge wave ahead (`SARG.surge*`); charging is super armor (`chargeArmor` in `src/combat.ts`). The snare throw is implemented (see Kelp Snares).
+
 Hold → rear → slam (`heavy-hold` / `heavy-rear` / `heavy-slam`), the arm swelling as fronds bunch up on it. At
 `undertowSnareCharge` or more of a full charge, the slam throws `undertowSnares` Kelp Snares out across the street ahead.
 
@@ -82,16 +147,32 @@ Hold → rear → slam (`heavy-hold` / `heavy-rear` / `heavy-slam`), the arm swe
   - The rival gets a short pull (`reelRivalPull`) plus a stagger.
   - On a Tangled building, he tears off a chunk of façade, which is flung down at his feet as debris.
 - **Strips:** `line-start`, `line-hold` (loop), `line-reel`.
+- **Implemented (Stage 1):** `startLine` / `tickLine` / `reelLine` / `drawLine` in `src/game.ts`; numbers in `SARG` (`lineRange` 520, `lineSpeed` 900, `lineCooldown` .7, `lineDamage` 14, `reelWindow` 1, `reelRivalPull` 140, `holdfastRange` 1.5, plus `reelSpeed`, `reelLand`, `reelStagger`, `reelBuildingDamage`).
+  - L on the ground (airborne or clinging he lobs a Bladder Bomb instead) lashes the strand at `lineSpeed`. It latches the first low target along the street (troop, driving/parked vehicle, building or the rival; lamps, poles, flat wrecks and air units are skipped), deals `lineDamage` and calls `tangle()`. A miss hangs at full range while L is held (at least .25 s), then retracts.
+  - A second L tap (a fresh press, not key repeat) within `reelWindow` reels: troops and cars slide in at `reelSpeed` and stop `reelLand` x scale off his leading edge (still Tangled, so grabbable); the rival is pulled up to `reelRivalPull` and staggered `reelStagger` s; a building takes `reelBuildingDamage` and chunks of façade are flung toward his feet (visual debris, `spawnChunks`).
+  - Anchored in Holdfast, range x `holdfastRange`. Hold L keeps the strand out; the `lineHold` strip loops while latched.
+  - **Art:** `lineStart` (6 frames), `lineHold` (4, loop), `lineReel` (8) from PixelLab (`tools/sargathoth_s1_line.py`, prompts in its header); the strand's far end is drawn in game (`drawLine`). Crouched/Holdfast reuses the standing strips for now.
+  - Tests: `tests/sargathoth-line.test.ts`; `kaijuDebug.line` shows the phase.
 
 ### Ranged (airborne / clinging) — Bladder Bomb
 Replaces the shared single shot, as Mogurodon keeps his quill. He lobs a gas bladder that pops into a cloud of toxic bloom.
 The cloud hits aircraft and slows their wind-up while they're in it. This is his anti-air. Strip: `bladder-throw`.
+- **Implemented (Stage 1):** `launchBladder` / `popBladder` / `tickBladders` / `drawBladders` in `src/game.ts`; numbers in `SARG` (`bladderSpeed` 480, `bladderCloud` 60, `bladderCloudSeconds` 2.5, `bladderDamage` 4, `bladderTick` .3, `bladderSlow` .5, plus `bladderCooldown` .6, `bladderAngle` 25 / `bladderLobAngle` 55 (W held), `bladderGravity` 260, `bladderLife` 1.8).
+  - L while airborne or clinging plays `bladderThrow` and lobs the bladder on its impact frame (frame 4) instead of the shared shot. On the ground L is still the Kelp Line. It flies a gravity arc (W lobs it steeper, up toward aircraft) and pops on the first troop, aircraft, rival, building or the street.
+  - The pop leaves a bloom cloud of `bladderCloud` x √stage scale radius for `bladderCloudSeconds`. Everything inside (aircraft too) takes `bladderDamage` every `bladderTick`, and its wind-up runs at `bladderSlow` x speed while it breathes the gas (`Unit.gas`, refreshed each frame inside). The ticks don't cancel the wind-up, unlike a direct hit: the cloud slows it, it doesn't interrupt it.
+  - **Art:** `bladderThrow` (8 frames, impact 4) from PixelLab (`tools/sargathoth_s1_bladder.py`, prompt in its header): a taut bladder swells on the crown, a tentacle flicks it away. The bladder is erased from the impact frame on; the lobbed bladder and the bloom are drawn in game (procedural). Clinging reuses the same strip: the climb layout (256x256, rotated) has no matching strip yet, so on a wall he plays the upright throw. Crouched / Holdfast also reuses it.
+  - Tests: `tests/sargathoth-bladder.test.ts`; `kaijuDebug.bladders` / `blooms` / `gassed`.
 
 ### Dive — Anchor Drop
 A ship's anchor on a chain, tangled in his kelp. Mid-air he swings it under himself and lands on it: a clank of chain, a
 wet slap. Ground units within the landing radius (scaled by drop power, like the other dives) are Tangled, and the chain
 lays `anchorSnares` Kelp Snares to either side. Off a big drop, buildings touching the landing are Tangled. Uses the
 shared `dive` / `slam-land` strips.
+
+**Implemented (Anchor Drop card):**
+- **Gameplay (`anchorDrop()` in `src/game.ts`, called from `slamLand()` like Myrmex's Sting Dive / Tlézcatl's Magma Dive):** the normal dive damage and shockwave still happen. On top, every ground troop (no air, no naval), driving car and the rival inside the dive's landing zone (radius `MOVE.diveRadius` x scale, already grown by drop power) is `tangle()`d; a unit the slam killed is not. On the street the chain lays `SARG.anchorSnares` (2) Kelp Snares to either side, `anchorSnareSpacing` x scale apart (`placeSnare`, so the snare cap applies). A drop with power >= `SARG.anchorBigPower` (1.5, about a 150px fall) also Tangles every building the slam struck. The action banner reads ANCHOR DROP.
+- **Art:** `dive` (4 frames) and `slamLand` (8) registered on the Sargathoth entry in `src/presentation.ts` (SG1_LEFT, 256x192). PixelLab PixMiniMax clips assembled by `tools/sargathoth_s1_dive.py` (prompts in its header): the mound lifts and tentacles swing a rusty anchor on its chain under him; slam-land drops him onto it, squashes and sinks the anchor into the kelp. No extra procedural drawing yet.
+- **Not done:** no audio system exists in the repo, so the chain clank / wet slap is not played. Tests: `tests/sargathoth-dive.test.ts` (uses the `kaijuTest.lift(px)` hook to start a dive from height).
 
 ### Ultimate — Verdant Eruption
 Planted. It goes out, then **comes back**.
@@ -115,6 +196,12 @@ Planted. It goes out, then **comes back**.
    - `vErupSnares` Kelp Snares are scattered through the flood zone (within `snareCap`).
 
 All of it counts as Ultimate damage, so none of it refills the meter.
+
+**Implemented (Verdant Eruption card, gameplay first):**
+- **Gameplay (`tickVerdant()` / `verdantFront()` / `endVerdant()` in `src/game.ts`, numbers in `SARG.vErup*` in `src/config.ts`):** it all fits inside the shared `COMBAT.ultimateDuration` (2.4 s) like the other planted Ultimates: `vErupCharge` (0.75 s, the ult-charge strip's length) of charge, then the roar's impact frame (0.25 s), then the fronts, then the last `vErupSettle` (0.7 s) is the undertow. He stays planted throughout. The fronts run at `vErupSpeed` (1650, raised from the provisional 700 so they reach `vErupRange` before the undertow) and both scale by sqrt stage scale. Each front strikes what it passes once, at full height: ground troops take `vErupDamage` and are Tangled and hoisted; aircraft take `vErupDamage` x `vErupAirMult` (not Tangled); shots in the air are torn down; road vehicles (cars, vans, buses, patrol cars, APCs, tanks, artillery, fire trucks, stands, carriages), driving or parked, are Tangled and hoisted; the rival takes `vErupDamage` (boss Ultimate immunity applies as usual) and is Tangled and hoisted; buildings take `vErupBuildingDamage` and are Tangled; growths and the objective take a hit. `vErupDebris` debris rocks burst up behind the fronts and rain down (`vErupDebrisDamage`, Ultimate damage). In the undertow everything still hoisted is dragged to land `reelLand` x scale off his edge on its own side by the time the Ultimate ends. The rival moves at most `vErupRivalPull` x sqrt scale, so a boss isn't hauled across the arena. Hoisted targets stay Tangled `tangleSeconds` past the end. Afterwards the swept span is flooded for `vErupFloodSeconds` (`vFlood`; Holdfast regen counts it as water), and `vErupSnares` snares are spread through it, half on each side (the `snareCap` applies). The banner reads VERDANT ERUPTION, then UNDERTOW.
+- **Visuals (procedural placeholders):** during the charge, green spray from the drains and a water sheet that spreads under him, with a shudder; at the eruption, a pale flash; then kelp stipes that shoot up skyline-tall just behind each front (fronds, gas floats, a pale crest at the front) and slump down in the undertow while the water recedes toward him; then the aftermath flood sheet. The procedural forest, water and flash stay on top of the strips below.
+- **Art (Stage 1, `tools/sargathoth_s1_ult.py`, PixelLab PixMiniMax, prompts in its header):** `ultCharge` (12 frames at 16 fps = `vErupCharge`): he hunkers flat and wide, eyes flaring, while seawater bursts up at his edges. `ultRoar` (8 at 16, impact frame 4): he surges up into a towering kelp column with fronds fanned both ways and the street erupting on the impact frame; the frond tips that ran off the top of the clip are tapered back to points and the strip is padded to 256 tall. `ultPound` (a 4-frame loop at 10 fps that starts on the roar's last pose): the column sways in the current. `ultSettle` (8 at 12 = 0.67 s, inside `vErupSettle`): the column slumps, the water rushes back in from both sides, and he lands on the base heap. All four use `SG1_ULT` (the 128px PixelLab mound centred at x=64, so the symmetric pose has room on both sides).
+- **Not done yet:** Stage 2 / 3 Ultimate strips (Stage 1 is the only form with art); buildings at 0 HP collapse normally instead of sloughing apart over `vErupCrumble`; debris doesn't scale by stage (crates at S1, containers at S3); hoisted targets are dragged along the street, not lifted into the kelp; no audio. Tests: `tests/sargathoth-ult.test.ts` (the `kaijuTest.setVerdantFlood` hook places a flood directly for the regen test).
 
 **Tuning risk:** the Undertow pull + snares + water regen together could snowball. If he feels too safe after his
 Ultimate, cut regen in the Ultimate's own water first. Keep the pull: that's the fun part.
@@ -143,7 +230,9 @@ holdfastDelay:.6,holdfastResistance:.35,holdfastRange:1.3,holdfastRegen:1.5,
 // Tangled
 tangleSeconds:2.5,tangleMeleeVuln:.25,tangleBuildingSeconds:6,tangleBuildingVuln:.2,
 // Kelp Snares
-snareSeconds:8,snareCap:7,
+snareSeconds:8,snareCap:7,snareW:56,snareWrapSeconds:.5,snareSpentSeconds:2,snareJamGap:90,snarePlayerSeconds:1.5,snareMash:.2,
+// Tangled extras / producers
+tangleWindup:.5,poundSnareAhead:70,undertowSnareSpacing:130,
 // Undertow (heavy) / Anchor Drop (dive)
 undertowSnareCharge:.8,undertowSnares:3,anchorSnares:2,
 // Kelp Line (grounded ranged)
