@@ -2,7 +2,7 @@
 
 Status: **base, idle and walk done** (`tools/sargathoth_s2_anim.py`, registered as `SARGATHOTH_S2` = `stages[2]` with `borrow`); **card 1
 done** (attack base `tools/sargathoth-s2-left.png` / `SG2_LEFT`, Frond Lash from `tools/sargathoth_s2_light.py`); **card 2 done** (Undertow from
-`tools/sargathoth_s2_heavy.py`); **card 3 done** (run, jump and crouch from `tools/sargathoth_s2_moves.py`). Every other move still
+`tools/sargathoth_s2_heavy.py`); **card 3 done** (run, jump and crouch from `tools/sargathoth_s2_moves.py`); **card 4 done** (climb from `tools/sargathoth_s2_climb.py`). Every other move still
 plays the Stage 1 strip. These cards draw the rest. Each card stands alone: start a session with the card's text. Read this
 whole file, `docs/SARGATHOTH_KIT.md` ("Stage 2 body and art" and the move you're drawing) and the matching `tools/sargathoth_s1_*.py`
 header first.
@@ -111,6 +111,13 @@ header first.
 - **Mind the body box:** S1 lines the belly edge up on the hitbox line at frame x=175 with a 44x100 clinging box. Stage 2 uses the shared
   climbing body until card 9, so line the belly up with that and note what you used.
 - **Done when:** registered, he grabs, climbs, punches and mantles at Stage 2 in game without sliding off the wall line. Tests green.
+- **Done.** Procedural, no PixelLab: `tools/sargathoth_s2_climb.py` warps the base with each arm on its own band, then turns it a quarter
+  (Stage 1 turned the walk). Turned, the near claw points up the wall: it reaches up off the wall and hauls down against it while the
+  chain arm shoves down in counter-phase; punch rakes it in and down the wall (impact 4); mantle hooks it over the roof edge. Timing is Stage
+  1's (tested in `tests/sargathoth-climb.test.ts`, with an in-game Stage 2 grab, climb, punch and mantle that keeps the body edge on the wall).
+  Body box used: the shared one (48 x 69 x 1.4), the mound's underside on its right edge at frame x 156 (24 world units ahead of his
+  centre), bottom-aligned. For card 9: the drawn body runs 81-88 units back from his centre and stands 109-120 tall, so a box covering
+  all of it would be about 110 x 115 (before the stage scale).
 
 ## Card 5 — grab, carry, throw
 
