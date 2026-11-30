@@ -927,8 +927,11 @@ export const XOCHI = {
 
 // Sargathoth (docs/SARGATHOTH_KIT.md). Frond Lash is his light combo: reach is the shared melee reach times lashReach[combo-1], and the
 // third hit wraps small units and pulls them in to lashPull px in front of him instead of knocking them back. The reaches are set so the
-// hit box ends where each strip's frond tip lands (about 151, 163 and 157 world units ahead of his centre at Stage 1). Provisional; tune in play.
-export const SARG = {lashReach:[1.6,1.75,1.7] as number[],lashPull:24,
+// hit box ends where each strip's frond tip lands (about 151, 163 and 157 world units ahead of his centre at Stage 1; lashReachStage overrides it per stage). Provisional; tune in play.
+export const SARG = {lashReach:[1.6,1.75,1.7] as number[],
+ // Stage 2 swings his arms instead of crown tentacles (tools/sargathoth_s2_light.py): with the shared upright body the claw tips land about
+ // 113, 108 and 147 world units ahead of his centre (rake, backhand, whip), so its boxes end there. Stages without an entry use lashReach.
+ lashReachStage:{2:[1.3,1.23,1.75]} as Record<number,number[]>,lashPull:24,
  // Stage 1 body box (px at Stage 1, x stage scale): the mound's art is 120 wide and 46 tall (28 crouched), so his box is its bulk (w x h,
  // crouch tall when crouched) instead of the shared 48x69 upright body. Clinging he is turned a quarter, belly to the wall: climbW thin, climbH tall.
  body:{w:80,h:46,crouch:28,climbW:44,climbH:100},
