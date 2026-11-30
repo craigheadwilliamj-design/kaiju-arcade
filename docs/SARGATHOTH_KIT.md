@@ -61,6 +61,25 @@ A heap of kelp and old net lying on the street.
   `anchor` (the mound's centre) and he drops straight down.
 - **Debug:** the backtick hitbox view now also outlines the kaiju's body (yellow), grab reach (green) and last melee swing (red).
 
+## Stage 2 body and art (in progress)
+
+- **Who he is now:** he has risen out of the Stage 1 heap into a slumped kelp giant. The mound is still his base (no legs), with a
+  hunched trunk crusted with net, buoys, chain and broken spars, a head of frond hair with the lime eyes and a gaping maw, and two
+  long clawed frond arms (near arm reaching forward, far arm hanging with chain wrapped round it).
+- **Base:** the user's render keyed with `tools/key_render.py --square` (an 8.9px grid; without `--square` the y period locks a little
+  long and squashes him), a 143x129 sprite bottom-aligned at x=56 in a 256x192 frame (`SG2_NATIVE`). That leaves about 57px in front
+  of the near claw; attack strips that reach further will want a shifted base like the other kaiju's `*_LEFT` presets.
+- **Done:** `sargathoth-s2.png` (base, 64 colours by max coverage so the cream buoys and net and the orange chain keep their own
+  colours), `idle` and `walk` (8 frames each) from `tools/sargathoth_s2_anim.py`: procedural warps like Stage 1. Idle swells from the
+  mound up, sways the hair with a lag and drifts the claws out of phase; walk rolls the mound forward on a pedal wave while the trunk
+  heaves and the arms swing against each other.
+- **Registered:** `SARGATHOTH_S2` in `src/presentation.ts` as `stages[2]` with `borrow`, so every move without Stage 2 art plays the
+  Stage 1 strip until it's drawn.
+- **Body box:** `sargBody()` only applies `SARG.body` at Stage 1, so Stage 2 uses the shared upright body, which suits this shape.
+  Revisit once the strips are in and the reach of his arms is known.
+- **Still to draw:** run, jump, crouch, climb, grab/carry/throw, the Frond Lash combo, Undertow, Kelp Line, Bladder Bomb, Anchor Drop
+  and Verdant Eruption.
+
 ## Passive — Holdfast
 
 Kelp anchors with a holdfast, so this is his stance.
