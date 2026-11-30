@@ -1,6 +1,6 @@
 import {test} from 'node:test';import assert from 'node:assert/strict';
 import {SARG,CONFIG as C} from '../src/config.ts';
-import {animDuration} from '../src/presentation.ts';
+import {animDuration,animImpact,SPRITES} from '../src/presentation.ts';
 import {bootCampaign} from './helpers/game-harness.ts';
 // Sargathoth's jump (docs/SARGATHOTH_KIT.md): three strips, the worst ground jump on the roster, and a slightly slower fall.
 test('Jump: rise, air and land strips are registered and timed',()=>{
@@ -17,4 +17,13 @@ test('Jump: he launches at SARG.jump of a normal jump (its square in height) and
  assert.ok(s.height>20&&m.height>s.height,`heights ${s.height} vs ${m.height}`);
  assert.ok(Math.abs(s.height/m.height-SARG.jump**2)<.06,`height ratio ${s.height/m.height}`);
  assert.ok(Math.abs(s.fallAccel/m.fallAccel-SARG.fallGravity)<.03,`fall accel ${s.fallAccel} vs ${m.fallAccel} (gravity ${C.gravity})`);
+});
+test('Jump at Stage 2: the S2 form draws its own strips with exactly the Stage 1 timing',()=>{
+ const s2=SPRITES.Sargathoth.stages![2];
+ for(const a of ['jumpRise','jumpAir','jumpLand']){
+  assert.match(s2.anims[a]?.src??'',/sargathoth-s2-/,`${a} comes from the Stage 2 form`);
+  assert.equal(animDuration('Sargathoth',a,2),animDuration('Sargathoth',a,1),`${a} duration`);
+  assert.equal(animImpact('Sargathoth',a,2),animImpact('Sargathoth',a,1),`${a} impact`);
+  assert.equal(!!s2.anims[a].once,!!SPRITES.Sargathoth.anims[a].once,`${a} once`);
+ }
 });
