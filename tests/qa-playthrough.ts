@@ -54,6 +54,12 @@ function fightBlock(){
    if(Math.abs(s.x-over)>hull.w/4){goal=over;}
    else{h.up('KeyA');h.up('KeyD');h.down('KeyS');h.step();if(s.canAct&&s.cooldown<=0)h.tap('KeyJ');h.step(6);h.up('KeyS');continue;}
   }
+  // Belial (forced in Paris) has no Heavy that reaches the sky, and at Stage 1 a helicopter overhead kills him. With one within reach he
+  // jumps to its altitude and swipes it (a jumping light attack), instead of walking on under its rockets. Only Belial: every other
+  // city's run is unchanged.
+  const heli=s.activeKaiju==='Belial'?s.military.filter((u:any)=>u.hp>0&&['helicopter','jet','bomber'].includes(u.type)).map((u:any)=>({u,d:u.x+u.w/2-px})).filter((o:any)=>Math.abs(o.d)<260).sort((x:any,y:any)=>Math.abs(x.d)-Math.abs(y.d))[0]:null;
+  if(heli&&s.grounded&&s.canAct&&s.cooldown<=0){const f=Math.sign(heli.d)||1;h.up('KeyA');h.up('KeyD');if(s.face!==f){h.down(f>0?'KeyD':'KeyA');h.step();h.up('KeyA');h.up('KeyD');}
+   h.tap('Space');h.step(14);h.tap('KeyJ');h.step(20);continue;}
   let direction=goal>s.x+2?1:goal<s.x-2?-1:0;
   h.up('KeyA');h.up('KeyD');if(direction)h.down(direction>0?'KeyD':'KeyA');
   // Fight close ground reinforcements on either flank, then resume the objective.
