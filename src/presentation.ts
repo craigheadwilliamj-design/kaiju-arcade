@@ -41,12 +41,13 @@ function cell(src:string):{img:HTMLImageElement,x:number,y:number,w:number,h:num
 // `impact` marks the frame where a hit lands, for syncing gameplay effects to the art.
 // `scale`/`anchor` are for padded strips generated from a shrunken base (room for lunges): `scale` is the art's size relative to a
 // full-frame 256px-wide strip (default 1) and `anchor` the frame x that lines up with the kaiju's origin (default: frame centre).
+// `anchor` may also be one value per frame, for art that drifts across its frame (keeps the body over the origin).
 // `hold` (grab/carry strips): frame px where a carried prop's bottom-centre sits, one [x,y] per frame or a single pair for every frame.
 // `bite` (grab/carry strips): the prop is held in the jaws, so `hold` is where the teeth close; the game grips the prop by its near end at
 // mid-height (its centre 0.3 of its width ahead) and keeps it above the feet line.
 // `mouth` (Flame Jet strips): frame px of the jaws, where the flame starts, one [x,y] per frame or a single pair.
 // `angles` (an aim strip): the degrees above level each frame's head points; the game shows the frame nearest the aim instead of playing it.
-type Strip={src:string,frames:number,fps:number,once?:boolean,impact?:number,scale?:number,anchor?:number,hold?:number[]|number[][],pivot?:number[],spinFrom?:number,mouth?:number[]|number[][],angles?:number[],bite?:boolean};
+type Strip={src:string,frames:number,fps:number,once?:boolean,impact?:number,scale?:number,anchor?:number|number[],hold?:number[]|number[][],pivot?:number[],spinFrom?:number,mouth?:number[]|number[][],angles?:number[],bite?:boolean};
 // Each kaiju has a base form (`width`/`anims`) plus optional per-stage overrides in `stages`. A stage without an entry uses the base form.
 // Mogurodon: the base art is its Stage 2 form; `stages[1]` (animated incrementally) and `stages[3]` (every strip) override Stages 1 and 3.
 // Within a stage form a missing animation falls back to that form's own `idle`, so a new form can ship with only a few strips. With
@@ -67,6 +68,9 @@ const SG1_NATIVE={scale:236/256,anchor:10+128*236/256};
 // Sargathoth Stage 1 attack strips: generated from that base halved to 118px (PixelLab inputs cap at 256, so there is no room to shift
 // the full-size one for reach) and shifted to x=24. Scale is half the native one, so the mound draws at the same size as the idle.
 const SG1_LEFT={scale:118/256,anchor:24+128*118/256};
+// Sargathoth Stage 1 PixelLab strips (grab, throw, Kelp Line, Bladder Bomb, Anchor Drop): PixelLab redrew the halved base a little larger,
+// a 128px mound at x=24, so they need their own scale and anchor or the mound pops 8% bigger and slides forward whenever one plays.
+const SG1_PL={scale:128/256,anchor:24+128*128/256};
 const TZ1_LEFT={scale:128/256,anchor:24+128*128/256};
 // Tlézcatl Stage 2 strips: the tlezcatl-s2 base still, a 157x125 semi-upright sprite at x=49 in a 256x192 frame, keyed with tools/key_render.py.
 const TZ2_NATIVE={scale:157/256,anchor:49+128*157/256};
@@ -947,17 +951,18 @@ export const SPRITES:Record<string,Form&{stages?:Record<number,Form>}>={
   climbPunch:{src:'assets/sargathoth-s1-climb-punch.png',frames:8,fps:24,once:true,impact:4,...SG1_NATIVE},climbMantle:{src:'assets/sargathoth-s1-climb-mantle.png',frames:9,fps:20,once:true,...SG1_NATIVE},
   // Grab (tools/sargathoth_s1_grab.py, PixelLab art): a kelp tentacle rears out of the crown, whips to the street, coils round the prop and hauls it onto the crown, then withdraws; the hold points follow its tip.
   // Carry rides the prop on the crown over his idle, carry-walk over his walk (hold = the crown top, lowered into the fronds; the grab ends on the same world point).
-  grab:{src:'assets/sargathoth-s1-grab.png',frames:13,fps:22,once:true,...SG1_LEFT,hold:[[205,188],[205,188],[205,188],[221,184],[212,184],[170,168],[157,176],[152,166],[118,128],[88,152],[88,152],[88,152],[88,152]]},
+  grab:{src:'assets/sargathoth-s1-grab.png',frames:13,fps:22,once:true,...SG1_PL,hold:[[205,188],[205,188],[205,188],[221,184],[212,184],[170,168],[157,176],[152,166],[118,128],[88,152],[88,152],[88,152],[88,152]]},
   carry:{src:'assets/sargathoth-s1-idle.png',frames:8,fps:8,...SG1_NATIVE,hold:[[138,113],[138,110],[138,108],[138,110],[138,113],[138,116],[138,118],[138,116]]},
   carryWalk:{src:'assets/sargathoth-s1-walk.png',frames:8,fps:10,...SG1_NATIVE,hold:[[136,113],[138,118],[138,121],[138,119],[136,113],[134,107],[132,104],[134,107]]},
   // Throw (tools/sargathoth_s1_throw.py, PixelLab art): the prop leaves on the key press, so it starts mid-whip: a tentacle snaps forward and up off the crown, recoils, and he settles on the base.
-  throw:{src:'assets/sargathoth-s1-throw.png',frames:8,fps:18,once:true,...SG1_LEFT},
+  throw:{src:'assets/sargathoth-s1-throw.png',frames:8,fps:18,once:true,...SG1_PL},
   // Kelp Line (tools/sargathoth_s1_line.py, PixelLab art): the rope lashes out along the street, hangs quivering (loop) while latched, then yanks back into the mound. The far end of the strand is drawn in game.
-  lineStart:{src:'assets/sargathoth-s1-line-start.png',frames:6,fps:24,once:true,...SG1_LEFT},lineHold:{src:'assets/sargathoth-s1-line-hold.png',frames:4,fps:10,...SG1_LEFT},lineReel:{src:'assets/sargathoth-s1-line-reel.png',frames:8,fps:24,once:true,...SG1_LEFT},
+  lineStart:{src:'assets/sargathoth-s1-line-start.png',frames:6,fps:24,once:true,...SG1_PL},lineHold:{src:'assets/sargathoth-s1-line-hold.png',frames:4,fps:10,...SG1_PL},lineReel:{src:'assets/sargathoth-s1-line-reel.png',frames:8,fps:24,once:true,...SG1_PL},
   // Bladder Bomb (tools/sargathoth_s1_bladder.py, PixelLab art): a gas bladder swells on the crown, a tentacle flicks it away on the impact frame (the bladder itself is drawn in game, leaving from `mouth`), then it sinks back.
-  bladderThrow:{src:'assets/sargathoth-s1-bladder-throw.png',frames:8,fps:18,once:true,impact:4,...SG1_LEFT,mouth:[89,108]},
+  bladderThrow:{src:'assets/sargathoth-s1-bladder-throw.png',frames:8,fps:18,once:true,impact:4,...SG1_PL,mouth:[89,108]},
   // Anchor Drop (tools/sargathoth_s1_dive.py, PixelLab art, SG1_LEFT): dive lifts him and swings a rusty ship anchor on its chain down beneath him (held on the last frame); slamLand drops him onto it with a wet slap, the chain clanks slack and the anchor sinks into the kelp.
-  dive:{src:'assets/sargathoth-s1-dive.png',frames:4,fps:24,once:true,...SG1_LEFT},slamLand:{src:'assets/sargathoth-s1-slam-land.png',frames:8,fps:16,once:true,...SG1_LEFT},
+  // The clips drift forward across the frame as the anchor swings out, so each frame's anchor is the mound's centre: he drops straight down, as the dive plays.
+  dive:{src:'assets/sargathoth-s1-dive.png',frames:4,fps:24,once:true,...SG1_PL,anchor:[91,99,118,139]},slamLand:{src:'assets/sargathoth-s1-slam-land.png',frames:8,fps:16,once:true,...SG1_PL,anchor:[143,139,127,119,112,103,93,88]},
   light1:{src:'assets/sargathoth-s1-light1.png',frames:8,fps:24,once:true,...SG1_LEFT},light2:{src:'assets/sargathoth-s1-light2.png',frames:8,fps:21,once:true,...SG1_LEFT},
   light3:{src:'assets/sargathoth-s1-light3.png',frames:8,fps:20,once:true,...SG1_LEFT},
   // Undertow (heavy): the mound swells into a tall column whose crest curls forward (tools/sargathoth_s1_heavy.py), trembles while held, then topples and crashes flat like a breaking wave, spraying debris.
@@ -1014,15 +1019,17 @@ export function aimTime(name:string,anim:string,angle:number,stage?:number){cons
  let best=0;a.angles.forEach((v,i)=>{if(Math.abs(v-angle)<Math.abs(a.angles![best]-angle))best=i;});return (best+.5)/a.fps;}
 // True when the strip carries its prop in the jaws (`bite`): the hold point is where the teeth close, not the prop's bottom-centre.
 export function holdBite(name:string,anim:string,stage?:number){return !!pick(name,anim,stage)?.a.bite;}
+// Frame x that sits on the kaiju's origin: the strip's anchor (one per frame if it drifts), else the frame centre.
+function anchorAt(a:Strip,f:number,fw:number){const v=a.anchor;return v==null?fw/2:typeof v==='number'?v:v[Math.min(f,v.length-1)];}
 export function holdPoint(name:string,anim:string,t:number,stage?:number,key:'hold'|'pivot'|'mouth'='hold'):[number,number]|null{
  const p0=pick(name,anim,stage),s=p0?.f,a=p0?.a;if(!s||!a?.[key]||a!==s.anims[anim])return null;
  const c=cell(a.src)!,fw=c.w/a.frames,k=s.width/(256*(a.scale??1)),f=spriteFrame(name,t,anim,stage);
  const p=(typeof a[key][0]==='number'?a[key]:(a[key] as number[][])[f]) as number[];
- return [(p[0]-(a.anchor??fw/2))*k,-(c.h-1-p[1])*k];}
+ return [(p[0]-anchorAt(a,f,fw))*k,-(c.h-1-p[1])*k];}
 // Draws at the current origin (feet) in the caller's scaled space; flipping and Stage scale come from the caller's transform.
 export function drawSprite(ctx:CanvasRenderingContext2D,name:string,t=0,anim='idle',stage?:number){if(!hasSprite(name,stage))return false;
  const {f:s,a}=pick(name,anim,stage)!,c=cell(a.src)!,img=c.img,fw=c.w/a.frames,k=s.width/(256*(a.scale??1)),w=fw*k,h=c.h*k;
- const smooth=ctx.imageSmoothingEnabled,sx=c.x+spriteFrame(name,t,anim,stage)*fw,sy=c.y,fh=c.h,dx=-(a.anchor??fw/2)*k;
+ const smooth=ctx.imageSmoothingEnabled,fi=spriteFrame(name,t,anim,stage),sx=c.x+fi*fw,sy=c.y,fh=c.h,dx=-anchorAt(a,fi,fw)*k;
  // Enlarged sprites (Stage 3, title art): nearest-neighbour at a non-integer zoom doubles some source pixels and not others, so
  // lines change thickness and crawl as the sprite moves. Scale up by a whole number first, then smooth down to the target size.
  const m=ctx.getTransform?.(),zoom=m?Math.hypot(m.a,m.b)*k:0,even=zoom>1.01?evenPixels(img,sx,sy,fw,fh,Math.ceil(zoom)):null;

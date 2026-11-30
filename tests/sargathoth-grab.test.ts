@@ -17,7 +17,7 @@ test('Grab: the prop starts at his feet, follows the frond up, and lands where t
 });
 test('Grab: his tentacle reaches well past the normal grab box',async()=>{
  const {SARG,VEHICLES}=await import('../src/config.ts');
- assert.ok(SARG.grabReach>1&&VEHICLES.grabReach*SARG.grabReach+24>100,'reaches past 100 world units ahead of his centre');
+ assert.ok(SARG.grabReach>1&&VEHICLES.grabReach*SARG.grabReach+SARG.body.w/2>100,'reaches past 100 world units ahead of his centre');
 });
 
 // Grab a car in front of him and throw it; its launch speed is SARG.throwSpeed times another kaiju's.

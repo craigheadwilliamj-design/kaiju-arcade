@@ -13,7 +13,7 @@ test('Undertow armor: hits hurt but cannot stagger or cancel a charging heavy wh
  for(const on of [true,false]){chargeArmor.on=on;const s=createCombat();beginHeavy(s);const hp=s.hp;receiveHit(s,5,'enemy' as any,10,1);
   assert.ok(s.hp<hp,'still takes damage');assert.equal(s.charging,on,on?'charge holds':'charge cancelled');assert.equal(s.stagger>0,!on);}
  chargeArmor.on=false;});
-test('Undertow in the real loop: nothing is hit at release, the crash frame hits at 1.9x reach and rolls a surge ahead',async()=>{
+test('Undertow in the real loop: nothing is hit at release, the crash frame hits out where the wave crashes and rolls a surge ahead',async()=>{
  const h=await bootCampaign(.75,{kaiju:'Sargathoth'});
  try{
   h.step(40);const s=h.state(),x=s.x+s.width+C.meleeReach*1.6;
