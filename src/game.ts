@@ -408,8 +408,11 @@ let stampede:{dir:number,hits:Set<object>,turned:boolean,bellowed:boolean,chargi
 function viewW(){return C.width/zoom;}
 function screenX(wx:number){return (wx-camera)*zoom;}
 function screenY(wy:number){return C.ground+(wy+cameraY-C.ground)*zoom;}
-function bodyWidth(){return C.playerWidth*scale(combat);}
-function bodyHeight(){return (player.crouched?C.crouchHeight:C.playerHeight)*scale(combat);}
+// Sargathoth Stage 1 is a low wide mound, not the shared upright body, so his box follows his art (SARG.body): wide and low standing,
+// lower crouched, and turned a quarter (thin and tall) while he clings belly-to-the-wall. Other forms keep the shared body.
+function sargBody(){return activeKaiju==='Sargathoth'&&combat.stage===1?SARG.body:null;}
+function bodyWidth(){const b=sargBody();return (b?(clingTo?b.climbW:b.w):C.playerWidth)*scale(combat);}
+function bodyHeight(){const b=sargBody();return (b?(clingTo?b.climbH:player.crouched?b.crouch:b.h):player.crouched?C.crouchHeight:C.playerHeight)*scale(combat);}
 let oldWidth=C.playerWidth,oldHeight=C.playerHeight;
 function netScore(){return Math.round((run?.banked||0)+(citySettled?0:cityScore()));}
 let walking=false;
@@ -1590,7 +1593,7 @@ function loadBlock(drill=false){
  // Campaign levels with their own growth set the stage window; Free Play, drills and the original cities stay fully dynamic.
  if(!drill&&session==='campaign'&&block.startStage)setGrowth(combat,block.startStage,block.cap??3);
  cancelCharge(combat);combat.cooldown=0;combat.rangedCooldown=0;combat.combo=0;combat.comboWindow=0;attack=null;combat.stagger=0;combat.staggerGuard=0;combat.knockback=0;
- clingTo=null;clingPart=null;grabLock=false;isClimbing=false;climbDir=0;runLatch=false;dashT=0;airRun=false;running=false;bargeT=0;grabWait=0;dive=null;roll=null;runUp=0;runDir=0;bargeHits.clear();oldWidth=bodyWidth();oldHeight=C.playerHeight*scale(combat);player={x:spawnX()===undefined?110:spawnX()!-oldWidth/2,y:groundAt(spawnX()===undefined?110:spawnX()!-oldWidth/2)-oldHeight,vy:0,face:1,grounded:true,crouched:false,cooldown:0,pose:0};
+ clingTo=null;clingPart=null;grabLock=false;isClimbing=false;climbDir=0;runLatch=false;dashT=0;airRun=false;running=false;bargeT=0;grabWait=0;dive=null;roll=null;runUp=0;runDir=0;bargeHits.clear();oldWidth=bodyWidth();oldHeight=(sargBody()?.h??C.playerHeight)*scale(combat);player={x:spawnX()===undefined?110:spawnX()!-oldWidth/2,y:groundAt(spawnX()===undefined?110:spawnX()!-oldWidth/2)-oldHeight,vy:0,face:1,grounded:true,crouched:false,cooldown:0,pose:0};
  camera=Math.max(0,Math.min(worldWidth-viewW(),player.x+oldWidth/2-viewW()*.34));safeX=player.x;
  for(const x of [...(block.boats??[]),...(block.coastguard??[])])spawnUnit(military,'boat',x,-1);
  objective=!drill&&block.kind==='stronghold'?makeObjective():null;
@@ -2320,7 +2323,7 @@ function performStrike(strike:Strike|null,late=false){
  if(kind==='ranged'&&isMyrmex()){if(!brew&&!spit){attack=null;brew={t:0};}return;}
  if(kind==='ranged'){if(shots.length<B.rangedMax)shots.push({x:player.x+w/2+player.face*w*.52,y,vx:player.face*C.projectileSpeed,life:1.8,damage,knockback:strike.knockback});return;}
  const lash=kind==='light'&&activeKaiju==='Sargathoth'&&!clingTo,reach=(C.meleeReach+(kind==='heavy'?20:0))*scale(combat)*(lash?SARG.lashReach[strike.combo-1]??1:1)*(undertowing?SARG.undertowReach:1)+poleExtra;
- const box={x:player.face===1?player.x+w-10:player.x-reach+10,y:player.y-8,w:reach,h:h+16};
+ const box={x:player.face===1?player.x+w-10:player.x-reach+10,y:player.y-8,w:reach,h:h+16};swingBox={b:box,t:time};
  if(objective&&!objective.shattered&&overlaps(box,obox()))hitObjective(damage);
  popBalloonsIn(box);
  if(rival&&!rival.dead&&overlaps(box,rival)){strikeRival(kind==='ranged'?damage:damage*meleeVuln(rival),strike.knockback,player.face);if(rival.dead)return;}
@@ -2701,7 +2704,9 @@ function tickStampede(dt:number,w:number,h:number){
 function useSuper(){if(activateSuper(combat)){action='SUPER FORM';actionTime=2;burst(player.x+bodyWidth()/2,player.y,'#f7a2d3',35);}}
 function solidBodies(){return [...buildings.filter(b=>solid(b)&&!walkThrough(b)).flatMap(b=>solidParts(b)),...(rival&&!rival.dead?[rival]:[])];}
 function syncBody(){
- const w=bodyWidth(),h=bodyHeight();if(w!==oldWidth||h!==oldHeight){player.x-=(w-oldWidth)/2;player.y-=h-oldHeight;
+ // A width change on a wall (Sargathoth turning onto his side) keeps the wall-side edge on the wall; otherwise the body stays centred.
+ const w=bodyWidth(),h=bodyHeight();if(w!==oldWidth||h!==oldHeight){const wallRight=clingPart?clingPart.x+clingPart.w/2>player.x+oldWidth/2:null;
+ player.x-=wallRight===null?(w-oldWidth)/2:wallRight?w-oldWidth:0;player.y-=h-oldHeight;
  player.x=separateHorizontal({x:player.x,y:player.y,w,h},solidBodies(),worldWidth);oldWidth=w;oldHeight=h;}
 }
 window.addEventListener('keydown',e=>{
@@ -3055,7 +3060,14 @@ function drawStructure(b:typeof buildings[number],x:number,h:number){
 // mood (night cities are mostly lit) and on a powered city-systems grid.
 // Debug overlay (`): the hitbox parts of every standing building, as collision sees them.
 function drawHitboxes(){ctx.lineWidth=1.5;for(const b of buildings){if(b.hpNow<=0||b.lifted||b.topple)continue;for(const p of hitParts(b)){const x=p.x-camera;if(x>viewW()+40||x+p.w<-40)continue;
- ctx.strokeStyle=p.solid?'#38e8ff':'#ff5ad1';ctx.strokeRect(Math.round(x)+.5,Math.round(p.y)+.5,Math.round(p.w)-1,Math.round(p.h)-1);}}ctx.lineWidth=1;}
+ ctx.strokeStyle=p.solid?'#38e8ff':'#ff5ad1';ctx.strokeRect(Math.round(x)+.5,Math.round(p.y)+.5,Math.round(p.w)-1,Math.round(p.h)-1);}}
+ // The kaiju's body (yellow), its grab reach (green) and the last melee swing's box (red, fading out).
+ const box=(b:{x:number,y:number,w:number,h:number},c:string)=>{ctx.strokeStyle=c;ctx.strokeRect(Math.round(b.x-camera)+.5,Math.round(b.y)+.5,Math.round(b.w)-1,Math.round(b.h)-1);};
+ box({x:player.x,y:player.y,w:bodyWidth(),h:bodyHeight()},'#ffe04a');if(!held)box(grabBox(),'#5dff7a');
+ if(swingBox&&time-swingBox.t<.4){ctx.globalAlpha=1-(time-swingBox.t)/.4;box(swingBox.b,'#ff4a4a');ctx.globalAlpha=1;}
+ ctx.lineWidth=1;}
+// Debug (hitbox view): the last melee strike's box and when it landed.
+let swingBox:{b:{x:number,y:number,w:number,h:number},t:number}|null=null;
 // Landmarks are drawn from their hitbox parts, so what you see is exactly what you can stand on and hit. Each tier gets a
 // shadow, facade, gold cornice and pilasters; windows sit on one street-anchored grid so they line up across tiers.
 // Spires are a needle with a blinking beacon; the name banner hangs on the widest tier at street level.

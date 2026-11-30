@@ -926,21 +926,26 @@ export const XOCHI = {
 };
 
 // Sargathoth (docs/SARGATHOTH_KIT.md). Frond Lash is his light combo: reach is the shared melee reach times lashReach[combo-1], and the
-// third hit wraps small units and pulls them in to lashPull px in front of him instead of knocking them back. Provisional; tune in play.
-export const SARG = {lashReach:[1,1.2,1.6] as number[],lashPull:24,
+// third hit wraps small units and pulls them in to lashPull px in front of him instead of knocking them back. The reaches are set so the
+// hit box ends where each strip's frond tip lands (about 151, 163 and 157 world units ahead of his centre at Stage 1). Provisional; tune in play.
+export const SARG = {lashReach:[1.6,1.75,1.7] as number[],lashPull:24,
+ // Stage 1 body box (px at Stage 1, x stage scale): the mound's art is 120 wide and 46 tall (28 crouched), so his box is its bulk (w x h,
+ // crouch tall when crouched) instead of the shared 48x69 upright body. Clinging he is turned a quarter, belly to the wall: climbW thin, climbH tall.
+ body:{w:80,h:46,crouch:28,climbW:44,climbH:100},
  // Bladder Bomb (ranged, airborne or clinging; docs/SARGATHOTH_KIT.md): L lobs a gas bladder at bladderSpeed px/s (bladderAngle degrees up, bladderLobAngle while W is held;
  // bladderGravity pulls it down) that pops on the first aircraft, troop, rival, building or the street into a bloom cloud of bladderCloud px radius (x sqrt stage scale)
  // for bladderCloudSeconds. Everything inside takes bladderDamage every bladderTick and its wind-up runs at bladderSlow x speed while it breathes the gas.
  bladderSpeed:480,bladderCloud:60,bladderCloudSeconds:2.5,bladderDamage:4,bladderTick:.3,bladderSlow:.5,bladderCooldown:.6,bladderAngle:25,bladderLobAngle:55,bladderGravity:260,bladderLife:1.8,
- // Grab: a kelp tentacle lashes out to the street, so his grab box reaches grabReach x as far as the others' (the strip's tentacle lands about 124 world units ahead).
+ // Grab: a kelp tentacle lashes out to the street, so his grab box reaches grabReach x as far past his front edge as the others' (it ends about 132 world
+ // units ahead of his centre at Stage 1; the strip's tentacle coils the prop about 116-125 ahead, its tip about 140).
  grabReach:2,
  // Throw: the tentacle whip flings a held prop throwSpeed x as fast as the others' generic throw (flat or lobbed), so thrown cars and wrecks carry farther (his Range 4).
  throwSpeed:1.25,
  // Climbing: the slime crawls up a wall at climbSpeed x the normal climb speed (up and down), matching his walk.
  climbSpeed:.8,
- // Undertow (heavy): the strike lands on the slam strip's crash frame, reaches undertowReach x the normal heavy reach (the flattened wave body),
+ // Undertow (heavy): the strike lands on the slam strip's crash frame, reaches undertowReach x the normal heavy reach (the flattened wave body: its crest lands about 174 world units ahead),
  // and rolls a surge wave on ahead (surgeRange px, surgeDamage x the heavy's damage). Charging a heavy is super armor: hits hurt but can't stagger him.
- undertowReach:1.9,surgeRange:300,surgeDamage:.4,surgeSpeed:520,
+ undertowReach:1.5,surgeRange:300,surgeDamage:.4,surgeSpeed:520,
  // Slowest kaiju on the roster: walking and running (shift, or a double-tap dash) both scale by moveSpeed, so his run is a lumbering surge, not a sprint.
  moveSpeed:.8,
  // Gas bladders: the worst ground jump on the roster (jump x the normal launch speed), but he falls a little slower (fallGravity x gravity on the way down, not in a dive or roll).

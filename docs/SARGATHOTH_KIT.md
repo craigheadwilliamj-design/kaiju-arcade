@@ -49,6 +49,18 @@ A heap of kelp and old net lying on the street.
 - **Producers:** the crouch-light pound (`pound()`) lays one snare `poundSnareAhead` ahead; Undertow at >= `undertowSnareCharge` lays `undertowSnares`, `undertowSnareSpacing` apart.
 - **Art:** procedural for now (`drawSnares`, `drawTangles`); final strips can replace them. Tests: `tests/sargathoth-snare.test.ts`; debug state via `kaijuDebug.snares` etc. and `kaijuTest.placeSnare/tangle/driveVehicle`.
 
+## Stage 1 body and art alignment
+
+- **Body box:** at Stage 1 he no longer uses the shared 48x69 upright body. `SARG.body` gives him an 80x46 box (the mound is 120x46),
+  28 tall crouched, and 44x100 while clinging (turned a quarter, belly to the wall; the wall-side edge stays put when he turns). Other
+  stages fall back to the shared body until they have art. The water/drowning checks still use the shared stand height.
+- **Reach follows the art:** Frond Lash `lashReach` [1.6, 1.75, 1.7], Undertow `undertowReach` 1.5, grab `grabReach` 2, so each box
+  ends where the strip's frond, wave crest or tentacle lands.
+- **Strip presets:** the PixelLab strips (grab, throw, Kelp Line, Bladder Bomb, dive, slam-land) were drawn from a 128px mound, not
+  the 118px `SG1_LEFT` base, so they use `SG1_PL`. The dive/slam-land art drifts forward across its frames, so those take a per-frame
+  `anchor` (the mound's centre) and he drops straight down.
+- **Debug:** the backtick hitbox view now also outlines the kaiju's body (yellow), grab reach (green) and last melee swing (red).
+
 ## Passive — Holdfast
 
 Kelp anchors with a holdfast, so this is his stance.
