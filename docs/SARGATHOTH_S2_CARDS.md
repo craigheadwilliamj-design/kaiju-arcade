@@ -70,9 +70,9 @@ header first.
      and pulls small units in).
 - **Done when:** registered with `SG2_LEFT` (or a measured `SG2_PL`), the claw tip on the reach frame lines up with Stage 1's `lashReach`
   boxes ([1.6, 1.75, 1.7] of the normal reach; note any mismatch for card 9, don't retune here), tests green.
-- **Done.** PixelLab kept the base's size and placement, so `SG2_LEFT` it is (no `SG2_PL`). Reach, for card 9: the boxes end 135.6 / 147 /
-  143.2 world units ahead of his centre (shared body); the claw tips land about 113 / 108 / 147. light1 and light2 overreach by 23 and
-  39; light3 fits. Stage 2 `lashReach` ≈ [1.30, 1.23, 1.75] would match. light2's wind-up clips the left frame edge for three frames.
+- **Done.** PixelLab kept the base's size and placement, so `SG2_LEFT` it is (no `SG2_PL`). Reach: the claw tips land about 113 / 108 / 147
+  world units ahead of his centre (shared body), so Stage 2 got its own `SARG.lashReachStage[2]` = [1.3, 1.23, 1.75] (Stage 1's boxes
+  overreached the rake and backhand by 23 and 39). light2's wind-up clips the left frame edge for three frames.
 
 ## Card 2 — Undertow (heavy)
 
@@ -147,7 +147,7 @@ header first.
 
 - **Body box:** `sargBody()` in `src/game.ts` only returns `SARG.body` at Stage 1, so Stage 2 uses the shared upright body. With all the
   strips in, decide whether that fits (standing, crouched, clinging) or give him a per-stage box. Check it with the backtick hitbox view.
-- **Reach:** collect the mismatches noted in cards 1 (Frond Lash: [1.30, 1.23, 1.75] fits the S2 art), 2 and 5 and make `lashReach`, `undertowReach` and `grabReach` per stage only where
+- **Reach:** Frond Lash is already per stage (`SARG.lashReachStage`, card 1). Collect the mismatches noted in cards 2 and 5 and make `undertowReach` and `grabReach` per stage only where
   the art needs it (they're single values today).
 - **Borrow:** once every S2 strip is in, keep `borrow:true` only as the safety net (as the complete forms do) and update the comment to
   "complete".

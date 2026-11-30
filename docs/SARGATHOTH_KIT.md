@@ -54,7 +54,7 @@ A heap of kelp and old net lying on the street.
 - **Body box:** at Stage 1 he no longer uses the shared 48x69 upright body. `SARG.body` gives him an 80x46 box (the mound is 120x46),
   28 tall crouched, and 44x100 while clinging (turned a quarter, belly to the wall; the wall-side edge stays put when he turns). Other
   stages fall back to the shared body until they have art. The water/drowning checks still use the shared stand height.
-- **Reach follows the art:** Frond Lash `lashReach` [1.6, 1.75, 1.7], Undertow `undertowReach` 1.5, grab `grabReach` 2, so each box
+- **Reach follows the art:** Frond Lash `lashReach` [1.6, 1.75, 1.7] (Stage 2: `lashReachStage[2]`), Undertow `undertowReach` 1.5, grab `grabReach` 2, so each box
   ends where the strip's frond, wave crest or tentacle lands.
 - **Strip presets:** the PixelLab strips (grab, throw, Kelp Line, Bladder Bomb, dive, slam-land) were drawn from a 128px mound, not
   the 118px `SG1_LEFT` base, so they use `SG1_PL`. The dive/slam-land art drifts forward across its frames, so those take a per-frame
@@ -79,9 +79,9 @@ A heap of kelp and old net lying on the street.
   light1 lifts the near claw and rakes it down onto the street; light2 winds the chain-wrapped far arm up behind the trunk (it clips the
   left frame edge for three frames) and sweeps it round in front; light3 lashes the near arm out long with net trailing off the claw and
   curls it back in.
-- **Reach mismatch for card 9:** with the shared body (Stage 2 doesn't use `SARG.body`), the box ends at 14 + 76 x `lashReach` ahead of
-  his centre: 135.6 / 147 / 143.2 world units. The claw tips on the reach frames land at about 113 / 108 / 147. light1 overreaches by 23
-  and light2 by 39; light3 is within 4. A Stage 2 `lashReach` of about [1.30, 1.23, 1.75] would match the art. Not retuned here.
+- **Reach (Frond Lash):** Stage 2 has its own `SARG.lashReachStage[2]` = [1.3, 1.23, 1.75]. With the shared body (Stage 2 doesn't use
+  `SARG.body`) each box ends 14 + 76 x reach ahead of his centre, about 113 / 108 / 147 world units: where the claw lands on each strip's
+  reach frame. Stages 1 and 3 keep `lashReach` [1.6, 1.75, 1.7] (Stage 3 still plays the Stage 1 strips).
 - **Registered:** `SARGATHOTH_S2` in `src/presentation.ts` as `stages[2]` with `borrow`, so every move without Stage 2 art plays the
   Stage 1 strip until it's drawn.
 - **Body box:** `sargBody()` only applies `SARG.body` at Stage 1, so Stage 2 uses the shared upright body, which suits this shape.
