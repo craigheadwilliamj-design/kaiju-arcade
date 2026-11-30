@@ -82,17 +82,24 @@ A heap of kelp and old net lying on the street.
 - **Reach (Frond Lash):** Stage 2 has its own `SARG.lashReachStage[2]` = [1.3, 1.23, 1.75]. With the shared body (Stage 2 doesn't use
   `SARG.body`) each box ends 14 + 76 x reach ahead of his centre, about 113 / 108 / 147 world units: where the claw lands on each strip's
   reach frame. Stages 1 and 3 keep `lashReach` [1.6, 1.75, 1.7] (Stage 3 still plays the Stage 1 strips).
+- **Done (run, jump, crouch):** `run` (8 @ 16), `jump-rise` (6 @ 24, once), `jump-air` (4 @ 10), `jump-land` (5 @ 20, once), `crouch-down`
+  (5 @ 22, once), `crouch` (4 @ 6) and `crouch-up` (5 @ 22, once) from `tools/sargathoth_s2_moves.py`: procedural warps of the base on
+  `SG2_NATIVE`, timed exactly as Stage 1. The arm bands are taken in source space so they stay on the claws through the big squashes.
+  Run pitches the trunk forward with two pedal-wave crests in the mound and the arms pumping against each other (no hop: he slides). The
+  jump bunches down with the claws on the street, stretches to about 1.4x tall on the bladders, floats with hair and arms trailing up and
+  slaps down wide with the claws flung out. The crouch sinks him to 0.6 of his height (77 of 129 px) while the mound spreads at the street
+  like a holdfast and the claws draw in and plant down beside it, eyes dimmed: it doubles as the Holdfast stance.
 - **Registered:** `SARGATHOTH_S2` in `src/presentation.ts` as `stages[2]` with `borrow`, so every move without Stage 2 art plays the
   Stage 1 strip until it's drawn.
 - **Body box:** `sargBody()` only applies `SARG.body` at Stage 1, so Stage 2 uses the shared upright body, which suits this shape.
   Revisit once the strips are in and the reach of his arms is known.
-- **Still to draw:** run, jump, crouch, climb, grab/carry/throw, Undertow, Kelp Line, Bladder Bomb, Anchor Drop
+- **Still to draw:** climb, grab/carry/throw, Undertow, Kelp Line, Bladder Bomb, Anchor Drop
   and Verdant Eruption.
 
 ## Passive — Holdfast
 
 Kelp anchors with a holdfast, so this is his stance.
-- **Crouch strips (Stage 1, done):** `crouch-down` / `crouch` (loop) / `crouch-up` from `tools/sargathoth_s1_crouch.py`, about .6 of his height. Holdfast itself isn't implemented yet and can reuse them.
+- **Crouch strips (Stage 1 and 2, done):** `crouch-down` / `crouch` (loop) / `crouch-up` from `tools/sargathoth_s1_crouch.py` and `tools/sargathoth_s2_moves.py`, about .6 of his height. Holdfast itself isn't implemented yet and can reuse them.
 - **Implemented (Stage 1):** crouching on the ground for `SARG.holdfastDelay` anchors him (`holdfast` in `src/combat.ts`): `holdfastResistance` less damage, no stagger or knockback, and `holdfastRegen` HP/s in water or rain only (`regenHP`, which never charges Super). It reuses the crouch strips and flashes HOLDFAST when it sets. Kelp Line range x`holdfastRange` and the crouch-light Kelp Snare wait on those moves.
 - **Entering it:** hold crouch for `holdfastDelay` and he anchors (`holdfast-down` → `holdfast-idle` loop → `holdfast-up`).
 - **While anchored:**

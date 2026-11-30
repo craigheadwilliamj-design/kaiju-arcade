@@ -1,7 +1,8 @@
 # Sargathoth Stage 2 — animation work cards
 
 Status: **base, idle and walk done** (`tools/sargathoth_s2_anim.py`, registered as `SARGATHOTH_S2` = `stages[2]` with `borrow`); **card 1
-done** (attack base `tools/sargathoth-s2-left.png` / `SG2_LEFT`, Frond Lash from `tools/sargathoth_s2_light.py`). Every other move still
+done** (attack base `tools/sargathoth-s2-left.png` / `SG2_LEFT`, Frond Lash from `tools/sargathoth_s2_light.py`); **card 3 done** (run, jump
+and crouch from `tools/sargathoth_s2_moves.py`). Every other move still
 plays the Stage 1 strip. These cards draw the rest. Each card stands alone: start a session with the card's text. Read this
 whole file, `docs/SARGATHOTH_KIT.md` ("Stage 2 body and art" and the move you're drawing) and the matching `tools/sargathoth_s1_*.py`
 header first.
@@ -92,6 +93,10 @@ header first.
   `jump-land` (5 @ 20, once): slaps down and spreads. `crouch-down` (5 @ 22, once) / `crouch` (4 @ 6) / `crouch-up` (5 @ 22, once): sinks
   into his base to about 0.6 of his height, arms drawn in. The crouch doubles as Holdfast, so it should read as anchored.
 - **Done when:** registered with `SG2_NATIVE`, tests green.
+- **Done.** One script, `tools/sargathoth_s2_moves.py`, writes all seven strips on `SG2_NATIVE` with Stage 1's frame counts, fps and `once`
+  (tested in `tests/sargathoth-run.test.ts`, `-jump` and `-crouch`). The arm bands are evaluated in source space so they stay on the
+  claws through the squash. The jump peaks at about 1.4x his height (183 px, inside the 192 frame); the crouch loop sits at 0.58-0.61 of
+  it with the mound spread about 18% at the street and the claws drawn in. No hop in the run: he stays on the street.
 
 ## Card 4 — climb
 
