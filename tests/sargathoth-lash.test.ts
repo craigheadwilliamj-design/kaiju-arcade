@@ -35,3 +35,17 @@ test('Frond Lash at Stage 2: the S2 form draws its own claw strips with exactly 
   assert.equal(!!s2.anims[a].once,!!SPRITES.Sargathoth.anims[a].once,`${a} once`);
  }
 });
+test('Frond Lash at Stage 2 in the real loop: the combo plays light1-3 in order with Stage 1 timing and every hit still lands',async()=>{
+ const h=await bootCampaign(.75,{kaiju:'Sargathoth'});
+ try{
+  h.step(40);h.test().grow(2);h.step(20);assert.equal(h.state().stage,2);
+  const seen:string[]=[];
+  for(let n=1;n<=3;n++){const s=h.state(),x=s.x+s.width+C.meleeReach*1.15*1.4;h.test().spawnUnit('police',x);h.step(1);
+   const before=h.state().military.find((u:any)=>u.type==='police'&&Math.abs(u.x-x)<40);
+   h.tap('KeyJ');h.step(3);seen.push(h.state().anim);h.step(1);
+   const after=h.state().military.filter((u:any)=>u.type==='police'&&Math.abs(u.x-x)<200).sort((a:any,b:any)=>Math.abs(a.x-x)-Math.abs(b.x-x))[0];
+   assert.ok(!after||after.hp<before.hp,`hit ${n} reaches at Stage 2`);
+   h.step(Math.ceil(animDuration('Sargathoth',`light${n}`,2)*60)-3);}
+  assert.deepEqual(seen,['light1','light2','light3']);
+ }finally{h.cleanup();}
+});
