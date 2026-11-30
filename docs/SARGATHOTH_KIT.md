@@ -110,12 +110,20 @@ A heap of kelp and old net lying on the street.
   is bottom-aligned like Stage 1 (it hangs 8 below the feet, the sprite drop). The drawn body is much bigger than that box: it runs 81-88
   world units back from his centre (the crown sticks out from the wall) and stands 109-120 above his feet, where the box is 69 tall. A
   box covering all of it would be about 110 x 115 world units (before the stage scale).
+- **Done (grab, carry, throw):** `grab` (13 @ 22, once), `throw` (8 @ 18, once), and `carry` / `carryWalk` over the S2 idle and walk, as
+  Stage 1, from `tools/sargathoth_s2_grab.py` on `SG2_LEFT`. Procedural, not PixelLab: the near arm is cut out at the shoulder and moved
+  as a rigid piece (rotated about the shoulder, stretched along its length) while the body bows with the moves warp, so every pixel is a
+  base pixel. He bows and the claw lands on the street about 81 world units ahead of his centre (frames 0-2 hold the prop there), closes,
+  hoists it in front of his face and over his head (the arm passes behind the head) and sets it on the crown; the arm then swings back
+  down. The prop rides the crown top while carried (hold at native x 152). The throw starts with the arm up behind the crown and hurls
+  it forward overhand to full stretch, then recovers to the base.
+- **Grab reach, for card 9:** `grabReach` 2 with the shared body ends the Stage 2 grab box 116 world units ahead of his centre (before
+  the stage scale); the claw lands at 81, so a prop grabbed near the far end of the box snaps back about 35 to the claw.
 - **Registered:** `SARGATHOTH_S2` in `src/presentation.ts` as `stages[2]` with `borrow`, so every move without Stage 2 art plays the
   Stage 1 strip until it's drawn.
 - **Body box:** `sargBody()` only applies `SARG.body` at Stage 1, so Stage 2 uses the shared upright body, which suits this shape.
   Revisit once the strips are in and the reach of his arms is known.
-- **Still to draw:** grab/carry/throw, Kelp Line, Bladder Bomb, Anchor Drop
-  and Verdant Eruption.
+- **Still to draw:** Kelp Line, Bladder Bomb, Anchor Drop and Verdant Eruption.
 
 ## Passive — Holdfast
 

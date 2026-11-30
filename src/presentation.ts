@@ -79,7 +79,7 @@ const SG2_NATIVE={scale:143/256,anchor:56+128*143/256};
 // Sargathoth Stage 2 attack strips: the same base shifted to x=8 (tools/sargathoth-s2-left.png), leaving 105px in front of the near claw for
 // swipes, lines and throws. No halving: the S2 sprite is already under PixelLab's 256px cap, and PixelLab kept its size and placement.
 const SG2_LEFT={scale:143/256,anchor:8+128*143/256};
-// Sargathoth Stage 2 form (in progress): breathing idle, the lumbering walk, run, jump, crouch, climb, the Frond Lash and the Undertow so far. `borrow`: every move not drawn yet plays the Stage 1 strip.
+// Sargathoth Stage 2 form (in progress): breathing idle, the lumbering walk, run, jump, crouch, climb, grab/carry/throw, the Frond Lash and the Undertow so far. `borrow`: every move not drawn yet plays the Stage 1 strip.
 const SARGATHOTH_S2:Form={width:120,borrow:true,anims:{idle:{src:'assets/sargathoth-s2-idle.png',frames:8,fps:8,...SG2_NATIVE},walk:{src:'assets/sargathoth-s2-walk.png',frames:8,fps:10,...SG2_NATIVE},
  // Run, jump and crouch (tools/sargathoth_s2_moves.py, procedural warps, Stage 1 timing): a forward-pitched surge with the arms pumping; bunch down and stretch tall
  // on his bladders, float with hair and arms trailing up, slap down wide; sink to about 0.6 of his height, mound spread and claws planted (the Holdfast stance).
@@ -94,7 +94,13 @@ const SARGATHOTH_S2:Form={width:120,borrow:true,anims:{idle:{src:'assets/sargath
  heavySlam:{src:'assets/sargathoth-s2-heavy-slam.png',frames:9,fps:18,once:true,impact:3,...SG2_LEFT},
  // Climb (tools/sargathoth_s2_climb.py, procedural warps, 256x256 frames, Stage 1 timing): turned a quarter, mound to the wall (its underside on the shared body's edge at frame x=156); the near claw reaches up and hauls, rakes the wall on the punch and hooks the roof edge on the mantle.
  climbGrab:{src:'assets/sargathoth-s2-climb-grab.png',frames:5,fps:20,once:true,...SG2_NATIVE},climb:{src:'assets/sargathoth-s2-climb.png',frames:8,fps:10,...SG2_NATIVE},
- climbPunch:{src:'assets/sargathoth-s2-climb-punch.png',frames:8,fps:24,once:true,impact:4,...SG2_NATIVE},climbMantle:{src:'assets/sargathoth-s2-climb-mantle.png',frames:9,fps:20,once:true,...SG2_NATIVE}}};
+ climbPunch:{src:'assets/sargathoth-s2-climb-punch.png',frames:8,fps:24,once:true,impact:4,...SG2_NATIVE},climbMantle:{src:'assets/sargathoth-s2-climb-mantle.png',frames:9,fps:20,once:true,...SG2_NATIVE},
+ // Grab, carry and throw (tools/sargathoth_s2_grab.py, procedural arm rig on SG2_LEFT, Stage 1 timing): he bows, the near claw reaches down to the street, closes round the prop,
+ // hoists it over his head and sets it on his crown; carry and carry-walk ride it there over the S2 idle and walk (hold = the crown top); the throw is an overhand hurl with that arm.
+ grab:{src:'assets/sargathoth-s2-grab.png',frames:13,fps:22,once:true,...SG2_LEFT,hold:[[176,190],[176,190],[176,190],[174,187],[166,160],[158,128],[140,96],[124,72],[110,70],[104,74],[104,74],[104,74],[104,74]]},
+ carry:{src:'assets/sargathoth-s2-idle.png',frames:8,fps:8,...SG2_NATIVE,hold:[[152,74],[152,71],[152,70],[152,71],[152,74],[152,77],[152,78],[152,77]]},
+ carryWalk:{src:'assets/sargathoth-s2-walk.png',frames:8,fps:10,...SG2_NATIVE,hold:[[152,74],[152,79],[152,80],[152,77],[152,74],[152,69],[152,66],[152,69]]},
+ throw:{src:'assets/sargathoth-s2-throw.png',frames:8,fps:18,once:true,...SG2_LEFT}}};
 const TZ1_LEFT={scale:128/256,anchor:24+128*128/256};
 // Tlézcatl Stage 2 strips: the tlezcatl-s2 base still, a 157x125 semi-upright sprite at x=49 in a 256x192 frame, keyed with tools/key_render.py.
 const TZ2_NATIVE={scale:157/256,anchor:49+128*157/256};
@@ -964,7 +970,7 @@ export const SPRITES:Record<string,Form&{stages?:Record<number,Form>}>={
   stages:{1:MYRMEX_S1,3:MYRMEX_S3}},
  // Sargathoth (mass of kelp grown through maritime debris). Stage 1 so far: breathing idle, lumbering walk, surging run (tools/sargathoth_s1_run.py), bladder jump (tools/sargathoth_s1_jump.py), crouch (tools/sargathoth_s1_crouch.py), climb (tools/sargathoth_s1_climb.py), grab, carry and throw (tools/sargathoth_s1_grab.py, tools/sargathoth_s1_throw.py), the Frond Lash light combo
  // (swipe, backhand with a wind-up behind the mound, net-wrapping whip) and the Undertow heavy strips (rear, hold, slam). Everything else falls back to the idle until it is animated.
- // Stage 2 (SARGATHOTH_S2) has its own idle, walk, run, jump, crouch, climb, Frond Lash and Undertow and borrows the rest from Stage 1; see docs/SARGATHOTH_KIT.md.
+ // Stage 2 (SARGATHOTH_S2) has its own idle, walk, run, jump, crouch, climb, grab, carry, throw, Frond Lash and Undertow and borrows the rest from Stage 1; see docs/SARGATHOTH_KIT.md.
  'Sargathoth':{width:120,anims:{idle:{src:'assets/sargathoth-s1-idle.png',frames:8,fps:8,...SG1_NATIVE},walk:{src:'assets/sargathoth-s1-walk.png',frames:8,fps:10,...SG1_NATIVE},run:{src:'assets/sargathoth-s1-run.png',frames:8,fps:16,...SG1_NATIVE},
   // Jump (tools/sargathoth_s1_jump.py): bunches down, shoots tall on his gas bladders, slaps flat on landing.
   jumpRise:{src:'assets/sargathoth-s1-jump-rise.png',frames:6,fps:24,once:true,...SG1_NATIVE},jumpAir:{src:'assets/sargathoth-s1-jump-air.png',frames:4,fps:10,...SG1_NATIVE},jumpLand:{src:'assets/sargathoth-s1-jump-land.png',frames:5,fps:20,once:true,...SG1_NATIVE},

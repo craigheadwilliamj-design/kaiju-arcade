@@ -2,7 +2,7 @@
 
 Status: **base, idle and walk done** (`tools/sargathoth_s2_anim.py`, registered as `SARGATHOTH_S2` = `stages[2]` with `borrow`); **card 1
 done** (attack base `tools/sargathoth-s2-left.png` / `SG2_LEFT`, Frond Lash from `tools/sargathoth_s2_light.py`); **card 2 done** (Undertow from
-`tools/sargathoth_s2_heavy.py`); **card 3 done** (run, jump and crouch from `tools/sargathoth_s2_moves.py`); **card 4 done** (climb from `tools/sargathoth_s2_climb.py`). Every other move still
+`tools/sargathoth_s2_heavy.py`); **card 3 done** (run, jump and crouch from `tools/sargathoth_s2_moves.py`); **card 4 done** (climb from `tools/sargathoth_s2_climb.py`); **card 5 done** (grab, carry and throw from `tools/sargathoth_s2_grab.py`). Every other move still
 plays the Stage 1 strip. These cards draw the rest. Each card stands alone: start a session with the card's text. Read this
 whole file, `docs/SARGATHOTH_KIT.md` ("Stage 2 body and art" and the move you're drawing) and the matching `tools/sargathoth_s1_*.py`
 header first.
@@ -128,6 +128,14 @@ header first.
 - **Done when:** the hold points track the claw (measure them; print them from the script like `tools/sargathoth_s1_grab.py`), the
   grab-and-throw test in `tests/sargathoth-grab.test.ts` passes at Stage 2 too. Check grab reach against the art (`SARG.grabReach` is 2) and
   note any mismatch for card 9.
+- **Done.** Procedural, no PixelLab (it wasn't reachable from that session): `tools/sargathoth_s2_grab.py` cuts the near arm out of
+  `SG2_LEFT` at the shoulder and moves it as a rigid piece, rotated about the shoulder and stretched along its length (up to 1.6x), while
+  the body bows forward with the moves warp. He bows, the claw lands on the street, closes, hoists the prop up in front of his face and
+  over his head (the arm goes behind the head there, so it doesn't cover the face) and sets it on the crown, then the arm swings back down.
+  Carry spot: the crown top over the head (native x 152, 5 px into the fronds), on the idle and walk. The throw starts with the arm up
+  behind the crown and whips it forward overhand to full stretch ahead. Timing is Stage 1's (tested in `tests/sargathoth-grab.test.ts`,
+  with a Stage 2 grab, carry and throw in the real loop). Reach, for card 9: the claw lands about 81 world units ahead of his centre; the
+  Stage 2 grab box (shared body, `grabReach` 2) ends at 116, so a prop near the far end of the box jumps back about 35 to the claw.
 
 ## Card 6 — Kelp Line + Bladder Bomb
 
@@ -163,7 +171,7 @@ header first.
 
 - **Body box:** `sargBody()` in `src/game.ts` only returns `SARG.body` at Stage 1, so Stage 2 uses the shared upright body. With all the
   strips in, decide whether that fits (standing, crouched, clinging) or give him a per-stage box. Check it with the backtick hitbox view.
-- **Reach:** Frond Lash is already per stage (`SARG.lashReachStage`, card 1). Collect the mismatches noted in cards 2 (Undertow: art about 1.25x vs 1.5x) and 5 and make `undertowReach` and `grabReach` per stage only where
+- **Reach:** Frond Lash is already per stage (`SARG.lashReachStage`, card 1). Collect the mismatches noted in cards 2 (Undertow: art about 1.25x vs 1.5x) and 5 (grab: the claw lands at 81 of the box's 116) and make `undertowReach` and `grabReach` per stage only where
   the art needs it (they're single values today).
 - **Borrow:** once every S2 strip is in, keep `borrow:true` only as the safety net (as the complete forms do) and update the comment to
   "complete".
