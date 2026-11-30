@@ -50,7 +50,7 @@ let activeKaiju='Mogurodon',selectedKaiju='Mogurodon',pendingInitials='AAA',free
 let freeChoice:FreePlayChoice={kaiju:'Mogurodon',city:0,boss:'Mogurodon'};
 let introElapsed=0,introCount=0,introIndex=-1,endingName='Mogurodon',endingSource:'gallery'|'completion'='gallery';
 function bossName(){return session==='freeplay'?freeChoice.boss:CITIES[cityIndex].boss;}
-function ultimateLabel(){return activeKaiju==='Mogurodon'?'SEISMIC RUPTURE':activeKaiju==='Kaiban'?'STAMPEDE':activeKaiju==='Tlézcatl'?'ERUPTION':activeKaiju==='Belial'?'ACID DELUGE':activeKaiju==='Myrmex'?'THE SWARM':'ULTIMATE PREVIEW';}
+function ultimateLabel(){return activeKaiju==='Mogurodon'?'SEISMIC RUPTURE':activeKaiju==='Kaiban'?'STAMPEDE':activeKaiju==='Tlézcatl'?'ERUPTION':activeKaiju==='Belial'?'ACID DELUGE':activeKaiju==='Myrmex'?'THE SWARM':activeKaiju==='Sargathoth'?'VERDANT ERUPTION':'ULTIMATE PREVIEW';}
 const DISPLAY_KEY='kaiju-arcade:display:v1';let display={integer:false,shake:true};
 try{const saved=JSON.parse(storage?.getItem(DISPLAY_KEY)||'null');if(saved?.version===1)display={integer:!!saved.integer,shake:saved.shake!==false};}catch{}
 const DEV_KEY='kaiju-arcade:dev:v1';let devUnlock=false;try{devUnlock=JSON.parse(storage?.getItem(DEV_KEY)||'null')?.unlockAll===true;}catch{}
@@ -341,7 +341,7 @@ let tremor:{t:number,dir:number}|null=null;
 let undertow:{t:number,strike:Strike}|null=null;
 // Kaiban's Debris Shotgun: the scoop waiting for its fling frame, and the rock chunks in flight (ballistic, stop on first hit).
 let debris:{t:number,dir:number}|null=null;
-type Rock={x:number,y:number,vx:number,vy:number,life:number,damage:number,knockback:number,spin:number,size:number,meteor?:boolean};
+type Rock={x:number,y:number,vx:number,vy:number,life:number,damage:number,knockback:number,spin:number,size:number,meteor?:boolean,ult?:boolean};
 let rocks:Rock[]=[];
 // Tlézcatl's Magma Dive: molten globs in flight (ballistic, stop on the first hit, leave a pool where they reach the street) and the
 // burning pools on the street (x = left edge, w wide; `hits` = last burn tick per target).
@@ -399,6 +399,10 @@ function hitUnit(m:typeof military,u:Unit,damage:number,source:'player'|'militar
 // Where each Eruption glob came down (roof, wall, unit or street), for the debug view; cleared when the next Eruption starts.
 let eruptLandings:number[]=[];
 let eruption:{blasted:boolean,spat:number,flash:number,boom:number}|null=null;
+// Sargathoth's Verdant Eruption (tickVerdant): `reach` how far each kelp front has run from `cx`, `hits` what the fronts already struck, `hoisted` what they
+// Tangled and lifted (dragged to his feet in the undertow), `debris` pieces thrown so far. `vFlood` is the ankle-deep water it leaves behind.
+type Hoist={o:object,kind:'troop'|'vehicle'|'rival',x0:number};
+let verdant:{erupted:boolean,cx:number,reach:number,hits:Set<object>,hoisted:Hoist[],debris:number,settle:boolean,flash:number}|null=null,vFlood:{x0:number,x1:number,t:number}|null=null;
 // Belial's Acid Deluge: `spout` once the geyser is up (`spoutT` seconds since, `spoutLen` how long it lasts), `rain` the drops still
 // to fall (each with its own start time after the geyser, landing x and size), `spawned` how many have started falling. It outlives the
 // Ultimate until the last drop is out. `landings` (debug) is where each drop came down.
@@ -451,7 +455,7 @@ function currentAnim():[string,number]{
  // A form with an ultSettle strip plays it over the last stretch of the Ultimate, so it comes down from the Ultimate pose and lands on
  // its idle exactly as the Ultimate ends.
  if(combat.ultimateTime>0&&hasAnim(activeKaiju,'ultSettle',combat.stage)){const d=animDuration(activeKaiju,'ultSettle',combat.stage);if(combat.ultimateTime<=d)return ['ultSettle',d-combat.ultimateTime];}
- if(combat.ultimateTime>0&&hasAnim(activeKaiju,'ultRoar',combat.stage)){const pre=eruption?B.eruptCharge:deluge?B.delugeCharge:swarm?B.swarmCharge:0,el=B.ultimateDuration-combat.ultimateTime-pre;if(el<0)return ['ultCharge',el+pre];const roar=animDuration(activeKaiju,'ultRoar',combat.stage);return el<roar?['ultRoar',el]:['ultPound',el-roar];}
+ if(combat.ultimateTime>0&&hasAnim(activeKaiju,'ultRoar',combat.stage)){const pre=eruption?B.eruptCharge:deluge?B.delugeCharge:swarm?B.swarmCharge:verdant?SARG.vErupCharge:0,el=B.ultimateDuration-combat.ultimateTime-pre;if(el<0)return ['ultCharge',el+pre];const roar=animDuration(activeKaiju,'ultRoar',combat.stage);return el<roar?['ultRoar',el]:['ultPound',el-roar];}
 // Diving: the form's dive strip (time since the dive began) when it has one, else the jumpAir loop.
  if(dive&&hasAnim(activeKaiju,'dive',combat.stage))return ['dive',time-dive.t0];
  if(roll&&hasAnim(activeKaiju,'dive',combat.stage))return ['dive',time-roll.t0];
@@ -1589,7 +1593,7 @@ function loadBlock(drill=false){
   if(!drill)setupPocket();else pocketRoof=null;
   stations=[];garageDrops=[];rampage=createRampage();rampFlash=0;wires=[];splashes=[];fired=new Set();ultKill=new Set();
   subs=substations(buildings,block.grids);power=gridPowered(subs);roofs=createRoofProps(buildings,block.grids);roofOf=new Map(roofs.map(p=>[p.b,p]));gridOfB=new Map(buildings.map(b=>[b,gridOf(b.x+b.w/2,block.grids)]));
-  poleXs=block.poles??[];poles=createPoles(poleXs,poleXs.map(x=>gridOf(x,block.grids)),Y.poleH,800);vehicles.push(...poles);for(const [kind,xs,color,label] of [['tram',block.streetcars,'#b9402f',''],['cablecar',block.cablecars,'#8a2f2a',''],['bus',block.trolleys,'#c9c3a2','TROLLEY'],['firetruck',block.firetrucks,'#c0392b',''],['bus',block.buses,'#3d6f8a','TRANSIT'],['bull',block.bull===undefined?undefined:[block.bull],'#3b2e24',''],['pole',block.pole===undefined?undefined:[block.pole-FLAG.thick/2],'#d9d6c8',''],['stone',block.stone===undefined?undefined:[block.stone-STONE.d/2],'#b9a37a',''],['carriage',block.carriages,'#2b2830','']] as const)if(xs&&!drill){vehicles.push(...createFleet(kind,xs,nextVehicle,color,label));nextVehicle+=xs.length;}bullBroken=false;bullHinted=false;bullBumpT=0;bullLastX=-1e9;if(block.bull!==undefined&&!drill){const z0=block.bull-BL.clear,z1=block.bull+BL.w+BL.clear;vehicles=vehicles.filter(v=>v.kind==='bull'||v.pole!==undefined||v.x+v.w<z0||v.x>z1);population.civilians=population.civilians.filter(c=>c.x+8<z0||c.x>z1);}if(block.pole!==undefined&&!drill){const z0=block.pole-FLAG.clear,z1=block.pole+FLAG.clear;vehicles=vehicles.filter(v=>v.kind==='pole'||v.pole!==undefined||v.x+v.w<z0||v.x>z1);population.civilians=population.civilians.filter(c=>c.x+8<z0||c.x>z1);}held=null;trafficTimer=0;trafficBudget=!drill&&block.kind!=='boss'?Math.round(worldWidth/C.width*VC.trafficPerScreen):0;shots=[];spit=null;brew=null;clouds=[];bladderT=null;bladders=[];blooms=[];poison.clear();snares=[];kline=null;tangled.clear();playerSnared=0;swarm=null;wasps=[];hive=null;stings=[];keys.clear();shards=[];growths=[];waves=[];tremor=null;debris=null;jet=null;jetFuel=1;jetLocked=false;burns=[];burnHits=new Map();rocks=[];globs=[];pools=[];corr=new Map();spewState={pts:[],land:null,landOn:null};stampede=null;eruption=null;resetVolcano();deluge=null;rain=[];delugeLandings=[];ambientTimer=0;growthTimer=0;ultimateTimer=0;
+  poleXs=block.poles??[];poles=createPoles(poleXs,poleXs.map(x=>gridOf(x,block.grids)),Y.poleH,800);vehicles.push(...poles);for(const [kind,xs,color,label] of [['tram',block.streetcars,'#b9402f',''],['cablecar',block.cablecars,'#8a2f2a',''],['bus',block.trolleys,'#c9c3a2','TROLLEY'],['firetruck',block.firetrucks,'#c0392b',''],['bus',block.buses,'#3d6f8a','TRANSIT'],['bull',block.bull===undefined?undefined:[block.bull],'#3b2e24',''],['pole',block.pole===undefined?undefined:[block.pole-FLAG.thick/2],'#d9d6c8',''],['stone',block.stone===undefined?undefined:[block.stone-STONE.d/2],'#b9a37a',''],['carriage',block.carriages,'#2b2830','']] as const)if(xs&&!drill){vehicles.push(...createFleet(kind,xs,nextVehicle,color,label));nextVehicle+=xs.length;}bullBroken=false;bullHinted=false;bullBumpT=0;bullLastX=-1e9;if(block.bull!==undefined&&!drill){const z0=block.bull-BL.clear,z1=block.bull+BL.w+BL.clear;vehicles=vehicles.filter(v=>v.kind==='bull'||v.pole!==undefined||v.x+v.w<z0||v.x>z1);population.civilians=population.civilians.filter(c=>c.x+8<z0||c.x>z1);}if(block.pole!==undefined&&!drill){const z0=block.pole-FLAG.clear,z1=block.pole+FLAG.clear;vehicles=vehicles.filter(v=>v.kind==='pole'||v.pole!==undefined||v.x+v.w<z0||v.x>z1);population.civilians=population.civilians.filter(c=>c.x+8<z0||c.x>z1);}held=null;trafficTimer=0;trafficBudget=!drill&&block.kind!=='boss'?Math.round(worldWidth/C.width*VC.trafficPerScreen):0;shots=[];spit=null;brew=null;clouds=[];bladderT=null;bladders=[];blooms=[];poison.clear();snares=[];kline=null;tangled.clear();playerSnared=0;swarm=null;wasps=[];hive=null;stings=[];keys.clear();shards=[];growths=[];waves=[];tremor=null;debris=null;jet=null;jetFuel=1;jetLocked=false;burns=[];burnHits=new Map();rocks=[];globs=[];pools=[];corr=new Map();spewState={pts:[],land:null,landOn:null};stampede=null;eruption=null;verdant=null;vFlood=null;resetVolcano();deluge=null;rain=[];delugeLandings=[];ambientTimer=0;growthTimer=0;ultimateTimer=0;
  // Campaign levels with their own growth set the stage window; Free Play, drills and the original cities stay fully dynamic.
  if(!drill&&session==='campaign'&&block.startStage)setGrowth(combat,block.startStage,block.cap??3);
  cancelCharge(combat);combat.cooldown=0;combat.rangedCooldown=0;combat.combo=0;combat.comboWindow=0;attack=null;combat.stagger=0;combat.staggerGuard=0;combat.knockback=0;
@@ -1989,7 +1993,7 @@ function tickSnares(dt:number){
   if(prey){sn.state='wrap';sn.t=0;}}
  snares=snares.filter(sn=>sn.state==='rest'?sn.life>0:sn.state==='spent'?sn.life>0:true);}
 function snareMash(){if(playerSnared>0)playerSnared=Math.max(0,playerSnared-SARG.snareMash);}
-function sargDebug(){return {line:lineDebug(),bladders:bladders.map(b=>({x:b.x,y:b.y,vx:b.vx,vy:b.vy})),blooms:blooms.map(c=>({x:c.x,y:c.y,r:c.r,life:c.life})),bladderPending:!!bladderT,gassed:military.units.filter(u=>(u.gas??0)>0).length,snares:snares.map(q=>({x:q.x,w:q.w,state:q.state,life:q.life,hostile:!!q.hostile})),tangledCount:tangled.size+military.units.filter(u=>(u.tangle??0)>0).length,tangledBuildings:buildings.filter(b=>tangled.has(b)).length,tangledRival:!!rival&&isTangled(rival),playerSnared,jammed:jammedCars().size};}
+function sargDebug(){return {line:lineDebug(),bladders:bladders.map(b=>({x:b.x,y:b.y,vx:b.vx,vy:b.vy})),blooms:blooms.map(c=>({x:c.x,y:c.y,r:c.r,life:c.life})),bladderPending:!!bladderT,gassed:military.units.filter(u=>(u.gas??0)>0).length,snares:snares.map(q=>({x:q.x,w:q.w,state:q.state,life:q.life,hostile:!!q.hostile})),tangledCount:tangled.size+military.units.filter(u=>(u.tangle??0)>0).length,tangledBuildings:buildings.filter(b=>tangled.has(b)).length,tangledRival:!!rival&&isTangled(rival),playerSnared,jammed:jammedCars().size,verdant:verdant?{erupted:verdant.erupted,cx:verdant.cx,reach:verdant.reach,settle:verdant.settle,hoisted:verdant.hoisted.filter(hoistAlive).length,debris:verdant.debris}:null,vFlood:vFlood?{...vFlood}:null};}
 // Kelp wrap on everything tangled, and the snares themselves (resting heap / wrapping up / spent tatters): all procedural for now.
 // Kelp Line (docs/SARGATHOTH_KIT.md, Ranged grounded): L lashes a strand out along the street (phase 'out'), it latches the first troop, vehicle, building or the rival (damage + tangle()),
 // hangs for SARG.reelWindow ('latched'), and a second L tap in that window reels the target in ('reel'). Otherwise it retracts ('back').
@@ -2544,7 +2548,9 @@ function useUltimate(){if(!activateUltimate(combat))return;strikeFault(player.x+
  if(eruption)ultimateTimer+=B.eruptCharge;
  delugeLandings=[];deluge=isBelial()?{spout:false,spoutT:0,spoutLen:0,queue:[],spawned:0,mx:0,my:0}:null;
  if(deluge)ultimateTimer+=B.delugeCharge;
- swarm=isMyrmex()?{released:false}:null;}
+ swarm=isMyrmex()?{released:false}:null;
+ verdant=activeKaiju==='Sargathoth'?{erupted:false,cx:player.x+bodyWidth()/2,reach:0,hits:new Set(),hoisted:[],debris:0,settle:false,flash:0}:null;
+ if(verdant)ultimateTimer+=SARG.vErupCharge;}
 // The Swarm: planted. He hunches for swarmCharge seconds while his abdomen swells (shudder, purple motes), rears up (the roar strip)
 // and on its impact frame his abdomen bursts open and the drones pour out of it (the roar strip's `mouth`), scattering before they
 // pick targets.
@@ -2667,6 +2673,75 @@ function tickEruption(dt:number,w:number,h:number){
    globs.push({x:x0,y:y0,vx:(land-x0)/T,vy:(groundAt(land)-2-y0-.5*B.eruptGravity*T*T)/T,grav:B.eruptGravity,life:T+1,damage:B.eruptGlobDamage*dm,size:B.eruptGlobSize*g*(.8+Math.random()*.4),ult:true});}
   e.spat=B.eruptGlobs;}
  e.boom+=dt;}
+// Verdant Eruption (Sargathoth's Ultimate; docs/SARGATHOTH_KIT.md, SARG.vErup*): planted. He charges for vErupCharge s while the street floods and the
+// drains gush, then on the roar's impact frame a kelp forest bursts up under him and two fronts race out both ways. Each front strikes what it passes once
+// (full height: fronds snatch aircraft and shots out of the sky): ground troops, cars and the rival are Tangled and hoisted, buildings are hit and Tangled,
+// and maritime debris bursts up behind it and rains down. For the last vErupSettle s the forest collapses and the undertow drags everything still hoisted to
+// his feet. When the Ultimate ends the swept street is left flooded (Holdfast regen counts it) with Kelp Snares through it. All Ultimate damage.
+const inVerdantFlood=(x:number)=>!!vFlood&&x>=vFlood.x0&&x<=vFlood.x1;
+const HOIST_CARS=new Set(['car','van','bus','patrol','apc','tank','artillery','firetruck','stand','carriage']);
+const hoistBox=(q:Hoist)=>q.kind==='vehicle'?vehicleBox(q.o as Vehicle):q.o as {x:number,y:number,w:number,h:number};
+const hoistAlive=(q:Hoist)=>q.kind==='troop'?(q.o as {hp:number}).hp>0&&isTroop(q.o):q.kind==='vehicle'?vehicles.includes(q.o as Vehicle)&&(q.o as Vehicle).state!=='held':!!rival&&rival===q.o&&!rival.dead;
+function verdantFront(v:NonNullable<typeof verdant>,dir:number,from:number,to:number){
+ const g=Math.sqrt(scale(combat)),dm=damageMultiplier(combat),pad=20*g,a=v.cx+dir*from,b=v.cx+dir*to,lo=Math.min(a,b)-pad,band={x:lo,y:-1e5,w:Math.abs(b-a)+pad*2,h:2e5},
+  hold=combat.ultimateTime+SARG.tangleSeconds,dmg=SARG.vErupDamage*dm,first=(o:object)=>!v.hits.has(o)&&!!v.hits.add(o);
+ for(const bd of buildings)if(bd.hpNow>0&&hitParts(bd).some(p=>overlaps(band,p))&&first(bd)){hit(bd,SARG.vErupBuildingDamage*dm,true,dir,{x:dir>0?bd.x+4:bd.x+bd.w-4,y:bd.base-Math.min(bd.h,60)*.5});if(bd.hpNow>0)tangle(bd);}
+ for(const gr of growths)if(gr.hp>0&&overlaps(band,gbox(gr))&&first(gr))hitGrowth(gr,dmg);
+ if(objective&&!objective.shattered&&overlaps(band,obox())&&first(objective))hitObjective(dmg);
+ for(const u of military.units)if(u.hp>0&&overlaps(band,u)&&first(u)){const air=!!UNITS[u.type].air,naval=NAVAL_UNITS.has(u.type);
+  hitUnit(military,u,dmg*(air?SARG.vErupAirMult:1),'player',0,dir,true,'ultimate');
+  if(u.hp>0&&!air&&!naval){tangle(u,hold);v.hoisted.push({o:u,kind:'troop',x0:u.x});}}
+ for(const p of military.projectiles)if(!p.dead&&overlaps(band,{x:p.x-6,y:p.y-6,w:12,h:12}))intercept(military,p);
+ for(const c of vehicles)if(c.pole===undefined&&HOIST_CARS.has(c.kind)&&(c.state==='driving'||c.state==='parked')&&overlaps(band,vehicleBox(c))&&first(c)){tangle(c,hold);v.hoisted.push({o:c,kind:'vehicle',x0:c.x});}
+ if(rival&&!rival.dead&&!rival.hidden&&overlaps(band,rival)&&first(rival)){strikeRival(dmg,0,dir,true);if(!rival.dead){tangle(rival,hold);v.hoisted.push({o:rival,kind:'rival',x0:rival.x});}}}
+function tickVerdant(dt:number,w:number,h:number){
+ const v=verdant!,el=B.ultimateDuration-combat.ultimateTime,s=scale(combat),g=Math.sqrt(s),cx=player.x+w/2;
+ v.flash=Math.max(0,v.flash-dt);ultimateTimer-=dt;
+ if(!v.erupted){
+  // The charge: the street floods round him and the storm drains gush green seawater, faster as it builds.
+  const p=Math.min(1,el/SARG.vErupCharge);shake=Math.max(shake,1+p*3);v.cx=cx;
+  for(let n=0;n<2&&particles.length<C.particleCap;n++)if(Math.random()<dt*(8+30*p)){const x=cx+(Math.random()-.5)*(160+420*p)*g;
+   particles.push({x,y:groundAt(x)-2,vx:(Math.random()-.5)*40,vy:-(90+Math.random()*170*p)*g,life:.35+Math.random()*.3,color:Math.random()<.5?'#4f9a72':'#a6d8b0',size:2+Math.floor(Math.random()*2)});}
+  if(ultimateTimer>0)return;
+  v.erupted=true;v.flash=.3;shake=Math.max(shake,14);freeze(.1);const gy=groundAt(cx);burst(cx,gy-10,'#4f8a35',24);burst(cx,gy-10,'#a6d8b0',12);burst(cx,gy-6,'#8a5a2a',8);}
+ const R=SARG.vErupRange*g;
+ if(!v.settle&&v.reach<R){const old=v.reach;v.reach=Math.min(R,v.reach+SARG.vErupSpeed*g*dt);for(const dir of [-1,1])verdantFront(v,dir,old,v.reach);
+  // Maritime debris bursts up behind the fronts and rains back down as scatter impacts.
+  const due=Math.floor(SARG.vErupDebris*v.reach/R),dm=damageMultiplier(combat);
+  for(;v.debris<due;v.debris++){const dir=v.debris%2?1:-1,x=Math.max(4,Math.min(worldWidth-4,v.cx+dir*v.reach*(.55+Math.random()*.45)));
+   rocks.push({x,y:groundAt(x)-12,vx:(Math.random()-.5)*260*g,vy:-(520+Math.random()*320)*g,life:3,damage:SARG.vErupDebrisDamage*dm,knockback:60,spin:Math.random()*6,size:(7+Math.random()*6)*g,ult:true});}
+  shake=Math.max(shake,5);}
+ if(!v.settle&&combat.ultimateTime<=SARG.vErupSettle){v.settle=true;action='UNDERTOW';actionTime=1;shake=Math.max(shake,6);}
+ if(!v.settle)return;
+ // The undertow: the forest collapses and the water runs back to him, dragging everything still hoisted to his feet by the time the Ultimate ends.
+ const k=Math.min(1,dt/Math.max(combat.ultimateTime,dt)),stop=SARG.reelLand*s,cap=SARG.vErupRivalPull*g;
+ for(const q of v.hoisted){if(!hoistAlive(q))continue;const b=hoistBox(q),side=Math.sign(b.x+b.w/2-cx)||player.face,want=side>0?player.x+w+stop:player.x-stop-b.w;
+  let dx=(want-b.x)*k;if(dx*side>0)dx=0;
+  if(q.kind==='rival'){const o=q.o as {x:number},left=Math.max(0,cap-Math.abs(o.x-q.x0));dx=Math.sign(dx)*Math.min(Math.abs(dx),left);}
+  if(q.kind==='vehicle'){const c=q.o as Vehicle;c.x+=dx;c.vx=0;}else (q.o as {x:number}).x+=dx;
+  if(Math.random()<dt*20&&particles.length<C.particleCap)particles.push({x:b.x+b.w/2,y:groundAt(b.x+b.w/2)-3,vx:-side*120,vy:-30,life:.3,color:'#a6d8b0',size:2});}}
+// The Ultimate is over: the swept street stays flooded and the kelp leaves snares through it (half each side, spread out from his feet).
+function endVerdant(){const v=verdant;verdant=null;if(!v?.erupted||combat.dead)return;
+ const w=bodyWidth(),cx=player.x+w/2,lo=Math.max(0,v.cx-v.reach),hi=Math.min(worldWidth,v.cx+v.reach);vFlood={x0:lo,x1:hi,t:SARG.vErupFloodSeconds};
+ const half=Math.ceil(SARG.vErupSnares/2);
+ for(let i=0;i<SARG.vErupSnares;i++){const dir=i%2?1:-1,j=Math.floor(i/2)+1,x=cx+dir*(w/2+(v.reach-w/2)*j/(half+1));if(x>lo&&x<hi)placeSnare(x);}}
+// Charge and undertow water on the street (behind the snares), and the aftermath flood.
+function drawVerdantWater(){const g=Math.sqrt(scale(combat)),sheet=(x0:number,x1:number,d:number,a:number)=>{const sx=x0-camera;if(sx>viewW()+20||x1-camera<-20)return;
+  for(let x=Math.max(x0,camera-20);x<Math.min(x1,camera+viewW()+20);x+=16){const gy=groundAt(x),bob=Math.sin(time*4+x*.05)*1.2;ctx.globalAlpha=a;rect(x-camera,gy-d+bob,16,d,'#2f6f5a');ctx.globalAlpha=a*.9;rect(x-camera,gy-d+bob,16,1.5,'#a6d8b0');}ctx.globalAlpha=1;};
+ if(vFlood)sheet(vFlood.x0,vFlood.x1,5,.5*Math.min(1,vFlood.t/1.5));
+ const v=verdant;if(!v||combat.ultimateTime<=0)return;const w=bodyWidth(),cx=player.x+w/2;
+ if(!v.erupted){const p=Math.min(1,(B.ultimateDuration-combat.ultimateTime)/SARG.vErupCharge),r=(80+300*p)*g;sheet(cx-r,cx+r,2+4*p,.35+.25*p);}
+ else if(v.settle){const f=Math.max(0,combat.ultimateTime/SARG.vErupSettle);sheet(v.cx-v.reach*f-30,v.cx+v.reach*f+30,6,.55);}
+ else sheet(v.cx-v.reach,v.cx+v.reach,6,.45);}
+// The kelp forest: stipes shoot up skyline-tall just behind each front, fronds and floats along them, and slump back down in the undertow.
+function drawVerdant(){const v=verdant;if(!v?.erupted||combat.ultimateTime<=0)return;const g=Math.sqrt(scale(combat)),gap=26*g,tall=900,
+  fall=v.settle?Math.max(0,combat.ultimateTime/SARG.vErupSettle):1;
+ for(const dir of [-1,1])for(let d=gap*.5;d<=v.reach;d+=gap){const x=v.cx+dir*d,sx=x-camera;if(sx<-30||sx>viewW()+30)continue;
+  const grow=Math.min(1,(v.reach-d)/(200*g)),H=(60+tall*grow)*fall*(.75+.25*Math.sin(d*.37)),gy=groundAt(x),sw=Math.sin(time*3+d*.02)*6*grow,k=Math.round(d/gap),wd=Math.max(3,5*g);
+  if(H<4)continue;rect(sx-wd/2,gy-H,wd,H,k%2?'#2f5a22':'#3f6b2a');rect(sx-wd/2,gy-H,1.5,H,'#6aa545');
+  for(let y=gy-H+20;y<gy-12;y+=34*g){const fx=sx+(((k+Math.round(y))%2)?1:-1)*(wd/2+3)+sw*(1-(gy-y)/H);rect(fx-5,y,10,5,k%3?'#4f8a35':'#79ad91');if((Math.round(y)+k)%5===0){ctx.fillStyle='#c9a24a';ctx.beginPath();ctx.arc(fx,y+8,2.5*g,0,Math.PI*2);ctx.fill();}}
+  if(d>v.reach-gap*1.5&&!v.settle){rect(sx-wd,gy-H-6,wd*2,8,'#a6d8b0');}}
+ if(v.flash>0){ctx.globalAlpha=v.flash*1.2;rect(0,-2000,viewW()+40,4000,'#cfeedd');ctx.globalAlpha=1;}}
 // Stampede: the bellow knocks back whatever is close, then once the roar strip ends he charges stampedeReach x stage scale (fixed at
 // activation) out and back, so a bigger form charges further and faster in the same time (no building
 // collision while charging), turning early at the world edge. Every building he touches is destroyed outright (trainWreck); everything
@@ -2756,7 +2831,7 @@ function update(dt:number){
  chargeArmor.on=activeKaiju==='Sargathoth';
  {const sg=activeKaiju==='Sargathoth'&&player.crouched&&player.grounded&&canAct(combat);holdfastT=sg?holdfastT+dt:0;const was=holdfast.on;holdfast.on=sg&&holdfastT>=SARG.holdfastDelay;holdfast.resist=SARG.holdfastResistance;
   if(holdfast.on&&!was){action='HOLDFAST';actionTime=.8;}
-  if(holdfast.on&&(moodNow().rain||footBand()!=='dry'||submerged(player.x+bodyWidth()/2)))regenHP(combat,SARG.holdfastRegen*dt);}
+  if(holdfast.on&&(moodNow().rain||footBand()!=='dry'||submerged(player.x+bodyWidth()/2)||inVerdantFlood(player.x+bodyWidth()/2)))regenHP(combat,SARG.holdfastRegen*dt);}
  if(undertow){if(combat.dead||combat.stagger>0)undertow=null;else{undertow.t-=dt;if(undertow.t<=0){const s=undertow.strike;undertow=null;performStrike(s,true);}}}
  if(debris){debris.t-=dt;if(debris.t<=0)launchDebris();}
  // Venom Bomb: brew while L is held; releasing throws it (a hit or anything that stops him acting drops the brew).
@@ -2879,7 +2954,7 @@ function update(dt:number){
  // Debris Shotgun rocks fly ballistic, stop on the first thing they hit and crumble on the street.
  echo=true;
  for(const r of rocks){const ox=r.x,oy=r.y;r.vy+=B.debrisGravity*dt;r.x+=r.vx*dt;r.y+=r.vy*dt;r.life-=dt;r.spin+=dt*14;
- if(projectileStrike(ox,oy,r.x,r.y,r.damage,r.knockback,Math.sign(r.vx)||1,r.y))r.life=0;
+ if(projectileStrike(ox,oy,r.x,r.y,r.damage,r.knockback,Math.sign(r.vx)||1,r.y,!!r.ult))r.life=0;
  if(r.life>0&&r.meteor){const bl=vehicles.find(o=>o.kind==='bull'&&o.state!=='held'&&overlaps({x:r.x-r.size,y:r.y-r.size,w:r.size*2,h:r.size*2},vehicleBox(o)));if(bl){r.life=0;bullHurt(bl,BL.rock,Math.sign(r.vx)||1);}}
  if(r.life>0&&r.y>=groundAt(r.x)-2){r.life=0;burst(r.x,groundAt(r.x)-3,'#c9a77c',3);}}
  rocks=rocks.filter(r=>r.life>0&&r.x>0&&r.x<worldWidth);
@@ -2895,12 +2970,14 @@ function update(dt:number){
  globs=globs.filter(g=>g.life>0&&g.x>0&&g.x<worldWidth);tickRain(dt);tickPools(dt);tickBurns(dt);tickCorrosion(dt);tickPoison(dt);tickSnares(dt);tickClouds(dt);echo=false;
 
  shots=shots.filter(s=>s.life>0&&s.x>0&&s.x<worldWidth);
- if(combat.ultimateTime<=0){stampede=null;eruption=null;}
+ if(combat.ultimateTime<=0){stampede=null;eruption=null;if(verdant)endVerdant();}
+ if(vFlood){vFlood.t-=dt;if(vFlood.t<=0)vFlood=null;}
  if(deluge)tickDeluge(dt,w,h);
  if(swarm)tickSwarm(dt,w,h);if(wasps.length)tickWasps(dt);tickSwarmFx(dt);
  if(combat.ultimateTime>0&&stampede)tickStampede(dt,w,h);
  else if(combat.ultimateTime>0&&eruption)tickEruption(dt,w,h);
- else if(combat.ultimateTime>0&&!deluge&&!isBelial()&&!isMyrmex()){ultimateTimer-=dt;if(ultimateTimer<=0){ultimateTimer+=B.ultimatePulse;
+ else if(combat.ultimateTime>0&&verdant)tickVerdant(dt,w,h);
+ else if(combat.ultimateTime>0&&!deluge&&!isBelial()&&!isMyrmex()&&activeKaiju!=='Sargathoth'){ultimateTimer-=dt;if(ultimateTimer<=0){ultimateTimer+=B.ultimatePulse;
  for(const direction of [-1,1])waves.push({x:player.x+w/2,vx:direction*B.ultimateSpeed,life:B.ultimateRange/B.ultimateSpeed,max:B.ultimateRange/B.ultimateSpeed,damage:B.ultimateDamage*damageMultiplier(combat),hits:new Set(),ult:true,size:1,knockback:280});shake=Math.max(shake,4);}}
  echo=true;
  for(const wave of waves){const old=wave.x,z=wave.size;wave.x+=wave.vx*dt;wave.life-=dt;for(const b of buildings)if(b.hpNow>0&&!wave.hits.has(b)&&hitParts(b).some(p=>p.y+p.h>=b.base-40*z&&Math.max(old,wave.x)+22*z>=p.x&&Math.min(old,wave.x)-22*z<=p.x+p.w)){wave.hits.add(b);hit(b,wave.damage,wave.ult,Math.sign(wave.vx)||1,{x:wave.x,y:groundAt(wave.x)-18*z});}for(const g of growths)if(g.hp>0&&!wave.hits.has(g)&&Math.abs(g.x-wave.x)<40*z){wave.hits.add(g);hitGrowth(g,wave.damage);}
@@ -4526,7 +4603,8 @@ function drawCorrosion(b:typeof buildings[number],x:number,h:number,bw=b.w,y=b.b
 // fireball filling the blast circle (layered polygons, white core to dark rim) with a shock ring racing just ahead of it, then fading.
 function disc(x:number,y:number,r:number,col:string,n=20){const pts:number[][]=[];for(let i=0;i<n;i++){const a=i/n*Math.PI*2;pts.push([x+Math.cos(a)*r,y+Math.sin(a)*r]);}poly(pts,col);}
 // The charge shudders him in place, harder as the pressure builds.
-function eruptionShudder(){if(deluge&&!deluge.spout&&combat.ultimateTime>0){const p=Math.min(1,(B.ultimateDuration-combat.ultimateTime)/B.delugeCharge);return Math.round(Math.sin(time*55)*p*1.6);}
+function eruptionShudder(){if(verdant&&!verdant.erupted&&combat.ultimateTime>0){const p=Math.min(1,(B.ultimateDuration-combat.ultimateTime)/SARG.vErupCharge);return Math.round(Math.sin(time*40)*p*1.4);}
+ if(deluge&&!deluge.spout&&combat.ultimateTime>0){const p=Math.min(1,(B.ultimateDuration-combat.ultimateTime)/B.delugeCharge);return Math.round(Math.sin(time*55)*p*1.6);}
  const e=eruption;if(!e||e.blasted)return 0;const p=Math.min(1,(B.ultimateDuration-combat.ultimateTime)/B.eruptCharge);return Math.round(Math.sin(time*70)*p*2.2);}
 // Acid Deluge geyser: a thick wobbling column of acid blobs from the jaws straight up past the top of the view, dark rim to pale core
 // like the Acid Vomit stream, swelling in over its first instant and thinning out as it stops.
@@ -4621,7 +4699,7 @@ function render(){
  if(mode==='ending'){drawEnding(ctx,endingName);return;}
  if(['title','setup','selection','freeplay-select','gallery','settings','scores','confirm','progress','conquered'].includes(mode)){drawMenuBackdrop(ctx,time);if(mode==='selection')paintPreviews();return;}
  ctx.clearRect(0,0,960,540);rect(0,0,960,540,CITIES[cityIndex].sky);ctx.save();if(display.shake&&(shake>0||Math.abs(kickX)+Math.abs(kickY)>.3))ctx.translate(Math.round(Math.sin(time*63)*shake+kickX),Math.round(Math.cos(time*77)*shake*.5+kickY));
- rect(0,0,960,540,CITIES[cityIndex].sky);ctx.save();ctx.translate(0,C.ground);ctx.scale(zoom,zoom);ctx.translate(0,-C.ground+cameraY);background();drawKaiban();drawSubway();drawPits();drawPitRuins();drawRock();drawSoft();drawBowl();drawSinkholes();drawCableLines();drawSubwayTrains();drawTren();drawBridge();drawCracks();for(const b of buildings)if(b.topple===2)drawFallen(b);for(const b of buildings)if(b.topple!==1)drawBuilding(b);for(const b of buildings)if(b.topple===1)drawBuilding(b);if(showHitboxes)drawHitboxes();drawMounds();drawTarps();drawBurns();drawSnares();drawLine();drawDecals();drawPowerLines();drawLanterns();drawPicados();for(const c of chunks){const cx=c.x-camera;if(cx<-20||cx>viewW()+20)continue;ctx.globalAlpha=Math.min(1,c.life/.5);rect(cx,c.y,c.s,c.s,c.color);rect(cx,c.y+c.s-1,c.s,1,'#26343a');ctx.globalAlpha=1;}drawVehicles(0);drawPopulation();drawMilitary(0);drawSprays();drawTangles();drawCampaignObjective();
+ rect(0,0,960,540,CITIES[cityIndex].sky);ctx.save();ctx.translate(0,C.ground);ctx.scale(zoom,zoom);ctx.translate(0,-C.ground+cameraY);background();drawKaiban();drawSubway();drawPits();drawPitRuins();drawRock();drawSoft();drawBowl();drawSinkholes();drawCableLines();drawSubwayTrains();drawTren();drawBridge();drawCracks();for(const b of buildings)if(b.topple===2)drawFallen(b);for(const b of buildings)if(b.topple!==1)drawBuilding(b);for(const b of buildings)if(b.topple===1)drawBuilding(b);if(showHitboxes)drawHitboxes();drawMounds();drawTarps();drawBurns();drawVerdantWater();drawSnares();drawLine();drawDecals();drawPowerLines();drawLanterns();drawPicados();for(const c of chunks){const cx=c.x-camera;if(cx<-20||cx>viewW()+20)continue;ctx.globalAlpha=Math.min(1,c.life/.5);rect(cx,c.y,c.s,c.s,c.color);rect(cx,c.y+c.s-1,c.s,1,'#26343a');ctx.globalAlpha=1;}drawVehicles(0);drawPopulation();drawMilitary(0);drawSprays();drawTangles();drawCampaignObjective();
  const exitX=worldWidth-65-camera;
  rect(exitX,groundAt(worldWidth-65)-90,5,90,objectiveOpen()?'#c7ee83':'#6a7d75');
  if(objectiveOpen()){poly([[exitX-20,358],[exitX+6,358],[exitX+6,348],[exitX+27,365],[exitX+6,382],[exitX+6,372],[exitX-20,372]],'#c7ee83');text('EXIT',exitX,342,10,'#213d35','center');}
@@ -4657,7 +4735,7 @@ function render(){
   rect(x+d*6*z-3*z,groundAt(wave.x)-(62*z+j*2),6*z,6*z,'#c9a77c');rect(x-d*8*z-2*z,groundAt(wave.x)-(48*z-j*2),4*z,4*z,'#8d7a66');
   rect(Math.min(x,x+d*40*z),groundAt(wave.x),40*z,3,'#ffe0a8');}
  if(combat.superTime>0){const x=player.x-camera;rect(x-7,player.y-7,bodyWidth()+14,bodyHeight()+10,Math.sin(time*10)>0?'#c47cab':'#8d799e');}
- drawEruptionGlow();drawTornado(false);if(hurtFlash>0)ctx.filter=hurtRed&&hurtFlash<MF.hurtFlash*.55?'sepia(1) saturate(8) hue-rotate(-40deg) brightness(1.1)':'brightness(0) invert(1)';if(!drowningHidden()&&!(combat.mercy>0&&drown?.phase!=='sink'&&Math.floor(time*14)%2===0))monster(player.x-camera+eruptionShudder()+hurtJolt,player.y,player.face,player.crouched,player.pose);ctx.filter='none';drawBodyMarks();drawEruptionHeat();drawJet();drawSpew();drawGeyser();drawEruption();drawRails();drawSlopes();drawVehicles(1);drawMilitary(1);drawGeysers();drawVents();drawSeeps();drawBalloons();drawBallFall();drawRiverFront();drawAxolotls();drawAshWater();drawSoftFront();drawCrusts();drawTelegraphs();drawCityFx();
+ drawEruptionGlow();drawTornado(false);if(hurtFlash>0)ctx.filter=hurtRed&&hurtFlash<MF.hurtFlash*.55?'sepia(1) saturate(8) hue-rotate(-40deg) brightness(1.1)':'brightness(0) invert(1)';if(!drowningHidden()&&!(combat.mercy>0&&drown?.phase!=='sink'&&Math.floor(time*14)%2===0))monster(player.x-camera+eruptionShudder()+hurtJolt,player.y,player.face,player.crouched,player.pose);ctx.filter='none';drawBodyMarks();drawEruptionHeat();drawJet();drawSpew();drawGeyser();drawEruption();drawVerdant();drawRails();drawSlopes();drawVehicles(1);drawMilitary(1);drawGeysers();drawVents();drawSeeps();drawBalloons();drawBallFall();drawRiverFront();drawAxolotls();drawAshWater();drawSoftFront();drawCrusts();drawTelegraphs();drawCityFx();
  if(combat.transform>0){const x=player.x-camera+bodyWidth()/2,y=player.y+bodyHeight()/2;const radius=bodyHeight()*.75;poly([[x,y-radius],[x+radius*.6,y],[x,y+radius],[x-radius*.6,y]],'#f4b0d8');poly([[x,y-radius*.85],[x+radius*.35,y],[x,y+radius*.8],[x-radius*.35,y]],'#ffe0f1');}
  if(combat.ultimateTime>0)text(ultimateLabel(),player.x-camera+bodyWidth()/2,player.y-24,10,'#fff1d8','center');
  // Launched tail quill: bone-white spike pointing along its flight, dark base, faint motion streak.
@@ -4700,6 +4778,8 @@ if((window as any).__kaijuTest)Object.defineProperty(window,'kaijuTest',{value:{
  lift:(px:number)=>{player.y-=px;player.grounded=false;},
  // Sargathoth's Tangled / Kelp Snares: drop a snare centred on x (`hostile` = the boss's, which catches the player), or Tangle the i-th unit, vehicle, building or the rival.
  placeSnare:(x:number,hostile=false)=>placeSnare(x,hostile),
+ // Verdant Eruption's aftermath flood over [x0,x1] for `seconds` (Holdfast regen counts it as water).
+ setVerdantFlood:(x0:number,x1:number,seconds:number)=>{vFlood={x0,x1,t:seconds};},
  driveVehicle:(i:number,dir:1|-1,speed=80)=>{const v=vehicles[i];if(!v)return false;v.state='driving';v.traffic=true;v.dir=dir;v.cruise=v.speed=speed;v.panic=0;return true;},
  hitBuilding:(i:number,damage:number)=>{const b=buildings[i];if(b&&b.hpNow>0)hit(b,damage,false,1,undefined,true);},
  tangle:(what:'unit'|'vehicle'|'building'|'rival',i=0,seconds?:number)=>{const o=what==='unit'?military.units[i]:what==='vehicle'?vehicles[i]:what==='building'?buildings[i]:rival;if(!o)return false;tangle(o,seconds);return true;},
