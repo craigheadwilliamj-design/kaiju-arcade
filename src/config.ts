@@ -968,4 +968,14 @@ export const SARG = {lashReach:[1.6,1.75,1.7] as number[],lashPull:24,
  // Kelp Line (ranged, grounded; docs/SARGATHOTH_KIT.md): a strand lashes lineSpeed px/s out to lineRange x sqrt(stage scale) (x holdfastRange while anchored), latches the first troop,
  // vehicle, building or the rival (lineDamage, and Tangles it) and cools down lineCooldown s. A second L tap within reelWindow s of the hit reels it in at reelSpeed px/s: troops
  // and cars land reelLand px (x scale) off his leading edge, the rival is pulled reelRivalPull px and staggered reelStagger s, a building takes reelBuildingDamage and has a facade chunk flung at his feet.
- lineRange:520,lineSpeed:900,lineCooldown:.7,lineDamage:14,reelWindow:1,reelRivalPull:140,holdfastRange:1.5,reelSpeed:1400,reelLand:24,reelStagger:.8,reelBuildingDamage:30};
+ lineRange:520,lineSpeed:900,lineCooldown:.7,lineDamage:14,reelWindow:1,reelRivalPull:140,holdfastRange:1.5,reelSpeed:1400,reelLand:24,reelStagger:.8,reelBuildingDamage:30,
+ // Verdant Eruption (Ultimate; docs/SARGATHOTH_KIT.md), all inside the shared COMBAT.ultimateDuration. Planted: vErupCharge s of charge (the street floods,
+ // drains gush), then on the roar's impact frame a kelp forest bursts up under him and two fronts race out both ways at vErupSpeed px/s to vErupRange px
+ // (both x sqrt stage scale), full screen height. Each front hits what it passes once: ground troops take vErupDamage, are Tangled and hoisted; aircraft are
+ // snatched for vErupDamage x vErupAirMult; shots in the air are torn down; driving and parked cars are Tangled and hoisted; the rival takes vErupDamage and is
+ // Tangled and hoisted; buildings take vErupBuildingDamage and are Tangled. vErupDebris pieces of maritime debris burst up along the way and rain down
+ // (vErupDebrisDamage each). For the last vErupSettle s the forest collapses and the undertow drags everything still hoisted to his feet (reelLand x scale
+ // off his edge; the rival at most vErupRivalPull x sqrt scale), and they stay Tangled tangleSeconds past the end. Afterwards the swept street stays flooded
+ // ankle-deep for vErupFloodSeconds (Holdfast regen counts it as water) with vErupSnares Kelp Snares scattered through it. All of it is Ultimate damage.
+ vErupCharge:.9,vErupSpeed:1400,vErupRange:1100,vErupDamage:60,vErupAirMult:1.5,vErupBuildingDamage:260,vErupDebris:14,vErupDebrisDamage:20,
+ vErupSettle:.7,vErupRivalPull:320,vErupFloodSeconds:6,vErupSnares:4};
