@@ -1,7 +1,7 @@
 # Sargathoth Stage 2 — animation work cards
 
 Status: **base, idle and walk done** (`tools/sargathoth_s2_anim.py`, registered as `SARGATHOTH_S2` = `stages[2]` with `borrow`); **card 1
-done** (attack base `tools/sargathoth-s2-left.png` / `SG2_LEFT`, Frond Lash from `tools/sargathoth_s2_light.py`). Every other move still
+done** (attack base `tools/sargathoth-s2-left.png` / `SG2_LEFT`, Frond Lash from `tools/sargathoth_s2_light.py`); **card 2 done** (Undertow from `tools/sargathoth_s2_heavy.py`). Every other move still
 plays the Stage 1 strip. These cards draw the rest. Each card stands alone: start a session with the card's text. Read this
 whole file, `docs/SARGATHOTH_KIT.md` ("Stage 2 body and art" and the move you're drawing) and the matching `tools/sargathoth_s1_*.py`
 header first.
@@ -81,6 +81,10 @@ header first.
   brings them down on the street in front, throwing up a breaking wave of kelp and spray on the impact frame.
 - **Done when:** the crash lands on frame 3 at about `SARG.undertowReach` (1.5x) in front; the procedural surge and snares still spawn from
   it (they're drawn in game). Tests green.
+- **Done.** PixelLab kept the base's size and placement, so `SG2_LEFT`. The slam is seed 1's crash with a hold frame spliced in as the beat
+  before the drop, so the big wave lands on frame 3; the spray keeps four water colours alongside the base palette. Reach, for card 9:
+  1.5x puts the box end at frame x 268, past the 256px frame; the wave reaches x 235 on the impact frame (about 131 world units ahead of his
+  centre, 1.22x) and 247 at its widest (1.32x), so the Stage 2 box overreaches the drawn crash by about 27 world units.
 
 ## Card 3 — run, jump, crouch
 
@@ -147,7 +151,7 @@ header first.
 
 - **Body box:** `sargBody()` in `src/game.ts` only returns `SARG.body` at Stage 1, so Stage 2 uses the shared upright body. With all the
   strips in, decide whether that fits (standing, crouched, clinging) or give him a per-stage box. Check it with the backtick hitbox view.
-- **Reach:** Frond Lash is already per stage (`SARG.lashReachStage`, card 1). Collect the mismatches noted in cards 2 and 5 and make `undertowReach` and `grabReach` per stage only where
+- **Reach:** Frond Lash is already per stage (`SARG.lashReachStage`, card 1). Collect the mismatches noted in cards 2 (Undertow: art about 1.25x vs 1.5x) and 5 and make `undertowReach` and `grabReach` per stage only where
   the art needs it (they're single values today).
 - **Borrow:** once every S2 strip is in, keep `borrow:true` only as the safety net (as the complete forms do) and update the comment to
   "complete".
