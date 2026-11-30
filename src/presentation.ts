@@ -71,6 +71,8 @@ const SG1_LEFT={scale:118/256,anchor:24+128*118/256};
 // Sargathoth Stage 1 PixelLab strips (grab, throw, Kelp Line, Bladder Bomb, Anchor Drop): PixelLab redrew the halved base a little larger,
 // a 128px mound at x=24, so they need their own scale and anchor or the mound pops 8% bigger and slides forward whenever one plays.
 const SG1_PL={scale:128/256,anchor:24+128*128/256};
+// Sargathoth Stage 1 Ultimate strips (Verdant Eruption): the same 128px PixelLab mound, but centred at x=64 since the Ultimate goes both ways (the roar fans out to either side).
+const SG1_ULT={scale:128/256,anchor:64+128*128/256};
 const TZ1_LEFT={scale:128/256,anchor:24+128*128/256};
 // Tlézcatl Stage 2 strips: the tlezcatl-s2 base still, a 157x125 semi-upright sprite at x=49 in a 256x192 frame, keyed with tools/key_render.py.
 const TZ2_NATIVE={scale:157/256,anchor:49+128*157/256};
@@ -963,6 +965,11 @@ export const SPRITES:Record<string,Form&{stages?:Record<number,Form>}>={
   // Anchor Drop (tools/sargathoth_s1_dive.py, PixelLab art, SG1_LEFT): dive lifts him and swings a rusty ship anchor on its chain down beneath him (held on the last frame); slamLand drops him onto it with a wet slap, the chain clanks slack and the anchor sinks into the kelp.
   // The clips drift forward across the frame as the anchor swings out, so each frame's anchor is the mound's centre: he drops straight down, as the dive plays.
   dive:{src:'assets/sargathoth-s1-dive.png',frames:4,fps:24,once:true,...SG1_PL,anchor:[91,99,118,139]},slamLand:{src:'assets/sargathoth-s1-slam-land.png',frames:8,fps:16,once:true,...SG1_PL,anchor:[143,139,127,119,112,103,93,88]},
+  // Verdant Eruption (tools/sargathoth_s1_ult.py, PixelLab art, SG1_ULT): ultCharge hunkers him flat and wide while seawater bursts up at his edges (held on the last
+  // frame if the charge runs long); ultRoar surges him up into a towering kelp column, fronds fanned both ways, the street erupting on frame 4 (the impact: the
+  // fronts start); ultPound sways the column in the current; ultSettle slumps it back down as the water rushes in and lands on the base (the undertow).
+  ultCharge:{src:'assets/sargathoth-s1-ult-charge.png',frames:12,fps:16,once:true,...SG1_ULT},ultRoar:{src:'assets/sargathoth-s1-ult-roar.png',frames:8,fps:16,once:true,impact:4,...SG1_ULT},
+  ultPound:{src:'assets/sargathoth-s1-ult-pound.png',frames:4,fps:10,...SG1_ULT},ultSettle:{src:'assets/sargathoth-s1-ult-settle.png',frames:8,fps:12,once:true,...SG1_ULT},
   light1:{src:'assets/sargathoth-s1-light1.png',frames:8,fps:24,once:true,...SG1_LEFT},light2:{src:'assets/sargathoth-s1-light2.png',frames:8,fps:21,once:true,...SG1_LEFT},
   light3:{src:'assets/sargathoth-s1-light3.png',frames:8,fps:20,once:true,...SG1_LEFT},
   // Undertow (heavy): the mound swells into a tall column whose crest curls forward (tools/sargathoth_s1_heavy.py), trembles while held, then topples and crashes flat like a breaking wave, spraying debris.

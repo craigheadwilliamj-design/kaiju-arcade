@@ -1,6 +1,7 @@
 import {test} from 'node:test';import assert from 'node:assert/strict';
 import {SARG,COMBAT as B} from '../src/config.ts';
 import {bootCampaign} from './helpers/game-harness.ts';
+import {animDuration,animImpact} from '../src/presentation.ts';
 // Verdant Eruption (docs/SARGATHOTH_KIT.md): planted charge, two kelp fronts race out both ways Tangling and hoisting what they pass, the undertow drags
 // the hoisted to his feet, and the swept street is left flooded with snares in it. The in-game harness drives the real loop (nyc-classic, a dry street).
 const boot=async()=>{const h=await bootCampaign(.75,{kaiju:'Sargathoth'});h.step(40);return h;};
@@ -13,7 +14,7 @@ test('Verdant Eruption: banner, planted charge, then the fronts run out to vErup
   assert.ok(h.state().ultimateTime>0,'Ultimate active');assert.equal(h.state().action,'VERDANT ERUPTION');
   h.step(Math.round(SARG.vErupCharge*60*.8));
   assert.equal(h.state().verdant.erupted,false,'still charging');assert.equal(h.state().verdant.reach,0);
-  assert.ok(until(h,()=>h.state().verdant?.erupted,30),'erupts after the charge');
+  assert.ok(until(h,()=>h.state().verdant?.erupted,60),'erupts after the charge and the roar\'s impact frame');
   assert.ok(until(h,()=>h.state().verdant?.reach>=SARG.vErupRange-1,120),'the fronts reach full range before the undertow');
   assert.equal(h.state().verdant.settle,false);
   assert.ok(until(h,()=>h.state().verdant?.settle,120),'then the undertow');assert.equal(h.state().action,'UNDERTOW');
@@ -48,7 +49,7 @@ test('Verdant Eruption: Tangles troops in range (not past it), drags them to his
 test('Verdant Eruption: hits and Tangles buildings it passes and throws its debris',async()=>{
  const h=await boot();try{
   const hp0=h.state().buildingHP.reduce((a:number,b:number)=>a+b,0);fire(h);
-  until(h,()=>h.state().verdant?.reach>=SARG.vErupRange-1,200);
+  until(h,()=>h.state().verdant?.reach>=SARG.vErupRange,200);
   assert.ok(h.state().buildingHP.reduce((a:number,b:number)=>a+b,0)<hp0,'buildings took damage');
   assert.ok(h.state().tangledBuildings>=1,'and are kelp-wrapped');
   assert.equal(h.state().verdant.debris,SARG.vErupDebris,'every piece of debris thrown');
@@ -66,7 +67,14 @@ test('Verdant Eruption: the aftermath flood feeds Holdfast regen on a dry street
 });
 
 test('Verdant Eruption timing: the fronts finish before the undertow starts, all inside the shared Ultimate',()=>{
- assert.ok(SARG.vErupCharge+SARG.vErupRange/SARG.vErupSpeed<B.ultimateDuration-SARG.vErupSettle);
+ assert.ok(SARG.vErupCharge+animImpact('Sargathoth','ultRoar',1)+SARG.vErupRange/SARG.vErupSpeed<B.ultimateDuration-SARG.vErupSettle);
+});
+
+test('Verdant Eruption strips: charge fills the charge, settle fits the undertow, roar erupts on frame 4',()=>{
+ assert.equal(animDuration('Sargathoth','ultCharge',1),SARG.vErupCharge);
+ assert.equal(animImpact('Sargathoth','ultRoar',1),4/16);
+ assert.ok(animDuration('Sargathoth','ultSettle',1)<=SARG.vErupSettle);
+ assert.ok(animDuration('Sargathoth','ultPound',1)>0);
 });
 
 test('Verdant Eruption is Sargathoth-only: another kaiju keeps its own Ultimate',async()=>{
