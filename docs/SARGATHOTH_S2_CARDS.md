@@ -1,0 +1,152 @@
+# Sargathoth Stage 2 — animation work cards
+
+Status: **base, idle and walk done** (`tools/sargathoth_s2_anim.py`, registered as `SARGATHOTH_S2` = `stages[2]` with `borrow`). Every other
+move still plays the Stage 1 strip. These cards draw the rest. Each card stands alone: start a session with the card's text. Read this
+whole file, `docs/SARGATHOTH_KIT.md` ("Stage 2 body and art" and the move you're drawing) and the matching `tools/sargathoth_s1_*.py`
+header first.
+
+**Order.**
+- **Card 1 goes first:** it makes the shifted attack base (`SG2_LEFT`) that cards 2, 5, 6 and 7 animate from.
+- **Cards 3, 4 and 8** don't need card 1 (they use the native base, `SG2_NATIVE`) and can start straight away.
+- After card 1, cards 2 and 5–8 can run in parallel. They all edit the same `SARGATHOTH_S2` entry in `src/presentation.ts`, so expect
+  small merge conflicts there; merge, don't overwrite.
+- **Card 9 goes last.**
+
+| Card | Strips | Method | Base |
+|---|---|---|---|
+| 1 | `light1`, `light2`, `light3` (+ the attack base) | PixelLab | `SG2_LEFT` (made here) |
+| 2 | `heavy-rear`, `heavy-hold`, `heavy-slam` | PixelLab | `SG2_LEFT` |
+| 3 | `run`, `jump-rise`, `jump-air`, `jump-land`, `crouch-down`, `crouch`, `crouch-up` | procedural warp | `SG2_NATIVE` |
+| 4 | `climb-grab`, `climb`, `climb-punch`, `climb-mantle` | procedural (rotated walk), PixelLab if the warp won't sell it | `SG2_NATIVE` |
+| 5 | `grab`, `throw`, `carry`, `carry-walk` | PixelLab + hold points | `SG2_LEFT` |
+| 6 | `line-start`, `line-hold`, `line-reel`, `bladder-throw` | PixelLab | `SG2_LEFT` |
+| 7 | `dive`, `slam-land` | PixelLab | `SG2_LEFT` |
+| 8 | `ult-charge`, `ult-roar`, `ult-pound`, `ult-settle` | PixelLab | `SG2_NATIVE` (already centred) |
+| 9 | Stage 2 body box, reach and wrap-up | code + tests | — |
+
+## Shared notes (every card)
+
+- **Who he is at Stage 2:** a slumped kelp giant risen out of the Stage 1 heap. The mound is still his base (**no legs**: he slides on it).
+  He has a hunched trunk crusted with fishing net, buoys, orange chain and broken spars, a head of frond hair with lime eyes and a gaping maw,
+  and two long clawed frond arms: the near arm reaches forward (frame right), the far arm hangs behind with chain wrapped round it. Faces right.
+  Where Stage 1 did everything with tentacles out of the crown, Stage 2 uses **his arms and claws**.
+- **The base:** `public/assets/sargathoth-s2.png`, a 143x129 sprite at x=56 in a 256x192 frame, feet on row 191, 64 colours.
+  `SG2_NATIVE={scale:143/256,anchor:56+128*143/256}`. It's centred (sprite centre 127.5), so the Ultimate can use it as is.
+- **The attack base (card 1 makes it):** the same sprite shifted to x=8 (`SG2_LEFT={scale:143/256,anchor:8+128*143/256}`), which leaves
+  105px in front of the near claw for swipes, lines and throws. Commit it as `tools/sargathoth-s2-left.png` so later cards can load it
+  directly. (Stage 1 deleted its left base and later scripts had to `git show` it back; don't repeat that.) No halving: the S2 sprite is
+  already under PixelLab's 256px cap.
+- **PixelLab:** `tools/pixellab_animate.py` (PixMiniMax). In a cloud session the proxy injects the key for `api.pixellab.ai`, so
+  `PIXELLAB_TOKEN` can be any placeholder. Keep the exact commands, prompts and seeds in the new script's header, as the S1 scripts do, so a
+  clip can be regenerated. Suggested subject:
+  `SUBJ="a hulking kelp and seaweed giant grown through maritime debris (fishing net, buoys, rusty orange chain, broken planks) on a heaped seaweed base with no legs, long clawed frond arms, a head of frond hair with glowing green eyes"`
+  and pose `"facing right, slumped forward, standing on its heaped base"`. If PixelLab redraws him at a different size or offset (it did on
+  S1: `SG1_PL`), measure and add a preset (`SG2_PL`) rather than letting the body pop between strips.
+- **Assembly scripts:** one per card, `tools/sargathoth_s2_<move>.py`, `python3 -I`, writing `public/assets/sargathoth-s2-<strip>.png`.
+  Mirror the S1 script for the same move (frame picking, edge asserts, erasing in-game-drawn props).
+- **Timing is gameplay: keep it identical to Stage 1.** Combat reads `animDuration` / `animImpact`, so frame counts, fps, `once` and
+  `impact` must match the S1 entries in `src/presentation.ts` unless the card says otherwise. In particular: `heavySlam` impact 3,
+  `climbPunch` impact 4, `bladderThrow` impact 4, `ultRoar` impact 4, and `ultCharge` 12 frames at 16 fps (= `SARG.vErupCharge`).
+- **Prop and hold points:** `hold`, `mouth` and per-frame `anchor` are in that strip's own frame pixels. Re-measure them for S2; don't
+  copy the S1 numbers.
+- **Palette:** snap PixelLab output back onto the base's 64 colours (`tools/snap_palette.py`) and clean specks (`tools/remove_specks.py`)
+  so S2 strips don't drift in colour from the idle.
+- **Register** each strip in `SARGATHOTH_S2` (keep `borrow:true` until card 9) with a one-line comment naming its script, as the S1 entry
+  does. Update the "Stage 2 body and art" section of `docs/SARGATHOTH_KIT.md` (move the strip from "Still to draw" to "Done") and this
+  file's status line.
+- **Tests:** add a test per card to the matching `tests/sargathoth-*.test.ts` that asserts the Stage 2 durations and impact frames equal
+  Stage 1's (`animDuration('Sargathoth', anim, 2)` vs `(…, 1)`) and that the strip comes from the S2 form. Run `npm test`; all green.
+  Commit the `qa/stress.json` timing refresh separately.
+- **Preview:** send the user a 3x GIF of each new strip at game speed on a neutral background before committing.
+
+## Card 1 — attack base + Frond Lash (light combo)
+
+- **Attack base:** write `tools/sargathoth-s2-left.png` (the S2 base shifted to x=8, otherwise identical) and add `SG2_LEFT`.
+- **Strips** (8 frames each, 24 / 21 / 20 fps, once, as S1):
+  1. `light1` — near-claw swipe: the forward arm rakes across low.
+  2. `light2` — far-arm backhand: the hanging chain-wrapped arm swings round in front (wind-up behind the trunk), ×1.2 reach.
+  3. `light3` — kelp-blade whip: the near arm lashes out long, fronds and net trailing, ×1.6 reach, ending in a pulling-in curl (it wraps
+     and pulls small units in).
+- **Done when:** registered with `SG2_LEFT` (or a measured `SG2_PL`), the claw tip on the reach frame lines up with Stage 1's `lashReach`
+  boxes ([1.6, 1.75, 1.7] of the normal reach; note any mismatch for card 9, don't retune here), tests green.
+
+## Card 2 — Undertow (heavy)
+
+- **Strips:** `heavy-rear` (5 @ 20, once), `heavy-hold` (4 @ 10, loop), `heavy-slam` (9 @ 18, once, impact 3).
+- **Pose:** both arms swell as fronds bunch up on them; rear raises them overhead, hold trembles at the top (super armour tell), slam
+  brings them down on the street in front, throwing up a breaking wave of kelp and spray on the impact frame.
+- **Done when:** the crash lands on frame 3 at about `SARG.undertowReach` (1.5x) in front; the procedural surge and snares still spawn from
+  it (they're drawn in game). Tests green.
+
+## Card 3 — run, jump, crouch
+
+- **Method:** procedural warps of `public/assets/sargathoth-s2.png`, extending the approach in `tools/sargathoth_s2_anim.py` (reuse its
+  `render`, `hn`, arm-band masks). One script, `tools/sargathoth_s2_moves.py`, or one per strip family like S1. Mirror
+  `tools/sargathoth_s1_run.py`, `_jump.py` and `_crouch.py`.
+- **Strips:** `run` (8 @ 16): a lumbering surge, the mound's pedal wave faster and bigger, trunk pitched forward, arms pumping. `jump-rise`
+  (6 @ 24, once): bunches down then stretches tall on his gas bladders. `jump-air` (4 @ 10): hair and arms trail up, slight float.
+  `jump-land` (5 @ 20, once): slaps down and spreads. `crouch-down` (5 @ 22, once) / `crouch` (4 @ 6) / `crouch-up` (5 @ 22, once): sinks
+  into his base to about 0.6 of his height, arms drawn in. The crouch doubles as Holdfast, so it should read as anchored.
+- **Done when:** registered with `SG2_NATIVE`, tests green.
+
+## Card 4 — climb
+
+- **Strips** (256x256 frames, like S1): `climb-grab` (5 @ 20, once), `climb` (8 @ 10), `climb-punch` (8 @ 24, once, impact 4),
+  `climb-mantle` (9 @ 20, once).
+- **Method:** start from `tools/sargathoth_s1_climb.py` (the walk turned a quarter, belly to the wall). Stage 2 has arms, so the claws
+  should reach up and haul. If a rotated warp can't sell that, use PixelLab on the rotated base. Climb-punch is a claw rake into the wall.
+- **Mind the body box:** S1 lines the belly edge up on the hitbox line at frame x=175 with a 44x100 clinging box. Stage 2 uses the shared
+  climbing body until card 9, so line the belly up with that and note what you used.
+- **Done when:** registered, he grabs, climbs, punches and mantles at Stage 2 in game without sliding off the wall line. Tests green.
+
+## Card 5 — grab, carry, throw
+
+- **Strips:** `grab` (13 @ 22, once, with a `hold` per frame), `carry` and `carry-walk` (reuse the S2 idle and walk with per-frame `hold`
+  points, as S1 does), `throw` (8 @ 18, once; it starts mid-throw because the prop leaves on the key press).
+- **Pose:** the near claw reaches down, closes round the prop and hoists it up onto his shoulder/crown (pick one and keep it for carry);
+  the throw is an overhand hurl with that arm.
+- **Done when:** the hold points track the claw (measure them; print them from the script like `tools/sargathoth_s1_grab.py`), the
+  grab-and-throw test in `tests/sargathoth-grab.test.ts` passes at Stage 2 too. Check grab reach against the art (`SARG.grabReach` is 2) and
+  note any mismatch for card 9.
+
+## Card 6 — Kelp Line + Bladder Bomb
+
+- **Kelp Line:** `line-start` (6 @ 24, once), `line-hold` (4 @ 10, loop), `line-reel` (8 @ 24, once). The near arm flings a long kelp rope
+  out low along the street, holds it taut and quivering, then yanks it back hand over claw. The far end of the strand is drawn in game
+  (`drawLine`), so the strips may run to the right edge; keep the base and the top clear (see `tools/sargathoth_s1_line.py`'s edge asserts).
+  Check where `drawLine` starts the strand and move that origin to the claw for Stage 2 if it's keyed to S1's art.
+- **Bladder Bomb:** `bladder-throw` (8 @ 18, once, impact 4, with `mouth` = the bladder's centre on the impact frame). A gas bladder swells
+  off his shoulder, the claw plucks it and lobs it on frame 4; erase the bladder from the impact frame on (the game draws the lobbed one).
+- **Done when:** both registered, `tests/sargathoth-line.test.ts` and `tests/sargathoth-bladder.test.ts` pass at Stage 2. Tests green.
+
+## Card 7 — Anchor Drop (dive)
+
+- **Strips:** `dive` (4 @ 24, once), `slam-land` (8 @ 16, once).
+- **Pose:** in the air he swings a rusty ship anchor on its chain under himself with both arms, then lands on it; the chain clanks slack and
+  the anchor sinks into his base. Anchor and chain are on the body strips (no separate effect).
+- **Anchor drift:** if the art drifts across its frames, give each strip a per-frame `anchor` (the base's centre), as S1's dive does, so he
+  drops straight down.
+- **Done when:** registered, `tests/sargathoth-dive.test.ts` passes at Stage 2. Tests green.
+
+## Card 8 — Verdant Eruption (Ultimate)
+
+- **Strips** (`SG2_NATIVE`, already centred, since the Ultimate goes both ways): `ult-charge` (12 @ 16, once = `SARG.vErupCharge`):
+  he hunkers into his base, arms spread and claws dug into the street, eyes flaring, seawater bursting up round him. `ult-roar` (8 @ 16,
+  once, impact 4): he rears up, maw open, arms flung wide as the street erupts on frame 4. `ult-pound` (4 @ 10, loop, starting on the
+  roar's last pose): sways in the current. `ult-settle` (8 @ 12, once, inside `SARG.vErupSettle`): slumps back as the water rushes in and
+  ends on the base pose.
+- **Height:** if the roar runs off the top of a 192-tall clip, pad the strip to 256 tall as S1 did (frond tips tapered back to points).
+  The procedural forest, water and flash stay on top.
+- **Done when:** registered, `tests/sargathoth-ult.test.ts` passes at Stage 2. Tests green.
+
+## Card 9 — Stage 2 body box, reach and wrap-up
+
+- **Body box:** `sargBody()` in `src/game.ts` only returns `SARG.body` at Stage 1, so Stage 2 uses the shared upright body. With all the
+  strips in, decide whether that fits (standing, crouched, clinging) or give him a per-stage box. Check it with the backtick hitbox view.
+- **Reach:** collect the mismatches noted in cards 1, 2 and 5 and make `lashReach`, `undertowReach` and `grabReach` per stage only where
+  the art needs it (they're single values today).
+- **Borrow:** once every S2 strip is in, keep `borrow:true` only as the safety net (as the complete forms do) and update the comment to
+  "complete".
+- **Docs:** mark Stage 2 complete in `docs/SARGATHOTH_KIT.md` and here.
+- **Done when:** a full Stage 2 move tour in game (every move, each direction) shows no popping between strips, no S1 art, and hitboxes
+  that match the art. Tests green.
