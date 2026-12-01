@@ -92,6 +92,10 @@ const SARGATHOTH_S2:Form={width:120,borrow:true,anims:{idle:{src:'assets/sargath
  // Undertow (tools/sargathoth_s2_heavy.py, PixelLab art): both arms swell and rise overhead, tremble while held, then crash down on the street in front, a wave of kelp and spray bursting up on frame 3 (the impact).
  heavyRear:{src:'assets/sargathoth-s2-heavy-rear.png',frames:5,fps:20,once:true,...SG2_LEFT},heavyHold:{src:'assets/sargathoth-s2-heavy-hold.png',frames:4,fps:10,...SG2_LEFT},
  heavySlam:{src:'assets/sargathoth-s2-heavy-slam.png',frames:9,fps:18,once:true,impact:3,...SG2_LEFT},
+ // Kelp Line (tools/sargathoth_s2_line.py, PixelLab art): the near claw flings a kelp rope out low along the street, strains holding it taut (loop), then hauls it back hand over claw. The far end of the strand is drawn in game, from the claw (SARG.lineClawStage).
+ lineStart:{src:'assets/sargathoth-s2-line-start.png',frames:6,fps:24,once:true,...SG2_LEFT},lineHold:{src:'assets/sargathoth-s2-line-hold.png',frames:4,fps:10,...SG2_LEFT},lineReel:{src:'assets/sargathoth-s2-line-reel.png',frames:8,fps:24,once:true,...SG2_LEFT},
+ // Bladder Bomb (tools/sargathoth_s2_bladder.py, PixelLab art): a gas bladder swells off his shoulder, the claw plucks it and lobs it on the impact frame (the bladder itself is drawn in game, leaving from `mouth`), then settles.
+ bladderThrow:{src:'assets/sargathoth-s2-bladder-throw.png',frames:8,fps:18,once:true,impact:4,...SG2_LEFT,mouth:[185,60]},
  // Climb (tools/sargathoth_s2_climb.py, procedural warps, 256x256 frames, Stage 1 timing): turned a quarter, mound to the wall (its underside on the shared body's edge at frame x=156); the near claw reaches up and hauls, rakes the wall on the punch and hooks the roof edge on the mantle.
  climbGrab:{src:'assets/sargathoth-s2-climb-grab.png',frames:5,fps:20,once:true,...SG2_NATIVE},climb:{src:'assets/sargathoth-s2-climb.png',frames:8,fps:10,...SG2_NATIVE},
  climbPunch:{src:'assets/sargathoth-s2-climb-punch.png',frames:8,fps:24,once:true,impact:4,...SG2_NATIVE},climbMantle:{src:'assets/sargathoth-s2-climb-mantle.png',frames:9,fps:20,once:true,...SG2_NATIVE}}};
@@ -964,7 +968,7 @@ export const SPRITES:Record<string,Form&{stages?:Record<number,Form>}>={
   stages:{1:MYRMEX_S1,3:MYRMEX_S3}},
  // Sargathoth (mass of kelp grown through maritime debris). Stage 1 so far: breathing idle, lumbering walk, surging run (tools/sargathoth_s1_run.py), bladder jump (tools/sargathoth_s1_jump.py), crouch (tools/sargathoth_s1_crouch.py), climb (tools/sargathoth_s1_climb.py), grab, carry and throw (tools/sargathoth_s1_grab.py, tools/sargathoth_s1_throw.py), the Frond Lash light combo
  // (swipe, backhand with a wind-up behind the mound, net-wrapping whip) and the Undertow heavy strips (rear, hold, slam). Everything else falls back to the idle until it is animated.
- // Stage 2 (SARGATHOTH_S2) has its own idle, walk, run, jump, crouch, climb, Frond Lash and Undertow and borrows the rest from Stage 1; see docs/SARGATHOTH_KIT.md.
+ // Stage 2 (SARGATHOTH_S2) has its own idle, walk, run, jump, crouch, climb, Frond Lash, Undertow, Kelp Line and Bladder Bomb and borrows the rest from Stage 1; see docs/SARGATHOTH_KIT.md.
  'Sargathoth':{width:120,anims:{idle:{src:'assets/sargathoth-s1-idle.png',frames:8,fps:8,...SG1_NATIVE},walk:{src:'assets/sargathoth-s1-walk.png',frames:8,fps:10,...SG1_NATIVE},run:{src:'assets/sargathoth-s1-run.png',frames:8,fps:16,...SG1_NATIVE},
   // Jump (tools/sargathoth_s1_jump.py): bunches down, shoots tall on his gas bladders, slaps flat on landing.
   jumpRise:{src:'assets/sargathoth-s1-jump-rise.png',frames:6,fps:24,once:true,...SG1_NATIVE},jumpAir:{src:'assets/sargathoth-s1-jump-air.png',frames:4,fps:10,...SG1_NATIVE},jumpLand:{src:'assets/sargathoth-s1-jump-land.png',frames:5,fps:20,once:true,...SG1_NATIVE},

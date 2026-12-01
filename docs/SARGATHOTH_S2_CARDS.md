@@ -2,7 +2,7 @@
 
 Status: **base, idle and walk done** (`tools/sargathoth_s2_anim.py`, registered as `SARGATHOTH_S2` = `stages[2]` with `borrow`); **card 1
 done** (attack base `tools/sargathoth-s2-left.png` / `SG2_LEFT`, Frond Lash from `tools/sargathoth_s2_light.py`); **card 2 done** (Undertow from
-`tools/sargathoth_s2_heavy.py`); **card 3 done** (run, jump and crouch from `tools/sargathoth_s2_moves.py`); **card 4 done** (climb from `tools/sargathoth_s2_climb.py`). Every other move still
+`tools/sargathoth_s2_heavy.py`); **card 3 done** (run, jump and crouch from `tools/sargathoth_s2_moves.py`); **card 4 done** (climb from `tools/sargathoth_s2_climb.py`); **card 6 done** (Kelp Line and Bladder Bomb from `tools/sargathoth_s2_line.py` and `_bladder.py`). Every other move still
 plays the Stage 1 strip. These cards draw the rest. Each card stands alone: start a session with the card's text. Read this
 whole file, `docs/SARGATHOTH_KIT.md` ("Stage 2 body and art" and the move you're drawing) and the matching `tools/sargathoth_s1_*.py`
 header first.
@@ -138,6 +138,15 @@ header first.
 - **Bladder Bomb:** `bladder-throw` (8 @ 18, once, impact 4, with `mouth` = the bladder's centre on the impact frame). A gas bladder swells
   off his shoulder, the claw plucks it and lobs it on frame 4; erase the bladder from the impact frame on (the game draws the lobbed one).
 - **Done when:** both registered, `tests/sargathoth-line.test.ts` and `tests/sargathoth-bladder.test.ts` pass at Stage 2. Tests green.
+- **Done.** PixelLab kept the base's size and placement, so `SG2_LEFT`. Kelp Line: the claw flings the rope out low to the frame edge, strains
+  holding it, hauls it back hand over claw; Stage 1 timing. `drawLine`'s origin was keyed to the body box (0.45 x its width: the S1 mound
+  front, inside the trunk on the shared S2 body), so Stage 2 now starts the strand under the claw, `SARG.lineClawStage[2]` = 79 world units
+  ahead of centre (x scale), and slopes it from claw height to the street over the first 68 (x scale) under the art's own rope
+  (`SARG.lineDropStage`); the probe still runs along the street from there, so Stage 2's reach starts about 80 units further out than the
+  old origin. Bladder Bomb: the bladder swells off his shoulder, the claw plucks it and lobs it on frame 4 (PixelLab lobbed on its frame
+  5, so the strip is clip 1-7 plus the base as the settle); bladder and speed streak erased from frame 4 on, `mouth` [185, 60]. Tested at
+  Stage 2 in `tests/sargathoth-line.test.ts` (timing, and in game: flung out, origin at the claw, latch, reel) and `-bladder` (timing,
+  `mouth`, an airborne lob on the impact frame).
 
 ## Card 7 — Anchor Drop (dive)
 

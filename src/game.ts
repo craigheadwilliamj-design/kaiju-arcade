@@ -2035,7 +2035,9 @@ function drawBladders(){
   ctx.fillStyle='#4f5b12';ctx.beginPath();ctx.arc(sx,b.y,z+1.5,0,Math.PI*2);ctx.fill();ctx.fillStyle='#bcb523';ctx.beginPath();ctx.arc(sx,b.y,z,0,Math.PI*2);ctx.fill();ctx.fillStyle='#f4f0a0';ctx.beginPath();ctx.arc(sx-z*.3,b.y-z*.3,z*.3,0,Math.PI*2);ctx.fill();}}
 const lineBox=(t:LineTarget)=>t.kind==='building'?{x:(t.o as any).x,y:(t.o as any).base-(t.o as any).h,w:(t.o as any).w,h:(t.o as any).h}:t.kind==='vehicle'?vehicleBox(t.o as Vehicle):t.o as {x:number,y:number,w:number,h:number};
 const lineAlive=(t:LineTarget)=>t.kind==='troop'?(t.o as {hp:number}).hp>0&&isTroop(t.o):t.kind==='vehicle'?vehicles.includes(t.o as Vehicle)&&(t.o as Vehicle).state!=='held':t.kind==='building'?(t.o as any).hpNow>0:!!rival&&rival===t.o&&!rival.dead;
-const lineOrigin=()=>({x:player.x+bodyWidth()/2+player.face*bodyWidth()*.45,y:player.y+bodyHeight()-8});
+// The strand runs along the street (y), from the mound front at Stage 1 or from under the claw at Stage 2 (SARG.lineClawStage, measured off the art).
+const lineClaw=()=>SARG.lineClawStage[combat.stage]??null;
+const lineOrigin=()=>{const c=lineClaw();return {x:player.x+bodyWidth()/2+player.face*(c?c[0]*scale(combat):bodyWidth()*.45),y:player.y+bodyHeight()-8};};
 function startLine(){if(kline||!canAct(combat)||!player.grounded||clingTo||held||combat.ultimateTime>0)return;
  combat.rangedCooldown=SARG.lineCooldown;attack=null;kline={phase:'out',len:0,range:SARG.lineRange*Math.sqrt(scale(combat))*(holdfast.on?SARG.holdfastRange:1),face:player.face,t:0,win:0,tgt:null};}
 // The first thing the strand's tip has reached: [distance along it, target] (low boxes only: the strand runs along the street).
@@ -2082,13 +2084,16 @@ function tickLine(dt:number){const l=kline;if(!l)return;
    if(gap-stop<=.5){l.phase='back';shake=Math.max(shake,3);burst(front+l.face*stop,o.y,'#c9a77c',6);}}}
  if(l.phase==='back'){l.len-=SARG.lineSpeed*1.5*dt;if(l.len<=0){kline=null;if(attack&&attack.anim.startsWith('line'))attack=null;return;}
   if(!attack||!attack.anim.startsWith('line'))attack={anim:'lineReel',t:animDuration(activeKaiju,'lineReel',combat.stage)*.5};}}
-function drawLine(){const l=kline;if(!l||l.len<=0)return;const o=lineOrigin(),x0=o.x-camera,len=l.len,f=l.face,seg=10;
+function drawLine(){const l=kline;if(!l||l.len<=0)return;const o=lineOrigin(),x0=o.x-camera,len=l.len,f=l.face,seg=10,c=lineClaw(),s=scale(combat);
+ // Stage 2 throws it from the claw: over the first `drop` px the strand slopes from claw height down to the street, under the strip's own rope (the sprite is
+ // drawn over it), so it comes out from under the art at the frame edge where the drawn rope meets the street.
+ const drop=c?Math.max(1,(SARG.lineDropStage[combat.stage]-c[0])*s):0,lift=c?o.y-(player.y+bodyHeight()+C.spriteDrop-c[1]*s):0;
  // A thick kelp rope with a little sag and shiver, net and fronds at the tip, and a knot where it holds.
- for(let a=0;a<len;a+=seg){const u=a/len,sag=Math.sin(u*Math.PI)*(l.phase==='latched'?1.5:5)+Math.sin(time*18+a*.05)*(l.phase==='latched'?1:2),x=f>0?x0+a:x0-a-seg;
+ for(let a=0;a<len;a+=seg){const u=a/len,sag=Math.sin(u*Math.PI)*(l.phase==='latched'?1.5:5)+Math.sin(time*18+a*.05)*(l.phase==='latched'?1:2)-(a<drop?lift*(1-a/drop):0),x=f>0?x0+a:x0-a-seg;
   rect(x,o.y-3+sag,seg,6,(a/seg)%2?'#6b8f2a':'#8aa832');rect(x,o.y-3+sag,seg,2,'#b4cc4a');if((a/seg)%3===0)rect(x+3,o.y+3+sag,3,3,'#3f6b2a');}
  const tx=f>0?x0+len:x0-len;for(let k=0;k<3;k++)rect(tx+f*k*3-(f>0?0:4),o.y-8+k*4+Math.sin(time*12+k)*2,4,3,k%2?'#8a5a2a':'#4f8a35');
  if(l.phase==='latched'){rect(tx-5,o.y-6,10,12,'#3f6b2a');rect(tx-4,o.y-5,8,2,'#8fd05a');}}
-function lineDebug(){return kline?{phase:kline.phase,len:kline.len,range:kline.range,win:kline.win,target:kline.tgt?.kind??null}:null;}
+function lineDebug(){return kline?{phase:kline.phase,len:kline.len,range:kline.range,win:kline.win,target:kline.tgt?.kind??null,ox:lineOrigin().x}:null;}
 function drawSnares(){for(const q of snares){const x=q.x-camera,gy=groundAt(q.x+q.w/2);if(x>viewW()+40||x+q.w<-40)continue;
  const f=q.state==='spent'?Math.min(1,q.life/SARG.snareSpentSeconds):1,w=q.w;ctx.globalAlpha=q.state==='spent'?.35+.4*f:1;
  if(q.state==='spent'){rect(x+w*.1,gy-3,w*.8,3,'#3c4a2a');rect(x+w*.3,gy-4,w*.15,2,'#55663a');rect(x+w*.62,gy-4,w*.2,2,'#55663a');}
