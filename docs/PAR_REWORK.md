@@ -1,0 +1,426 @@
+# Paris rework plan (campaign redesign, city 4)
+
+**Status: planned, no cards started.** Every open question is settled (see "Open questions"). The eight work cards are at the end of this file; card 1 (scaffold) blocks the rest. Format follows `docs/MEX_REWORK.md`; read that first, since most of what Paris reuses was built there.
+
+Paris gets the treatment San Francisco, New York and Mexico City got: nine route levels plus one secret level in three acts, its own playable kaiju and boss, per-level growth, and one new opt-in mechanic per level (a `BlockDef` field or config block).
+
+## Fixed decisions (proposed)
+
+- **Playable kaiju: Belial.** Beating him at Estadio Azteca unlocks him. Paris sets `kaiju:'Belial'` in `CITIES`, so a campaign plays him there whatever the run picked (`kaijuFor`). His player kit (Acid Vomit, Acid Pounce, Acid Deluge, corrosion, puddles) and all three stages of art are already in.
+- **Boss: Myrmex.** The redesign rule makes each city's final boss the next city's kaiju, and next is Sydney. Paris sets `boss:'Myrmex'`. Beating him unlocks Myrmex and Sydney through `conquerCity`.
+  - Myrmex has **no boss kit** today (only `KAIBAN_BOSS`, `TLEZCATL_BOSS`, `BELIAL_BOSS` exist). A `MYRMEX_BOSS` kit is its own card, the counterpart of MEX card 5.
+  - Sydney keeps `boss:'Myrmex'` until the Sydney rework moves it to Sargathoth. Until then a campaign meets Myrmex in both cities: the same interim state Paris is in today with Belial.
+  - The Free Play arena and every test that names `Belial Arena` get retargeted by string search.
+- **Nine route levels plus one secret level**, on the shared growth curve:
+  - **Act 1:** Stage 1, cap 1. The last level's crystal lifts the cap to 2.
+  - **Act 2:** Stage 2, cap 2. The branch level's crystal lifts the cap to 3.
+  - **Act 3:** Stage 3, cap 3, soft floor Stage 2.
+- **Difficulty stays at 2** in `CITIES` until playtest.
+- **The old five Paris districts become a fixture city**, `par-classic`, off the route, the way `nyc-classic` and `mex-classic` did (Left Bank, Grand Boulevards, Crystal Citadel, Seine Offensive, Belial Arena, verbatim). Appended after `mex-classic` so no city index moves.
+- **The catacombs twist goes opt-in and lives in one level: Montparnasse (level 7).** Same reasoning as Mexico City's sinking: everywhere stops being special. The scaffold swaps the `style()==='par'` gate (`cata` in `src/game.ts`, around the `addPit` call) for a `BlockDef` field `catacombs:true`, set on the five `par-classic` blocks and on level 7 only.
+- **Saves don't change.** Checkpoints store a position on `CAMPAIGN` and the city order doesn't move, so no `SAVE_VERSION` bump. Counts do: per-city levels `[9,9,9,9,5,5,5]`, route levels 47 → 51.
+
+## Story thread
+
+Mexico City was acid below, fire above. Paris keeps the shape with new players: **below, Belial** (who is now the player, at home in the sewers and catacombs) and **above, the swarm** (Myrmex, who has got here first and is nesting in the city's iron).
+
+1. **Arrival.** Belial dove down the Azteca storm drain into the Drenaje Profundo, heading for the sewers of Paris. He comes up out of a sewer outfall in the Seine embankment below Île de la Cité, with Notre-Dame above him.
+2. **The swarm (Myrmex).** Something has colonised the rooftops. Paris really does keep beehives on its roofs (the Opéra Garnier has them). Here they've gone wrong:
+   - **Act 1:** stray drones, a few at a time, buzzing troops and the kaiju alike. The first odd hive on a roof in Les Halles.
+   - **Act 2:** hives on the landmarks. The Opéra's roof is one big nest. Swarms come off them when disturbed.
+   - **Act 3:** swarm clouds dim the sky, buildings packed with comb, and the hive that matters is visible on the Eiffel Tower from every level.
+3. **The iron.** Paris is a stone city with an iron skeleton: the Eiffel Tower, the Grand Palais nave, the Galeries Lafayette dome, the Louvre pyramid, the bridges. Acid eats iron. That's the player's thread: the city's stone is heavy and slow to corrode, but anything iron goes fast, and the biggest piece of iron in the city is where the swarm lives.
+4. **The fight.** At the Eiffel Tower, Myrmex comes down off his hive in the lattice.
+5. **Retreat.** At 0 health Myrmex isn't KO'd. With the tower corroding out from under the hive, he lifts off the summit with what's left of the swarm and heads south-east, for Sydney (bull ants, *Myrmecia*, are Australian: he's going home).
+
+## The swarm schedule
+
+Like Popocatépetl, one opt-in level field sets the swarm's state for the level: `swarm:0|1|2|3|4`. No other city sets it.
+
+| State | Levels | In play |
+|---|---|---|
+| 0 | default (no field) | nothing. `par-classic` unchanged |
+| 1 `strays` | Act 1 (1–3) | a few wandering drones, neutral: they sting whatever is nearest. Level 3 adds the first hives |
+| 2 `hives` | Act 2 (4–6) | hives on roofs and landmarks (`hives`), burst by a hit into a swarm that attacks the nearest thing |
+| 3 `clouds` | 7, 8 until the target falls, the secret | hives burst on their own (`hivesAuto`, the `seepsAuto` counterpart); a light dimming of the sky |
+| 4 `rising` | 8 after the target falls, 9 | the sky goes dark with the swarm, a banner (`THE SWARM RISES`) |
+
+- **Drones are neutral.** They go for the nearest target: troops, aircraft, the kaiju. That makes them a tool: burst a hive next to an emplacement and let them work.
+- **Acid kills drones.** Acid Vomit through a swarm thins it; Acid Deluge clears the sky. A hive hit by acid dissolves without bursting. The player's ranged attack is the answer to the city's hazard, the same way lava crust answered the Azteca flood.
+- **Reuse:** Myrmex's Swarm drones (`swarmSpeed`, `swarmSting`, targeting) are already in the player kit. The hazard version is a `HIVE` config block that spawns those drones with a neutral target rule, not a new flying system.
+
+## Belial's kit vs Paris
+
+Ratings 4/5/1/4: fast, fragile, long reach. Acid Vomit (a held arcing stream that corrodes), Acid Pounce (a leaping slam that corrodes the landing and lays puddles), Acid Deluge (Ultimate: acid rain that fully corrodes whatever it soaks), corrosion stacks that make targets take more damage and make buildings give way at `corrodeBreak`. So the city is built to be **dissolved, not smashed**, and to keep a fragile kaiju moving:
+
+- **Heavy limestone** (Paris's `slab:1.45`) makes buildings slow to punch down but no harder to corrode, so acid is the efficient tool and brute force isn't.
+- **Iron and glass** (an opt-in `iron` material, level 4 on) corrode several times faster. The landmarks are where acid shines.
+- **Long Haussmann rooftop runs** at an even cornice height are Pounce runways: across the roofs, down onto a convoy.
+- **Drains and sewers** are his escape: with defence at 1 he needs ways out. The drain dive (level 1) carries him under the street.
+- **Wide avenues and the Seine quays** give Acid Vomit room to arc onto troops below.
+
+## Levels
+
+Columns: screens / kind / growth `startStage-cap(capLift)` / military `tier`.
+
+### Act 1: The islands and the old centre (Stage 1, the Police nationale, then the Gendarmerie)
+
+**1. Île de la Cité** (7 / district / 1-1 / tier 1)
+- **Route:** start in the sewer outfall in the embankment wall below the island, waist-deep in the Seine. Climb the quay wall onto the lower quay, then up to street level. Notre-Dame (`|twin`, the rebuilt spire), the Sainte-Chapelle, the Pont Neuf. Police boats on the river, bateaux-mouches moored at the quay, patrol cars on the bridges.
+- **Swarm:** state 1. The first stray drones over the cathedral.
+- **Reuses:** water bands, police boats, climbing, a `spawn` start (Templo Mayor's pit start, drawn as a sewer outfall).
+- **New:** **the drain dive.** Marked storm drains in the street (`drains:[x,x][]`, linked in pairs): stand on one and press S to drop in, come up out of its partner with a short burst of acid. Only four kaiju can use it, the ones that already live underground: **Mogurodon** (the burrower), **Belial** (the sewers), **Tlézcatl** (the magma) and **Myrmex** (the ant, a tunneller). Each comes up its own way: Belial in an acid splash, Tlézcatl in a lava burst, Mogurodon in a spray of earth and paving, Myrmex in a puff of venom. Still size-gated: Stage 1 and 2 drop in, Stage 3 is too big and stands on the grate like a manhole. For Kaiban, Sargathoth and Atomotitan in Free Play a grate is just a grate. It's the level's escape hatch and the city's sewer identity.
+
+**2. Le Marais and the Hôtel de Ville** (7 / stronghold / 1-1 / tier 2)
+- **Route:** east into the Marais: narrow medieval streets, then the Place de l'Hôtel de Ville. The target is the Hôtel de Ville: an ornate Renaissance-revival facade with the police command post in the square.
+- **Reuses:** stronghold, `garrison`, flank toppling, police and SWAT.
+- **New:** **CRS water cannons.** Riot-police water-cannon trucks (a vehicle kind) that hose the kaiju back and **rinse corrosion** off the buildings and units they spray: **one stack per pass** of the jet (`rinseStacks:1`), not a full wipe. A target at full stacks under steady spray drifts back down; a quick Acid Vomit tops it up again. They're the first enemy that pushes back on Belial's work, so you learn to kill them first, but they slow you down rather than undo you. Plus Hôtel de Ville target art (`art:'mairie'`).
+
+**3. Les Halles and Châtelet** (7 / district / 1-1(2) / tier 2)
+- **Route:** the Forum des Halles under its canopy, the Saint-Eustache church, the Châtelet fountain. The RER and Metro hub runs underneath. The crystal is under the Forum, and it lifts the cap to 2. The Gendarmerie rolls in at the exit (`guard`).
+- **Reuses:** subway, `crystal`, `guard`, street junk (Morris columns, café tables), the population system.
+- **New:** **hives** (config `HIVE`, level field `hives:number[]` on roofs). A hit bursts one into a drone swarm that stings the nearest thing. Acid dissolves one without a burst. Built the way `STEAM`/`vents` and `ACID`/`seeps` were.
+
+### Act 2: The Right Bank (Stage 2, the Gendarmerie, then the army)
+
+**4. Opéra and the Grands Boulevards** (7 / district / 2-2 / tier 2)
+- **Route:** the boulevards, the Opéra Garnier (`|dome`, its roof one huge hive), the Galeries Lafayette's glass dome, a covered passage or two.
+- **Swarm:** state 2. Break the Opéra's roof and the biggest swarm yet comes off it.
+- **Reuses:** `HIVE`, climbing, Haussmann rooftop runs.
+- **New:** **iron and glass.** An opt-in per-building `iron:true`: corrosion builds `ironCorrode` x faster and the building gives way earlier. Drawn with exposed girders and glass. The Galeries dome, the covered passages and a few modern blocks have it. It's the city's material lesson and carries through Act 3 to the tower.
+
+**5. Champs-Élysées** (8 / stronghold / 2-2 / tier 3)
+- **Route:** west up the Champs from Concorde (the obelisk), past the Grand Palais, to the Étoile. The army holds the avenue with armour. The target is the **Grand Palais**: its iron-and-glass nave turned into the army's field HQ (`art:'nave'`, `iron:true`), so the target itself teaches the iron lesson.
+- **Reuses:** stronghold, tanks, flank toppling, the `|arch` landmark (Arc de Triomphe), `iron`.
+- **New:** **the flypast.** Jets (the existing `jet` unit, normally tier 4) come in early here as scripted strafing runs straight down the avenue, in formation, trailing blue-white-red smoke that hangs over the street and briefly screens the view. Opt-in level field `flypast:{every:number, size:number}`. Belial lobs Acid Vomit up into their path; a corroded jet trails black smoke and goes down a few seconds later.
+
+**6. The Louvre and the Tuileries** (8 / district, two exits / 2-2(3) / tier 3)
+- **Route:** there-and-back. Start mid-map on the Rue de Rivoli. The Louvre's courtyards and the glass pyramid (`iron:true`), the Tuileries gardens, the Seine alongside as a water band (over a Stage 2 head, wading at Stage 3, so the crystal opens it). The crystal is under the inverted pyramid and lifts the cap to 3.
+- **Exits:** east → across the Pont Neuf to Montparnasse (main route). West, along the river past the Musée d'Orsay → the RER C to Versailles (secret).
+- **Reuses:** `exits`, `capLift`, water bands, park ground, `iron`, Xochimilco's canal current and floating vehicles.
+- **New:** **bateaux-mouches you ride.** The tour boats are floating platforms on a current along the Seine band: stand on one at Stage 2 to cross water you can't wade, or acid one and sink it under whatever's on it. It extends the trajinera code from Xochimilco (floating vehicle + `current`) with "carries the kaiju".
+
+### Act 3: The Left Bank (Stage 3, the full military)
+
+**7. Montparnasse and the Catacombs** (8 / district / 3-3 / tier 4)
+- **Route:** the Tour Montparnasse (the lone skyscraper, climbable), the cemetery, Denfert-Rochereau and the catacomb entrance. The Eiffel Tower with its hive is in the far skyline.
+- **Swarm:** state 3. Hives burst on their own.
+- **Reuses:** the catacombs twist (`catacombs:true`, this level only), climbing, `HIVE`, `hivesAuto`.
+- **New:** **gallery collapses.** The catacomb galleries run along marked lines under the street (`galleries:[x0,x1][]`). A slam over one doesn't just open a pit, it runs: the cave-in travels along the gallery and drops a whole row of buildings, convoys and emplacements into the ossuary. The twist made into a weapon.
+
+**8. Les Invalides** (8 / stronghold / 3-3 / tier 4)
+- **Route:** the Esplanade, the Hôtel des Invalides (the gold dome, `|dome`) and the École Militaire. Les Invalides really is the seat of the Military Governor of Paris, so it's the army's last stand: the target is the governor's command post under the dome (`art:'invalides'`). The Champ de Mars and the tower are at the west end.
+- **Swarm: it rises.** The level starts at state 3. When the target falls, state 4: the sky darkens, the swarm boils off the tower, a banner.
+- **Reuses:** stronghold, `garrison`, the full military, `HIVE`.
+- **New:** **infested buildings.** A building marked `comb:true` is packed with nest. Breaking it releases a swarm from the whole footprint. The army has dug in among them, so the play is to crack an infested block over a garrison and let the swarm do the work.
+
+**9. Tour Eiffel** (6 / boss / 3-3 / tier 5)
+- **The approach:** two screens of the Champ de Mars and the last push.
+- **The arena:** the tower, its four legs, the first and second platforms, the summit. Myrmex has built his hive into the lattice. He's a jumper and glider with the longest reach in the roster (3/4/2/5): he works from the platforms, throws venom bombs that leave poison clouds, and brings the Swarm.
+- **Breaks: corrode the legs.** Myrmex's HP alone doesn't move the fight on. Each break needs **both**: his health down to the break fraction, **and** the current leg (or section) corroded through. Whichever lands second triggers the break. Until the leg goes he heals nothing but keeps his perch, so damage past the fraction is banked, not lost.
+  - **The legs** are `iron` tower parts with their own corrosion meter (`EIFFEL.legHP`, stacks from Acid Vomit, Pounce and Deluge, decaying slowly out of the acid). A leg at full corrosion and `corrodeBreak` gives way.
+  - **Myrmex fights for them.** He drops venom bombs onto the leg you're working, and his drones go for you while you stand at it, so corroding a leg is a commitment under fire, which suits a fragile kaiju that has to dart in and out.
+  - **The order:**
+    1. The ground: Myrmex on the first platform, Belial below. Corrode the first leg.
+    2. The leg fails, the tower lists, the first platform drops to a ramp: the fight goes up it. Corrode the second-platform supports.
+    3. The second platform falls away: the hive is exposed. Corrode the hive's mounting.
+    4. The last stretch near the summit, HP only.
+  - **Other kaiju (Free Play).** Without acid, heavy hits, slams and the Ultimate chip the legs directly (`EIFFEL.bluntIron`, a fraction of their damage), so any kaiju can win, just slower. Tlézcatl's fire heats the iron for a short damage bonus. Belial is the fastest by a distance, which is how it should be in his city.
+- **Reuses:** the `finale` machinery (`wake`, `breaks`, `retreats`), the climbing finale's perches from the Empire State (`finale.perches`, `perchesOf`, `cutLedge`), `iron`, `HIVE` drones.
+- **Finale:** at 0 health Myrmex lifts off the summit with the swarm and is gone south-east. `conquerCity` unlocks Myrmex and Sydney.
+- **New:** **Myrmex's boss kit** (its own card) and **a corrodable finale**: an opt-in `finale.legs` where each break needs the rival's HP fraction and the matching tower section corroded through. Test that HP alone never breaks, a leg alone never breaks, both together do in either order, blunt damage works for a non-acid kaiju, and no other finale picks it up.
+
+### Secret: Versailles (5 / district / 3-3 / tier 5, `secret:true`, `after:'Montparnasse and the Catacombs'`)
+
+**The idea: mirrors and fountains.** A short playground level built round a set piece, like Coney Island and Xochimilco, not a military push.
+- **Getting there:** grow to Stage 3 at the Louvre, wade the Seine to the west exit, take the RER C out to Versailles. It brings you back to rejoin at Montparnasse, so the main route skips nothing.
+- **Route:** the palace front and the Cour de Marbre, the Hall of Mirrors, the gardens (topiary, parterres, the Bassin d'Apollon), the Grand Canal as a water band.
+- **Swarm:** state 3 (no rising yet). Hives in the orangery.
+- **Military:** tier 5 but light: the Garde Républicaine (mounted, ceremonial), a few helicopters.
+- **New:**
+  - **The Hall of Mirrors reflects acid.** A mirrored wall bounces the Acid Vomit stream instead of stopping it, so you can bank shots down the gallery. Any other ranged attack bounces too (Free Play).
+  - **Fountains rinse.** The fountains run as standing water-cannon zones, at the same rate (one stack per `rinseTick` in the spray), so a target in a fountain's spray needs more acid to stay corroded; break the fountain and the acid sticks.
+- **Tests:** mirrors bounce the stream (and only the stream's own level picks them up); fountains rinse corrosion; none of it appears elsewhere.
+
+## Open questions
+
+1. **Boss arena.** Settled: the Eiffel Tower. What separates it from the Empire State: there the player climbed to the boss; here the boss owns the air and the player brings the tower down to him.
+2. **The secret.** Settled: Versailles. The catacombs stay in level 7.
+3. **Corrodable finale.** Settled: corrode the legs. Each break needs the HP fraction and the leg; blunt damage chips iron for other kaiju in Free Play.
+4. **Act 2 stronghold.** Settled: Champs-Élysées, the Grand Palais target, and the jet flypast (built on the existing `jet` unit).
+5. **Water cannons rinsing corrosion.** Settled: one stack per pass (fountains at Versailles rinse at the same rate).
+6. **Night level.** Settled: none. Paris stays soft overcast; the swarm's darkening sky at state 3 and 4 is its one change of light.
+7. **Drain dive scope.** Settled: Mogurodon, Belial, Tlézcatl and Myrmex only, at Stage 1 and 2 (Stage 3 never fits). Each surfaces with its own burst (acid, lava, earth, venom).
+
+## Shared notes (every card)
+
+Each card stands alone: start a session with the card's text. Read this whole file first, then `docs/MEX_REWORK.md` for the systems it reuses (and `docs/NYC_REWORK.md` behind that).
+
+- **Order.**
+  - Card 1 (scaffold) blocks everything.
+  - After it: cards 2 (the swarm), 5 (Myrmex's boss kit) and 8 (Versailles, minus its fountains) can run in parallel.
+  - Card 3 (Act 1) needs card 2 for Les Halles' hives.
+  - Card 4 (Act 2) needs card 3 (water cannons' rinse, the drain dive) and card 2.
+  - Card 6 (Act 3 levels 7–8) needs cards 2 and 4 (`iron`).
+  - Card 7 (Tour Eiffel) needs cards 2, 4 and 5.
+  - Card 8's fountains need card 3's rinse.
+  - They all touch `src/game.ts` and `src/levels.ts`, so expect small merges when cards run in parallel.
+- **Tests.** `npm test` builds and runs everything.
+  - A full run rewrites `qa/stress.json` timings. Revert that file unless the change is intended.
+  - The river test `pulls a whole train out of a pit` is flaky under full-suite load. Re-run it alone if it fails.
+  - Run `npm run qa` when a card changes the route or level contents the QA playthrough checks, and commit the new `qa/playthrough.json`.
+- **Opt-in rule.** Every new behaviour is an opt-in `BlockDef` field or config block, documented where the `BlockDef` type lives in `src/levels.ts` (or beside the config block in `src/config.ts`), with a test that no other level picks it up. SF, NYC, Mexico City, `nyc-classic`, `mex-classic` and `par-classic` must stay byte-identical, and Sydney, HK and Tokyo must not change. `tests/sydney.test.ts` pins every city's data hash; a card that changes Paris's levels re-pins `par` only.
+- **Belial is forced, other kaiju still matter.** A campaign plays Belial here, but Free Play lets any unlocked kaiju into any conquered city. Every mechanic has to work (or harmlessly not apply) for the others. Each card's tests include one non-Belial run of its level.
+- **Seeing it in the browser.**
+  1. `npm run build`, then serve `dist/`.
+  2. In a Playwright init script, set `window.__kaijuTest=true`. This exposes `kaijuTest` and `kaijuDebug`.
+  3. Seed `kaiju-arcade:permanent:v3` (`emptyPermanent()` with every `KAIJU` unlocked) and `kaiju-arcade:campaign:v3` = `{version:3,id:'s',initials:'TST',kaiju:'Belial',city:CAMPAIGN.indexOf('par'),banked:0}`. All of these are importable from `/campaign.js`.
+  4. Reload, click `#continue` then `#begin-city`, then `kaijuTest.goto(blockIndex, x)` / `kaijuTest.teleport(x)`.
+  5. Paris block indices after card 1: 0 Île de la Cité, 1 Le Marais and the Hôtel de Ville, 2 Les Halles and Châtelet, 3 Opéra and the Grands Boulevards, 4 Champs-Élysées, 5 The Louvre and the Tuileries, 6 Montparnasse and the Catacombs, 7 Les Invalides, 8 Tour Eiffel, 9 Versailles.
+  6. The old districts: `kaijuTest.gotoCity('par-classic', block)`.
+- **Screenshots.** Save before/after shots to `docs/screenshots/` (`par-<card>-*.png`).
+- **Docs.** Each card marks itself done in this file's Status line and adds a "notes for later cards" line under "Done: notes for later cards" (create the section with card 1), and adds its README entry the way the Mexico City cards did.
+
+---
+
+## Card 1: Scaffold — the city entry, the route and the `par-classic` fixture
+
+**Goal.** Paris is laid out the redesign way: nine route levels and one secret level, as placeholders with the right names, sizes, kinds, growth, tiers, exits and rejoin. Belial is forced, Myrmex is the boss, and the old five districts survive as an off-route fixture city. *Blocks every other card.*
+
+**Read first.** MEX card 1 (`docs/MEX_REWORK.md`), which this copies step for step: `MEX_CLASSIC`, the `sinking` gate, `tests/mex-scaffold.test.ts`.
+
+**Do.**
+- **City entry** (`CITIES` in `src/levels.ts`, `id:'par'`): add `kaiju:'Belial'`, change `boss` to `'Myrmex'`. Leave `difficulty:2`, the mood, palette, material and style.
+- **The `par-classic` fixture.** Move today's five `district('par', …)` blocks verbatim into a `PAR_CLASSIC` array. **Append** a `CITIES` entry `id:'par-classic'`, `name:'Paris (classic)'`, `code:'PAR'`, `boss:'Belial'`, same difficulty, colours, mood, `style:'par'`, no `kaiju`, and append `PAR_CLASSIC` to `LEVELS` at the same index, after `mex-classic`, so no city index moves. Not in `CAMPAIGN`, Free Play, the map or records.
+- **The catacombs gate.** The pit code in `src/game.ts` (the `cata` flag beside `addPit(…TW.catacombDepth…)`) keys off the Paris style. Change it to an opt-in `BlockDef` field `catacombs:true` (document it). Set it on all five `PAR_CLASSIC` blocks and on Montparnasse only.
+- **The nine plus one placeholders** (`cityLevel('par', …)` with a simple pattern; the act cards replace them):
+
+  | # | Name | Screens | Kind | Growth (start-cap(lift)) | Tier | Notes |
+  |---|---|---|---|---|---|---|
+  | 1 | Île de la Cité | 7 | district | 1-1 | 1 | |
+  | 2 | Le Marais and the Hôtel de Ville | 7 | stronghold | 1-1 | 2 | |
+  | 3 | Les Halles and Châtelet | 7 | district | 1-1(2) | 2 | crystal |
+  | 4 | Opéra and the Grands Boulevards | 7 | district | 2-2 | 2 | |
+  | 5 | Champs-Élysées | 8 | stronghold | 2-2 | 3 | |
+  | 6 | The Louvre and the Tuileries | 8 | district | 2-2(3) | 3 | there-and-back, two exits |
+  | 7 | Montparnasse and the Catacombs | 8 | district | 3-3 | 4 | `catacombs:true` |
+  | 8 | Les Invalides | 8 | stronghold | 3-3 | 4 | |
+  | 9 | Tour Eiffel | 6 | boss | 3-3 | 5 | rival Myrmex (shared moveset until card 5) |
+  | ★ | Versailles | 5 | district | 3-3 | 5 | `secret:true`, `after:'Montparnasse and the Catacombs'` |
+
+  - Act 3's soft floor is Stage 2, as in the other cities.
+  - **The Louvre's exits:** `exits:{east:'Montparnasse and the Catacombs', west:'Versailles'}`, a mid-map `start`. (West is the secret here, the other way round from Chapultepec, because Versailles really is west.)
+- **Tests that move.**
+  - `tests/belial-boss.test.ts` fights in Paris's `Belial Arena`: point it at `par-classic`.
+  - `tests/phase5.test.ts`'s catacombs test: point it at `par-classic`. Add: a slam in a reworked level without `catacombs` (Île de la Cité) opens an ordinary pit; one in Montparnasse opens a catacomb pit.
+  - The `ORIGINAL` placeholder lists in `tests/campaign.test.ts`, `tests/city.test.ts`, `tests/exploration.test.ts` and `tests/phase5.test.ts`: `'par'` → `'par-classic'`.
+  - `tests/campaign.test.ts`: bosses (Paris → `'Myrmex'`), per-city counts `[9,9,9,9,5,5,5]`, `banked`, and anything else that counts route levels.
+  - `tests/mex-scaffold.test.ts` asserts conquering Mexico City unlocks Paris: still true, check it.
+  - `tests/sydney.test.ts` pins: re-pin `par`, and add a `par-classic` check that putting back `id:'par'`, `name:'Paris'` and stripping `catacombs` reproduces the old `par` pin `990f83d9c463c3ec`.
+  - Search `tests/` for any other `'par'`, `cityIndexOf('par')`, `Belial Arena`, `Left Bank`, `Grand Boulevards`, `Crystal Citadel` or `Seine Offensive` and retarget.
+- **New test file** `tests/par-scaffold.test.ts`, modelled on `tests/mex-scaffold.test.ts`: the route and its one secret; each level's screens, kind, growth and tier; Belial forced (`kaijuFor`); conquering Paris unlocks Myrmex and Sydney; the Louvre's exits and Versailles' rejoin; `par-classic` off the route and keeping Belial as boss.
+- **Counts and docs.** `tests/qa-playthrough.ts` and `qa/playthrough.json`: 47 → 51 route levels. `README.md`: 47 → 51; the Campaign rules order line ("Paris/Belial" now means the city's kaiju, its boss is Myrmex); a "Paris rework, scaffold" entry.
+
+**Done when** `npm test` and `npm run qa` are green, and a fresh campaign walks Paris's nine placeholders as Belial into a Myrmex fight and on to Sydney.
+
+---
+
+## Card 2: The swarm — the schedule and `HIVE`
+
+**Needs card 1.** Can run in parallel with cards 5 and 8.
+
+**Goal.** The swarm hazard: a per-level schedule, roof hives that burst into neutral drones, acid that kills both, and the scripted rising.
+
+**Read first.** Myrmex's Swarm Ultimate in `src/game.ts` (`tickSwarm`, the `wasps` array, `Wasp`, `hive`, `stings`) and `COMBAT.swarm*` in `src/config.ts`: the drone flight and sting code already exists, but its drones are the player's and target only enemies. Also MEX card 2 (the volcano schedule, `volcanoOn:'target'`) and MEX card 3's `ACID`/`seeps` (the shape of a hazard built from a config block plus a level field).
+
+**Do.**
+- **The level field** `swarm?:1|2|3|4` (document it). Absent means none.
+- **Strays** (state ≥1): `HIVE.strays` drones wander the view and sting the nearest thing in `HIVE.aggro`: troops, aircraft, civilians' cars, **and the kaiju**. Never more than `HIVE.strayCap`.
+- **Hives** (`hives?:number[]`, roof fixtures on the building at each x): drawn as a lumpy comb on the roof. A hit (any attack, a thrown car, a falling neighbour) bursts it into `HIVE.burst` neutral drones that go for the nearest target and live `HIVE.life` s. **Acid dissolves a hive** without a burst (any corrosion stack on its building does it, or a direct stream hit). A hive lost with its building bursts.
+- **Acid vs drones:** the Vomit stream, puddles, Pounce splash and Deluge drops kill drones they touch. Tlézcatl's flame does too (fire is fine here, Free Play).
+- **Auto-burst** (`hivesAuto:true`, the `seepsAuto` counterpart): each hive bursts on its own after `HIVE.autoEvery` s with a warning throb first.
+- **Clouds** (state 3) dim the sun a little (a mood tweak like the volcano's ash, no new weather system).
+- **The rising.** `swarmOn?:'target'` on a level that starts at 3: when the stronghold target dies, switch to 4: the sky darkens to a bruised grey, a dark mass of swarm over the far skyline, strays doubled, a big shake and a `THE SWARM RISES` banner.
+- **Neutral drones and the player's.** Myrmex's own Swarm drones stay friendly to him. The hazard drones are a separate faction flag on `Wasp`, not a fork of the code.
+- **Debug hooks.** `kaijuTest.setSwarm(state)`, `kaijuTest.burstHive(i)`.
+- `HIVE` in `src/config.ts`, every number commented.
+
+**Tests** (`tests/par-swarm.test.ts`):
+- No other city or level sets a swarm state or draws differently (`tests/sydney.test.ts` pins hold).
+- A hive bursts on a hit, dissolves under acid with no burst, and bursts when its building falls.
+- Hazard drones sting troops and the kaiju; Myrmex's own Ultimate drones still never sting him.
+- Acid and Tlézcatl's flame kill drones.
+- `hivesAuto` bursts on its own; `swarmOn:'target'` switches to 4 once.
+
+**Done when** the tests are green and screenshots show strays, a hive bursting onto troops, a hive dissolving, and state 4's sky (`par-2-*.png`).
+
+---
+
+## Card 3: Act 1 — Île de la Cité, Le Marais, Les Halles
+
+**Needs cards 1 and 2.** Stage 1, cap 1 (Les Halles' crystal lifts it to 2). Police and SWAT, then the Gendarmerie at Les Halles' exit (`guard`). All three set `swarm:1`.
+
+**Goal.** Replace the three Act 1 placeholders with the levels in "Levels → Act 1", and build the drain dive and water cannons.
+
+**Do.**
+- **1. Île de la Cité** (`parCite` in `src/levels.ts`):
+  - **The start.** `spawn` in a water band at the foot of the quay wall, in a sewer outfall arch (draw it; reuse The Battery's start-in-water). The lower quay, then the upper street: a step in `ground`, climbable, plus a ramp (the river ramp down to the quay, so a non-climber is never stuck).
+  - Notre-Dame (`NOTRE-DAME|twin`, with the rebuilt spire), Sainte-Chapelle, the Pont Neuf (bridge system), police boats, moored bateaux-mouches as props (they float, card 4 makes them rideable).
+  - **The drain dive** (`drains?:[number,number][]`, linked pairs; config `DRAIN`): a grate in the street. Only Mogurodon, Belial, Tlézcatl and Myrmex can use it (`DRAIN.kaiju`, a list in config, not a check scattered through the code), and only at Stage 1 or 2. One standing on a grate presses S to drop in (a short splash-down), is hidden and invulnerable for `DRAIN.travel` s, and comes up out of the partner grate with a burst that knocks back anything on it, in its own element: Belial an acid splash (puddles, one stack), Tlézcatl a lava burst (a small lava pool, his Magma Dive glob code), Mogurodon a spray of earth and paving (debris, no hazard), Myrmex a small poison cloud (his Venom Bomb cloud at minimum charge). Any other kaiju, or any at Stage 3: S on a grate does what it does anywhere. `DRAIN.cooldown` per grate. Troops lose track of the kaiju while it's under. Three or four pairs here; later levels may reuse them.
+- **2. Le Marais and the Hôtel de Ville** (`parMarais`):
+  - Narrow streets of the Marais (tight gaps, low rooflines), then the square and the target.
+  - **Target art** `art:'mairie'`: a long ornate Renaissance-revival facade with a central clock pavilion, the police command post in the square. `garrison`, flank toppling.
+  - **CRS water cannons** (a vehicle kind, `cannon`, config `CANNON`): armoured trucks that stop at range and hose the kaiju (knockback, a little damage, puts out Tlézcatl's fires). **Rinse:** each pass of the jet over a building, unit or the kaiju takes off `CANNON.rinseStacks` (1) corrosion stack, at most once per `CANNON.rinseTick` per target. Level field `cannons?:number` (how many join the police response). Corrosion makes them die fast, as any vehicle.
+- **3. Les Halles and Châtelet** (`parHalles`):
+  - The Forum des Halles canopy (a long low wavy roof), Saint-Eustache, the Châtelet fountain, the RER below (`subway`), street junk (Morris columns, café tables).
+  - **Crystal** under the Forum (lifts the cap to 2), `guard` at the exit.
+  - **First hives:** `hives` on four or five roofs, one over a police post so bursting it is the lesson.
+
+**Tests** (`tests/par-act1.test.ts`):
+- Each level's layout, growth, tier and crystal match the table.
+- A drain carries Mogurodon, Belial, Tlézcatl and Myrmex at Stage 1 and 2 to its partner; not at Stage 3, and never Kaiban, Sargathoth or Atomotitan. Each of the four surfaces with its own burst (acid puddles, a lava pool, debris, a poison cloud). Troops lose aim while it's under.
+- A water cannon rinses one stack per pass, no faster, and nothing else rinses.
+- One run of each level with a non-Belial kaiju.
+
+**Done when** the tests are green and screenshots show the outfall start, a drain dive, the Hôtel de Ville, a cannon rinsing a corroded wall and a hive bursting on a post (`par-3-*.png`).
+
+---
+
+## Card 4: Act 2 — Opéra, Champs-Élysées, the Louvre
+
+**Needs cards 2 and 3.** Stage 2, cap 2 (the Louvre's crystal lifts it to 3). The Gendarmerie, then the army's armour. All three set `swarm:2`.
+
+**Goal.** Replace the Act 2 placeholders, and build `iron`, the flypast and riding the bateaux-mouches.
+
+**Do.**
+- **`iron:true`** on a building (document it; config `IRON`): corrosion stacks build `IRON.corrode` x faster, it gives way at `IRON.break` of its HP at full stacks (higher than `corrodeBreak`, so earlier), and it takes `IRON.blunt` x damage from everything else (iron is tough to smash). Drawn with exposed girders and glass panes; it falls as a twisted frame (Tokyo's `frame` collapse) rather than rubble. Landmarks take it too.
+- **4. Opéra and the Grands Boulevards** (`parOpera`): the boulevards, `OPÉRA GARNIER|dome` with one big hive on its roof (`HIVE.big`, more drones), the Galeries Lafayette dome (`iron`), a couple of covered passages (`iron`, low), Haussmann rows at an even cornice height for rooftop runs.
+- **5. Champs-Élysées** (`parChamps`):
+  - West from Concorde (the obelisk as a landmark), past the Grand Palais, to `ARC DE TRIOMPHE|arch`. Tanks hold the avenue.
+  - **Target art** `art:'nave'`: the Grand Palais, a long glass barrel vault on an iron frame with the stone colonnade below, the army's field HQ inside. It's `iron:true`.
+  - **The flypast** (`flypast?:{every:number,size:number}`; config `FLYPAST`): every `every` s a formation of `size` jets (the existing `jet` unit and its strafe) runs straight along the avenue from the Étoile end, trailing blue, white and red smoke that hangs at roof height for `FLYPAST.smoke` s and thins the view (draw only, no gameplay fog). A corroded jet trails black smoke and crashes `FLYPAST.downAfter` s later where it is.
+- **6. The Louvre and the Tuileries** (`parLouvre`):
+  - There-and-back from a mid-map start on the Rue de Rivoli. The Louvre's wings and courtyards, the pyramid (`iron`), the Tuileries (park ground and trees), the Seine as a water band (over a Stage 2 head, wading at Stage 3).
+  - **Crystal** under the inverted pyramid, lifts the cap to 3. Exits per card 1.
+  - **Rideable bateaux-mouches**: extend the Xochimilco trajineras (`trajineras`, `current` in `src/levels.ts`, `XOCHI` in `src/config.ts`) with a `rideable` flag: a kaiju of `XOCHI.rideStage` (new, 2) or smaller standing on one is carried with it (the current, plus a slow powered drift), so a Stage 2 kaiju can cross water over its head. Corrosion or a heavy hit sinks it (and drops the rider in). Level field `bateaux?:[number,0|1][]` (x, moored).
+
+**Tests** (`tests/par-act2.test.ts`):
+- `iron` corrodes faster, gives way earlier, resists blunt damage, and no other building does.
+- The flypast runs on its schedule only where set; a corroded jet goes down.
+- A bateau carries a Stage 2 kaiju across deep water and sinks under acid; trajineras at Xochimilco are unchanged.
+- One run of each level with a non-Belial kaiju.
+
+**Done when** the tests are green and screenshots show the Opéra hive, the Grand Palais, a flypast over the avenue and a ride across the Seine (`par-4-*.png`).
+
+---
+
+## Card 5: Myrmex's boss kit
+
+**Needs card 1** (so Tour Eiffel exists to test in). Can run in parallel with cards 2 to 4 and 8.
+
+**Goal.** Myrmex fights as a boss with his own kit, the way Kaiban, Tlézcatl and Belial do: his player moves turned on the kaiju.
+
+**Read first.** `BELIAL_BOSS` in `src/config.ts` and the `belial` branch of `src/rival.ts` (`tests/belial-boss.test.ts`), the closest model. The perch fields on the rival (`perch`, from the Empire State: `docs/NYC_REWORK.md` card 6 notes). Myrmex's player moves: the wing jumps and glide (`myrmexJump`, `myrmexAirJumps`, `myrmex*Gravity`), the Venom Bomb (`cloud*`, `bomb*`, `poison*`), The Swarm (`swarm*`, `tickSwarm`).
+
+**Do.**
+- `MYRMEX_BOSS` in `src/config.ts`, every number commented; a `myrmex` branch in `src/rival.ts`.
+- **Character: the air.** He keeps off the ground. He hops between high points (perches if the level has them, else rooftops, else just high wing-jumps) and glides between them, and only lands to sting.
+- **Up close: the sting.** A quick downward dive onto the kaiju (`stingTelegraph`, a short shadow on the street), poison on hit, then a wing-jump back up.
+- **Range: Venom Bombs.** Thrown from a perch or mid-glide (`bombTelegraph`: the stinger swells), landing in a poison cloud that hangs and drifts (borrow the player's cloud code). At most `cloudMax` of his clouds at once.
+- **Perch hopping.** Every `hopEvery` s, or when the kaiju reaches his perch, he hops to another one (telegraphed by a wing-buzz).
+- **Ultimate: The Swarm.** Once per fight below `swarmBelow`: planted on a perch for `swarmCharge`, then `swarmCount` drones that go for the kaiju only (borrow `tickSwarm`). A Heavy or Ultimate on him in the charge (`swarmBreak`) breaks it up. Acid kills his drones as it kills hazard drones (card 2), if card 2 is in; otherwise test it once card 2 lands.
+- **Poison on the kaiju** (HUD pips, like corrosion): damage over time, not vulnerability, so it reads differently from Belial's acid.
+- **Legs hook** (card 7 builds the finale): when `finale.legs` is on, he targets the leg the kaiju is corroding with bombs and sends drones at a kaiju standing at it. Test with a stub.
+- **Art:** his Stage 3 form (the `myrmex-s3` strips are in `public/assets/`), drawn through `loadBossArt` the way Belial's is.
+- **Debug hooks** like Belial's (force a move, set health, `perchRival(i)`).
+
+**Tests** (`tests/myrmex-boss.test.ts`):
+- Each move is picked at its range; each telegraph comes before its move.
+- He hops perches on schedule and when crowded; with no perches he still keeps high.
+- The Swarm happens once and breaks on a Heavy in the charge.
+- Poison ticks and fades.
+- The legs hook only with `finale.legs`.
+- A retreat or a KO clears every move, cloud and drone.
+- Kaiban's, Tlézcatl's and Belial's kits and the shared moveset are unchanged.
+- The kit runs wherever Myrmex is the rival: Tour Eiffel, Free Play, and Sydney's arena until the Sydney rework.
+
+**Done when** the tests are green and screenshots show each move's telegraph and hit, a perch hop and poison on the HUD (`par-5-*.png`).
+
+---
+
+## Card 6: Act 3 levels 7–8 — Montparnasse, Les Invalides
+
+**Needs cards 2 and 4.** Stage 3, cap 3, soft floor Stage 2. The full military.
+
+**Goal.** Replace levels 7 and 8, build gallery collapses and infested buildings, and set off the rising.
+
+**Do.**
+- **7. Montparnasse and the Catacombs** (`parMontparnasse`, `swarm:3`, `hivesAuto:true`, `catacombs:true` from card 1):
+  - The Tour Montparnasse (tall, dark, climbable), the cemetery (low tombs as junk), Denfert-Rochereau's lion and the catacomb entrance pavilion. The tower and its hive in the far skyline.
+  - **Gallery collapses** (`galleries?:[number,number][]`; config `GALLERY`): marked lines under the street (a faint crack line on the pavement, small grates). A slam over one starts a cave-in that runs along the gallery at `GALLERY.speed` px/s both ways to its ends, opening a catacomb pit as it goes and dropping everything on it (buildings sink and collapse in place, the way `dropSpan` does it in Hudson Yards). A gallery collapses once.
+- **8. Les Invalides** (`parInvalides`, `swarm:3`, `swarmOn:'target'`):
+  - The Esplanade (open lawn, little cover), `LES INVALIDES|dome` (gilded), the École Militaire, the Champ de Mars at the west end.
+  - **Target art** `art:'invalides'`: the long classical front with the gold dome behind; the Military Governor's command post. `garrison`, the full military.
+  - **Infested buildings** (`comb:true` per building): comb shows through windows. Breaking one releases `HIVE.comb` drones per screen of its width, from the whole footprint. Put several among the garrison's buildings.
+  - **The rising** at the target's fall (card 2's `swarmOn`).
+
+**Tests** (`tests/par-act3.test.ts`):
+- A gallery cave-in runs along its line only, drops what's on it, and happens once; no other level has galleries.
+- A `comb` building releases drones on breaking; nothing else does.
+- Les Invalides switches to swarm 4 when its target falls.
+- One run of each level with a non-Belial kaiju.
+
+**Done when** the tests are green and screenshots show a gallery running under a convoy, a comb building over the garrison and the rising (`par-6-*.png`).
+
+---
+
+## Card 7: Tour Eiffel — the boss level
+
+**Needs cards 2, 4 and 5.**
+
+**Goal.** The finale: the Champ de Mars approach, the tower as the arena, Myrmex on its platforms, and breaks that need the legs corroded through.
+
+**Read first.** The Empire State finale (`nycEmpire` in `src/levels.ts`, `EMPIRE` in `src/config.ts`, `tickClimbFinale`, `cutLedge`, `perchesOf` in `src/game.ts`) and Estadio Azteca (`mexAzteca`, `tickFloodFinale`). This level is the climbing finale with a new break rule.
+
+**Do.**
+- **The level** (`parEiffel`, `swarm:4`): two screens of the Champ de Mars (the last push, tier 5), then the tower: four legs on piers, the first platform, the second platform, the summit, the hive built into the lattice between the second platform and the top. `TOUR EIFFEL|lattice` drawn big; every part `iron`. Config `EIFFEL`, every number commented.
+- **Perches.** The platforms are `finale.perches` (bottom first). Myrmex starts on the first platform.
+- **`finale.legs`** (opt-in, document it): a list of tower sections, one per break, each with its own corrosion meter (`EIFFEL.legHP`, stacks from acid, decaying at `EIFFEL.legDecay` out of the acid), plus HP from blunt hits at `EIFFEL.bluntIron` of their damage, and Tlézcatl's fire heating it for `EIFFEL.heatBonus`. A break happens when **both** the rival's health is at or under the break fraction **and** the current section is corroded through; whichever comes second triggers it. Damage past the fraction is kept. The HUD shows the current section's meter next to the boss bar.
+- **The breaks:**
+  1. The first leg goes: the tower lists, the first platform drops to a ramp (a `cutLedge`-style rewrite of the parts plus a slope in the ground), the fight goes up it.
+  2. The second-platform supports go: the platform falls away, the hive is exposed.
+  3. The hive's mounting goes: the hive drops (a big drone burst), the last stretch to the summit.
+  4. HP only.
+- **Finale:** at 0 health Myrmex lifts off the summit with the swarm and flies off south-east (`retreats`); `conquerCity` unlocks Myrmex and Sydney.
+- **Non-Myrmex rivals (Free Play):** the legs rule still applies; any rival without a perch kit keeps to the platforms the climbing-finale way.
+
+**Tests** (extend `tests/par-act3.test.ts` or `tests/par-eiffel.test.ts`):
+- HP alone never breaks; a corroded section alone never breaks; both break, in either order, once each.
+- Blunt damage corrodes nothing but does wear the section down, so a non-acid kaiju can finish the fight.
+- The platforms drop and the perches are rebuilt after each break.
+- The retreat happens at 0 health and conquering unlocks Myrmex and Sydney.
+- No other finale picks up `legs`.
+
+**Done when** the tests are green and screenshots show each break and the retreat off the summit (`par-7-*.png`).
+
+---
+
+## Card 8: Versailles — the secret level
+
+**Needs card 1.** The fountains need card 3's rinse (build the mirrors first if card 3 isn't in).
+
+**Goal.** The secret level from "Levels → Secret: Versailles": a short playground built round the Hall of Mirrors and the fountains.
+
+**Do.**
+- **The level** (`parVersailles`, `swarm:3`, `secret:true`, `after:'Montparnasse and the Catacombs'`): the RER stop to arrive, the palace front and the Cour de Marbre, the Hall of Mirrors, the gardens (parterres, topiary as junk, the orangery with a few `hives`), the Bassin d'Apollon, the Grand Canal (water band, wading at Stage 3), the RER stop to leave by.
+- **Military:** tier 5 but light: the Garde Républicaine (reskinned police: mounted, plumed helmets; the `carriage` vehicle may help), a couple of helicopters.
+- **Mirrors** (`mirrors?:[number,number][]`, wall spans; config `MIRROR`): a ranged shot that hits a mirrored span reflects off it (angle in = angle out) instead of stopping, up to `MIRROR.bounces` times. The Acid Vomit stream reflects segment by segment; other kaiju's shots (Debris Shotgun rocks, Venom Bombs, lava globs, the Flame Jet) reflect too. Mirrors shatter after `MIRROR.hp`, and a shattered span stops reflecting.
+- **Fountains** (`fountains?:[number,number][]`): standing spray zones that rinse at the water cannons' rate (`CANNON.rinseStacks` per `CANNON.rinseTick`), put out fires, and can be broken (a heavy hit or acid on the basin) to turn them off.
+
+**Tests** (`tests/par-versailles.test.ts`):
+- The level is the one secret and rejoins at Montparnasse.
+- The stream and other shots reflect off a mirror span, up to the bounce limit, and stop once it's shattered; no other level has mirrors.
+- Fountains rinse at the cannon rate, put out fires, and stop when broken.
+- One run with a non-Belial kaiju.
+
+**Done when** the tests are green and screenshots show a banked shot down the Hall of Mirrors and a fountain rinsing (`par-8-*.png`).

@@ -1,7 +1,8 @@
 # Sargathoth Stage 2 — animation work cards
 
 Status: **base, idle and walk done** (`tools/sargathoth_s2_anim.py`, registered as `SARGATHOTH_S2` = `stages[2]` with `borrow`); **card 1
-done** (attack base `tools/sargathoth-s2-left.png` / `SG2_LEFT`, Frond Lash from `tools/sargathoth_s2_light.py`); **card 2 done** (Undertow from `tools/sargathoth_s2_heavy.py`). Every other move still
+done** (attack base `tools/sargathoth-s2-left.png` / `SG2_LEFT`, Frond Lash from `tools/sargathoth_s2_light.py`); **card 2 done** (Undertow from
+`tools/sargathoth_s2_heavy.py`); **card 3 done** (run, jump and crouch from `tools/sargathoth_s2_moves.py`); **card 4 done** (climb from `tools/sargathoth_s2_climb.py`); **card 5 done** (grab, carry, carry-walk and throw from `tools/sargathoth_s2_grab.py`). Every other move still
 plays the Stage 1 strip. These cards draw the rest. Each card stands alone: start a session with the card's text. Read this
 whole file, `docs/SARGATHOTH_KIT.md` ("Stage 2 body and art" and the move you're drawing) and the matching `tools/sargathoth_s1_*.py`
 header first.
@@ -96,6 +97,10 @@ header first.
   `jump-land` (5 @ 20, once): slaps down and spreads. `crouch-down` (5 @ 22, once) / `crouch` (4 @ 6) / `crouch-up` (5 @ 22, once): sinks
   into his base to about 0.6 of his height, arms drawn in. The crouch doubles as Holdfast, so it should read as anchored.
 - **Done when:** registered with `SG2_NATIVE`, tests green.
+- **Done.** One script, `tools/sargathoth_s2_moves.py`, writes all seven strips on `SG2_NATIVE` with Stage 1's frame counts, fps and `once`
+  (tested in `tests/sargathoth-run.test.ts`, `-jump` and `-crouch`). The arm bands are evaluated in source space so they stay on the
+  claws through the squash. The jump peaks at about 1.4x his height (183 px, inside the 192 frame); the crouch loop sits at 0.58-0.61 of
+  it with the mound spread about 18% at the street and the claws drawn in. No hop in the run: he stays on the street.
 
 ## Card 4 — climb
 
@@ -106,6 +111,13 @@ header first.
 - **Mind the body box:** S1 lines the belly edge up on the hitbox line at frame x=175 with a 44x100 clinging box. Stage 2 uses the shared
   climbing body until card 9, so line the belly up with that and note what you used.
 - **Done when:** registered, he grabs, climbs, punches and mantles at Stage 2 in game without sliding off the wall line. Tests green.
+- **Done.** Procedural, no PixelLab: `tools/sargathoth_s2_climb.py` warps the base with each arm on its own band, then turns it a quarter
+  (Stage 1 turned the walk). Turned, the near claw points up the wall: it reaches up off the wall and hauls down against it while the
+  chain arm shoves down in counter-phase; punch rakes it in and down the wall (impact 4); mantle hooks it over the roof edge. Timing is Stage
+  1's (tested in `tests/sargathoth-climb.test.ts`, with an in-game Stage 2 grab, climb, punch and mantle that keeps the body edge on the wall).
+  Body box used: the shared one (48 x 69 x 1.4), the mound's underside on its right edge at frame x 156 (24 world units ahead of his
+  centre), bottom-aligned. For card 9: the drawn body runs 81-88 units back from his centre and stands 109-120 tall, so a box covering
+  all of it would be about 110 x 115 (before the stage scale).
 
 ## Card 5 — grab, carry, throw
 
@@ -116,6 +128,16 @@ header first.
 - **Done when:** the hold points track the claw (measure them; print them from the script like `tools/sargathoth_s1_grab.py`), the
   grab-and-throw test in `tests/sargathoth-grab.test.ts` passes at Stage 2 too. Check grab reach against the art (`SARG.grabReach` is 2) and
   note any mismatch for card 9.
+- **Done.** He carries it **in his hand**: the near claw holds the prop up over his head (the crown was tried first and dropped: a
+  prop balanced on the hair with no hand on it read oddly). Grab, carry, carry-walk and throw all meet in one held pose (the throw's
+  first frame), so nothing pops between them. Grab is a 12-frame PixelLab clip ending on that pose (its last frame swapped for the exact
+  pose); carry is a PixelLab breathing loop on it; carry-walk is the S2 walk warp run on it, since PixelLab's walks slid the body across
+  the frame; throw drops PixelLab's input frame and appends the base, as S1. All four on `SG2_LEFT` (PixelLab kept the base's size and
+  placement, so no `SG2_PL`). Hold points as printed by the script: the street at frame x 155, the claw as it lifts, then the raised
+  fist's top + 12. Timing is Stage 1's (tested in `tests/sargathoth-grab.test.ts`, with the in-game grab-and-throw run at Stage 2 too).
+  Reach, for card 9: the Stage 2 grab box ends 116 world units ahead of his centre (24 + 46 x 2, before the stage scale), but the claw
+  closes on the prop about 63 ahead (frame x 137-170) and its farthest tip is about 84, so the box overreaches by 32-53; a
+  Stage 2 `grabReach` of about 0.9-1.3 would match the art.
 
 ## Card 6 — Kelp Line + Bladder Bomb
 
@@ -151,7 +173,7 @@ header first.
 
 - **Body box:** `sargBody()` in `src/game.ts` only returns `SARG.body` at Stage 1, so Stage 2 uses the shared upright body. With all the
   strips in, decide whether that fits (standing, crouched, clinging) or give him a per-stage box. Check it with the backtick hitbox view.
-- **Reach:** Frond Lash is already per stage (`SARG.lashReachStage`, card 1). Collect the mismatches noted in cards 2 (Undertow: art about 1.25x vs 1.5x) and 5 and make `undertowReach` and `grabReach` per stage only where
+- **Reach:** Frond Lash is already per stage (`SARG.lashReachStage`, card 1). Collect the mismatches noted in cards 2 (Undertow: art about 1.25x vs 1.5x) and 5 (grab: art about 0.9-1.3x vs 2x) and make `undertowReach` and `grabReach` per stage only where
   the art needs it (they're single values today).
 - **Borrow:** once every S2 strip is in, keep `borrow:true` only as the safety net (as the complete forms do) and update the comment to
   "complete".
