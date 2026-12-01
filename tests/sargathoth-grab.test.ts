@@ -34,10 +34,10 @@ test('Throw: a thrown car leaves his tentacle SARG.throwSpeed times as fast as a
  assert.ok(Math.abs(s/m-SARG.throwSpeed)<.05,`throw ${s} vs ${m}`);
 });
 
-// Stage 2 (tools/sargathoth_s2_grab.py): the near claw reaches down, closes round the prop and sets it on his crown; carry rides the S2 idle and walk.
+// Stage 2 (tools/sargathoth_s2_grab.py): the near claw reaches down, closes round the prop and holds it up overhead; carry and carry-walk keep it in that claw.
 test('Grab at Stage 2: the S2 form draws its own grab, carry, carry-walk and throw with exactly the Stage 1 timing',()=>{
  const s2=SPRITES.Sargathoth.stages![2],s1=SPRITES.Sargathoth.anims;
- const src:Record<string,RegExp>={grab:/sargathoth-s2-grab/,carry:/sargathoth-s2-idle/,carryWalk:/sargathoth-s2-walk/,throw:/sargathoth-s2-throw/};
+ const src:Record<string,RegExp>={grab:/sargathoth-s2-grab/,carry:/sargathoth-s2-carry\.png/,carryWalk:/sargathoth-s2-carry-walk/,throw:/sargathoth-s2-throw/};
  for(const a of Object.keys(src)){
   assert.match(s2.anims[a]?.src??'',src[a],`${a} comes from the Stage 2 form`);
   assert.equal(animDuration('Sargathoth',a,2),animDuration('Sargathoth',a,1),`${a} duration`);
@@ -45,12 +45,13 @@ test('Grab at Stage 2: the S2 form draws its own grab, carry, carry-walk and thr
   assert.equal(!!s2.anims[a].once,!!s1[a].once,`${a} once`);
  }
 });
-test('Grab at Stage 2: the prop starts on the street under the claw, rides it up and lands where the S2 carry strips hold it',()=>{
+test('Grab at Stage 2: the prop starts on the street under the claw, rides it up overhead and ends where the S2 carry strips hold it',()=>{
  const A=SPRITES.Sargathoth.stages![2].anims,g=A.grab,c=A.carry,w=A.carryWalk,gh=g.hold as number[][],ch=c.hold as number[][],wh=w.hold as number[][];
  assert.equal(gh.length,g.frames);assert.equal(ch.length,c.frames);assert.equal(wh.length,w.frames);
- const s=world(g,gh[0]),e=world(g,gh[gh.length-1]),k=world(c,ch[0]),top=Math.min(...gh.map(p=>world(g,p)[1]));
- assert.ok(s[1]>-5&&s[0]>50&&s[0]<100,`starts on the street just ahead of him ${s}`);assert.ok(e[1]<s[1]-80,'hoisted onto his crown');
- assert.ok(top<e[1]-10,'lifted overhead before it is set down');
+ const s=world(g,gh[0]),e=world(g,gh[gh.length-1]),k=world(c,ch[0]),crown=world(g,[0,63])[1];
+ assert.ok(s[1]>-5&&s[0]>50&&s[0]<100,`starts on the street just ahead of him ${s}`);
+ assert.ok(e[1]<crown-10,`held up above his head ${e} (crown ${crown})`);
+ for(const [a,h] of [[c,ch],[w,wh]] as [any,number[][]][])assert.ok(h.every(p=>world(a,p)[1]<crown-10),'carried overhead the whole loop');
  assert.ok(Math.abs(e[0]-k[0])<6&&Math.abs(e[1]-k[1])<8,`grab ends at the carry spot ${e} vs ${k}`);
  assert.ok(Math.abs(world(w,wh[0])[0]-k[0])<4&&Math.abs(world(w,wh[0])[1]-k[1])<4,'idle and walk carry hold the same point');
 });

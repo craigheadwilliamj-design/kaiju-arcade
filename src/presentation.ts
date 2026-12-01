@@ -95,12 +95,12 @@ const SARGATHOTH_S2:Form={width:120,borrow:true,anims:{idle:{src:'assets/sargath
  // Climb (tools/sargathoth_s2_climb.py, procedural warps, 256x256 frames, Stage 1 timing): turned a quarter, mound to the wall (its underside on the shared body's edge at frame x=156); the near claw reaches up and hauls, rakes the wall on the punch and hooks the roof edge on the mantle.
  climbGrab:{src:'assets/sargathoth-s2-climb-grab.png',frames:5,fps:20,once:true,...SG2_NATIVE},climb:{src:'assets/sargathoth-s2-climb.png',frames:8,fps:10,...SG2_NATIVE},
  climbPunch:{src:'assets/sargathoth-s2-climb-punch.png',frames:8,fps:24,once:true,impact:4,...SG2_NATIVE},climbMantle:{src:'assets/sargathoth-s2-climb-mantle.png',frames:9,fps:20,once:true,...SG2_NATIVE},
- // Grab (tools/sargathoth_s2_grab.py, PixelLab art, Stage 1 timing): the near claw reaches down to the street, closes round the prop, hoists it overhead and sets it on his crown, then lowers; the hold points follow the claw.
- // Carry rides the prop on the crown over his Stage 2 idle, carry-walk over his walk (hold = the frond-hair top at frame x 138, sunk 6px in; the grab ends on the same world point).
- grab:{src:'assets/sargathoth-s2-grab.png',frames:13,fps:22,once:true,...SG2_LEFT,hold:[[162,190],[162,190],[162,190],[162,190],[150,150],[137,64],[92,50],[90,49],[90,48],[90,52],[90,68],[90,68],[90,69]]},
- carry:{src:'assets/sargathoth-s2-idle.png',frames:8,fps:8,...SG2_NATIVE,hold:[[138,69],[138,66],[138,64],[138,66],[138,69],[138,72],[138,74],[138,72]]},
- carryWalk:{src:'assets/sargathoth-s2-walk.png',frames:8,fps:10,...SG2_NATIVE,hold:[[138,69],[138,75],[138,77],[138,75],[138,69],[138,63],[138,61],[138,64]]},
- // Throw (tools/sargathoth_s2_grab.py, PixelLab art): the prop leaves on the key press, so it starts with the claw up overhead and hurls it forward and down overhand, flinging open at full stretch, then settles on the base.
+ // Grab (tools/sargathoth_s2_grab.py, PixelLab art, Stage 1 timing): the near claw reaches down to the street, closes round the prop and raises it high overhead; the hold points follow the claw.
+ // Carry and carry-walk hold it up in that claw (he carries it in his hand, not on the crown): a breathing loop on the held pose (PixelLab) and the Stage 2 walk warp run on it; the grab ends and the throw starts on the same pose.
+ grab:{src:'assets/sargathoth-s2-grab.png',frames:13,fps:22,once:true,...SG2_LEFT,hold:[[155,190],[155,190],[155,190],[155,190],[155,190],[155,190],[157,142],[140,54],[108,29],[110,35],[110,35],[110,35],[110,35]]},
+ carry:{src:'assets/sargathoth-s2-carry.png',frames:8,fps:8,...SG2_LEFT,hold:[[110,35],[110,36],[110,36],[110,36],[112,37],[111,36],[110,36],[110,36]]},
+ carryWalk:{src:'assets/sargathoth-s2-carry-walk.png',frames:8,fps:10,...SG2_LEFT,hold:[[108,35],[110,42],[114,45],[114,42],[112,35],[110,28],[110,25],[109,28]]},
+ // Throw (tools/sargathoth_s2_grab.py, PixelLab art): the prop leaves on the key press, so it starts on the carry's held pose, claw up overhead, and hurls it forward and down overhand, flinging open at full stretch, then settles on the base.
  throw:{src:'assets/sargathoth-s2-throw.png',frames:8,fps:18,once:true,...SG2_LEFT}}};
 const TZ1_LEFT={scale:128/256,anchor:24+128*128/256};
 // Tlézcatl Stage 2 strips: the tlezcatl-s2 base still, a 157x125 semi-upright sprite at x=49 in a 256x192 frame, keyed with tools/key_render.py.
