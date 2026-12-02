@@ -76,3 +76,21 @@ test('Bladder Bomb: clinging to a wall he throws the bladder too',async()=>{
   assert.equal(h.state().clinging,true);h.up('KeyW');h.up('KeyD');h.tap('KeyL');h.step(1);assert.equal(h.state().bladderPending,true);
  }finally{h.release();h.cleanup();}
 });
+test('Bladder Bomb at Stage 2: the S2 form draws its own claw lob with exactly the Stage 1 timing and impact frame',()=>{
+ const s2=SPRITES.Sargathoth.stages![2],a=s2.anims.bladderThrow;
+ assert.match(a?.src??'',/sargathoth-s2-bladder-throw/,'comes from the Stage 2 form');
+ assert.equal(animDuration('Sargathoth','bladderThrow',2),animDuration('Sargathoth','bladderThrow',1));
+ assert.equal(animImpact('Sargathoth','bladderThrow',2),animImpact('Sargathoth','bladderThrow',1));assert.equal(animImpact('Sargathoth','bladderThrow',2),4/18);
+ assert.equal(a.once,true);assert.equal(a.frames,8);
+ // mouth (the bladder's centre on the impact frame) is in its own 256x192 frame, up and ahead of the claw, not copied from Stage 1
+ const m=a.mouth as number[];assert.ok(m&&m[0]>150&&m[0]<256&&m[1]>0&&m[1]<120,`mouth ${m}`);assert.notDeepEqual(m,SPRITES.Sargathoth.anims.bladderThrow.mouth);
+});
+test('Bladder Bomb at Stage 2: airborne, L plays the S2 throw and lobs the bladder on its impact frame',async()=>{
+ const h=await boot();
+ try{
+  h.test().grow(2);h.step(20);assert.equal(h.state().stage,2);
+  jump(h);assert.equal(h.state().grounded,false);h.tap('KeyL');h.step(1);
+  assert.equal(h.state().anim,'bladderThrow');assert.equal(h.state().bladderPending,true);assert.equal(h.state().bladders.length,0);
+  h.step(Math.ceil(4/18*60)+2);const s=h.state();assert.ok(s.bladders.length+s.blooms.length>=1,'the bladder is out');assert.equal(s.shotCount,0);
+ }finally{h.release();h.cleanup();}
+});

@@ -105,6 +105,20 @@ A heap of kelp and old net lying on the street.
   clear of the wall, plants and hauls down hard against it as the body heaves up behind it, while the far arm shoves down in counter-phase.
   Grab swings the claw up and slaps it on the wall as he tips over; punch cocks the claw up and out and rakes it in and down the wall (flash
   on frame 4); mantle hooks the claw over the roof edge and hauls him upright, ending on the base. No PixelLab: the warp sells the reach.
+- **Done (Kelp Line):** `line-start` (6 @ 24, once), `line-hold` (4 @ 10, loop) and `line-reel` (8 @ 24, once), as Stage 1, from
+  `tools/sargathoth_s2_line.py` on `SG2_LEFT` (PixelLab kept the base's size and placement). The near arm swings back and flings a thick
+  kelp rope out of the claw, low along the street to the frame edge; the hold strains with the rope taut and quivering; the reel hauls it
+  back hand over claw and coils it into the claw, ending on the base. On the hold the rope leaves the claw at frame (174, 147) and slopes
+  down to the street, crossing the frame edge at rows 176-186. **The strand's origin moved to the claw at Stage 2:** `lineOrigin` was keyed
+  to the body box (0.45 x its width ahead of centre: the Stage 1 mound front, but inside his trunk on the shared Stage 2 body), so Stage 2
+  now starts it at `SARG.lineClawStage[2]` = 79 world units ahead of centre (x stage scale, 110 at Stage 2; 77 past his leading edge).
+  The probe still runs along the street, so the reach starts there. `drawLine` slopes the strand from the claw's height down to the street
+  over the first `SARG.lineDropStage[2]` - 79 = 68 units (x scale), under the strip's own rope, so it comes out from under the art where
+  the drawn rope meets the street. A target between his leading edge and the claw latches at length 0 (the art's rope covers it).
+- **Done (Bladder Bomb):** `bladder-throw` (8 @ 18, once, impact 4, as Stage 1) from `tools/sargathoth_s2_bladder.py` on `SG2_LEFT`: a
+  gas bladder swells up off his shoulder, the near claw rises, reaches back over his head and closes on it, lobs it forward and up on
+  frame 4, then settles on the base pose. The bladder and PixelLab's speed streak behind it are erased from the impact frame on (the game
+  draws the lobbed one); `mouth` = [185, 60], the bladder's centre on the impact frame (radius 25), up and ahead of the open claw.
 - **Climb body box, for card 9:** Stage 2 climbs with the shared body (48 x 69 x 1.4; `SARG.body`'s `climbW` / `climbH` are Stage 1 only),
   so the mound's underside sits on its right edge, 24 world units ahead of his centre (frame x 156 = 127.5 + 24 x 143/120), and the column
   is bottom-aligned like Stage 1 (it hangs 8 below the feet, the sprite drop). The drawn body is much bigger than that box: it runs 81-88
@@ -148,7 +162,7 @@ A heap of kelp and old net lying on the street.
   Stage 1 strip until it's drawn.
 - **Body box:** `sargBody()` only applies `SARG.body` at Stage 1, so Stage 2 uses the shared upright body, which suits this shape.
   Revisit once the strips are in and the reach of his arms is known.
-- **Still to draw:** Kelp Line and Bladder Bomb.
+- **Still to draw:** nothing.
 
 ## Passive — Holdfast
 
@@ -203,7 +217,7 @@ Hold → rear → slam (`heavy-hold` / `heavy-rear` / `heavy-slam`), the arm swe
   - L on the ground (airborne or clinging he lobs a Bladder Bomb instead) lashes the strand at `lineSpeed`. It latches the first low target along the street (troop, driving/parked vehicle, building or the rival; lamps, poles, flat wrecks and air units are skipped), deals `lineDamage` and calls `tangle()`. A miss hangs at full range while L is held (at least .25 s), then retracts.
   - A second L tap (a fresh press, not key repeat) within `reelWindow` reels: troops and cars slide in at `reelSpeed` and stop `reelLand` x scale off his leading edge (still Tangled, so grabbable); the rival is pulled up to `reelRivalPull` and staggered `reelStagger` s; a building takes `reelBuildingDamage` and chunks of façade are flung toward his feet (visual debris, `spawnChunks`).
   - Anchored in Holdfast, range x `holdfastRange`. Hold L keeps the strand out; the `lineHold` strip loops while latched.
-  - **Art:** `lineStart` (6 frames), `lineHold` (4, loop), `lineReel` (8) from PixelLab (`tools/sargathoth_s1_line.py`, prompts in its header); the strand's far end is drawn in game (`drawLine`). Crouched/Holdfast reuses the standing strips for now.
+  - **Art:** `lineStart` (6 frames), `lineHold` (4, loop), `lineReel` (8) from PixelLab (`tools/sargathoth_s1_line.py`, prompts in its header; Stage 2: `tools/sargathoth_s2_line.py`); the strand's far end is drawn in game (`drawLine`), from the mound front at Stage 1 and from the claw at Stage 2 (`SARG.lineClawStage`). Crouched/Holdfast reuses the standing strips for now.
   - Tests: `tests/sargathoth-line.test.ts`; `kaijuDebug.line` shows the phase.
 
 ### Ranged (airborne / clinging) — Bladder Bomb
@@ -212,7 +226,7 @@ The cloud hits aircraft and slows their wind-up while they're in it. This is his
 - **Implemented (Stage 1):** `launchBladder` / `popBladder` / `tickBladders` / `drawBladders` in `src/game.ts`; numbers in `SARG` (`bladderSpeed` 480, `bladderCloud` 60, `bladderCloudSeconds` 2.5, `bladderDamage` 4, `bladderTick` .3, `bladderSlow` .5, plus `bladderCooldown` .6, `bladderAngle` 25 / `bladderLobAngle` 55 (W held), `bladderGravity` 260, `bladderLife` 1.8).
   - L while airborne or clinging plays `bladderThrow` and lobs the bladder on its impact frame (frame 4) instead of the shared shot. On the ground L is still the Kelp Line. It flies a gravity arc (W lobs it steeper, up toward aircraft) and pops on the first troop, aircraft, rival, building or the street.
   - The pop leaves a bloom cloud of `bladderCloud` x √stage scale radius for `bladderCloudSeconds`. Everything inside (aircraft too) takes `bladderDamage` every `bladderTick`, and its wind-up runs at `bladderSlow` x speed while it breathes the gas (`Unit.gas`, refreshed each frame inside). The ticks don't cancel the wind-up, unlike a direct hit: the cloud slows it, it doesn't interrupt it.
-  - **Art:** `bladderThrow` (8 frames, impact 4) from PixelLab (`tools/sargathoth_s1_bladder.py`, prompt in its header): a taut bladder swells on the crown, a tentacle flicks it away. The bladder is erased from the impact frame on; the lobbed bladder and the bloom are drawn in game (procedural). Clinging reuses the same strip: the climb layout (256x256, rotated) has no matching strip yet, so on a wall he plays the upright throw. Crouched / Holdfast also reuses it.
+  - **Art:** `bladderThrow` (8 frames, impact 4) from PixelLab (`tools/sargathoth_s1_bladder.py`, prompt in its header): a taut bladder swells on the crown, a tentacle flicks it away (Stage 2: the claw plucks it off his shoulder and lobs it, `tools/sargathoth_s2_bladder.py`). The bladder is erased from the impact frame on; the lobbed bladder and the bloom are drawn in game (procedural). Clinging reuses the same strip: the climb layout (256x256, rotated) has no matching strip yet, so on a wall he plays the upright throw. Crouched / Holdfast also reuses it.
   - Tests: `tests/sargathoth-bladder.test.ts`; `kaijuDebug.bladders` / `blooms` / `gassed`.
 
 ### Dive — Anchor Drop
