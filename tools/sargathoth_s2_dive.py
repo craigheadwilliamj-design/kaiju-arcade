@@ -1,30 +1,31 @@
 #!/usr/bin/env python3
-"""Assemble Sargathoth Stage 2's Anchor Drop strips (dive 4 frames, slam-land 8; 256x192, the SG2_LEFT layout) from two PixelLab clips
-(tools/pixellab_animate.py, PixMiniMax), snap them onto the base's palette, clean them and print each frame's anchor (the body's centre).
-Mirrors tools/sargathoth_s1_dive.py. Stage 1 swung the anchor with crown tentacles; Stage 2 swings it with his clawed arms:
-  dive: he heaves up off the street, swings a rusty ship anchor out on its chain and round under himself, and hangs over it (held on the last).
-  slam-land: he drops onto the anchor, the chain clanks slack, the anchor sinks into his base and he settles back to the slumped pose.
+"""Assemble Sargathoth Stage 2's Anchor Drop strips (dive 4 frames, slam-land 8; 256x192 at SG2_LEFT's scale, each frame placed by its own
+anchor) from two PixelLab clips (tools/pixellab_animate.py, PixMiniMax), snap them onto the base's palette, clean them and print each
+frame's anchor (the body's centre). Mirrors tools/sargathoth_s1_dive.py. For the drop he stops being a giant and moves like what he is,
+a mass of slime and kelp:
+  dive: the giant sags and melts into a round, dripping blob of kelp (arms and head sunk into it, lime eyes showing), lifts off, and a
+        rusty ship anchor dangles on its chain from the blob's underside (held on the last frame).
+  slam-land: the blob drops on the anchor and bursts, fronds splashing up, splats into a wide wet heap that swallows anchor and chain,
+        then bulges up and pulls the trunk, head and claws back out of it, ending on the base.
 
 Inputs, with
   SUBJ="a hulking kelp and seaweed giant grown through maritime debris (fishing net, buoys, rusty orange chain, broken planks) on a heaped seaweed base with no legs, long clawed frond arms, a head of frond hair with glowing green eyes"
 dive (from tools/sargathoth-s2-left.png):
-  python3 tools/pixellab_animate.py tools/sargathoth-s2-left.png dive.png "he lifts off the ground and floats up, and with both clawed arms reaching down he swings a big rusty iron ship anchor on a short chain round underneath his heaped base, so the anchor hangs directly below the middle of his body pointing straight down at the ground, flukes at the bottom; the whole body is raised above the anchor; clean pixel art, no motion lines, no swoosh arcs, no particles, no flying leaves" --frames 4 --seed 4 --subject "$SUBJ" --pose "facing right, slumped forward, standing on its heaped base"
-  -> dive strip = clip frames 1-4 (frame 0 is the grounded base), each bottom-aligned to the floor row (191). Seeds 0-2 (a looser prompt)
-  dangled the anchor out in front with swoosh arcs; seed 3 kept the arcs; seed 5 had it under him from frame 1 with no swing; seed 6
-  swung it but kept it out in front. Seed 4 swings it out on the chain and round under the near claw, body lifted clear.
-  This script also writes out-dir/dive_last.png (the last dive frame, bottom-aligned): the input for the landing.
-slam-land (from dive_last.png, ending on the base):
-  LAND="he drops straight down onto the rusty iron anchor and slams onto it with a heavy wet thud, his heaped base squashing flat and splaying out, the chain goes slack and clanks loose, then the anchor sinks down into his seaweed base and is swallowed by it, and he rises back into his slumped standing pose; he stays in place, no sliding; clean pixel art, no motion lines, no swoosh arcs, no flying leaves"
-  python3 tools/pixellab_animate.py dive_last.png land.png "$LAND" --frames 8 --seed 1 --subject "$SUBJ" --pose "facing right, hanging in the air above a rusty iron anchor on a chain held in its claw" --last tools/sargathoth-s2-left.png
-  Seed 1 lands on the anchor from its first frame, squashes, the chain snaps slack and clanks down in loose lengths, and the anchor stays
-  visible as it sinks into the base. Seed 2 hung in the air for two frames and lost the anchor early; seeds 0 and 3 were close to 1 but
-  with more stray chain and leaves. The squash splays the far claw to the left frame edge (a few px clipped on one frame).
-  -> slam-land strip = clip frames 1-8 (frame 0 repeats the dive's last frame; the landing starts at impact).
+  DIVE="his body loses its shape and melts down like slime into one round dripping blob of kelp and seaweed, the arms and head sinking into the mass until he is a single heavy lump with glowing eyes, lifting off the ground into the air, a rusty iron ship anchor on a chain dangling from the underside of the blob pointing down; drooping kelp strands hang from the mass; clean pixel art, no motion lines, no particles"
+  python3 tools/pixellab_animate.py tools/sargathoth-s2-left.png dive.png "$DIVE" --frames 4 --seed 0 --subject "$SUBJ" --pose "facing right, slumped forward, standing on its heaped base"
+  -> dive strip = clip frames 1-4 (frame 0 is the grounded base), each bottom-aligned to the floor row (191). Seed 0 sags into a kelp
+  column, then balls up; seed 3 was close (more drip strands); seed 2 kept the arms; seed 1 ended smaller.
+  This script also writes out-dir/dive_last.png: the last dive frame, bottom-aligned and shifted 48px right so the blob sits in the
+  middle of the frame. The landing needs that room: from the SG2_LEFT spot the splat ran off the left edge.
+slam-land (from dive_last.png, ending on the centred native base):
+  LAND="the round blob of kelp drops onto the rusty anchor and splats flat on the ground like a heavy wet slime, spreading out wide into a low puddle-like heap that swallows the anchor and chain, wobbling, then the mass bulges up and slowly rises and reforms, the trunk, head and clawed arms pulling up out of the heap, back into the slumped kelp giant on its heaped base; stays in place; clean pixel art, no motion lines, no particles"
+  python3 tools/pixellab_animate.py dive_last.png land.png "$LAND" --frames 8 --seed 2 --subject "$SUBJ" --pose "a round dripping blob of kelp hanging in the air above a rusty iron anchor on a chain" --last public/assets/sargathoth-s2.png
+  -> slam-land strip = clip frames 1-8 (frame 0 repeats the dive's last frame; the burst is the first landing frame). Seed 2 bursts with a
+  ring of fronds and keeps the splat inside x 16..244; seeds 1 and 3 spread to the frame edges; seed 0 hung in the air for three frames.
 
 Usage: python3 -I tools/sargathoth_s2_dive.py dive.png land.png tools/sargathoth-s2-left.png out-dir
   (land.png may be '-' to write only the dive strip and dive_last.png.)
-Writes out-dir/sargathoth-s2-dive.png and out-dir/sargathoth-s2-slam-land.png and prints each frame's anchor:
-  dive [86, 84, 84, 84], slam-land [88, 102, 94, 92, 88, 84, 82, 80] (the squash spreads forward, so the body's centre moves right).
+Writes out-dir/sargathoth-s2-dive.png and out-dir/sargathoth-s2-slam-land.png and prints each frame's anchor (registered as is).
 """
 import sys, numpy as np
 from PIL import Image
@@ -60,22 +61,17 @@ def mass_x(f):
 CAL = 8 + 128 * 143 / 256 - mass_x(base)
 def centre(f): return int(round(mass_x(f) + CAL))
 
-# The landing's squash splays the far claw out past x=8; its tip may graze the left frame edge (at most LEFT_CLIP px in column 0).
-LEFT_CLIP = {'dive': 0, 'slam-land': 12}
 def check(fr, name):
-    clip = []
     for i, f in enumerate(fr):
-        a = f[..., 3] > 0; clip.append(int(a[:, 0].sum()))
-        assert a.any() and not a[0].any() and not a[:, -1].any(), f'{name} frame {i}: empty or touches the top or right edge'
-        assert clip[-1] <= LEFT_CLIP[name], f'{name} frame {i}: {clip[-1]}px clipped at the left edge'
+        a = f[..., 3] > 0
+        assert a.any() and not a[0].any() and not a[:, 0].any() and not a[:, -1].any(), f'{name} frame {i}: empty or touches a frame edge'
         assert np.nonzero(a.any(1))[0].max() == FH - 1, f'{name} frame {i}: lifted off row {FH - 1}'
-    if any(clip): print(f'{name} px in the left column per frame', clip)
 
 def save(fr, name):
     check(fr, name); Image.fromarray(np.concatenate(fr, 1)).save(f'{out}/sargathoth-s2-{name}.png', optimize=True)
     print(f'{name} anchor', [centre(f) for f in fr])
 
 D = frames(dive_p, 5); dive = [bottom_align(clean(snap(f))) for f in D[1:]]
-save(dive, 'dive'); Image.fromarray(dive[-1]).save(f'{out}/dive_last.png')
+save(dive, 'dive'); Image.fromarray(np.roll(dive[-1], 48, 1)).save(f'{out}/dive_last.png')
 if land_p != '-':
     L = frames(land_p, 9); save([bottom_align(clean(snap(f))) for f in L[1:]], 'slam-land')

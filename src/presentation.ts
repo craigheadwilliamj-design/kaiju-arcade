@@ -95,9 +95,9 @@ const SARGATHOTH_S2:Form={width:120,borrow:true,anims:{idle:{src:'assets/sargath
  // Climb (tools/sargathoth_s2_climb.py, procedural warps, 256x256 frames, Stage 1 timing): turned a quarter, mound to the wall (its underside on the shared body's edge at frame x=156); the near claw reaches up and hauls, rakes the wall on the punch and hooks the roof edge on the mantle.
  climbGrab:{src:'assets/sargathoth-s2-climb-grab.png',frames:5,fps:20,once:true,...SG2_NATIVE},climb:{src:'assets/sargathoth-s2-climb.png',frames:8,fps:10,...SG2_NATIVE},
  climbPunch:{src:'assets/sargathoth-s2-climb-punch.png',frames:8,fps:24,once:true,impact:4,...SG2_NATIVE},climbMantle:{src:'assets/sargathoth-s2-climb-mantle.png',frames:9,fps:20,once:true,...SG2_NATIVE},
- // Anchor Drop (tools/sargathoth_s2_dive.py, PixelLab art, SG2_LEFT): dive heaves him up and swings a rusty ship anchor out on its chain and round under the near claw (held on the last frame); slamLand drops him onto it, the mound squashes, the chain clanks slack and the anchor sinks into his base.
- // The squash spreads forward, so each frame's anchor is the body's centre: he drops straight down, as the dive plays.
- dive:{src:'assets/sargathoth-s2-dive.png',frames:4,fps:24,once:true,...SG2_LEFT,anchor:[86,84,84,84]},slamLand:{src:'assets/sargathoth-s2-slam-land.png',frames:8,fps:16,once:true,...SG2_LEFT,anchor:[88,102,94,92,88,84,82,80]}}};
+ // Anchor Drop (tools/sargathoth_s2_dive.py, PixelLab art at SG2_LEFT's scale): dive melts the giant down into a round dripping blob of kelp with a rusty anchor dangling under it (held on the last frame); slamLand bursts it on the anchor into a wide wet heap that swallows anchor and chain, then pulls the giant back up out of it.
+ // The landing was drawn centred (the splat needs both sides of the frame), so every frame has its own anchor, the body's centre: he drops straight down and ends on the base.
+ dive:{src:'assets/sargathoth-s2-dive.png',frames:4,fps:24,once:true,...SG2_LEFT,anchor:[86,90,96,98]},slamLand:{src:'assets/sargathoth-s2-slam-land.png',frames:8,fps:16,once:true,...SG2_LEFT,anchor:[140,132,132,132,130,130,128,128]}}};
 const TZ1_LEFT={scale:128/256,anchor:24+128*128/256};
 // Tlézcatl Stage 2 strips: the tlezcatl-s2 base still, a 157x125 semi-upright sprite at x=49 in a 256x192 frame, keyed with tools/key_render.py.
 const TZ2_NATIVE={scale:157/256,anchor:49+128*157/256};

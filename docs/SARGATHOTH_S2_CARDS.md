@@ -147,13 +147,13 @@ header first.
 - **Anchor drift:** if the art drifts across its frames, give each strip a per-frame `anchor` (the base's centre), as S1's dive does, so he
   drops straight down.
 - **Done when:** registered, `tests/sargathoth-dive.test.ts` passes at Stage 2. Tests green.
-- **Done.** PixelLab kept the base's size and placement, so `SG2_LEFT`. Dive is seed 4 (the anchor swings out on the chain and round under
-  the near claw, body lifted clear); slam-land is seed 1 from the dive's last frame, ending on the base (lands on the anchor, squashes, the
-  chain clanks slack in loose lengths, the anchor sinks into the base). The art drifts as the squash spreads forward, so both strips have a
-  per-frame `anchor` (dive [86, 84, 84, 84], slam-land [88, 102, 94, 92, 88, 84, 82, 80]); he drops straight down. Timing is Stage 1's
-  (tested in `tests/sargathoth-dive.test.ts`, with an in-game Stage 2 drop that Tangles and lays snares). For card 9: at Stage 2 the slam
-  kills a troop he lands right on (within about 60 world units of his centre) before it can be Tangled, so the Tangle only catches the ring
-  round him; the squash clips the left frame edge by 4px on one frame.
+- **Done.** Reworked after review: swinging the anchor with his arms looked awkward, so for the drop he moves like a mass of slime
+  and kelp. Dive (seed 0) melts the giant into a round dripping blob with the anchor dangling under it; slam-land (seed 2) bursts it on the
+  anchor into a wide heap that swallows anchor and chain, then re-forms him. Strips are at `SG2_LEFT`'s scale, but the landing was drawn
+  centred (from x=8 the splat ran off the left edge), so both have a per-frame `anchor` (dive [86, 90, 96, 98], slam-land [140, 132, 132,
+  132, 130, 130, 128, 128]); he drops straight down and ends on the base. Timing is Stage 1's (tested in `tests/sargathoth-dive.test.ts`,
+  with an in-game Stage 2 drop that Tangles and lays snares). For card 9: at Stage 2 the slam kills a troop he lands right on (within
+  about 60 world units of his centre) before it can be Tangled, so the Tangle only catches the ring round him.
 
 ## Card 8 — Verdant Eruption (Ultimate)
 

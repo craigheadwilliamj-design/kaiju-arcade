@@ -30,7 +30,7 @@ test('Anchor Drop: only a big drop Tangles the buildings it touches',async()=>{
  assert.ok(small.power<SARG.anchorBigPower&&big.power>=SARG.anchorBigPower);
  assert.equal(small.n,0,'a hop does not wrap buildings');assert.ok(big.n>=1,'a big drop does');
 });
-test('Anchor Drop at Stage 2: the S2 form draws its own arm-swung anchor with exactly the Stage 1 timing',()=>{
+test('Anchor Drop at Stage 2: the S2 form draws its own melt-and-splat drop with exactly the Stage 1 timing',()=>{
  const s2=SPRITES.Sargathoth.stages![2];
  for(const a of ['dive','slamLand']){
   assert.match(s2.anims[a]?.src??'',/sargathoth-s2-(dive|slam-land)\.png/,`${a} comes from the Stage 2 form`);
