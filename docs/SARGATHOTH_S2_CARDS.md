@@ -2,7 +2,7 @@
 
 Status: **base, idle and walk done** (`tools/sargathoth_s2_anim.py`, registered as `SARGATHOTH_S2` = `stages[2]` with `borrow`); **card 1
 done** (attack base `tools/sargathoth-s2-left.png` / `SG2_LEFT`, Frond Lash from `tools/sargathoth_s2_light.py`); **card 2 done** (Undertow from
-`tools/sargathoth_s2_heavy.py`); **card 3 done** (run, jump and crouch from `tools/sargathoth_s2_moves.py`); **card 4 done** (climb from `tools/sargathoth_s2_climb.py`); **card 5 done** (grab, carry, carry-walk and throw from `tools/sargathoth_s2_grab.py`). Every other move still
+`tools/sargathoth_s2_heavy.py`); **card 3 done** (run, jump and crouch from `tools/sargathoth_s2_moves.py`); **card 4 done** (climb from `tools/sargathoth_s2_climb.py`); **card 5 done** (grab, carry, carry-walk and throw from `tools/sargathoth_s2_grab.py`); **card 7 done** (Anchor Drop from `tools/sargathoth_s2_dive.py`). Every other move still
 plays the Stage 1 strip. These cards draw the rest. Each card stands alone: start a session with the card's text. Read this
 whole file, `docs/SARGATHOTH_KIT.md` ("Stage 2 body and art" and the move you're drawing) and the matching `tools/sargathoth_s1_*.py`
 header first.
@@ -157,6 +157,13 @@ header first.
 - **Anchor drift:** if the art drifts across its frames, give each strip a per-frame `anchor` (the base's centre), as S1's dive does, so he
   drops straight down.
 - **Done when:** registered, `tests/sargathoth-dive.test.ts` passes at Stage 2. Tests green.
+- **Done.** Reworked after review: swinging the anchor with his arms looked awkward, so for the drop he moves like a mass of slime
+  and kelp. Dive (seed 0) melts the giant into a round dripping blob with the anchor dangling under it; slam-land (seed 2) bursts it on the
+  anchor into a wide heap that swallows anchor and chain, then re-forms him. Strips are at `SG2_LEFT`'s scale, but the landing was drawn
+  centred (from x=8 the splat ran off the left edge), so both have a per-frame `anchor` (dive [86, 90, 96, 98], slam-land [140, 132, 132,
+  132, 130, 130, 128, 128]); he drops straight down and ends on the base. Timing is Stage 1's (tested in `tests/sargathoth-dive.test.ts`,
+  with an in-game Stage 2 drop that Tangles and lays snares). For card 9: at Stage 2 the slam kills a troop he lands right on (within
+  about 60 world units of his centre) before it can be Tangled, so the Tangle only catches the ring round him.
 
 ## Card 8 — Verdant Eruption (Ultimate)
 

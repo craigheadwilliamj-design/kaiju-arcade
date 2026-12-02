@@ -126,11 +126,20 @@ A heap of kelp and old net lying on the street.
   ahead of his centre (162 after the 1.4 stage scale). The claw closes on the prop about 63 units ahead (frame x 137-170, its far edge
   77) and its farthest tip, mid-reach on frame 1, is about 84. So the box overreaches the closing claw by about 53 and the tip by about 32.
   A Stage 2 `grabReach` of about 0.9 matches the closing claw and 1.3 the tip; Stage 1's tentacle keeps 2.
+- **Done (Anchor Drop):** `dive` (4 @ 24, once) and `slam-land` (8 @ 16, once), as Stage 1, from `tools/sargathoth_s2_dive.py` (PixelLab
+  art at `SG2_LEFT`'s scale; prompts and seeds in its header). For the drop he stops being a giant and moves like the mass of slime and
+  kelp he is. Dive: he sags and melts into a round, dripping blob (arms and head sunk in, lime eyes showing) that lifts off with a rusty
+  anchor dangling on its chain from the underside (held on the last frame). Slam-land: the blob bursts on the anchor in a ring of fronds,
+  splats into a wide wet heap that swallows anchor and chain, then bulges up and pulls the trunk, head and claws back out, ending on the
+  base. The landing was drawn centred (from the SG2_LEFT spot the splat ran off the frame), so each frame has its own `anchor`, the body's
+  centre measured by the script (dive 86-98, slam-land 140-128), and he drops straight down and ends on the base.
+  Gameplay note: Stage 2 crushes a troop he stands on (the slam kills it before it can be Tangled), so the Stage 2 test sets its tanks just
+  clear of his body.
 - **Registered:** `SARGATHOTH_S2` in `src/presentation.ts` as `stages[2]` with `borrow`, so every move without Stage 2 art plays the
   Stage 1 strip until it's drawn.
 - **Body box:** `sargBody()` only applies `SARG.body` at Stage 1, so Stage 2 uses the shared upright body, which suits this shape.
   Revisit once the strips are in and the reach of his arms is known.
-- **Still to draw:** Kelp Line, Bladder Bomb, Anchor Drop and Verdant Eruption.
+- **Still to draw:** Kelp Line, Bladder Bomb and Verdant Eruption.
 
 ## Passive — Holdfast
 
@@ -205,7 +214,7 @@ shared `dive` / `slam-land` strips.
 
 **Implemented (Anchor Drop card):**
 - **Gameplay (`anchorDrop()` in `src/game.ts`, called from `slamLand()` like Myrmex's Sting Dive / Tlézcatl's Magma Dive):** the normal dive damage and shockwave still happen. On top, every ground troop (no air, no naval), driving car and the rival inside the dive's landing zone (radius `MOVE.diveRadius` x scale, already grown by drop power) is `tangle()`d; a unit the slam killed is not. On the street the chain lays `SARG.anchorSnares` (2) Kelp Snares to either side, `anchorSnareSpacing` x scale apart (`placeSnare`, so the snare cap applies). A drop with power >= `SARG.anchorBigPower` (1.5, about a 150px fall) also Tangles every building the slam struck. The action banner reads ANCHOR DROP.
-- **Art:** `dive` (4 frames) and `slamLand` (8) registered on the Sargathoth entry in `src/presentation.ts` (SG1_LEFT, 256x192). PixelLab PixMiniMax clips assembled by `tools/sargathoth_s1_dive.py` (prompts in its header): the mound lifts and tentacles swing a rusty anchor on its chain under him; slam-land drops him onto it, squashes and sinks the anchor into the kelp. No extra procedural drawing yet.
+- **Art:** `dive` (4 frames) and `slamLand` (8) registered on the Sargathoth entry in `src/presentation.ts` (SG1_LEFT, 256x192). PixelLab PixMiniMax clips assembled by `tools/sargathoth_s1_dive.py` (prompts in its header): the mound lifts and tentacles swing a rusty anchor on its chain under him; slam-land drops him onto it, squashes and sinks the anchor into the kelp. No extra procedural drawing yet. Stage 2 has its own pair (he melts into a blob and splats, `tools/sargathoth_s2_dive.py`; see "Stage 2 body and art").
 - **Not done:** no audio system exists in the repo, so the chain clank / wet slap is not played. Tests: `tests/sargathoth-dive.test.ts` (uses the `kaijuTest.lift(px)` hook to start a dive from height).
 
 ### Ultimate — Verdant Eruption
