@@ -929,12 +929,16 @@ export const XOCHI = {
 // third hit wraps small units and pulls them in to lashPull px in front of him instead of knocking them back. The reaches are set so the
 // hit box ends where each strip's frond tip lands (about 151, 163 and 157 world units ahead of his centre at Stage 1; lashReachStage overrides it per stage). Provisional; tune in play.
 export const SARG = {lashReach:[1.6,1.75,1.7] as number[],
- // Stage 2 swings his arms instead of crown tentacles (tools/sargathoth_s2_light.py): with the shared upright body the claw tips land about
- // 113, 108 and 147 world units ahead of his centre (rake, backhand, whip), so its boxes end there. Stages without an entry use lashReach.
- lashReachStage:{2:[1.3,1.23,1.75]} as Record<number,number[]>,lashPull:24,
+ // Stage 2 swings his arms instead of crown tentacles (tools/sargathoth_s2_light.py): the claw tips land about 113, 108 and 147 world units
+ // ahead of his centre (rake, backhand, whip), so its boxes (from the bodyStage[2] front) end there. Stages without an entry use lashReach.
+ lashReachStage:{2:[1.04,.97,1.49]} as Record<number,number[]>,lashPull:24,
  // Stage 1 body box (px at Stage 1, x stage scale): the mound's art is 120 wide and 46 tall (28 crouched), so his box is its bulk (w x h,
  // crouch tall when crouched) instead of the shared 48x69 upright body. Clinging he is turned a quarter, belly to the wall: climbW thin, climbH tall.
  body:{w:80,h:46,crouch:28,climbW:44,climbH:100},
+ // Stage 2's box, per stage like the reaches (same units, x stage scale). The slumped giant is about 120 wide claw tip to claw tip and 100 tall to the
+ // frond tips, but his bulk (mound, trunk and head) is about 88 wide and 92 tall; crouched it sinks to about 50; clinging (the climb strips) he runs
+ // 96 back from the wall and 104 up it. Stages without an entry use the shared upright body (Stage 3 has no form of its own yet).
+ bodyStage:{2:{w:88,h:92,crouch:50,climbW:96,climbH:104}} as Record<number,{w:number,h:number,crouch:number,climbW:number,climbH:number}>,
  // Bladder Bomb (ranged, airborne or clinging; docs/SARGATHOTH_KIT.md): L lobs a gas bladder at bladderSpeed px/s (bladderAngle degrees up, bladderLobAngle while W is held;
  // bladderGravity pulls it down) that pops on the first aircraft, troop, rival, building or the street into a bloom cloud of bladderCloud px radius (x sqrt stage scale)
  // for bladderCloudSeconds. Everything inside takes bladderDamage every bladderTick and its wind-up runs at bladderSlow x speed while it breathes the gas.
@@ -942,13 +946,19 @@ export const SARG = {lashReach:[1.6,1.75,1.7] as number[],
  // Grab: a kelp tentacle lashes out to the street, so his grab box reaches grabReach x as far past his front edge as the others' (it ends about 132 world
  // units ahead of his centre at Stage 1; the strip's tentacle coils the prop about 116-125 ahead, its tip about 140).
  grabReach:2,
+ // Stage 2 grabs with the near claw: it closes on the prop about 48-76 world units ahead of his centre, its farthest tip about 84, so the box (from his
+ // centre to bodyStage[2].w/2 + grabReach x this) ends there. Stages without an entry use grabReach.
+ grabReachStage:{2:.87} as Record<number,number>,
  // Throw: the tentacle whip flings a held prop throwSpeed x as fast as the others' generic throw (flat or lobbed), so thrown cars and wrecks carry farther (his Range 4).
  throwSpeed:1.25,
  // Climbing: the slime crawls up a wall at climbSpeed x the normal climb speed (up and down), matching his walk.
  climbSpeed:.8,
  // Undertow (heavy): the strike lands on the slam strip's crash frame, reaches undertowReach x the normal heavy reach (the flattened wave body: its crest lands about 174 world units ahead),
  // and rolls a surge wave on ahead (surgeRange px, surgeDamage x the heavy's damage). Charging a heavy is super armor: hits hurt but can't stagger him.
- undertowReach:1.5,surgeRange:300,surgeDamage:.4,surgeSpeed:520,
+ undertowReach:1.5,
+ // Stage 2 brings both arms down and the breaking wave reaches about 131 world units ahead of his centre on the crash frame (141 at its widest),
+ // so the box (from the bodyStage[2] front) ends about 137. Stages without an entry use undertowReach.
+ undertowReachStage:{2:1.07} as Record<number,number>,surgeRange:300,surgeDamage:.4,surgeSpeed:520,
  // Slowest kaiju on the roster: walking and running (shift, or a double-tap dash) both scale by moveSpeed, so his run is a lumbering surge, not a sprint.
  moveSpeed:.8,
  // Gas bladders: the worst ground jump on the roster (jump x the normal launch speed), but he falls a little slower (fallGravity x gravity on the way down, not in a dive or roll).
@@ -971,6 +981,10 @@ export const SARG = {lashReach:[1.6,1.75,1.7] as number[],
  // Kelp Line (ranged, grounded; docs/SARGATHOTH_KIT.md): a strand lashes lineSpeed px/s out to lineRange x sqrt(stage scale) (x holdfastRange while anchored), latches the first troop,
  // vehicle, building or the rival (lineDamage, and Tangles it) and cools down lineCooldown s. A second L tap within reelWindow s of the hit reels it in at reelSpeed px/s: troops
  // and cars land reelLand px (x scale) off his leading edge, the rival is pulled reelRivalPull px and staggered reelStagger s, a building takes reelBuildingDamage and has a facade chunk flung at his feet.
+ // lineClawStage: where the strand leaves the claw on a stage with an arm-thrown rope ([ahead of his centre, above the feet row], world units x stage scale), and
+ // where the drawn rope reaches the street (lineDropStage, ahead of his centre): tools/sargathoth_s2_line.py measures both off the line-hold strip. Stage 1's rope grows
+ // out of the mound front (no entry: the strand starts at the body's leading edge).
+ lineClawStage:{2:[79,37]} as Record<number,[number,number]>,lineDropStage:{2:147} as Record<number,number>,
  lineRange:520,lineSpeed:900,lineCooldown:.7,lineDamage:14,reelWindow:1,reelRivalPull:140,holdfastRange:1.5,reelSpeed:1400,reelLand:24,reelStagger:.8,reelBuildingDamage:30,
  // Verdant Eruption (Ultimate; docs/SARGATHOTH_KIT.md), all inside the shared COMBAT.ultimateDuration. Planted: vErupCharge s of charge (the street floods,
  // drains gush; the ult-charge strip's length), then on the roar's impact frame (0.25 s in) a kelp forest bursts up under him and two fronts race out both ways at vErupSpeed px/s to vErupRange px
