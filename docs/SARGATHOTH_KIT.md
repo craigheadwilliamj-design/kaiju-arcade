@@ -110,6 +110,31 @@ A heap of kelp and old net lying on the street.
   is bottom-aligned like Stage 1 (it hangs 8 below the feet, the sprite drop). The drawn body is much bigger than that box: it runs 81-88
   world units back from his centre (the crown sticks out from the wall) and stands 109-120 above his feet, where the box is 69 tall. A
   box covering all of it would be about 110 x 115 world units (before the stage scale).
+- **Done (grab, carry, throw):** `grab` (13 @ 22, once), `carry` (8 @ 8), `carry-walk` (8 @ 10) and `throw` (8 @ 18, once), timed as
+  Stage 1, from `tools/sargathoth_s2_grab.py`, all on `SG2_LEFT` and snapped to the base palette. He carries the prop **in his near claw,
+  held up over his head** (Stage 1 balanced it on the crown). Every strip meets in one held pose, the throw's first frame, so grab,
+  carry, carry-walk and throw never pop. Grab (PixelLab): the claw reaches down to the street in front, closes round the prop, hoists it
+  through the chest and raises it overhead, ending exactly on the held pose. Carry (PixelLab): a breathing loop on the held pose, claw
+  steady. Carry-walk: the Stage 2 walk warp (same constants and base geometry as `tools/sargathoth_s2_anim.py`) run on the held pose, so
+  the mound rolls and the far arm swings exactly as in the walk while the raised claw only leans with the crown; its far claw tips clip
+  the left frame edge on two frames (PixelLab's walks slid the whole body 20-30px and shed the far arm as leaves). Throw (PixelLab):
+  from the held pose the claw hurls forward and down overhand, flings open at full stretch and swings back to his side; the release
+  frame's hairline swoosh is stripped by a 3x3 opening. Hold points (printed by the script) follow the claw: on the street at frame x 155
+  while it reaches and closes (frames 0-5), hanging in it as it lifts (6), then in the raised fist, measured automatically as the fist's
+  top + 12 px, so the prop sits in the palm with the lower claw curled under it (props draw in front of the kaiju).
+- **Reach (grab), for card 9:** `SARG.grabReach` 2 puts the Stage 2 grab box end at the shared body's half width plus 46 x 2, 116 world units
+  ahead of his centre (162 after the 1.4 stage scale). The claw closes on the prop about 63 units ahead (frame x 137-170, its far edge
+  77) and its farthest tip, mid-reach on frame 1, is about 84. So the box overreaches the closing claw by about 53 and the tip by about 32.
+  A Stage 2 `grabReach` of about 0.9 matches the closing claw and 1.3 the tip; Stage 1's tentacle keeps 2.
+- **Done (Anchor Drop):** `dive` (4 @ 24, once) and `slam-land` (8 @ 16, once), as Stage 1, from `tools/sargathoth_s2_dive.py` (PixelLab
+  art at `SG2_LEFT`'s scale; prompts and seeds in its header). For the drop he stops being a giant and moves like the mass of slime and
+  kelp he is. Dive: he sags and melts into a round, dripping blob (arms and head sunk in, lime eyes showing) that lifts off with a rusty
+  anchor dangling on its chain from the underside (held on the last frame). Slam-land: the blob bursts on the anchor in a ring of fronds,
+  splats into a wide wet heap that swallows anchor and chain, then bulges up and pulls the trunk, head and claws back out, ending on the
+  base. The landing was drawn centred (from the SG2_LEFT spot the splat ran off the frame), so each frame has its own `anchor`, the body's
+  centre measured by the script (dive 86-98, slam-land 140-128), and he drops straight down and ends on the base.
+  Gameplay note: Stage 2 crushes a troop he stands on (the slam kills it before it can be Tangled), so the Stage 2 test sets its tanks just
+  clear of his body.
 - **Done (Verdant Eruption):** `ult-charge` (12 @ 16, once = `SARG.vErupCharge`), `ult-roar` (8 @ 16, once, impact 4), `ult-pound`
   (4 @ 10, loop) and `ult-settle` (8 @ 12, once, 0.67 s inside `vErupSettle`) from `tools/sargathoth_s2_ult.py`: four chained PixelLab
   clips on the native base (`SG2_NATIVE`, already centred, so no ult preset like Stage 1's `SG1_ULT`), timed exactly as Stage 1. The charge
@@ -123,7 +148,7 @@ A heap of kelp and old net lying on the street.
   Stage 1 strip until it's drawn.
 - **Body box:** `sargBody()` only applies `SARG.body` at Stage 1, so Stage 2 uses the shared upright body, which suits this shape.
   Revisit once the strips are in and the reach of his arms is known.
-- **Still to draw:** grab/carry/throw, Kelp Line, Bladder Bomb and Anchor Drop.
+- **Still to draw:** Kelp Line and Bladder Bomb.
 
 ## Passive — Holdfast
 
@@ -148,7 +173,7 @@ Kelp anchors with a holdfast, so this is his stance.
   - **Implemented (Stage 1):** `SARG.moveSpeed` (.8) scales both walking and running (shift or double-tap dash), so his run is a lumbering surge, not a sprint; the run strip is `tools/sargathoth_s1_run.py`. No water speed-up yet (open question 1).
 
 - **Climb strips (Stage 1 and 2, done):** Stage 2's are claw-hauling warps from `tools/sargathoth_s2_climb.py` (see "Stage 2 body and art"). Stage 1: `climb-grab` / `climb` (loop) / `climb-punch` / `climb-mantle` from `tools/sargathoth_s1_climb.py`: his walk rotated a quarter turn (belly to the wall), so the slime crawls up; grab tips him onto his side, mantle tips him back upright onto the roof. Climbing uses the shared climb rules at `SARG.climbSpeed` (.8) of normal speed, matching his walk.
-- **Grab strips (Stage 1, done):** `grab` from `tools/sargathoth_s1_grab.py` (PixelLab art: a kelp tentacle lashes out of the crown, coils round the prop, hauls it onto the top of the mound and withdraws; `SARG.grabReach` doubles his grab reach to match); `carry` and `carry-walk` reuse his idle and walk with the prop riding on the crown (hold points). `throw` (`tools/sargathoth_s1_throw.py`, PixelLab art) starts mid-whip, since the prop leaves on the key press: a tentacle snaps forward and up off the crown and recoils. Props leave `SARG.throwSpeed` (1.25) times as fast as the generic throw.
+- **Grab strips (Stage 1 and 2, done):** Stage 2 carries the prop up in his near claw, from `tools/sargathoth_s2_grab.py` (see "Stage 2 body and art"). Stage 1: `grab` from `tools/sargathoth_s1_grab.py` (PixelLab art: a kelp tentacle lashes out of the crown, coils round the prop, hauls it onto the top of the mound and withdraws; `SARG.grabReach` doubles his grab reach to match); `carry` and `carry-walk` reuse his idle and walk with the prop riding on the crown (hold points). `throw` (`tools/sargathoth_s1_throw.py`, PixelLab art) starts mid-whip, since the prop leaves on the key press: a tentacle snaps forward and up off the crown and recoils. Props leave `SARG.throwSpeed` (1.25) times as fast as the generic throw.
 
 ## Moves
 
@@ -198,7 +223,7 @@ shared `dive` / `slam-land` strips.
 
 **Implemented (Anchor Drop card):**
 - **Gameplay (`anchorDrop()` in `src/game.ts`, called from `slamLand()` like Myrmex's Sting Dive / Tlézcatl's Magma Dive):** the normal dive damage and shockwave still happen. On top, every ground troop (no air, no naval), driving car and the rival inside the dive's landing zone (radius `MOVE.diveRadius` x scale, already grown by drop power) is `tangle()`d; a unit the slam killed is not. On the street the chain lays `SARG.anchorSnares` (2) Kelp Snares to either side, `anchorSnareSpacing` x scale apart (`placeSnare`, so the snare cap applies). A drop with power >= `SARG.anchorBigPower` (1.5, about a 150px fall) also Tangles every building the slam struck. The action banner reads ANCHOR DROP.
-- **Art:** `dive` (4 frames) and `slamLand` (8) registered on the Sargathoth entry in `src/presentation.ts` (SG1_LEFT, 256x192). PixelLab PixMiniMax clips assembled by `tools/sargathoth_s1_dive.py` (prompts in its header): the mound lifts and tentacles swing a rusty anchor on its chain under him; slam-land drops him onto it, squashes and sinks the anchor into the kelp. No extra procedural drawing yet.
+- **Art:** `dive` (4 frames) and `slamLand` (8) registered on the Sargathoth entry in `src/presentation.ts` (SG1_LEFT, 256x192). PixelLab PixMiniMax clips assembled by `tools/sargathoth_s1_dive.py` (prompts in its header): the mound lifts and tentacles swing a rusty anchor on its chain under him; slam-land drops him onto it, squashes and sinks the anchor into the kelp. No extra procedural drawing yet. Stage 2 has its own pair (he melts into a blob and splats, `tools/sargathoth_s2_dive.py`; see "Stage 2 body and art").
 - **Not done:** no audio system exists in the repo, so the chain clank / wet slap is not played. Tests: `tests/sargathoth-dive.test.ts` (uses the `kaijuTest.lift(px)` hook to start a dive from height).
 
 ### Ultimate — Verdant Eruption
