@@ -104,7 +104,11 @@ const SARGATHOTH_S2:Form={width:120,borrow:true,anims:{idle:{src:'assets/sargath
  throw:{src:'assets/sargathoth-s2-throw.png',frames:8,fps:18,once:true,...SG2_LEFT},
  // Anchor Drop (tools/sargathoth_s2_dive.py, PixelLab art at SG2_LEFT's scale): dive melts the giant down into a round dripping blob of kelp with a rusty anchor dangling under it (held on the last frame); slamLand bursts it on the anchor into a wide wet heap that swallows anchor and chain, then pulls the giant back up out of it.
  // The landing was drawn centred (the splat needs both sides of the frame), so every frame has its own anchor, the body's centre: he drops straight down and ends on the base.
- dive:{src:'assets/sargathoth-s2-dive.png',frames:4,fps:24,once:true,...SG2_LEFT,anchor:[86,90,96,98]},slamLand:{src:'assets/sargathoth-s2-slam-land.png',frames:8,fps:16,once:true,...SG2_LEFT,anchor:[140,132,132,132,130,130,128,128]}}};
+ dive:{src:'assets/sargathoth-s2-dive.png',frames:4,fps:24,once:true,...SG2_LEFT,anchor:[86,90,96,98]},slamLand:{src:'assets/sargathoth-s2-slam-land.png',frames:8,fps:16,once:true,...SG2_LEFT,anchor:[140,132,132,132,130,130,128,128]},
+ // Verdant Eruption (tools/sargathoth_s2_ult.py, PixelLab art, SG2_NATIVE: the base is already centred, as the Ultimate goes both ways): ultCharge hunkers him into the base, arms spread and claws dug in, eyes flaring
+ // as seawater bursts up; ultRoar rears him up, maw open, arms flung wide, the street erupting in a fan of seawater on frame 4 (the impact); ultPound sways the held pose; ultSettle slumps him back onto the base.
+ ultCharge:{src:'assets/sargathoth-s2-ult-charge.png',frames:12,fps:16,once:true,...SG2_NATIVE},ultRoar:{src:'assets/sargathoth-s2-ult-roar.png',frames:8,fps:16,once:true,impact:4,...SG2_NATIVE},
+ ultPound:{src:'assets/sargathoth-s2-ult-pound.png',frames:4,fps:10,...SG2_NATIVE},ultSettle:{src:'assets/sargathoth-s2-ult-settle.png',frames:8,fps:12,once:true,...SG2_NATIVE}}};
 const TZ1_LEFT={scale:128/256,anchor:24+128*128/256};
 // Tlézcatl Stage 2 strips: the tlezcatl-s2 base still, a 157x125 semi-upright sprite at x=49 in a 256x192 frame, keyed with tools/key_render.py.
 const TZ2_NATIVE={scale:157/256,anchor:49+128*157/256};
@@ -974,7 +978,7 @@ export const SPRITES:Record<string,Form&{stages?:Record<number,Form>}>={
   stages:{1:MYRMEX_S1,3:MYRMEX_S3}},
  // Sargathoth (mass of kelp grown through maritime debris). Stage 1 so far: breathing idle, lumbering walk, surging run (tools/sargathoth_s1_run.py), bladder jump (tools/sargathoth_s1_jump.py), crouch (tools/sargathoth_s1_crouch.py), climb (tools/sargathoth_s1_climb.py), grab, carry and throw (tools/sargathoth_s1_grab.py, tools/sargathoth_s1_throw.py), the Frond Lash light combo
  // (swipe, backhand with a wind-up behind the mound, net-wrapping whip) and the Undertow heavy strips (rear, hold, slam). Everything else falls back to the idle until it is animated.
- // Stage 2 (SARGATHOTH_S2) has its own idle, walk, run, jump, crouch, climb, Frond Lash, Undertow, grab, carry, throw and Anchor Drop and borrows the rest from Stage 1; see docs/SARGATHOTH_KIT.md.
+ // Stage 2 (SARGATHOTH_S2) has its own idle, walk, run, jump, crouch, climb, Frond Lash, Undertow, grab, carry, throw, Anchor Drop and Verdant Eruption and borrows the rest from Stage 1; see docs/SARGATHOTH_KIT.md.
  'Sargathoth':{width:120,anims:{idle:{src:'assets/sargathoth-s1-idle.png',frames:8,fps:8,...SG1_NATIVE},walk:{src:'assets/sargathoth-s1-walk.png',frames:8,fps:10,...SG1_NATIVE},run:{src:'assets/sargathoth-s1-run.png',frames:8,fps:16,...SG1_NATIVE},
   // Jump (tools/sargathoth_s1_jump.py): bunches down, shoots tall on his gas bladders, slaps flat on landing.
   jumpRise:{src:'assets/sargathoth-s1-jump-rise.png',frames:6,fps:24,once:true,...SG1_NATIVE},jumpAir:{src:'assets/sargathoth-s1-jump-air.png',frames:4,fps:10,...SG1_NATIVE},jumpLand:{src:'assets/sargathoth-s1-jump-land.png',frames:5,fps:20,once:true,...SG1_NATIVE},

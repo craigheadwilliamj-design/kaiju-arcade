@@ -2,7 +2,7 @@
 
 Status: **base, idle and walk done** (`tools/sargathoth_s2_anim.py`, registered as `SARGATHOTH_S2` = `stages[2]` with `borrow`); **card 1
 done** (attack base `tools/sargathoth-s2-left.png` / `SG2_LEFT`, Frond Lash from `tools/sargathoth_s2_light.py`); **card 2 done** (Undertow from
-`tools/sargathoth_s2_heavy.py`); **card 3 done** (run, jump and crouch from `tools/sargathoth_s2_moves.py`); **card 4 done** (climb from `tools/sargathoth_s2_climb.py`); **card 5 done** (grab, carry, carry-walk and throw from `tools/sargathoth_s2_grab.py`); **card 7 done** (Anchor Drop from `tools/sargathoth_s2_dive.py`). Every other move still
+`tools/sargathoth_s2_heavy.py`); **card 3 done** (run, jump and crouch from `tools/sargathoth_s2_moves.py`); **card 4 done** (climb from `tools/sargathoth_s2_climb.py`); **card 5 done** (grab, carry, carry-walk and throw from `tools/sargathoth_s2_grab.py`); **card 7 done** (Anchor Drop from `tools/sargathoth_s2_dive.py`); **card 8 done** (Verdant Eruption from `tools/sargathoth_s2_ult.py`). Every other move still
 plays the Stage 1 strip. These cards draw the rest. Each card stands alone: start a session with the card's text. Read this
 whole file, `docs/SARGATHOTH_KIT.md` ("Stage 2 body and art" and the move you're drawing) and the matching `tools/sargathoth_s1_*.py`
 header first.
@@ -175,6 +175,12 @@ header first.
 - **Height:** if the roar runs off the top of a 192-tall clip, pad the strip to 256 tall as S1 did (frond tips tapered back to points).
   The procedural forest, water and flash stay on top.
 - **Done when:** registered, `tests/sargathoth-ult.test.ts` passes at Stage 2. Tests green.
+- **Done.** Four chained PixelLab clips on `SG2_NATIVE` (no preset: PixelLab kept the base's size and placement), assembled by
+  `tools/sargathoth_s2_ult.py` with Stage 1's timing (tested in `tests/sargathoth-ult.test.ts`: S2 sources, durations, impact and `once`
+  equal Stage 1's, plus a full Stage 2 Ultimate in game). No padding: the roar's raised claws top out at row 5 of the 192 frame. The
+  settle needed a "slowly and gradually" prompt (the first one snapped from the roar to the base in one frame) and `--last` on the base,
+  so its last frame is the base pose; its frame 2 claws grazed both frame edges by a column, which the script trims. The in-game harness
+  doesn't load images, so it can't see which strip plays (`hasAnim` waits on the image); the test checks the beats the strips are timed to.
 
 ## Card 9 — Stage 2 body box, reach and wrap-up
 
