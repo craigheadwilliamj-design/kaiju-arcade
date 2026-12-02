@@ -28,9 +28,9 @@ test('Frond Lash in the real loop: combo anims play in order; the fronds reach w
 });
 test('Frond Lash at Stage 2: each box ends where the claw lands on its reach frame',()=>{
  // tools/sargathoth_s2_light.py prints the rightmost px per frame: 213, 207 and 254 on the reach frames. SG2_LEFT puts his centre at frame
- // x=79.5 and draws 120/143 world units per px. Stage 2 uses the shared upright body, so the box starts playerWidth/2-10 ahead of his centre.
+ // x=79.5 and draws 120/143 world units per px. The box starts SARG.bodyStage[2].w/2-10 ahead of his centre (Stage 2's own body box).
  const art=[213,207,254].map(px=>(px+1-(8+128*143/256))*120/143);
- SARG.lashReachStage[2].forEach((k,i)=>{const tip=C.playerWidth/2-10+C.meleeReach*k;assert.ok(Math.abs(tip-art[i])<=3,`S2 hit ${i+1} box ends at ${tip.toFixed(1)}, claw at ${art[i].toFixed(1)}`);});
+ SARG.lashReachStage[2].forEach((k,i)=>{const tip=SARG.bodyStage[2].w/2-10+C.meleeReach*k;assert.ok(Math.abs(tip-art[i])<=3,`S2 hit ${i+1} box ends at ${tip.toFixed(1)}, claw at ${art[i].toFixed(1)}`);});
  assert.equal(SARG.lashReachStage[1],undefined,'Stage 1 keeps lashReach');assert.equal(SARG.lashReachStage[3],undefined,'Stage 3 still plays the Stage 1 strips, so it keeps lashReach');
 });
 test('Frond Lash at Stage 2: the S2 form draws its own claw strips with exactly the Stage 1 timing',()=>{
@@ -47,9 +47,10 @@ test('Frond Lash at Stage 2 in the real loop: the combo plays light1-3 in order 
  try{
   h.step(40);h.test().grow(2);h.step(20);assert.equal(h.state().stage,2);
   const seen:string[]=[];
-  // A policeman past a fist's reach but inside every claw's (the shortest, the backhand, ends 1.23x the melee reach out; Stage 2 scale 1.4).
-  for(let n=1;n<=3;n++){const s=h.state(),x=s.x+s.width+C.meleeReach*1.1*1.4;const i=h.test().fieldUnit('police',x+6.5);h.step(1);
-   const before=h.state().military[i];assert.ok(before.x-(s.x+s.width)>C.meleeReach*1.4-10,'past a fist');
+  // A policeman inside each hit's drawn claw tip (113, 108 and 147 world units ahead of his centre; placed at 101, 96 and 117, x the Stage 2 scale 1.4). On Stage 2's wide body
+  // the rake and backhand end inside a plain fist's reach; the whip still lashes past it.
+  for(let n=1;n<=3;n++){const s=h.state(),x=s.x+s.width/2+[101,96,117][n-1]*1.4;const i=h.test().fieldUnit('police',x+6.5);h.step(1);
+   const before=h.state().military[i];if(n===3)assert.ok(before.x-(s.x+s.width)>C.meleeReach*1.4-10,'the whip lashes past a fist');
    h.tap('KeyJ');h.step(3);seen.push(h.state().anim);h.step(1);
    const after=h.state().military.find((u:any)=>u.id===before.id);
    assert.ok(!after||after.hp<before.hp,`hit ${n} reaches at Stage 2`);
@@ -61,9 +62,10 @@ test('Frond Lash at Stage 2 stops at the claw: the rake misses a unit the Stage 
  const h=await bootCampaign(.75,{kaiju:'Sargathoth'});
  try{
   h.step(40);h.test().grow(2);h.step(60);
-  // Box ends past his body edge (Stage 2 scale 1.4): Stage 1's 1.6x would reach 160, the rake's 1.3x reaches 128. Put a policeman at 148.
+  // Box ends past his body edge (it starts 10 x 1.4 behind it; Stage 2 scale 1.4): Stage 1's 1.6x would reach 156, the rake's 1.04x reaches 97. Put a policeman at 148.
   const s=h.state(),edge=s.x+s.width,i=h.test().fieldUnit('police',edge+148+6.5);h.step(1);
-  const u=h.state().military[i],hp=u.hp;assert.ok(u.x-edge>128&&u.x-edge<160,'between the two reaches');
+  const u=h.state().military[i],hp=u.hp,reach=(k:number)=>C.meleeReach*k*1.4-14;
+  assert.ok(u.x-edge>reach(SARG.lashReachStage[2][0])&&u.x-edge<reach(SARG.lashReach[0]),'between the two reaches');
   h.tap('KeyJ');h.step(3);assert.equal(h.state().anim,'light1');h.step(2);
   assert.equal(h.state().military.find((m:any)=>m.id===u.id)?.hp,hp,'the rake falls short of it');
  }finally{h.cleanup();}

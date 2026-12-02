@@ -52,16 +52,16 @@ A heap of kelp and old net lying on the street.
 ## Stage 1 body and art alignment
 
 - **Body box:** at Stage 1 he no longer uses the shared 48x69 upright body. `SARG.body` gives him an 80x46 box (the mound is 120x46),
-  28 tall crouched, and 44x100 while clinging (turned a quarter, belly to the wall; the wall-side edge stays put when he turns). Other
-  stages fall back to the shared body until they have art. The water/drowning checks still use the shared stand height.
-- **Reach follows the art:** Frond Lash `lashReach` [1.6, 1.75, 1.7] (Stage 2: `lashReachStage[2]`), Undertow `undertowReach` 1.5, grab `grabReach` 2, so each box
+  28 tall crouched, and 44x100 while clinging (turned a quarter, belly to the wall; the wall-side edge stays put when he turns). Stage 2
+  has its own (`SARG.bodyStage[2]`, see "Stage 2 body and art"); Stage 3 falls back to the shared body until it has art. The water/drowning checks still use the shared stand height.
+- **Reach follows the art:** Frond Lash `lashReach` [1.6, 1.75, 1.7] (Stage 2: `lashReachStage[2]`), Undertow `undertowReach` 1.5 (Stage 2: `undertowReachStage[2]`), grab `grabReach` 2 (Stage 2: `grabReachStage[2]`), so each box
   ends where the strip's frond, wave crest or tentacle lands.
 - **Strip presets:** the PixelLab strips (grab, throw, Kelp Line, Bladder Bomb, dive, slam-land) were drawn from a 128px mound, not
   the 118px `SG1_LEFT` base, so they use `SG1_PL`. The dive/slam-land art drifts forward across its frames, so those take a per-frame
   `anchor` (the mound's centre) and he drops straight down.
 - **Debug:** the backtick hitbox view now also outlines the kaiju's body (yellow), grab reach (green) and last melee swing (red).
 
-## Stage 2 body and art (in progress)
+## Stage 2 body and art (complete)
 
 - **Who he is now:** he has risen out of the Stage 1 heap into a slumped kelp giant. The mound is still his base (no legs), with a
   hunched trunk crusted with net, buoys, chain and broken spars, a head of frond hair with the lime eyes and a gaping maw, and two
@@ -79,18 +79,18 @@ A heap of kelp and old net lying on the street.
   light1 lifts the near claw and rakes it down onto the street; light2 winds the chain-wrapped far arm up behind the trunk (it clips the
   left frame edge for three frames) and sweeps it round in front; light3 lashes the near arm out long with net trailing off the claw and
   curls it back in.
-- **Reach (Frond Lash):** Stage 2 has its own `SARG.lashReachStage[2]` = [1.3, 1.23, 1.75]. With the shared body (Stage 2 doesn't use
-  `SARG.body`) each box ends 14 + 76 x reach ahead of his centre, about 113 / 108 / 147 world units: where the claw lands on each strip's
-  reach frame. Stages 1 and 3 keep `lashReach` [1.6, 1.75, 1.7] (Stage 3 still plays the Stage 1 strips).
+- **Reach (Frond Lash):** Stage 2 has its own `SARG.lashReachStage[2]` = [1.04, 0.97, 1.49]. On Stage 2's body box (`SARG.bodyStage[2]`,
+  88 wide) each box ends 34 + 76 x reach ahead of his centre, about 113 / 108 / 147 world units: where the claw lands on each strip's
+  reach frame. The rake and backhand end inside a plain fist's reach from his front edge (his bulk is wide; the claws don't reach far past
+  it); the whip lashes well past it. Stages 1 and 3 keep `lashReach` [1.6, 1.75, 1.7] (Stage 3 still plays the Stage 1 strips).
 - **Done (Undertow):** `heavy-rear` (5 @ 20, once), `heavy-hold` (4 @ 10, loop) and `heavy-slam` (9 @ 18, once, impact 3), as Stage 1,
   from `tools/sargathoth_s2_heavy.py`, PixelLab art on `SG2_LEFT`. Both arms swell and rise overhead, tremble at the top while held, then
   crash down on the street in front; a breaking wave of kelp and spray bursts up on frame 3 and washes out ahead. The body is snapped to
   the base palette; the spray gets four water colours of its own (the base has no blues, and snapping it flattened the wave to cream and
   dark green). The in-game surge and snares still leave from the crash frame.
-- **Reach (Undertow), for card 9:** `undertowReach` 1.5 puts the Stage 2 box end 14 + 96 x 1.5 = 158 world units ahead of his centre,
-  frame x 268 on `SG2_LEFT`: past the 256px frame. The wave reaches frame x 235 on the impact frame (about 131 world units, 1.22x) and
-  247 at its widest (141, 1.32x). So the box overreaches the drawn crash by about 27; card 9 can give Stage 2 its own `undertowReach`
-  (about 1.25) or leave it, since the surge rolls on ahead anyway.
+- **Reach (Undertow):** Stage 2 has its own `SARG.undertowReachStage[2]` = 1.07, so the box ends 34 + 96 x 1.07 = 137 world units ahead of
+  his centre: between the wave's reach on the crash frame (frame x 235, 131 units) and its widest (247, 141). Stage 1's 1.5 would have
+  run to 178, past the 256px frame. The surge still rolls on ahead from the crash. Stage 1 keeps `undertowReach` 1.5.
 - **Done (run, jump, crouch):** `run` (8 @ 16), `jump-rise` (6 @ 24, once), `jump-air` (4 @ 10), `jump-land` (5 @ 20, once), `crouch-down`
   (5 @ 22, once), `crouch` (4 @ 6) and `crouch-up` (5 @ 22, once) from `tools/sargathoth_s2_moves.py`: procedural warps of the base on
   `SG2_NATIVE`, timed exactly as Stage 1. The arm bands are taken in source space so they stay on the claws through the big squashes.
@@ -111,7 +111,7 @@ A heap of kelp and old net lying on the street.
   back hand over claw and coils it into the claw, ending on the base. On the hold the rope leaves the claw at frame (174, 147) and slopes
   down to the street, crossing the frame edge at rows 176-186. **The strand's origin moved to the claw at Stage 2:** `lineOrigin` was keyed
   to the body box (0.45 x its width ahead of centre: the Stage 1 mound front, but inside his trunk on the shared Stage 2 body), so Stage 2
-  now starts it at `SARG.lineClawStage[2]` = 79 world units ahead of centre (x stage scale, 110 at Stage 2; 77 past his leading edge).
+  now starts it at `SARG.lineClawStage[2]` = 79 world units ahead of centre (x stage scale, 110 at Stage 2; 35 past the Stage 2 box's leading edge).
   The probe still runs along the street, so the reach starts there. `drawLine` slopes the strand from the claw's height down to the street
   over the first `SARG.lineDropStage[2]` - 79 = 68 units (x scale), under the strip's own rope, so it comes out from under the art where
   the drawn rope meets the street. A target between his leading edge and the claw latches at length 0 (the art's rope covers it).
@@ -119,11 +119,11 @@ A heap of kelp and old net lying on the street.
   gas bladder swells up off his shoulder, the near claw rises, reaches back over his head and closes on it, lobs it forward and up on
   frame 4, then settles on the base pose. The bladder and PixelLab's speed streak behind it are erased from the impact frame on (the game
   draws the lobbed one); `mouth` = [185, 60], the bladder's centre on the impact frame (radius 25), up and ahead of the open claw.
-- **Climb body box, for card 9:** Stage 2 climbs with the shared body (48 x 69 x 1.4; `SARG.body`'s `climbW` / `climbH` are Stage 1 only),
-  so the mound's underside sits on its right edge, 24 world units ahead of his centre (frame x 156 = 127.5 + 24 x 143/120), and the column
-  is bottom-aligned like Stage 1 (it hangs 8 below the feet, the sprite drop). The drawn body is much bigger than that box: it runs 81-88
-  world units back from his centre (the crown sticks out from the wall) and stands 109-120 above his feet, where the box is 69 tall. A
-  box covering all of it would be about 110 x 115 world units (before the stage scale).
+- **Climb anchors:** the climb strips were drawn with the mound's underside at frame x 156. Clinging on Stage 2's box (96 wide), that
+  edge sits on the wall at `anchor` 98.8 (156 - 48 x 143/120) for `climb` and `climb-punch`. `climb-grab` starts on the standing pose
+  where the 88-wide standing box left it (its front on the wall, anchor 122.7) and eases onto the wall over its 5 frames; `climb-mantle`
+  starts with the mound on the wall line (`mantle()` stands the box 0.1 x climbW past the wall, anchor 167.4) and eases back to the base
+  pose centred on the standing box (127.5) over its 9 frames. Checked in game frame by frame: no pop onto the wall or over the roof edge.
 - **Done (grab, carry, throw):** `grab` (13 @ 22, once), `carry` (8 @ 8), `carry-walk` (8 @ 10) and `throw` (8 @ 18, once), timed as
   Stage 1, from `tools/sargathoth_s2_grab.py`, all on `SG2_LEFT` and snapped to the base palette. He carries the prop **in his near claw,
   held up over his head** (Stage 1 balanced it on the crown). Every strip meets in one held pose, the throw's first frame, so grab,
@@ -136,10 +136,9 @@ A heap of kelp and old net lying on the street.
   frame's hairline swoosh is stripped by a 3x3 opening. Hold points (printed by the script) follow the claw: on the street at frame x 155
   while it reaches and closes (frames 0-5), hanging in it as it lifts (6), then in the raised fist, measured automatically as the fist's
   top + 12 px, so the prop sits in the palm with the lower claw curled under it (props draw in front of the kaiju).
-- **Reach (grab), for card 9:** `SARG.grabReach` 2 puts the Stage 2 grab box end at the shared body's half width plus 46 x 2, 116 world units
-  ahead of his centre (162 after the 1.4 stage scale). The claw closes on the prop about 63 units ahead (frame x 137-170, its far edge
-  77) and its farthest tip, mid-reach on frame 1, is about 84. So the box overreaches the closing claw by about 53 and the tip by about 32.
-  A Stage 2 `grabReach` of about 0.9 matches the closing claw and 1.3 the tip; Stage 1's tentacle keeps 2.
+- **Reach (grab):** Stage 2 has its own `SARG.grabReachStage[2]` = 0.87. The box runs from his centre to the body box's half width (44)
+  plus 46 x 0.87, 84 world units ahead (118 after the 1.4 stage scale): the claw's farthest tip on frame 1, just past where it closes on
+  the prop (48-76 ahead, frame x 137-170). Stage 1's tentacle keeps `grabReach` 2.
 - **Done (Anchor Drop):** `dive` (4 @ 24, once) and `slam-land` (8 @ 16, once), as Stage 1, from `tools/sargathoth_s2_dive.py` (PixelLab
   art at `SG2_LEFT`'s scale; prompts and seeds in its header). For the drop he stops being a giant and moves like the mass of slime and
   kelp he is. Dive: he sags and melts into a round, dripping blob (arms and head sunk in, lime eyes showing) that lifts off with a rusty
@@ -158,11 +157,14 @@ A heap of kelp and old net lying on the street.
   gradually back down as water washes in low at his base and ends on the base pose itself (the idle's first frame). The raised claws top out
   at row 5, so the strips stay 192 tall (no padding or tip tapering, unlike Stage 1). Body snapped to the base palette; the seawater gets
   the same four water colours as the Undertow slam.
-- **Registered:** `SARGATHOTH_S2` in `src/presentation.ts` as `stages[2]` with `borrow`, so every move without Stage 2 art plays the
-  Stage 1 strip until it's drawn.
-- **Body box:** `sargBody()` only applies `SARG.body` at Stage 1, so Stage 2 uses the shared upright body, which suits this shape.
-  Revisit once the strips are in and the reach of his arms is known.
-- **Still to draw:** nothing.
+- **Registered:** `SARGATHOTH_S2` in `src/presentation.ts` as `stages[2]`. Every Stage 1 animation has its own Stage 2 strip; `borrow`
+  stays only as the safety net, as on the other complete forms (a move added to Stage 1 later plays its Stage 1 strip until Stage 2 draws it).
+- **Body box:** Stage 2 has its own, `SARG.bodyStage[2]` = 88 x 92 standing, 50 tall crouched, 96 x 104 clinging (world units, x the 1.4 stage
+  scale); `sargBody()` returns it at Stage 2 (Stage 3 still uses the shared upright body). The slumped giant is about 120 wide claw tip to claw
+  tip and 100 tall to the frond tips, but his bulk (mound, trunk and head) is about 88 x 92; crouched he sinks to 55-58 with the head well
+  down; clinging the turned body runs 81-88 back from the wall and 109-120 up it. The shared 48 x 69 body covered only his core. Checked with
+  the backtick hitbox view through a full Stage 2 move tour.
+- **Still to draw:** nothing. Stage 2 is complete.
 
 ## Passive — Holdfast
 
