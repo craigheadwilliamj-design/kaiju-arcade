@@ -2,7 +2,7 @@
 
 Status: **base, idle and walk done** (`tools/sargathoth_s2_anim.py`, registered as `SARGATHOTH_S2` = `stages[2]` with `borrow`); **card 1
 done** (attack base `tools/sargathoth-s2-left.png` / `SG2_LEFT`, Frond Lash from `tools/sargathoth_s2_light.py`); **card 2 done** (Undertow from
-`tools/sargathoth_s2_heavy.py`); **card 3 done** (run, jump and crouch from `tools/sargathoth_s2_moves.py`); **card 4 done** (climb from `tools/sargathoth_s2_climb.py`). Every other move still
+`tools/sargathoth_s2_heavy.py`); **card 3 done** (run, jump and crouch from `tools/sargathoth_s2_moves.py`); **card 4 done** (climb from `tools/sargathoth_s2_climb.py`); **card 7 done** (Anchor Drop from `tools/sargathoth_s2_dive.py`). Every other move still
 plays the Stage 1 strip. These cards draw the rest. Each card stands alone: start a session with the card's text. Read this
 whole file, `docs/SARGATHOTH_KIT.md` ("Stage 2 body and art" and the move you're drawing) and the matching `tools/sargathoth_s1_*.py`
 header first.
@@ -147,6 +147,13 @@ header first.
 - **Anchor drift:** if the art drifts across its frames, give each strip a per-frame `anchor` (the base's centre), as S1's dive does, so he
   drops straight down.
 - **Done when:** registered, `tests/sargathoth-dive.test.ts` passes at Stage 2. Tests green.
+- **Done.** PixelLab kept the base's size and placement, so `SG2_LEFT`. Dive is seed 4 (the anchor swings out on the chain and round under
+  the near claw, body lifted clear); slam-land is seed 1 from the dive's last frame, ending on the base (lands on the anchor, squashes, the
+  chain clanks slack in loose lengths, the anchor sinks into the base). The art drifts as the squash spreads forward, so both strips have a
+  per-frame `anchor` (dive [86, 84, 84, 84], slam-land [88, 102, 94, 92, 88, 84, 82, 80]); he drops straight down. Timing is Stage 1's
+  (tested in `tests/sargathoth-dive.test.ts`, with an in-game Stage 2 drop that Tangles and lays snares). For card 9: at Stage 2 the slam
+  kills a troop he lands right on (within about 60 world units of his centre) before it can be Tangled, so the Tangle only catches the ring
+  round him; the squash clips the left frame edge by 4px on one frame.
 
 ## Card 8 — Verdant Eruption (Ultimate)
 

@@ -1,6 +1,6 @@
 import {test} from 'node:test';import assert from 'node:assert/strict';
 import {SARG,MOVE as MV} from '../src/config.ts';
-import {animDuration} from '../src/presentation.ts';
+import {animDuration,animImpact,SPRITES} from '../src/presentation.ts';
 import {bootCampaign} from './helpers/game-harness.ts';
 // Anchor Drop (docs/SARGATHOTH_KIT.md): S in the air lands him on a ship's anchor: ground units in the landing radius are Tangled,
 // the chain lays anchorSnares snares to either side, and a big drop wraps the buildings it touches. The in-game harness drives the real loop.
@@ -29,4 +29,25 @@ test('Anchor Drop: only a big drop Tangles the buildings it touches',async()=>{
  const small=await wrapped(10),big=await wrapped(450);
  assert.ok(small.power<SARG.anchorBigPower&&big.power>=SARG.anchorBigPower);
  assert.equal(small.n,0,'a hop does not wrap buildings');assert.ok(big.n>=1,'a big drop does');
+});
+test('Anchor Drop at Stage 2: the S2 form draws its own arm-swung anchor with exactly the Stage 1 timing',()=>{
+ const s2=SPRITES.Sargathoth.stages![2];
+ for(const a of ['dive','slamLand']){
+  assert.match(s2.anims[a]?.src??'',/sargathoth-s2-(dive|slam-land)\.png/,`${a} comes from the Stage 2 form`);
+  assert.equal(animDuration('Sargathoth',a,2),animDuration('Sargathoth',a,1),`${a} duration`);
+  assert.equal(animImpact('Sargathoth',a,2),animImpact('Sargathoth',a,1),`${a} impact`);
+  assert.equal(!!s2.anims[a].once,!!SPRITES.Sargathoth.anims[a].once,`${a} once`);
+  const an=s2.anims[a].anchor;assert.ok(Array.isArray(an)&&an.length===s2.anims[a].frames,`${a} has a per-frame anchor`);
+ }
+});
+test('Anchor Drop at Stage 2 in the real loop: the landing still Tangles the troops round him and lays its snares',async()=>{
+ const h=await boot();try{
+  h.test().grow(2);h.step(20);assert.equal(h.state().stage,2);
+  // Stage 2 crushes tanks right under him, so these sit just clear of his body but inside the (bigger) Stage 2 landing radius.
+  const s=h.state(),cx=s.x+s.width/2;h.test().spawnUnit('tank',cx-130);h.test().spawnUnit('tank',cx+80);h.test().spawnUnit('tank',cx+1500);h.step(1);
+  assert.equal(h.state().unitList.length,3);h.test().lift(120);h.step(2);h.tap('KeyS');assert.equal(h.state().action,'DIVE');for(let i=0;i<240&&h.state().diving;i++)h.step();h.step(2);
+  assert.equal(h.state().action,'ANCHOR DROP');
+  assert.equal(h.state().tangledCount,2,'the two beside him, not the one a screen away');
+  assert.equal(h.state().snares.filter((q:any)=>!q.hostile).length,SARG.anchorSnares*2);
+ }finally{h.cleanup();}
 });
