@@ -948,7 +948,8 @@ export const SARG = {lashReach:[1.6,1.75,1.7] as number[],
  grabReach:2,
  // Stage 2 grabs with the near claw: it closes on the prop about 48-76 world units ahead of his centre, its farthest tip about 84, so the box (from his
  // centre to bodyStage[2].w/2 + grabReach x this) ends there. Stages without an entry use grabReach.
- grabReachStage:{2:.87} as Record<number,number>,
+ // Stage 3 hooks it with the near arm on the street 94-98 ahead of his centre, the hook's farthest tip about 100 (tools/sargathoth_s3_grab.py).
+ grabReachStage:{2:.87,3:1.6} as Record<number,number>,
  // Throw: the tentacle whip flings a held prop throwSpeed x as fast as the others' generic throw (flat or lobbed), so thrown cars and wrecks carry farther (his Range 4).
  throwSpeed:1.25,
  // Climbing: the slime crawls up a wall at climbSpeed x the normal climb speed (up and down), matching his walk.

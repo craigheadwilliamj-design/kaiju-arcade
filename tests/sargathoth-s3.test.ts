@@ -1,6 +1,7 @@
 import {test} from 'node:test';import assert from 'node:assert/strict';
 import {existsSync} from 'node:fs';
 import {animDuration,animImpact,SPRITES} from '../src/presentation.ts';
+import {SARG,VEHICLES} from '../src/config.ts';
 // Sargathoth Stage 3 (docs/SARGATHOTH_KIT.md "Stage 3 body and art"): his own idle, walk, run, jump, climb and crouch, borrowing every other move from Stage 1.
 test('Stage 3: idle, walk, run and crouch come from the Stage 3 form with the Stage 1 timing, and the rest is borrowed',()=>{
  const s3=SPRITES.Sargathoth.stages![3];
@@ -11,7 +12,7 @@ test('Stage 3: idle, walk, run and crouch come from the Stage 3 form with the St
   assert.equal(animDuration('Sargathoth',a,3),animDuration('Sargathoth',a,1),`${a} duration`);
   assert.equal(!!s3.anims[a].once,!!SPRITES.Sargathoth.anims[a].once,`${a} once`);
  }
- assert.equal(animDuration('Sargathoth','grab',3),animDuration('Sargathoth','grab',1),'an undrawn move plays at Stage 1 timing');
+ assert.equal(animDuration('Sargathoth','light1',3),animDuration('Sargathoth','light1',1),'an undrawn move plays at Stage 1 timing');
 });
 test('Stage 3 jump: his own sloppy PixelLab strips (visual intros, so not bound to Stage 1 frame counts)',()=>{
  const s3=SPRITES.Sargathoth.stages![3];
@@ -31,4 +32,20 @@ test('Stage 3 climb: his own strips with exactly the Stage 1 timing and impact (
   assert.equal(animImpact('Sargathoth',a,3),animImpact('Sargathoth',a,1),`${a} impact`);
   assert.equal(!!s3.anims[a].once,!!SPRITES.Sargathoth.anims[a].once,`${a} once`);
  }
+});
+test('Stage 3 grab, carry, carry-walk and throw: Stage 1 timing, the hold meets the carry, and the grab box ends where the hook lands',()=>{
+ const s3=SPRITES.Sargathoth.stages![3],s1=SPRITES.Sargathoth.anims;
+ for(const a of ['grab','carry','carryWalk','throw']){
+  assert.ok(existsSync('public/'+s3.anims[a].src),`${a} strip exists`);
+  assert.equal(animDuration('Sargathoth',a,3),animDuration('Sargathoth',a,1),`${a} duration`);
+  assert.equal(!!s3.anims[a].once,!!s1[a].once,`${a} once`);
+ }
+ const g=s3.anims.grab,c=s3.anims.carry,K=120/184;   // world units per frame px (the form is 120 wide, the art 184)
+ const hold=g.hold as number[][],ch=c.hold as number[][];assert.equal(hold.length,g.frames);assert.equal(ch.length,c.frames);
+ const world=(h:number[],anchor:number)=>[(h[0]-anchor)*K,h[1]];
+ const end=world(hold[hold.length-1],g.anchor as number),start=world(ch[0],c.anchor as number);
+ assert.ok(Math.abs(end[0]-start[0])<.5&&end[1]===start[1],'the grab ends on the carry\'s first hold');
+ // the hook closes on the prop at frame x 240-244 and reaches 253 at most; the box runs from his centre to the shared body's front edge plus the reach
+ const reach=24+VEHICLES.grabReach*SARG.grabReachStage[3],close=(244-(g.anchor as number))*K,far=(254-(g.anchor as number))*K;
+ assert.ok(reach>=close&&reach<=far+2,`grab box ends at ${reach.toFixed(1)}, hook ${close.toFixed(1)}..${far.toFixed(1)}`);
 });

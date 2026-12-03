@@ -211,10 +211,17 @@ A heap of kelp and old net lying on the street.
   flop out wide and he melts into a mound of goo about 0.7 of his height (87 of 120 px), hull on top, maw and eyes peeking out
   front; the loop breathes (87 to 95 px); the rise grows his legs back underneath, peels the arms up out of the goo, overshoots to
   130 px and settles into the base. A gentle "hunkers down" prompt only sank him to 0.83: ask for "squashes flat ... half as tall".
+- **Grab, carry, throw** (`tools/sargathoth_s3_grab.py`, Stage 1 timing: grab 13 @ 22, carry 8 @ 8, carry-walk 8 @ 10, throw 8 @ 18):
+  he carries the prop **cradled on top of his near hooked arm's arch**. Grab (PixelLab, `SG3_LEFT`: the base moved 28px left so the
+  arm has room): the near arm stretches like rubber out to the street ahead, the hook drags and curls round the prop, hauls it up and
+  settles back into the arch. Carry and carry-walk are his idle and walk (the floppy arm sways the prop) with hold points 6px under
+  the arch top; the grab ends on the carry's first hold. Throw (PixelLab): the hook arm whips up into a huge crescent, lashes far out
+  and recoils. Reach: `SARG.grabReachStage[3]` = 1.6, so the box ends where the hook hits the street (frame x 240-253, 94-100 world
+  units ahead of his centre).
 - **Registered:** `SARGATHOTH_S3` in `src/presentation.ts` as `stages[3]` with `borrow`, so every move without Stage 3 art plays the
   Stage 1 strip until it's drawn. Test: `tests/sargathoth-s3.test.ts`.
 - **Body box:** none yet (`sargBody()` has no `bodyStage[3]`, so he uses the shared upright body). Measure one once the strips are in.
-- **Still to draw:** grab/carry/throw, the Frond Lash combo, Undertow, Kelp Line, Bladder Bomb, Anchor Drop
+- **Still to draw:** the Frond Lash combo, Undertow, Kelp Line, Bladder Bomb, Anchor Drop
   and Verdant Eruption.
 
 ## Passive — Holdfast
