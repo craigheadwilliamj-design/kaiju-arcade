@@ -17,13 +17,15 @@ PixMiniMax clips (tools/pixellab_animate.py), free to deform him (docs/SARGATHOT
     A: top -> kcrash, --frames 4 --seed 2, --pose "facing right, toppling forward",
       "the towering slime body topples forward to the right like a breaking ocean wave: its top curls over and pitches forward, and the whole mass slams down flat onto the street ahead of it, goo splashing out forward to the right; very sloppy, the shape deforms a lot"
     its last frame is land.png (PixelLab's own sprawl, ahead of his feet); then
-    B: land -> left256, --frames 4 --seed 1, --pose "facing right, sprawled forward, then pulling back up",
-      "a heap of slime that just slammed down onto the street: a big curling wave of goo surges out of its front and rolls forward along the street to the right, then the wave washes out flat while the slime slides back to the left and pulls itself up, re-forming into a heap on four kelp legs with two raised hooked arms; very sloppy"
-    (from kcrash itself the splash came out small)
+    B: land -> left256, --frames 8 --seed 4, --pose "facing right, sprawled forward, then slowly pulling back up",
+      "a heap of slime that just slammed down onto the street stays sprawled forward where it landed while a big curling wave of goo surges out of its front and rolls forward along the street to the right; only after the wave has rolled away does the slime slowly slide back to the left and pull itself up, re-forming into a heap on four kelp legs with two raised hooked arms; very sloppy"
+    (a 4-frame B yanked his body most of the way back on the frame after the landing, so at full speed the slam read as a cut straight
+    back to standing; this one holds him forward while the wave rolls out and eases him back. Seeds 0, 1 and 5 rolled off the edge.)
 Snap each (python3 -I tools/snap_palette.py clip.png public/assets/sargathoth-s3.png clip-snap.png; the wave is slime, so the base's
 own yellows and greens suit it), then
   python3 -I tools/sargathoth_s3_heavy.py rear-snap.png hold-snap.png A-snap.png B-snap.png public/assets/sargathoth-s3.png out-dir
-keeps rear 0-4, hold 0-3, slam = A 0, 2, 3, 4 (the landing on frame 3) + B 1-4 + the base exactly (9 frames), drops specks under 5px (flung goo stays), writes
+keeps rear 0-4, hold 0-3, slam = A 0, 2, 3, 4 (the landing on frame 3) + B 2, 3, 4, 6 + the base exactly (9 frames: his mass eases back from frame x 148 to
+98 over the last five), drops specks under 5px (flung goo stays), writes
 out-dir/sargathoth-s3-heavy-{rear,hold,slam}.png and prints how far the wave reaches on the slam's frames for SARG.undertowReachStage[3].
 """
 import sys, numpy as np
@@ -47,11 +49,12 @@ def clean(f):
     return f
 
 r, h, sa, sb = load(rear_p), load(hold_p), load(a_p), load(b_p)
-assert len(r) == 5 and len(h) >= 4 and len(sa) == 5 and len(sb) == 5, 'expected rear 5, hold 4+, slam halves 5 frames each'
-slam = [clean(f) for f in (sa[0], sa[2], sa[3], sa[4], *sb[1:5])] + [left.copy()]
+assert len(r) == 5 and len(h) >= 4 and len(sa) == 5 and len(sb) == 9, 'expected rear 5, hold 4+, slam halves of 5 and 9 frames'
+slam = [clean(f) for f in (sa[0], sa[2], sa[3], sa[4], sb[2], sb[3], sb[4], sb[6])] + [left.copy()]
 for name, fs in (('heavy-rear', [clean(f) for f in r]), ('heavy-hold', [clean(f) for f in h[:4]]), ('heavy-slam', slam)):
     for i, f in enumerate(fs):
         m = f[..., 3] > 0; cols = np.nonzero(m.any(0))[0]; rows = np.nonzero(m.any(1))[0]
         assert cols.min() > 0 and cols.max() < FW - 1 and rows.min() > 0 and rows.max() == FH - 1, f'{name} frame {i}: off the ground or on the frame edge'
     Image.fromarray(np.concatenate(fs, 1)).save(f'{out}/sargathoth-s3-{name}.png', optimize=True); print(name, len(fs), 'frames')
 print('slam rightmost px per frame', [int(np.nonzero(f[..., 3].any(0))[0].max()) for f in slam])
+print('slam mass x per frame', [int(np.nonzero(f[..., 3] > 0)[1].mean()) for f in slam])

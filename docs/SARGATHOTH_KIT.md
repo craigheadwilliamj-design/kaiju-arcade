@@ -229,7 +229,8 @@ A heap of kelp and old net lying on the street.
   top; the slam pitches him forward over his own feet and slams him down sprawled ahead of where he stood (frame 3), a big curling wave
   of slime surges out of his front and rolls on along the street, and he slides back and pulls himself up. Free slam clips always
   collapsed him straight down into his footprint (reading as falling backward), so the slam is two clips through a pinned crash key:
-  his crouched heap moved 45px ahead. The wave is slime, so it stays in the base palette. Reach: `SARG.undertowReachStage[3]` = 0.88,
+  his crouched heap moved 45px ahead. He stays sprawled forward while the wave rolls out and eases back over the last five frames (a
+  short back half yanked him back on the frame after the landing, which read as a cut straight to standing). The wave is slime, so it stays in the base palette. Reach: `SARG.undertowReachStage[3]` = 0.88,
   so the box ends between his landing (frame x 246) and the wave's farthest roll (253), about 98 world units ahead of his centre; the
   in-game surge still rolls on from the crash frame.
 - **Registered:** `SARGATHOTH_S3` in `src/presentation.ts` as `stages[3]` with `borrow`, so every move without Stage 3 art plays the
