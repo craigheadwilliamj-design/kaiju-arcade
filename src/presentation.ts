@@ -125,7 +125,11 @@ const SARGATHOTH_S3:Form={width:120,borrow:true,anims:{idle:{src:'assets/sargath
  // thick kelp rope down to the street off the right edge; the hold quivers taut; the reel whips the rope up into an S and coils it back into the arm.
  // The strand's far end is drawn in game from where the rope leaves the arm (SARG.lineClawStage[3]).
  lineStart:{src:'assets/sargathoth-s3-line-start.png',frames:6,fps:24,once:true,...SG3_LEFT},lineHold:{src:'assets/sargathoth-s3-line-hold.png',frames:4,fps:10,...SG3_LEFT},
- lineReel:{src:'assets/sargathoth-s3-line-reel.png',frames:8,fps:24,once:true,...SG3_LEFT}}};
+ lineReel:{src:'assets/sargathoth-s3-line-reel.png',frames:8,fps:24,once:true,...SG3_LEFT},
+ // Bladder Bomb (tools/sargathoth_s3_bladder.py, PixelLab art, SG3_LEFT, Stage 1 timing): a gas bladder swells up out of the kelp on his back,
+ // the near hooked arm swings back over it and flings it off on frame 4 (the impact), then flops back into its arch. The strip drops the
+ // bladder from the impact frame on; the game's lobbed one leaves from `mouth`, the bladder's centre on that frame.
+ bladderThrow:{src:'assets/sargathoth-s3-bladder-throw.png',frames:8,fps:18,once:true,impact:4,...SG3_LEFT,mouth:[126,54]}}};
 const SARGATHOTH_S2:Form={width:120,borrow:true,anims:{idle:{src:'assets/sargathoth-s2-idle.png',frames:8,fps:8,...SG2_NATIVE},walk:{src:'assets/sargathoth-s2-walk.png',frames:8,fps:10,...SG2_NATIVE},
  // Run, jump and crouch (tools/sargathoth_s2_moves.py, procedural warps, Stage 1 timing): a forward-pitched surge with the arms pumping; bunch down and stretch tall
  // on his bladders, float with hair and arms trailing up, slap down wide; sink to about 0.6 of his height, mound spread and claws planted (the Holdfast stance).

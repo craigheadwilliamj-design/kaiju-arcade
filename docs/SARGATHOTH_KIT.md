@@ -238,10 +238,14 @@ A heap of kelp and old net lying on the street.
   reel whips the rope up into an S and coils it back into the arm (the lurch back clips the far arm on the left edge for two frames).
   The in-game strand starts where the rope leaves the arm, `SARG.lineClawStage[3]` = [49, 27], and slopes down to the street by the
   frame edge, `lineDropStage[3]` = 101, both measured off the hold loop by the script.
+- **Bladder Bomb** (`tools/sargathoth_s3_bladder.py`, PixelLab art on `SG3_LEFT`, Stage 1 timing): a gas bladder swells up out of the
+  kelp on his back, the near hooked arm swings back over it and flings it off on frame 4 (the impact), then flops back into its arch.
+  The strip erases the bladder (and PixelLab's speed arcs) from the impact frame on; the game's lobbed bladder leaves from
+  `mouth` = [126, 54], the drawn bladder's centre on that frame. The drawn bladder is bigger than the in-game one, as at Stage 2.
 - **Registered:** `SARGATHOTH_S3` in `src/presentation.ts` as `stages[3]` with `borrow`, so every move without Stage 3 art plays the
   Stage 1 strip until it's drawn. Test: `tests/sargathoth-s3.test.ts`.
 - **Body box:** none yet (`sargBody()` has no `bodyStage[3]`, so he uses the shared upright body). Measure one once the strips are in.
-- **Still to draw:** Bladder Bomb, Anchor Drop
+- **Still to draw:** Anchor Drop
   and Verdant Eruption.
 
 ## Passive — Holdfast

@@ -12,7 +12,7 @@ test('Stage 3: idle, walk, run and crouch come from the Stage 3 form with the St
   assert.equal(animDuration('Sargathoth',a,3),animDuration('Sargathoth',a,1),`${a} duration`);
   assert.equal(!!s3.anims[a].once,!!SPRITES.Sargathoth.anims[a].once,`${a} once`);
  }
- assert.equal(animDuration('Sargathoth','bladderThrow',3),animDuration('Sargathoth','bladderThrow',1),'an undrawn move plays at Stage 1 timing');
+ assert.equal(animDuration('Sargathoth','dive',3),animDuration('Sargathoth','dive',1),'an undrawn move plays at Stage 1 timing');
 });
 test('Stage 3 jump: his own sloppy PixelLab strips (visual intros, so not bound to Stage 1 frame counts)',()=>{
  const s3=SPRITES.Sargathoth.stages![3];
@@ -84,4 +84,13 @@ test('Stage 3 Kelp Line: Stage 1 timing, and the strand leaves where the drawn r
  assert.ok(cx>=(175-anchor)*K-1&&cx<=(179-anchor)*K+1,`strand leaves ${cx} ahead`);
  assert.ok(cy>=(191-149)*K-1&&cy<=(191-142)*K+1,`strand leaves ${cy} up`);
  assert.equal(SARG.lineDropStage[3],Math.round((255-anchor)*K),'the drawn rope meets the street at the frame edge');
+});
+test('Stage 3 Bladder Bomb: Stage 1 timing and impact, and the lob leaves from the drawn bladder, not Stage 1\'s',()=>{
+ const a=SPRITES.Sargathoth.stages![3].anims.bladderThrow;
+ assert.match(a?.src??'',/sargathoth-s3-bladder-throw/);assert.ok(existsSync('public/'+a.src));
+ assert.equal(animDuration('Sargathoth','bladderThrow',3),animDuration('Sargathoth','bladderThrow',1));
+ assert.equal(animImpact('Sargathoth','bladderThrow',3),animImpact('Sargathoth','bladderThrow',1));assert.equal(a.once,true);assert.equal(a.frames,8);
+ // the bladder's centre on the impact frame (tools/sargathoth_s3_bladder.py): over his back, ahead of the left-shifted base's centre
+ const m=a.mouth as number[];assert.ok(m&&m[0]>(a.anchor as number)&&m[0]<256&&m[1]>0&&m[1]<100,`mouth ${m}`);
+ assert.notDeepEqual(m,SPRITES.Sargathoth.anims.bladderThrow.mouth);assert.notDeepEqual(m,SPRITES.Sargathoth.stages![2].anims.bladderThrow.mouth);
 });
