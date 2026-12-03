@@ -81,6 +81,11 @@ const SG2_NATIVE={scale:143/256,anchor:56+128*143/256};
 const SG2_LEFT={scale:143/256,anchor:8+128*143/256};
 // Sargathoth Stage 2 form (complete): every move has its own strip. `borrow` stays only as a safety net (as on the other complete forms): an animation added
 // to Stage 1 later falls back to its Stage 1 strip instead of the idle until Stage 2 draws it.
+// Sargathoth Stage 3 strips (tools/sargathoth_s3_anim.py): the sargathoth-s3 base still, the user's 184x120 native art (no keying needed)
+// pasted bottom-aligned at x=36 in a 256x192 frame: a sprawling kelp colossus on three root-legs, a wrecked hull for a crown, bloom crystals, a lamprey maw.
+const SG3_NATIVE={scale:184/256,anchor:36+128*184/256};
+// Sargathoth Stage 3 form (in progress): breathing idle and the tripod walk so far. `borrow`: every move not drawn yet plays the Stage 1 strip.
+const SARGATHOTH_S3:Form={width:120,borrow:true,anims:{idle:{src:'assets/sargathoth-s3-idle.png',frames:8,fps:8,...SG3_NATIVE},walk:{src:'assets/sargathoth-s3-walk.png',frames:8,fps:10,...SG3_NATIVE}}};
 const SARGATHOTH_S2:Form={width:120,borrow:true,anims:{idle:{src:'assets/sargathoth-s2-idle.png',frames:8,fps:8,...SG2_NATIVE},walk:{src:'assets/sargathoth-s2-walk.png',frames:8,fps:10,...SG2_NATIVE},
  // Run, jump and crouch (tools/sargathoth_s2_moves.py, procedural warps, Stage 1 timing): a forward-pitched surge with the arms pumping; bunch down and stretch tall
  // on his bladders, float with hair and arms trailing up, slap down wide; sink to about 0.6 of his height, mound spread and claws planted (the Holdfast stance).
@@ -988,6 +993,7 @@ export const SPRITES:Record<string,Form&{stages?:Record<number,Form>}>={
  // Sargathoth (mass of kelp grown through maritime debris). Stage 1 so far: breathing idle, lumbering walk, surging run (tools/sargathoth_s1_run.py), bladder jump (tools/sargathoth_s1_jump.py), crouch (tools/sargathoth_s1_crouch.py), climb (tools/sargathoth_s1_climb.py), grab, carry and throw (tools/sargathoth_s1_grab.py, tools/sargathoth_s1_throw.py), the Frond Lash light combo
  // (swipe, backhand with a wind-up behind the mound, net-wrapping whip) and the Undertow heavy strips (rear, hold, slam). Everything else falls back to the idle until it is animated.
  // Stage 2 (SARGATHOTH_S2) is complete: every move has its own Stage 2 strip (borrow is only the safety net); see docs/SARGATHOTH_KIT.md.
+ // Stage 3 (SARGATHOTH_S3) has its own idle and walk so far and borrows the rest from Stage 1.
  'Sargathoth':{width:120,anims:{idle:{src:'assets/sargathoth-s1-idle.png',frames:8,fps:8,...SG1_NATIVE},walk:{src:'assets/sargathoth-s1-walk.png',frames:8,fps:10,...SG1_NATIVE},run:{src:'assets/sargathoth-s1-run.png',frames:8,fps:16,...SG1_NATIVE},
   // Jump (tools/sargathoth_s1_jump.py): bunches down, shoots tall on his gas bladders, slaps flat on landing.
   jumpRise:{src:'assets/sargathoth-s1-jump-rise.png',frames:6,fps:24,once:true,...SG1_NATIVE},jumpAir:{src:'assets/sargathoth-s1-jump-air.png',frames:4,fps:10,...SG1_NATIVE},jumpLand:{src:'assets/sargathoth-s1-jump-land.png',frames:5,fps:20,once:true,...SG1_NATIVE},
@@ -1020,7 +1026,7 @@ export const SPRITES:Record<string,Form&{stages?:Record<number,Form>}>={
   // Undertow (heavy): the mound swells into a tall column whose crest curls forward (tools/sargathoth_s1_heavy.py), trembles while held, then topples and crashes flat like a breaking wave, spraying debris.
   heavyRear:{src:'assets/sargathoth-s1-heavy-rear.png',frames:5,fps:20,once:true,...SG1_LEFT},heavyHold:{src:'assets/sargathoth-s1-heavy-hold.png',frames:4,fps:10,...SG1_LEFT},
   heavySlam:{src:'assets/sargathoth-s1-heavy-slam.png',frames:9,fps:18,once:true,impact:3,...SG1_LEFT}},
-  stages:{2:SARGATHOTH_S2}},
+  stages:{2:SARGATHOTH_S2,3:SARGATHOTH_S3}},
 };
 // Resolves the form drawn for a kaiju at a stage (stage omitted = base form).
 function form(name:string,stage?:number):Form|undefined{const s=SPRITES[name];return s&&((stage&&s.stages?.[stage])||s);}
