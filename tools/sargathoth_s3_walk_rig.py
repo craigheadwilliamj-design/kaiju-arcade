@@ -1,19 +1,24 @@
 #!/usr/bin/env python3
-"""Rig Sargathoth Stage 3's four-legged walk (8 frames, 256x192) from the base: a diagonal gait where every foot clearly lifts,
-swings forward and plants. This is the motion guide; PixelLab redraws it afterwards (see tools/sargathoth_s3_walk.py).
+"""Rig Sargathoth Stage 3's four-legged walk or run (8 frames, 256x192) from the base: a diagonal gait where every foot clearly
+lifts, swings forward and plants. This is the motion guide; PixelLab redraws it afterwards (see tools/sargathoth_s3_walk.py, which
+assembles both).
 
-Usage: python3 -I tools/sargathoth_s3_walk_rig.py public/assets/sargathoth-s3.png out.png
+Usage: python3 -I tools/sargathoth_s3_walk_rig.py public/assets/sargathoth-s3.png out.png [walk|run]
 
 His four legs, by where they leave the body (art x on the 184x120 render, +36 in the frame):
   back-outer 5-48, back-inner 48-72, front-inner 72-118, front-outer 120-180 (he faces right, so the right two are the front pair).
 Diagonal pairs step together: back-outer + front-inner, then back-inner + front-outer. Each leg is warped below the hip line: the
 foot lifts LIFT px and swings STRIDE px forward while in the air, then pushes back along the ground while planted. The body bobs up
 as a pair lifts and settles as it plants; the raised arms and canopy lag the body a little.
+  run: the same trot with longer, higher strides, a harder bob, the body sunk LOW px and leaning LEAN px forward at the crown,
+       and the raised arms and canopy streaming back (SWAY) against the motion.
 """
 import math, sys, numpy as np
 from PIL import Image
-src, out = sys.argv[1:3]; FW, FH, N, X0, Y0 = 256, 192, 8, 36, 72
-LIFT, STRIDE, BOB = 9.0, 6.0, 2.5
+src, out = sys.argv[1:3]; mode = sys.argv[3] if len(sys.argv) > 3 else 'walk'; FW, FH, N, X0, Y0 = 256, 192, 8, 36, 72
+MODES = {'walk': dict(LIFT=9.0, STRIDE=6.0, BOB=2.5, SWAY=1.5, LOW=0.0, LEAN=0.0),
+         'run': dict(LIFT=13.0, STRIDE=11.0, BOB=4.0, SWAY=3.5, LOW=3.0, LEAN=4.0)}
+LIFT, STRIDE, BOB, SWAY, LOW, LEAN = (MODES[mode][k] for k in ('LIFT', 'STRIDE', 'BOB', 'SWAY', 'LOW', 'LEAN'))
 base = np.asarray(Image.open(src).convert('RGBA'))
 gy, gx = np.mgrid[0:FH, 0:FW]; yc = gy + .5; xc = gx + .5
 ay = yc - Y0; ax = xc - X0                                                      # art coordinates
@@ -35,10 +40,11 @@ def frame(t):
         swing = -math.cos(q)                                                  # -1 back .. +1 forward: forward while in the air
         dy += masks[k] * LIFT * air; dx += masks[k] * STRIDE * swing
     bob = BOB * abs(math.sin(p))                                               # body rises while a pair is up, drops as it plants
-    sway = 1.5 * hn ** 2 * math.sin(2 * p - 1.0)                              # arms and canopy lag
+    sway = SWAY * hn ** 2 * math.sin(2 * p - 1.0)                             # arms and canopy lag
+    if mode == 'run': sway -= 2.0 * hn ** 2                                     # ...and stream back while running
     body = 1 - legw
-    sx = xc - dx - sway * body
-    sy = yc + dy + bob * body
+    sx = xc - dx - sway * body - LEAN * hn * body
+    sy = yc + dy + bob * body - LOW * body
     ix = np.floor(sx).astype(int); iy = np.floor(sy).astype(int)
     ok = (ix >= 0) & (iy >= 0) & (ix < FW) & (iy < FH); o = np.zeros_like(base); o[ok] = base[iy[ok], ix[ok]]
     return o

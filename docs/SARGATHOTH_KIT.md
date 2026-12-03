@@ -180,11 +180,13 @@ A heap of kelp and old net lying on the street.
   arms out of phase and breathes the maw open and shut. `walk` (8 frames, same timing as Stage 1) is a four-legged diagonal
   gait: `tools/sargathoth_s3_walk_rig.py` lifts and swings each leg (back-outer + front-inner, then back-inner + front-outer),
   PixelLab's `/edit-animation-v2` redraws it clean, and `tools/sargathoth_s3_walk.py` assembles it. PixMiniMax alone couldn't find
-  his legs in the tangle (it waved the arms or wobbled him in place), so don't go back to it for leg motion.
+  his legs in the tangle (it waved the arms or wobbled him in place), so don't go back to it for leg motion. `run` (8 frames at 16 fps, Stage 1's timing) is the same
+  pipeline with the rig's run mode: longer, higher strides, the body sunk and leaning in, the arms streaming back. The strides tear
+  globs of kelp-slime off his feet and the run keeps them on purpose (he's a slime guy).
 - **Registered:** `SARGATHOTH_S3` in `src/presentation.ts` as `stages[3]` with `borrow`, so every move without Stage 3 art plays the
   Stage 1 strip until it's drawn. Test: `tests/sargathoth-s3.test.ts`.
 - **Body box:** none yet (`sargBody()` has no `bodyStage[3]`, so he uses the shared upright body). Measure one once the strips are in.
-- **Still to draw:** run, jump, crouch, climb, grab/carry/throw, the Frond Lash combo, Undertow, Kelp Line, Bladder Bomb, Anchor Drop
+- **Still to draw:** jump, crouch, climb, grab/carry/throw, the Frond Lash combo, Undertow, Kelp Line, Bladder Bomb, Anchor Drop
   and Verdant Eruption.
 
 ## Passive — Holdfast

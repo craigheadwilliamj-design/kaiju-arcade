@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Assemble Sargathoth Stage 3's walk (8 frames, 256x192): a four-legged diagonal gait, rigged then redrawn by PixelLab.
+"""Assemble Sargathoth Stage 3's walk or run (8 frames, 256x192): a four-legged diagonal gait, rigged then redrawn by PixelLab.
 
 He walks on four kelp legs (the hooked arches up top are raised arms): back-outer, back-inner, front-inner, front-outer, facing
 right. Diagonal pairs step together (back-outer + front-inner, then back-inner + front-outer): each foot lifts clear, swings
@@ -13,14 +13,20 @@ as on Myrmex Stage 2:
   python3 tools/pixellab_edit_animation.py rig-c.png pl.png "clean up the pixel art: crisp dark outlines and clean kelp fronds, keep the exact pose, leg positions, design and colours of every frame" --palette public/assets/sargathoth-s3.png --seed 0
   python3 -I tools/snap_palette.py pl.png public/assets/sargathoth-s3.png pl-snap.png
   (/edit-animation-v2, 4 frames a request: 30 generations for the strip.)
-Usage: python3 -I tools/sargathoth_s3_walk.py pl-snap.png public/assets/sargathoth-s3.png out-dir
-Drops detached chips under 40px, drops any frame PixelLab lifted off the ground back onto row 191, checks the palette and edges,
-and writes out-dir/sargathoth-s3-walk.png (SG3_NATIVE: the redraw keeps the base's size and placement).
+The run is the same pipeline with the rig's run mode (longer, higher strides, body sunk and leaning in, arms streaming back):
+  python3 -I tools/sargathoth_s3_walk_rig.py public/assets/sargathoth-s3.png rig.png run
+  then remove_specks, the same /edit-animation-v2 prompt (seed 0) and snap_palette as above.
+  The long strides tear globs of kelp-slime off the feet (frames 0, 1 and 7, 18-39px each). He's a slime guy: the run keeps them,
+  so only specks under 5px go; the walk drops chips under 40px.
+Usage: python3 -I tools/sargathoth_s3_walk.py pl-snap.png public/assets/sargathoth-s3.png out-dir [walk|run]
+Drops detached chips (see above), drops any frame PixelLab lifted off the ground back onto row 191, checks the palette and edges,
+and writes out-dir/sargathoth-s3-<walk|run>.png (SG3_NATIVE: the redraw keeps the base's size and placement).
 """
 import sys, numpy as np
 from PIL import Image
 from scipy import ndimage as nd
-clip, base_p, out = sys.argv[1:4]; FW, FH, N = 256, 192, 8
+clip, base_p, out = sys.argv[1:4]; name = sys.argv[4] if len(sys.argv) > 4 else 'walk'; FW, FH, N = 256, 192, 8
+MINCHIP = {'walk': 40, 'run': 5}[name]
 a = np.asarray(Image.open(clip).convert('RGBA')).copy()
 base = np.asarray(Image.open(base_p).convert('RGBA'))
 assert a.shape == (FH, FW * N, 4), f'expected {N} frames of {FW}x{FH}, got {a.shape}'
@@ -31,10 +37,10 @@ for i in range(N):
     f = a[:, i * FW:(i + 1) * FW]
     lab, k = nd.label(f[..., 3] > 0, np.ones((3, 3)))
     if k > 1:
-        sz = nd.sum(f[..., 3] > 0, lab, range(1, k + 1)); f[np.isin(lab, [j + 1 for j in range(k) if sz[j] < 40])] = 0
+        sz = nd.sum(f[..., 3] > 0, lab, range(1, k + 1)); f[np.isin(lab, [j + 1 for j in range(k) if sz[j] < MINCHIP])] = 0
     d = FH - 1 - int(np.nonzero(f[..., 3].any(1))[0].max())
     if d: f[:] = np.roll(f, d, 0); f[:d] = 0
     rows = np.nonzero(f[..., 3].any(1))[0]; cols = np.nonzero(f[..., 3].any(0))[0]
     assert cols.min() > 0 and cols.max() < FW - 1 and rows.min() > 0, f'frame {i} touches the frame edge'
     print(f'frame {i}: dropped {d}px' if d else f'frame {i}: grounded')
-Image.fromarray(a).save(f'{out}/sargathoth-s3-walk.png', optimize=True); print('walk', a.shape)
+Image.fromarray(a).save(f'{out}/sargathoth-s3-{name}.png', optimize=True); print(name, a.shape)
