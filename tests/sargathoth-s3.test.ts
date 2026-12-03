@@ -12,7 +12,7 @@ test('Stage 3: idle, walk, run and crouch come from the Stage 3 form with the St
   assert.equal(animDuration('Sargathoth',a,3),animDuration('Sargathoth',a,1),`${a} duration`);
   assert.equal(!!s3.anims[a].once,!!SPRITES.Sargathoth.anims[a].once,`${a} once`);
  }
- assert.equal(animDuration('Sargathoth','lineStart',3),animDuration('Sargathoth','lineStart',1),'an undrawn move plays at Stage 1 timing');
+ assert.equal(animDuration('Sargathoth','bladderThrow',3),animDuration('Sargathoth','bladderThrow',1),'an undrawn move plays at Stage 1 timing');
 });
 test('Stage 3 jump: his own sloppy PixelLab strips (visual intros, so not bound to Stage 1 frame counts)',()=>{
  const s3=SPRITES.Sargathoth.stages![3];
@@ -70,4 +70,18 @@ test('Stage 3 Undertow: Stage 1 timing and impact, and the box ends between his 
  // he lands sprawled to frame x 246 on the crash frame and the wave rolls on to 253 (tools/sargathoth_s3_heavy.py)
  const anchor=s3.anims.heavySlam.anchor as number,end=14+96*SARG.undertowReachStage[3],crash=(246+1-anchor)*K,widest=(253+1-anchor)*K;
  assert.ok(end>=crash-1&&end<=widest+1,`undertow box ends at ${end.toFixed(1)}, wave ${crash.toFixed(1)}..${widest.toFixed(1)}`);
+});
+test('Stage 3 Kelp Line: Stage 1 timing, and the strand leaves where the drawn rope leaves his arm',()=>{
+ const s3=SPRITES.Sargathoth.stages![3],K=120/184;
+ for(const a of ['lineStart','lineHold','lineReel']){
+  assert.match(s3.anims[a]?.src??'',/sargathoth-s3-line/,`${a} comes from the Stage 3 form`);
+  assert.ok(existsSync('public/'+s3.anims[a].src),`${a} strip exists`);
+  assert.equal(animDuration('Sargathoth',a,3),animDuration('Sargathoth',a,1),`${a} duration`);
+  assert.equal(!!s3.anims[a].once,!!SPRITES.Sargathoth.anims[a].once,`${a} once`);
+ }
+ // the rope leaves the arm at frame (175-179, 142-149) on the hold loop and crosses the right edge (column 255) (tools/sargathoth_s3_line.py)
+ const anchor=s3.anims.lineHold.anchor as number,[cx,cy]=SARG.lineClawStage[3];
+ assert.ok(cx>=(175-anchor)*K-1&&cx<=(179-anchor)*K+1,`strand leaves ${cx} ahead`);
+ assert.ok(cy>=(191-149)*K-1&&cy<=(191-142)*K+1,`strand leaves ${cy} up`);
+ assert.equal(SARG.lineDropStage[3],Math.round((255-anchor)*K),'the drawn rope meets the street at the frame edge');
 });

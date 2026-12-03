@@ -233,10 +233,15 @@ A heap of kelp and old net lying on the street.
   short back half yanked him back on the frame after the landing, which read as a cut straight to standing). The wave is slime, so it stays in the base palette. Reach: `SARG.undertowReachStage[3]` = 0.88,
   so the box ends between his landing (frame x 246) and the wave's farthest roll (253), about 98 world units ahead of his centre; the
   in-game surge still rolls on from the crash frame.
+- **Kelp Line** (`tools/sargathoth_s3_line.py`, PixelLab art on `SG3_LEFT`, Stage 1 timing): his near hooked arm becomes the rope. Start
+  curls the arm back and flings it out, stretching into a thick kelp rope down to the street off the right edge; hold quivers taut;
+  reel whips the rope up into an S and coils it back into the arm (the lurch back clips the far arm on the left edge for two frames).
+  The in-game strand starts where the rope leaves the arm, `SARG.lineClawStage[3]` = [49, 27], and slopes down to the street by the
+  frame edge, `lineDropStage[3]` = 101, both measured off the hold loop by the script.
 - **Registered:** `SARGATHOTH_S3` in `src/presentation.ts` as `stages[3]` with `borrow`, so every move without Stage 3 art plays the
   Stage 1 strip until it's drawn. Test: `tests/sargathoth-s3.test.ts`.
 - **Body box:** none yet (`sargBody()` has no `bodyStage[3]`, so he uses the shared upright body). Measure one once the strips are in.
-- **Still to draw:** Kelp Line, Bladder Bomb, Anchor Drop
+- **Still to draw:** Bladder Bomb, Anchor Drop
   and Verdant Eruption.
 
 ## Passive — Holdfast

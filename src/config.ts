@@ -989,7 +989,8 @@ export const SARG = {lashReach:[1.6,1.75,1.7] as number[],
  // lineClawStage: where the strand leaves the claw on a stage with an arm-thrown rope ([ahead of his centre, above the feet row], world units x stage scale), and
  // where the drawn rope reaches the street (lineDropStage, ahead of his centre): tools/sargathoth_s2_line.py measures both off the line-hold strip. Stage 1's rope grows
  // out of the mound front (no entry: the strand starts at the body's leading edge).
- lineClawStage:{2:[79,37]} as Record<number,[number,number]>,lineDropStage:{2:147} as Record<number,number>,
+ // Stage 3 flings the rope out of its near hooked arm: it leaves the arm at [49,27] and the frame edge 101 ahead (tools/sargathoth_s3_line.py).
+ lineClawStage:{2:[79,37],3:[49,27]} as Record<number,[number,number]>,lineDropStage:{2:147,3:101} as Record<number,number>,
  lineRange:520,lineSpeed:900,lineCooldown:.7,lineDamage:14,reelWindow:1,reelRivalPull:140,holdfastRange:1.5,reelSpeed:1400,reelLand:24,reelStagger:.8,reelBuildingDamage:30,
  // Verdant Eruption (Ultimate; docs/SARGATHOTH_KIT.md), all inside the shared COMBAT.ultimateDuration. Planted: vErupCharge s of charge (the street floods,
  // drains gush; the ult-charge strip's length), then on the roar's impact frame (0.25 s in) a kelp forest bursts up under him and two fronts race out both ways at vErupSpeed px/s to vErupRange px
