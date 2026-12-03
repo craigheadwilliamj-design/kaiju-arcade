@@ -81,10 +81,10 @@ const SG2_NATIVE={scale:143/256,anchor:56+128*143/256};
 const SG2_LEFT={scale:143/256,anchor:8+128*143/256};
 // Sargathoth Stage 2 form (complete): every move has its own strip. `borrow` stays only as a safety net (as on the other complete forms): an animation added
 // to Stage 1 later falls back to its Stage 1 strip instead of the idle until Stage 2 draws it.
-// Sargathoth Stage 3 strips (idle: tools/sargathoth_s3_anim.py; walk: PixelLab via tools/sargathoth_s3_walk.py): the sargathoth-s3 base still, the user's 184x120 native art (no keying needed)
-// pasted bottom-aligned at x=36 in a 256x192 frame: a sprawling kelp colossus on three root-legs, a wrecked hull for a crown, bloom crystals, a lamprey maw.
+// Sargathoth Stage 3 strips (idle: tools/sargathoth_s3_anim.py; walk: rigged by tools/sargathoth_s3_walk_rig.py, redrawn by PixelLab, tools/sargathoth_s3_walk.py): the sargathoth-s3 base still, the user's 184x120 native art (no keying needed)
+// pasted bottom-aligned at x=36 in a 256x192 frame: a sprawling kelp colossus on four kelp legs with two hooked arms raised, a wrecked hull for a crown, bloom crystals, a lamprey maw.
 const SG3_NATIVE={scale:184/256,anchor:36+128*184/256};
-// Sargathoth Stage 3 form (in progress): breathing idle and the creeping walk so far. `borrow`: every move not drawn yet plays the Stage 1 strip.
+// Sargathoth Stage 3 form (in progress): breathing idle and the four-legged walk so far. `borrow`: every move not drawn yet plays the Stage 1 strip.
 const SARGATHOTH_S3:Form={width:120,borrow:true,anims:{idle:{src:'assets/sargathoth-s3-idle.png',frames:8,fps:8,...SG3_NATIVE},walk:{src:'assets/sargathoth-s3-walk.png',frames:8,fps:10,...SG3_NATIVE}}};
 const SARGATHOTH_S2:Form={width:120,borrow:true,anims:{idle:{src:'assets/sargathoth-s2-idle.png',frames:8,fps:8,...SG2_NATIVE},walk:{src:'assets/sargathoth-s2-walk.png',frames:8,fps:10,...SG2_NATIVE},
  // Run, jump and crouch (tools/sargathoth_s2_moves.py, procedural warps, Stage 1 timing): a forward-pitched surge with the arms pumping; bunch down and stretch tall

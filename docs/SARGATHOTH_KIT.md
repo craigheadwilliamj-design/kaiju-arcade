@@ -168,18 +168,19 @@ A heap of kelp and old net lying on the street.
 
 ## Stage 3 body and art (in progress)
 
-- **Who he is now:** he has torn free of the mound. A sprawling kelp colossus, wider than he is tall, on three root-legs (a wide
-  outer arch on each side and a thick centre trunk), crowned with a wrecked ship's hull, studded with pink bloom crystals (the red-tide
-  look of the Abyssal Overgrowth phase), still crusted with net, buoys and chain. Two lime eyes sit over a round lamprey maw ringed
-  with cream teeth on the right: he faces right.
+- **Who he is now:** he has torn free of the mound. A sprawling kelp colossus, wider than he is tall, walking on four kelp legs
+  (back-outer, back-inner, front-inner, front-outer) with two hooked kelp arms raised high, crowned with a wrecked ship's hull,
+  studded with pink bloom crystals (the red-tide look of the Abyssal Overgrowth phase), still crusted with net, buoys and chain.
+  Two lime eyes sit over a round lamprey maw ringed with cream teeth on the right: he faces right.
 - **Base:** the user's art is already clean native pixel art (184x120, binary alpha), committed as `tools/sargathoth-s3-render.png`,
   so it skips `tools/key_render.py`. It's pasted bottom-aligned at x=36 in a 256x192 frame (`SG3_NATIVE={scale:184/256,anchor:36+128*184/256}`),
   centred (sprite centre 128). That leaves only 36px either side, so attack strips will want a shifted base (`SG3_LEFT`), as Stage 2's card 1 made.
 - **Done:** `sargathoth-s3.png` (base, 64 colours by max coverage, eyes repainted) and `idle` (8 frames) from
-  `tools/sargathoth_s3_anim.py`, a procedural warp: it swells from the legs up, sways the canopy and hull with a lag, flexes the outer
-  arches out of phase and breathes the maw open and shut. `walk` (8 frames, same timing as Stage 1) is PixelLab art assembled by
-  `tools/sargathoth_s3_walk.py`: he creeps like a giant tick, the side arches stepping in turn while the body sways low, looping on the
-  base. PixelLab needs the base as the `--last` frame and a prompt that pins the arches as legs, or it flexes them overhead like arms.
+  `tools/sargathoth_s3_anim.py`, a procedural warp: it swells from the legs up, sways the canopy and hull with a lag, flexes the raised
+  arms out of phase and breathes the maw open and shut. `walk` (8 frames, same timing as Stage 1) is a four-legged diagonal
+  gait: `tools/sargathoth_s3_walk_rig.py` lifts and swings each leg (back-outer + front-inner, then back-inner + front-outer),
+  PixelLab's `/edit-animation-v2` redraws it clean, and `tools/sargathoth_s3_walk.py` assembles it. PixMiniMax alone couldn't find
+  his legs in the tangle (it waved the arms or wobbled him in place), so don't go back to it for leg motion.
 - **Registered:** `SARGATHOTH_S3` in `src/presentation.ts` as `stages[3]` with `borrow`, so every move without Stage 3 art plays the
   Stage 1 strip until it's drawn. Test: `tests/sargathoth-s3.test.ts`.
 - **Body box:** none yet (`sargBody()` has no `bodyStage[3]`, so he uses the shared upright body). Measure one once the strips are in.

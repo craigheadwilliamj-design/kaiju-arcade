@@ -7,15 +7,15 @@ Usage: python3 -I tools/sargathoth_s3_anim.py s3-render.png out-dir
 s3-render.png is the user's Stage 3 art: already clean native pixel art (184x120, binary alpha), so it needs no keying. It is
 pasted bottom-aligned at x=36 in a 256x192 frame (centred: sprite centre 128), feet on row 191.
 
-Stage 3 has torn free of the mound: a sprawling kelp colossus on three root-legs (a wide outer arch on each side and a thick
-centre trunk), crowned with a wrecked ship's hull, studded with pink bloom crystals, net, buoys and chain, two lime eyes over a
+Stage 3 has torn free of the mound: a sprawling kelp colossus on four kelp legs with two hooked arms
+raised high, crowned with a wrecked ship's hull, studded with pink bloom crystals, net, buoys and chain, two lime eyes over a
 round lamprey maw ringed with teeth. Faces right (the maw is on the right).
 
 Writes out-dir/sargathoth-s3.png (base, reduced to 64 colours by max coverage so the pink crystals, cream teeth and buoys,
 orange chain and the brown hull keep their own colours, eyes repainted), sargathoth-s3-idle.png
-(8 frames, 256x192). The walk is PixelLab art: tools/sargathoth_s3_walk.py.
+(8 frames, 256x192). The walk is rigged and PixelLab-redrawn: tools/sargathoth_s3_walk.py.
   idle: the body swells and settles from the legs up, the frond canopy and the hull sway with a lag that grows with height, the
-        outer arches flex out of phase, the maw breathes open and shut, eyes pulse.
+        raised arms flex out of phase, the maw breathes open and shut, eyes pulse.
 """
 import math, sys, numpy as np
 from PIL import Image
