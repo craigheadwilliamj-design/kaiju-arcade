@@ -80,7 +80,7 @@ def idle(t):
 def walk(t):
     p = 2 * math.pi * t / N
     la, lb = max(0., math.sin(p)), max(0., -math.sin(p))                      # outer arches step on the first half, the centre on the second
-    fa, fb = math.cos(p), -math.cos(p)                                         # each foot swings forward while lifted, back while planted
+    fa, fb = -math.cos(p), math.cos(p)                                         # each foot swings back-to-front while lifted, front-to-back while planted
     bob = 2.2 * abs(math.sin(p))                                               # body rises mid-step, drops on each plant
     lift = 6.0 * (outer * la + centre * lb)
     stride = 4.0 * (outer * fa + centre * fb) * legh
