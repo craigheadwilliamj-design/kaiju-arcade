@@ -88,7 +88,7 @@ const SG3_NATIVE={scale:184/256,anchor:36+128*184/256};
 const SARGATHOTH_S3:Form={width:120,borrow:true,anims:{idle:{src:'assets/sargathoth-s3-idle.png',frames:8,fps:8,...SG3_NATIVE},walk:{src:'assets/sargathoth-s3-walk.png',frames:8,fps:10,...SG3_NATIVE},
  // Run: the walk rig's run mode (longer, higher strides, sunk and leaning in, arms streaming back), redrawn by PixelLab; keeps the slime globs the strides tear off his feet.
  run:{src:'assets/sargathoth-s3-run.png',frames:8,fps:16,...SG3_NATIVE},
- // Jump (tools/sargathoth_s3_jump_rig.py, redrawn by PixelLab): sags into a squash and springs tall with the arms whipping up; legs tucked and paddling in the air; splats wide and rebounds to the base.
+ // Jump (tools/sargathoth_s3_jump_rig.py, redrawn by PixelLab): rise starts airborne (nose up, back legs trailing, crown and arms dragged down then catching up); legs tucked and paddling in the air; lands front feet first and his weight sags on through, jiggles and settles to the base.
  jumpRise:{src:'assets/sargathoth-s3-jump-rise.png',frames:6,fps:24,once:true,...SG3_NATIVE},jumpAir:{src:'assets/sargathoth-s3-jump-air.png',frames:4,fps:10,...SG3_NATIVE},jumpLand:{src:'assets/sargathoth-s3-jump-land.png',frames:5,fps:20,once:true,...SG3_NATIVE}}};
 const SARGATHOTH_S2:Form={width:120,borrow:true,anims:{idle:{src:'assets/sargathoth-s2-idle.png',frames:8,fps:8,...SG2_NATIVE},walk:{src:'assets/sargathoth-s2-walk.png',frames:8,fps:10,...SG2_NATIVE},
  // Run, jump and crouch (tools/sargathoth_s2_moves.py, procedural warps, Stage 1 timing): a forward-pitched surge with the arms pumping; bunch down and stretch tall

@@ -185,10 +185,13 @@ A heap of kelp and old net lying on the street.
   the tips walking, 12px running, 5px idling). `run` (8 frames at 16 fps, Stage 1's timing) is the same
   pipeline with the rig's run mode: longer, higher strides, the body sunk and leaning in, the arms streaming back. The strides tear
   globs of kelp-slime off his feet and the run keeps them on purpose (he's a slime guy). The jump (`jump-rise` 6, `jump-air` 4,
-  `jump-land` 5, Stage 1's timing) is rigged by `tools/sargathoth_s3_jump_rig.py` and redrawn the same way: he sags into a squash
-  (legs splayed, arms drooping), springs tall and thin with the arms whipping up and back, hangs with the legs tucked and paddling
-  and the arms floating, then splats wide and flat and rebounds to the base. The assembler lines the feet up with the rig's (the
-  tucked legs sit above row 191) and makes the landing's last frame the base exactly.
+  `jump-land` 5, Stage 1's timing) is rigged by `tools/sargathoth_s3_jump_rig.py` and redrawn the same way. The game starts
+  `jumpRise` once he's already airborne, so the rise has no crouch (a first pass squashed there and read like a trampoline): he
+  leaves nose-up with the back legs trailing and the front pair tucking, his crown and arms dragged down by the launch, then
+  catching up into a stretch with the arms whipping up. In the air he levels out, legs tucked and paddling. He lands front feet
+  first, nose down, and his weight carries on after the feet stop (the top sags and bulges, arms slap down), jiggles back up and
+  settles. Nothing scales uniformly: the squash is the top of him lagging the feet. The assembler lines the feet up with the rig's
+  (the tucked legs sit above row 191) and makes the landing's last frame the base exactly.
 - **Registered:** `SARGATHOTH_S3` in `src/presentation.ts` as `stages[3]` with `borrow`, so every move without Stage 3 art plays the
   Stage 1 strip until it's drawn. Test: `tests/sargathoth-s3.test.ts`.
 - **Body box:** none yet (`sargBody()` has no `bodyStage[3]`, so he uses the shared upright body). Measure one once the strips are in.
