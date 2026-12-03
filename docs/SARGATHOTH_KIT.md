@@ -196,14 +196,17 @@ A heap of kelp and old net lying on the street.
   and push the prompt toward sloppy, gooey, shape-changing; use a rig only where PixelLab can't find a body part (it couldn't find
   his four legs for the walk). Ask for the body itself to deform ("the body itself stretches and squashes, no separate blobs, no
   effects") when PixelLab starts drawing flat goo shapes that fly off instead of moving him.
-- **Climb** (`tools/sargathoth_s3_climb.py`, Stage 1 timing): he stops being a creature on the wall. The grab flings him at it and
-  he melts into a tall sheet of goo smeared up the wall (PixelLab's own splat with a free ending: no hand-made wall pose is pinned;
-  an earlier version pinned the base turned a quarter and he just looked glued on). The climb loop inchworms: the sheet slumps into
-  a fat glob at the foot of the wall, leaving a goo strand stuck above, then hauls itself back up tall. The punch bulges a fist of
-  slime out of the sheet and slams the wall on frame 4 (climbPunch's impact). The mantle oozes up over the edge, slumps into a heap
-  on the roof and grows his four legs and two arms back out into the base pose. The sheet's wall side is on frame x 165 and the
-  mantle starts with its top 70 rows over the roof edge at frame x 121; he climbs with the shared 48x69 box (no `bodyStage[3]`), so
-  no anchor shifts are needed. Never name a roof or ledge in a mantle prompt: PixelLab draws a plank roof under him.
+- **Climb** (`tools/sargathoth_s3_climb.py`, Stage 1 timing): he stops being a creature on the wall. The grab throws him at it,
+  he slumps into a heap at its foot and rises into a column of goo with his lamprey mouth on top, pointing up the way he climbs.
+  The loop inchworms mouth first: he slumps into a fat glob and stretches back up, goo dripping below, nothing left on the wall
+  above him. The strike is a bite, not a fist: the top rears back and the maw gapes and chomps into the wall on frame 4
+  (climbPunch's impact). The mantle rears up over the edge, arcs over onto the roof, collapses into a heap and grows his four legs
+  and two arms back out into the base pose. The climb key is PixelLab melting the base turned a quarter (mouth up) into goo:
+  pinning the turned base itself left him a rigid sticker, and a sheet melted from the upright base kept his face pointing into the
+  wall. The column's wall side is on frame x 165 and the mantle starts with its top 70 rows over the roof edge at frame x 121; he
+  climbs with the shared 48x69 box (no `bodyStage[3]`), so no anchor shifts are needed. Prompts: never name a roof or ledge in a
+  mantle prompt (PixelLab draws a plank roof under him), and say "nothing is left on the wall above it" in the climb (otherwise
+  goo smears up the wall ahead of him).
 - **Registered:** `SARGATHOTH_S3` in `src/presentation.ts` as `stages[3]` with `borrow`, so every move without Stage 3 art plays the
   Stage 1 strip until it's drawn. Test: `tests/sargathoth-s3.test.ts`.
 - **Body box:** none yet (`sargBody()` has no `bodyStage[3]`, so he uses the shared upright body). Measure one once the strips are in.
