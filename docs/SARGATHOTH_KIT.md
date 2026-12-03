@@ -207,10 +207,14 @@ A heap of kelp and old net lying on the street.
   climbs with the shared 48x69 box (no `bodyStage[3]`), so no anchor shifts are needed. Prompts: never name a roof or ledge in a
   mantle prompt (PixelLab draws a plank roof under him), and say "nothing is left on the wall above it" in the climb (otherwise
   goo smears up the wall ahead of him).
+- **Crouch** (`tools/sargathoth_s3_crouch.py`, Stage 1 timing: 5 @ 22 down, 4 @ 6 loop, 5 @ 22 up): PixelLab's own motion. The arms
+  flop out wide and he melts into a mound of goo about 0.7 of his height (87 of 120 px), hull on top, maw and eyes peeking out
+  front; the loop breathes (87 to 95 px); the rise grows his legs back underneath, peels the arms up out of the goo, overshoots to
+  130 px and settles into the base. A gentle "hunkers down" prompt only sank him to 0.83: ask for "squashes flat ... half as tall".
 - **Registered:** `SARGATHOTH_S3` in `src/presentation.ts` as `stages[3]` with `borrow`, so every move without Stage 3 art plays the
   Stage 1 strip until it's drawn. Test: `tests/sargathoth-s3.test.ts`.
 - **Body box:** none yet (`sargBody()` has no `bodyStage[3]`, so he uses the shared upright body). Measure one once the strips are in.
-- **Still to draw:** crouch, grab/carry/throw, the Frond Lash combo, Undertow, Kelp Line, Bladder Bomb, Anchor Drop
+- **Still to draw:** grab/carry/throw, the Frond Lash combo, Undertow, Kelp Line, Bladder Bomb, Anchor Drop
   and Verdant Eruption.
 
 ## Passive — Holdfast
