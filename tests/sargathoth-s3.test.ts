@@ -59,7 +59,7 @@ test('Stage 3 Frond Lash: Stage 1 timing, and each box ends where that strip\'s 
   assert.ok(Math.abs(end-art)<=2,`${a}: box ends ${end.toFixed(1)}, art ${art.toFixed(1)}`);
  });
 });
-test('Stage 3 Undertow: Stage 1 timing and impact, and the box ends where the slime wave reaches',()=>{
+test('Stage 3 Undertow: Stage 1 timing and impact, and the box ends between his landing and the wave\'s reach',()=>{
  const s3=SPRITES.Sargathoth.stages![3],K=120/184;
  for(const a of ['heavyRear','heavyHold','heavySlam']){
   assert.match(s3.anims[a]?.src??'',/sargathoth-s3-heavy/,`${a} comes from the Stage 3 form`);
@@ -67,7 +67,7 @@ test('Stage 3 Undertow: Stage 1 timing and impact, and the box ends where the sl
   assert.equal(animDuration('Sargathoth',a,3),animDuration('Sargathoth',a,1),`${a} duration`);
   assert.equal(animImpact('Sargathoth',a,3),animImpact('Sargathoth',a,1),`${a} impact`);
  }
- // the wave reaches frame x 246 on the crash frame and 248 at its widest (tools/sargathoth_s3_heavy.py)
- const anchor=s3.anims.heavySlam.anchor as number,end=14+96*SARG.undertowReachStage[3],crash=(246+1-anchor)*K,widest=(248+1-anchor)*K;
+ // he lands sprawled to frame x 246 on the crash frame and the wave rolls on to 253 (tools/sargathoth_s3_heavy.py)
+ const anchor=s3.anims.heavySlam.anchor as number,end=14+96*SARG.undertowReachStage[3],crash=(246+1-anchor)*K,widest=(253+1-anchor)*K;
  assert.ok(end>=crash-1&&end<=widest+1,`undertow box ends at ${end.toFixed(1)}, wave ${crash.toFixed(1)}..${widest.toFixed(1)}`);
 });

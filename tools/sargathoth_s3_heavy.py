@@ -3,8 +3,8 @@
 PixMiniMax clips (tools/pixellab_animate.py), free to deform him (docs/SARGATHOTH_KIT.md "He is allowed to slop"). He IS the wave:
   rear: the whole slimy body swells and stretches up into a towering column leaning forward, both hooked arms curling over like a crest.
   hold: he quivers at the crest, goo wobbling (the super-armour tell).
-  slam: he flings goo off the crest, crashes forward into a heap and a curling wave of slime rolls out along the street ahead (biggest on
-        frame 3, the impact), washes out, and he re-forms on his four legs.
+  slam: he pitches forward over his own feet like a breaking wave and slams down sprawled ahead of where he stood (frame 3, the impact),
+        a big curling wave of slime surges out of his front and rolls on along the street, then he slides back and pulls himself up.
 256x256 frames (the column is twice his height) on the SG3_LEFT layout (the base moved 28px left, padded 64px on top: left256.png).
   SUBJ="a colossal pile of living slime and kelp with a wrecked ship stuck in it, pink crystals, net and buoys, a round toothed lamprey mouth and green eyes, four kelp legs and two floppy hooked kelp arms; it has no fixed shape and stretches, melts and splashes like goo"
   rear: left256 -> ?, --frames 4 --seed 1, --pose "facing right, a heap of slime on four kelp legs with two hooked arms raised",
@@ -12,18 +12,24 @@ PixMiniMax clips (tools/pixellab_animate.py), free to deform him (docs/SARGATHOT
     (seeds 0, 2 and 3 stood straight up; seed 1 leans over like a crest). Its last frame is top.png. Then, with
     P="facing right, reared up tall like a wave crest, arms curled forward overhead":
   hold: top -> top, --frames 4 --seed 2, "towering up like a wave about to break, trembling and quivering at the crest, goo wobbling and dripping off it; stays tall in place; tiny movement only, no effects"
-  slam: top -> left256, --frames 8 --seed 3, "the towering slime body crashes forward and down like a breaking ocean wave: it smashes onto the ground in front to the right, splashing a big wave of goo and kelp out along the street to the right, then the goo oozes back and re-forms into a heap on four legs with two raised hooked arms; very sloppy, the shape deforms a lot"
-    (seed 1 splashed off the right edge; seeds 0, 2 and 4 crashed on frame 2 with a smaller wave)
+  slam, in two halves, because free clips collapsed him straight down into his own footprint (he fell back instead of crashing forward):
+    kcrash.png: the crouch strip's first frame (a low heap) moved 45px ahead of the standing pose (17px right on this layout), padded to 256
+    A: top -> kcrash, --frames 4 --seed 2, --pose "facing right, toppling forward",
+      "the towering slime body topples forward to the right like a breaking ocean wave: its top curls over and pitches forward, and the whole mass slams down flat onto the street ahead of it, goo splashing out forward to the right; very sloppy, the shape deforms a lot"
+    its last frame is land.png (PixelLab's own sprawl, ahead of his feet); then
+    B: land -> left256, --frames 4 --seed 1, --pose "facing right, sprawled forward, then pulling back up",
+      "a heap of slime that just slammed down onto the street: a big curling wave of goo surges out of its front and rolls forward along the street to the right, then the wave washes out flat while the slime slides back to the left and pulls itself up, re-forming into a heap on four kelp legs with two raised hooked arms; very sloppy"
+    (from kcrash itself the splash came out small)
 Snap each (python3 -I tools/snap_palette.py clip.png public/assets/sargathoth-s3.png clip-snap.png; the wave is slime, so the base's
 own yellows and greens suit it), then
-  python3 -I tools/sargathoth_s3_heavy.py rear-snap.png hold-snap.png slam-snap.png public/assets/sargathoth-s3.png out-dir
-keeps rear 0-4, hold 0-3, slam 0-8 (the last set to the base exactly), drops specks under 5px (flung goo stays), writes
+  python3 -I tools/sargathoth_s3_heavy.py rear-snap.png hold-snap.png A-snap.png B-snap.png public/assets/sargathoth-s3.png out-dir
+keeps rear 0-4, hold 0-3, slam = A 0, 2, 3, 4 (the landing on frame 3) + B 1-4 + the base exactly (9 frames), drops specks under 5px (flung goo stays), writes
 out-dir/sargathoth-s3-heavy-{rear,hold,slam}.png and prints how far the wave reaches on the slam's frames for SARG.undertowReachStage[3].
 """
 import sys, numpy as np
 from PIL import Image
 from scipy import ndimage as nd
-rear_p, hold_p, slam_p, base_p, out = sys.argv[1:6]; FW = FH = 256; SHIFT = 28
+rear_p, hold_p, a_p, b_p, base_p, out = sys.argv[1:7]; FW = FH = 256; SHIFT = 28
 base = np.asarray(Image.open(base_p).convert('RGBA'))
 left = np.zeros((FH, FW, 4), np.uint8); left[64:, :-SHIFT] = base[:, SHIFT:]
 pal = {tuple(c) for c in np.unique(base[base[..., 3] > 0][:, :3], axis=0)}
@@ -40,9 +46,9 @@ def clean(f):
     if k > 1: sz = nd.sum(f[..., 3] > 0, lab, range(1, k + 1)); f[np.isin(lab, [j + 1 for j in range(k) if sz[j] < 5])] = 0
     return f
 
-r, h, s = load(rear_p), load(hold_p), load(slam_p)
-assert len(r) == 5 and len(h) >= 4 and len(s) == 9, 'expected rear 5, hold 4+, slam 9 frames'
-slam = [clean(f) for f in s]; slam[-1] = left.copy()
+r, h, sa, sb = load(rear_p), load(hold_p), load(a_p), load(b_p)
+assert len(r) == 5 and len(h) >= 4 and len(sa) == 5 and len(sb) == 5, 'expected rear 5, hold 4+, slam halves 5 frames each'
+slam = [clean(f) for f in (sa[0], sa[2], sa[3], sa[4], *sb[1:5])] + [left.copy()]
 for name, fs in (('heavy-rear', [clean(f) for f in r]), ('heavy-hold', [clean(f) for f in h[:4]]), ('heavy-slam', slam)):
     for i, f in enumerate(fs):
         m = f[..., 3] > 0; cols = np.nonzero(m.any(0))[0]; rows = np.nonzero(m.any(1))[0]

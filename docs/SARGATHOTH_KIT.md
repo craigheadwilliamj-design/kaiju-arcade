@@ -226,10 +226,12 @@ A heap of kelp and old net lying on the street.
   where the arm reaches (frame x 247 / 244 / 253, about 97 / 95 / 100 world units ahead of his centre).
 - **Undertow** (`tools/sargathoth_s3_heavy.py`, PixelLab art on `SG3_LEFT` at 256x256, Stage 1 timing, impact 3): he IS the wave.
   The rear swells him into a towering column leaning over like a crest (twice his height, hence 256 tall); the hold quivers at the
-  top; the slam flings goo off the crest, crashes him forward into a heap and rolls a curling wave of slime out along the street,
-  biggest on frame 3, then washes out while he re-forms on his legs. The wave is slime, so it stays in the base palette (Stage 2's
-  needed water colours). Reach: `SARG.undertowReachStage[3]` = 0.855, so the box ends where the wave reaches (frame x 246-248, about
-  96 world units ahead of his centre); the in-game surge still rolls on from the crash frame.
+  top; the slam pitches him forward over his own feet and slams him down sprawled ahead of where he stood (frame 3), a big curling wave
+  of slime surges out of his front and rolls on along the street, and he slides back and pulls himself up. Free slam clips always
+  collapsed him straight down into his footprint (reading as falling backward), so the slam is two clips through a pinned crash key:
+  his crouched heap moved 45px ahead. The wave is slime, so it stays in the base palette. Reach: `SARG.undertowReachStage[3]` = 0.88,
+  so the box ends between his landing (frame x 246) and the wave's farthest roll (253), about 98 world units ahead of his centre; the
+  in-game surge still rolls on from the crash frame.
 - **Registered:** `SARGATHOTH_S3` in `src/presentation.ts` as `stages[3]` with `borrow`, so every move without Stage 3 art plays the
   Stage 1 strip until it's drawn. Test: `tests/sargathoth-s3.test.ts`.
 - **Body box:** none yet (`sargBody()` has no `bodyStage[3]`, so he uses the shared upright body). Measure one once the strips are in.
