@@ -15,7 +15,7 @@ Writes out-dir/sargathoth-s3.png (base, reduced to 64 colours by max coverage so
 orange chain and the brown hull keep their own colours, eyes repainted), sargathoth-s3-idle.png
 (8 frames, 256x192). The walk is rigged and PixelLab-redrawn: tools/sargathoth_s3_walk.py.
   idle: the body swells and settles from the legs up, the frond canopy and the hull sway with a lag that grows with height, the
-        raised arms flex out of phase, the maw breathes open and shut, eyes pulse.
+        raised arms drift loose like slime (a slow wave lagging out to the hooked tips, the two arms out of sync), the maw breathes open and shut, eyes pulse.
 """
 import math, sys, numpy as np
 from PIL import Image
@@ -46,7 +46,11 @@ u = (xc - cx) / (W / 2)                                                        #
 MX, MY, MR = X0 + 121.5, FH - 120 + 67, 9.5
 dm = np.hypot(xc - MX, yc - MY)
 maw = np.clip(1 - dm / MR, 0, 1)
-arches = np.exp(-((hn - .6) / .25) ** 2) * np.clip((np.abs(u) - .45) / .4, 0, 1)
+# the raised arms (art coordinates, as in tools/sargathoth_s3_walk_rig.py): weight 0 at the shoulder rising to 1 at the hook
+ax, ay = xc - X0, yc - (FH - 120)
+def soft(v, edge): return np.clip(v / edge, 0, 1)
+armw = [(soft(66 - ax, 6) * soft(64 - ay, 6) * np.clip(np.hypot(ax - 62, ay - 58) / 55, 0, 1) ** 1.3, 0.0),
+        (soft(ax - 122, 6) * soft(68 - ay, 6) * np.clip(np.hypot(ax - 128, ay - 56) / 55, 0, 1) ** 1.3, 2.2)]
 
 def render(sx, sy, pulse=0.):
     ix = np.floor(sx).astype(int); iy = np.floor(sy).astype(int)
@@ -60,9 +64,10 @@ def idle(t):
     p = 2 * math.pi * t / N
     sv = 1 + .03 * math.sin(p); sh = 1 - .008 * math.sin(p)                   # swell: taller, a touch narrower
     sway = 2.6 * hn ** 1.8 * np.sin(p - 1.8 * hn) + .6 * hn * np.sin(2 * p + 2.4 * hn)
-    flex = 1.6 * arches * np.sign(u) * np.sin(p + 1.2 * np.sign(u))           # outer arches breathe out and in, out of phase
+    flex = sum(5.0 * w * np.sin(p + ph - 2.4 * w) for w, ph in armw)           # arms drift loose, the wave lagging out to the tips
+    droop = sum(3.5 * w * np.cos(p + ph - 2.4 * w) for w, ph in armw)
     mw = 1 + .14 * math.sin(p + 1.5)                                           # maw opens and shuts
-    sy = FH - (FH - yc) / sv - 1.0 * arches * np.sin(p + 2.0)
+    sy = FH - (FH - yc) / sv + droop
     sx = cx + (xc - cx - sway - flex) / sh
     # scale the maw about its centre (inverse map: sample closer in when it opens)
     sx = sx + (MX - sx) * (1 - 1 / mw) * maw; sy = sy + (MY - sy) * (1 - 1 / mw) * maw

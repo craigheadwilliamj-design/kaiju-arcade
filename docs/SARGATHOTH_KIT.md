@@ -176,11 +176,13 @@ A heap of kelp and old net lying on the street.
   so it skips `tools/key_render.py`. It's pasted bottom-aligned at x=36 in a 256x192 frame (`SG3_NATIVE={scale:184/256,anchor:36+128*184/256}`),
   centred (sprite centre 128). That leaves only 36px either side, so attack strips will want a shifted base (`SG3_LEFT`), as Stage 2's card 1 made.
 - **Done:** `sargathoth-s3.png` (base, 64 colours by max coverage, eyes repainted) and `idle` (8 frames) from
-  `tools/sargathoth_s3_anim.py`, a procedural warp: it swells from the legs up, sways the canopy and hull with a lag, flexes the raised
-  arms out of phase and breathes the maw open and shut. `walk` (8 frames, same timing as Stage 1) is a four-legged diagonal
+  `tools/sargathoth_s3_anim.py`, a procedural warp: it swells from the legs up, sways the canopy and hull with a lag, lets the raised
+  arms drift loose and breathes the maw open and shut. `walk` (8 frames, same timing as Stage 1) is a four-legged diagonal
   gait: `tools/sargathoth_s3_walk_rig.py` lifts and swings each leg (back-outer + front-inner, then back-inner + front-outer),
   PixelLab's `/edit-animation-v2` redraws it clean, and `tools/sargathoth_s3_walk.py` assembles it. PixMiniMax alone couldn't find
-  his legs in the tangle (it waved the arms or wobbled him in place), so don't go back to it for leg motion. `run` (8 frames at 16 fps, Stage 1's timing) is the same
+  his legs in the tangle (it waved the arms or wobbled him in place), so don't go back to it for leg motion. His raised arms are
+  loose slime, never rigid: in every strip they flop on a wave that lags out to the hooked tips, the two arms out of sync (9px at
+  the tips walking, 12px running, 5px idling). `run` (8 frames at 16 fps, Stage 1's timing) is the same
   pipeline with the rig's run mode: longer, higher strides, the body sunk and leaning in, the arms streaming back. The strides tear
   globs of kelp-slime off his feet and the run keeps them on purpose (he's a slime guy).
 - **Registered:** `SARGATHOTH_S3` in `src/presentation.ts` as `stages[3]` with `borrow`, so every move without Stage 3 art plays the

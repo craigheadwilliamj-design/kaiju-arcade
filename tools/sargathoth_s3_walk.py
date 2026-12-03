@@ -10,7 +10,7 @@ the arms, wobbled the whole body or floated him, but never stepped. So the motio
 as on Myrmex Stage 2:
   python3 -I tools/sargathoth_s3_walk_rig.py public/assets/sargathoth-s3.png rig.png
   python3 tools/remove_specks.py rig.png rig-c.png 256 4
-  python3 tools/pixellab_edit_animation.py rig-c.png pl.png "clean up the pixel art: crisp dark outlines and clean kelp fronds, keep the exact pose, leg positions, design and colours of every frame" --palette public/assets/sargathoth-s3.png --seed 0
+  python3 tools/pixellab_edit_animation.py rig-c.png pl.png "clean up the pixel art: crisp dark outlines and clean kelp fronds, keep the exact pose, leg and arm positions, design and colours of every frame" --palette public/assets/sargathoth-s3.png --seed 0
   python3 -I tools/snap_palette.py pl.png public/assets/sargathoth-s3.png pl-snap.png
   (/edit-animation-v2, 4 frames a request: 30 generations for the strip.)
 The run is the same pipeline with the rig's run mode (longer, higher strides, body sunk and leaning in, arms streaming back):
