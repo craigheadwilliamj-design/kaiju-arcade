@@ -184,16 +184,18 @@ A heap of kelp and old net lying on the street.
   loose slime, never rigid: in every strip they flop on a wave that lags out to the hooked tips, the two arms out of sync (9px at
   the tips walking, 12px running, 5px idling). `run` (8 frames at 16 fps, Stage 1's timing) is the same
   pipeline with the rig's run mode: longer, higher strides, the body sunk and leaning in, the arms streaming back. The strides tear
-  globs of kelp-slime off his feet and the run keeps them on purpose (he's a slime guy). The jump (`jump-rise` 6, `jump-air` 4,
-  `jump-land` 5, Stage 1's timing) is rigged by `tools/sargathoth_s3_jump_rig.py` and redrawn the same way. The game starts
-  `jumpRise` once he's already airborne, so the rise has no crouch (a first pass squashed there and read like a trampoline): he
-  leaves nose-up with the back legs trailing and the front pair tucking, his crown and arms dragged down by the launch, then
-  catching up into a stretch with the arms whipping up. In the air he levels out, legs tucked and paddling. He lands front feet
-  first, nose down, and his weight carries on after the feet stop (the top sags and bulges, arms slap down), jiggles back up and
-  settles. Nothing scales uniformly: the squash is the top of him lagging the feet. His whole fringe of fronds trails
-  the motion too (the rig's FLOW drag field), and the PixelLab prompt asks it to draw the fronds flowing and dripping rather than
-  only clean outlines, which is where the wet, streaming look comes from. A body that moves as one rigid block reads as stiff. The assembler lines the feet up with the rig's
+  globs of kelp-slime off his feet and the run keeps them on purpose (he's a slime guy). The jump is PixelLab's own motion (`tools/sargathoth_s3_slop.py`, see
+  "He is allowed to slop" below): the rise (7 frames at 24 fps, starting airborne) stretches into a tall dripping column, melts into a
+  round blob raining goo and pulls into the in-air pose; the air loop (4 at 10) wobbles and sags; the landing (8 at 20) splats into
+  a low heap with goo splashing out both sides and oozes back up into the base. 256x256 frames: on 192 the stretch ran off the top.
+  These are visual intros (`jumpLand` plays into the idle and is cut by any move), so they don't keep Stage 1's frame counts. The assembler lines the feet up with the rig's
   (the tucked legs sit above row 191) and makes the landing's last frame the base exactly.
+- **He is allowed to slop.** On every other kaiju we tell PixelLab to keep the sprite's look so nothing gets mashed or smeared.
+  Sargathoth is the exception: he's a walking pile of slime and his body SHOULD change shape as he moves (stretch, melt, splat,
+  drip, re-form). So for his moves, let PixelLab draw the motion (PixMiniMax with only the key poses pinned as first/last frames)
+  and push the prompt toward sloppy, gooey, shape-changing; use a rig only where PixelLab can't find a body part (it couldn't find
+  his four legs for the walk). For the climb, he could goop up the building's side as a sheet of slime and grow his legs back out
+  as he mantles onto the roof.
 - **Registered:** `SARGATHOTH_S3` in `src/presentation.ts` as `stages[3]` with `borrow`, so every move without Stage 3 art plays the
   Stage 1 strip until it's drawn. Test: `tests/sargathoth-s3.test.ts`.
 - **Body box:** none yet (`sargBody()` has no `bodyStage[3]`, so he uses the shared upright body). Measure one once the strips are in.
