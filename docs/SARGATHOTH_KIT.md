@@ -82,7 +82,7 @@ A heap of kelp and old net lying on the street.
 - **Reach (Frond Lash):** Stage 2 has its own `SARG.lashReachStage[2]` = [1.04, 0.97, 1.49]. On Stage 2's body box (`SARG.bodyStage[2]`,
   88 wide) each box ends 34 + 76 x reach ahead of his centre, about 113 / 108 / 147 world units: where the claw lands on each strip's
   reach frame. The rake and backhand end inside a plain fist's reach from his front edge (his bulk is wide; the claws don't reach far past
-  it); the whip lashes well past it. Stages 1 and 3 keep `lashReach` [1.6, 1.75, 1.7] (Stage 3 still plays the Stage 1 strips).
+  it); the whip lashes well past it. Stage 1 keeps `lashReach` [1.6, 1.75, 1.7]; Stage 3 has its own (see "Stage 3 body and art").
 - **Done (Undertow):** `heavy-rear` (5 @ 20, once), `heavy-hold` (4 @ 10, loop) and `heavy-slam` (9 @ 18, once, impact 3), as Stage 1,
   from `tools/sargathoth_s2_heavy.py`, PixelLab art on `SG2_LEFT`. Both arms swell and rise overhead, tremble at the top while held, then
   crash down on the street in front; a breaking wave of kelp and spray bursts up on frame 3 and washes out ahead. The body is snapped to
@@ -218,10 +218,16 @@ A heap of kelp and old net lying on the street.
   the arch top; the grab ends on the carry's first hold. Throw (PixelLab): the hook arm whips up into a huge crescent, lashes far out
   and recoils. Reach: `SARG.grabReachStage[3]` = 1.6, so the box ends where the hook hits the street (frame x 240-253, 94-100 world
   units ahead of his centre).
+- **Frond Lash** (`tools/sargathoth_s3_light.py`, PixelLab art on `SG3_LEFT`, Stage 1 timing): fought with the hooked arms as floppy
+  ropes of kelp. light1 whips the near hook down and rakes it along the street; light2 sweeps the far arm across in front at chest
+  height (its clip ends flinging the arm overhead, so the last frame is set to the base); light3 ropes the near arm out long and low as
+  a whip and reels it in. Ask for the arm "drawn as kelp strands in every frame, never a solid smear or crescent": plain swipe prompts
+  turned it into big swoosh blades. Reach: `SARG.lashReachStage[3]` = [1.08, 1.06, 1.13], so on the shared 48-wide body each box ends
+  where the arm reaches (frame x 247 / 244 / 253, about 97 / 95 / 100 world units ahead of his centre).
 - **Registered:** `SARGATHOTH_S3` in `src/presentation.ts` as `stages[3]` with `borrow`, so every move without Stage 3 art plays the
   Stage 1 strip until it's drawn. Test: `tests/sargathoth-s3.test.ts`.
 - **Body box:** none yet (`sargBody()` has no `bodyStage[3]`, so he uses the shared upright body). Measure one once the strips are in.
-- **Still to draw:** the Frond Lash combo, Undertow, Kelp Line, Bladder Bomb, Anchor Drop
+- **Still to draw:** Undertow, Kelp Line, Bladder Bomb, Anchor Drop
   and Verdant Eruption.
 
 ## Passive — Holdfast

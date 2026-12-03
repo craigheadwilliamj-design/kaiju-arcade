@@ -86,7 +86,7 @@ const SG2_LEFT={scale:143/256,anchor:8+128*143/256};
 const SG3_NATIVE={scale:184/256,anchor:36+128*184/256};
 // The grab and throw reach far out with the near arm, so they're drawn with the base moved 28px left (x 8).
 const SG3_LEFT={scale:184/256,anchor:8+128*184/256};
-// Sargathoth Stage 3 form (in progress): breathing idle, the four-legged walk, the run, the jump, the climb, the crouch and grab/carry/throw so far. `borrow`: every move not drawn yet plays the Stage 1 strip.
+// Sargathoth Stage 3 form (in progress): breathing idle, the four-legged walk, the run, the jump, the climb, the crouch, grab/carry/throw and Frond Lash so far. `borrow`: every move not drawn yet plays the Stage 1 strip.
 const SARGATHOTH_S3:Form={width:120,borrow:true,anims:{idle:{src:'assets/sargathoth-s3-idle.png',frames:8,fps:8,...SG3_NATIVE},walk:{src:'assets/sargathoth-s3-walk.png',frames:8,fps:10,...SG3_NATIVE},
  // Run: the walk rig's run mode (longer, higher strides, sunk and leaning in, arms streaming back), redrawn by PixelLab; keeps the slime globs the strides tear off his feet.
  run:{src:'assets/sargathoth-s3-run.png',frames:8,fps:16,...SG3_NATIVE},
@@ -110,7 +110,12 @@ const SARGATHOTH_S3:Form={width:120,borrow:true,anims:{idle:{src:'assets/sargath
  grab:{src:'assets/sargathoth-s3-grab.png',frames:13,fps:22,once:true,...SG3_LEFT,hold:[[244,191],[244,191],[244,191],[244,191],[244,191],[244,191],[244,191],[240,191],[224,182],[209,158],[212,133],[188,109],[164,86]]},
  carry:{src:'assets/sargathoth-s3-idle.png',frames:8,fps:8,...SG3_NATIVE,hold:[[192,86],[194,84],[198,85],[200,89],[197,92],[191,93],[189,92],[190,89]]},
  carryWalk:{src:'assets/sargathoth-s3-walk.png',frames:8,fps:10,...SG3_NATIVE,hold:[[194,94],[204,89],[198,80],[186,87],[193,94],[203,88],[198,80],[186,87]]},
- throw:{src:'assets/sargathoth-s3-throw.png',frames:8,fps:18,once:true,...SG3_LEFT}}};
+ throw:{src:'assets/sargathoth-s3-throw.png',frames:8,fps:18,once:true,...SG3_LEFT},
+ // Frond Lash (tools/sargathoth_s3_light.py, PixelLab art, SG3_LEFT, Stage 1 timing), fought with the hooked arms as floppy ropes of kelp: light1
+ // whips the near hook down and rakes it along the street; light2 sweeps the far arm across in front at chest height; light3 ropes the near arm
+ // out long low along the street as a whip and reels it in.
+ light1:{src:'assets/sargathoth-s3-light1.png',frames:8,fps:24,once:true,...SG3_LEFT},light2:{src:'assets/sargathoth-s3-light2.png',frames:8,fps:21,once:true,...SG3_LEFT},
+ light3:{src:'assets/sargathoth-s3-light3.png',frames:8,fps:20,once:true,...SG3_LEFT}}};
 const SARGATHOTH_S2:Form={width:120,borrow:true,anims:{idle:{src:'assets/sargathoth-s2-idle.png',frames:8,fps:8,...SG2_NATIVE},walk:{src:'assets/sargathoth-s2-walk.png',frames:8,fps:10,...SG2_NATIVE},
  // Run, jump and crouch (tools/sargathoth_s2_moves.py, procedural warps, Stage 1 timing): a forward-pitched surge with the arms pumping; bunch down and stretch tall
  // on his bladders, float with hair and arms trailing up, slap down wide; sink to about 0.6 of his height, mound spread and claws planted (the Holdfast stance).
@@ -1018,7 +1023,7 @@ export const SPRITES:Record<string,Form&{stages?:Record<number,Form>}>={
  // Sargathoth (mass of kelp grown through maritime debris). Stage 1 so far: breathing idle, lumbering walk, surging run (tools/sargathoth_s1_run.py), bladder jump (tools/sargathoth_s1_jump.py), crouch (tools/sargathoth_s1_crouch.py), climb (tools/sargathoth_s1_climb.py), grab, carry and throw (tools/sargathoth_s1_grab.py, tools/sargathoth_s1_throw.py), the Frond Lash light combo
  // (swipe, backhand with a wind-up behind the mound, net-wrapping whip) and the Undertow heavy strips (rear, hold, slam). Everything else falls back to the idle until it is animated.
  // Stage 2 (SARGATHOTH_S2) is complete: every move has its own Stage 2 strip (borrow is only the safety net); see docs/SARGATHOTH_KIT.md.
- // Stage 3 (SARGATHOTH_S3) has its own idle, walk, run, jump, climb, crouch and grab/carry/throw so far and borrows the rest from Stage 1.
+ // Stage 3 (SARGATHOTH_S3) has its own idle, walk, run, jump, climb, crouch, grab/carry/throw and Frond Lash so far and borrows the rest from Stage 1.
  'Sargathoth':{width:120,anims:{idle:{src:'assets/sargathoth-s1-idle.png',frames:8,fps:8,...SG1_NATIVE},walk:{src:'assets/sargathoth-s1-walk.png',frames:8,fps:10,...SG1_NATIVE},run:{src:'assets/sargathoth-s1-run.png',frames:8,fps:16,...SG1_NATIVE},
   // Jump (tools/sargathoth_s1_jump.py): bunches down, shoots tall on his gas bladders, slaps flat on landing.
   jumpRise:{src:'assets/sargathoth-s1-jump-rise.png',frames:6,fps:24,once:true,...SG1_NATIVE},jumpAir:{src:'assets/sargathoth-s1-jump-air.png',frames:4,fps:10,...SG1_NATIVE},jumpLand:{src:'assets/sargathoth-s1-jump-land.png',frames:5,fps:20,once:true,...SG1_NATIVE},

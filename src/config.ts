@@ -931,7 +931,9 @@ export const XOCHI = {
 export const SARG = {lashReach:[1.6,1.75,1.7] as number[],
  // Stage 2 swings his arms instead of crown tentacles (tools/sargathoth_s2_light.py): the claw tips land about 113, 108 and 147 world units
  // ahead of his centre (rake, backhand, whip), so its boxes (from the bodyStage[2] front) end there. Stages without an entry use lashReach.
- lashReachStage:{2:[1.04,.97,1.49]} as Record<number,number[]>,lashPull:24,
+ // Stage 3 (shared 48-wide body, so boxes end 14 + 76 x reach ahead): the hook rakes the street 97 ahead, the backhand 95, the whip 100
+ // (tools/sargathoth_s3_light.py).
+ lashReachStage:{2:[1.04,.97,1.49],3:[1.08,1.06,1.13]} as Record<number,number[]>,lashPull:24,
  // Stage 1 body box (px at Stage 1, x stage scale): the mound's art is 120 wide and 46 tall (28 crouched), so his box is its bulk (w x h,
  // crouch tall when crouched) instead of the shared 48x69 upright body. Clinging he is turned a quarter, belly to the wall: climbW thin, climbH tall.
  body:{w:80,h:46,crouch:28,climbW:44,climbH:100},

@@ -31,7 +31,7 @@ test('Frond Lash at Stage 2: each box ends where the claw lands on its reach fra
  // x=79.5 and draws 120/143 world units per px. The box starts SARG.bodyStage[2].w/2-10 ahead of his centre (Stage 2's own body box).
  const art=[213,207,254].map(px=>(px+1-(8+128*143/256))*120/143);
  SARG.lashReachStage[2].forEach((k,i)=>{const tip=SARG.bodyStage[2].w/2-10+C.meleeReach*k;assert.ok(Math.abs(tip-art[i])<=3,`S2 hit ${i+1} box ends at ${tip.toFixed(1)}, claw at ${art[i].toFixed(1)}`);});
- assert.equal(SARG.lashReachStage[1],undefined,'Stage 1 keeps lashReach');assert.equal(SARG.lashReachStage[3],undefined,'Stage 3 still plays the Stage 1 strips, so it keeps lashReach');
+ assert.equal(SARG.lashReachStage[1],undefined,'Stage 1 keeps lashReach');assert.ok(SARG.lashReachStage[3],'Stage 3 has its own strips and reach (tests/sargathoth-s3.test.ts)');
 });
 test('Frond Lash at Stage 2: the S2 form draws its own claw strips with exactly the Stage 1 timing',()=>{
  const s2=SPRITES.Sargathoth.stages![2];

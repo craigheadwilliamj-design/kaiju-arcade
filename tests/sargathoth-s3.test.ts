@@ -12,7 +12,7 @@ test('Stage 3: idle, walk, run and crouch come from the Stage 3 form with the St
   assert.equal(animDuration('Sargathoth',a,3),animDuration('Sargathoth',a,1),`${a} duration`);
   assert.equal(!!s3.anims[a].once,!!SPRITES.Sargathoth.anims[a].once,`${a} once`);
  }
- assert.equal(animDuration('Sargathoth','light1',3),animDuration('Sargathoth','light1',1),'an undrawn move plays at Stage 1 timing');
+ assert.equal(animDuration('Sargathoth','heavyRear',3),animDuration('Sargathoth','heavyRear',1),'an undrawn move plays at Stage 1 timing');
 });
 test('Stage 3 jump: his own sloppy PixelLab strips (visual intros, so not bound to Stage 1 frame counts)',()=>{
  const s3=SPRITES.Sargathoth.stages![3];
@@ -48,4 +48,14 @@ test('Stage 3 grab, carry, carry-walk and throw: Stage 1 timing, the hold meets 
  // the hook closes on the prop at frame x 240-244 and reaches 253 at most; the box runs from his centre to the shared body's front edge plus the reach
  const reach=24+VEHICLES.grabReach*SARG.grabReachStage[3],close=(244-(g.anchor as number))*K,far=(254-(g.anchor as number))*K;
  assert.ok(reach>=close&&reach<=far+2,`grab box ends at ${reach.toFixed(1)}, hook ${close.toFixed(1)}..${far.toFixed(1)}`);
+});
+test('Stage 3 Frond Lash: Stage 1 timing, and each box ends where that strip\'s arm reaches',()=>{
+ const s3=SPRITES.Sargathoth.stages![3],K=120/184,far=[247,244,253];   // rightmost art px per strip (tools/sargathoth_s3_light.py)
+ ['light1','light2','light3'].forEach((a,i)=>{
+  assert.match(s3.anims[a]?.src??'',/sargathoth-s3-light/,`${a} comes from the Stage 3 form`);
+  assert.ok(existsSync('public/'+s3.anims[a].src),`${a} strip exists`);
+  assert.equal(animDuration('Sargathoth',a,3),animDuration('Sargathoth',a,1),`${a} duration`);
+  const end=14+76*SARG.lashReachStage[3][i],art=(far[i]+1-(s3.anims[a].anchor as number))*K;
+  assert.ok(Math.abs(end-art)<=2,`${a}: box ends ${end.toFixed(1)}, art ${art.toFixed(1)}`);
+ });
 });
