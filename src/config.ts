@@ -961,7 +961,9 @@ export const SARG = {lashReach:[1.6,1.75,1.7] as number[],
  undertowReach:1.5,
  // Stage 2 brings both arms down and the breaking wave reaches about 131 world units ahead of his centre on the crash frame (141 at its widest),
  // so the box (from the bodyStage[2] front) ends about 137. Stages without an entry use undertowReach.
- undertowReachStage:{2:1.07} as Record<number,number>,surgeRange:300,surgeDamage:.4,surgeSpeed:520,
+ // Stage 3 (shared 48-wide body, box ends 14 + 96 x this ahead): his slime wave reaches frame x 246 on the crash frame and 248 at its widest, about
+ // 96 world units ahead (tools/sargathoth_s3_heavy.py).
+ undertowReachStage:{2:1.07,3:.855} as Record<number,number>,surgeRange:300,surgeDamage:.4,surgeSpeed:520,
  // Slowest kaiju on the roster: walking and running (shift, or a double-tap dash) both scale by moveSpeed, so his run is a lumbering surge, not a sprint.
  moveSpeed:.8,
  // Gas bladders: the worst ground jump on the roster (jump x the normal launch speed), but he falls a little slower (fallGravity x gravity on the way down, not in a dive or roll).

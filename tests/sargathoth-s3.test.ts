@@ -12,7 +12,7 @@ test('Stage 3: idle, walk, run and crouch come from the Stage 3 form with the St
   assert.equal(animDuration('Sargathoth',a,3),animDuration('Sargathoth',a,1),`${a} duration`);
   assert.equal(!!s3.anims[a].once,!!SPRITES.Sargathoth.anims[a].once,`${a} once`);
  }
- assert.equal(animDuration('Sargathoth','heavyRear',3),animDuration('Sargathoth','heavyRear',1),'an undrawn move plays at Stage 1 timing');
+ assert.equal(animDuration('Sargathoth','lineStart',3),animDuration('Sargathoth','lineStart',1),'an undrawn move plays at Stage 1 timing');
 });
 test('Stage 3 jump: his own sloppy PixelLab strips (visual intros, so not bound to Stage 1 frame counts)',()=>{
  const s3=SPRITES.Sargathoth.stages![3];
@@ -58,4 +58,16 @@ test('Stage 3 Frond Lash: Stage 1 timing, and each box ends where that strip\'s 
   const end=14+76*SARG.lashReachStage[3][i],art=(far[i]+1-(s3.anims[a].anchor as number))*K;
   assert.ok(Math.abs(end-art)<=2,`${a}: box ends ${end.toFixed(1)}, art ${art.toFixed(1)}`);
  });
+});
+test('Stage 3 Undertow: Stage 1 timing and impact, and the box ends where the slime wave reaches',()=>{
+ const s3=SPRITES.Sargathoth.stages![3],K=120/184;
+ for(const a of ['heavyRear','heavyHold','heavySlam']){
+  assert.match(s3.anims[a]?.src??'',/sargathoth-s3-heavy/,`${a} comes from the Stage 3 form`);
+  assert.ok(existsSync('public/'+s3.anims[a].src),`${a} strip exists`);
+  assert.equal(animDuration('Sargathoth',a,3),animDuration('Sargathoth',a,1),`${a} duration`);
+  assert.equal(animImpact('Sargathoth',a,3),animImpact('Sargathoth',a,1),`${a} impact`);
+ }
+ // the wave reaches frame x 246 on the crash frame and 248 at its widest (tools/sargathoth_s3_heavy.py)
+ const anchor=s3.anims.heavySlam.anchor as number,end=14+96*SARG.undertowReachStage[3],crash=(246+1-anchor)*K,widest=(248+1-anchor)*K;
+ assert.ok(end>=crash-1&&end<=widest+1,`undertow box ends at ${end.toFixed(1)}, wave ${crash.toFixed(1)}..${widest.toFixed(1)}`);
 });

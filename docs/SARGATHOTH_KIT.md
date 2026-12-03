@@ -224,10 +224,16 @@ A heap of kelp and old net lying on the street.
   a whip and reels it in. Ask for the arm "drawn as kelp strands in every frame, never a solid smear or crescent": plain swipe prompts
   turned it into big swoosh blades. Reach: `SARG.lashReachStage[3]` = [1.08, 1.06, 1.13], so on the shared 48-wide body each box ends
   where the arm reaches (frame x 247 / 244 / 253, about 97 / 95 / 100 world units ahead of his centre).
+- **Undertow** (`tools/sargathoth_s3_heavy.py`, PixelLab art on `SG3_LEFT` at 256x256, Stage 1 timing, impact 3): he IS the wave.
+  The rear swells him into a towering column leaning over like a crest (twice his height, hence 256 tall); the hold quivers at the
+  top; the slam flings goo off the crest, crashes him forward into a heap and rolls a curling wave of slime out along the street,
+  biggest on frame 3, then washes out while he re-forms on his legs. The wave is slime, so it stays in the base palette (Stage 2's
+  needed water colours). Reach: `SARG.undertowReachStage[3]` = 0.855, so the box ends where the wave reaches (frame x 246-248, about
+  96 world units ahead of his centre); the in-game surge still rolls on from the crash frame.
 - **Registered:** `SARGATHOTH_S3` in `src/presentation.ts` as `stages[3]` with `borrow`, so every move without Stage 3 art plays the
   Stage 1 strip until it's drawn. Test: `tests/sargathoth-s3.test.ts`.
 - **Body box:** none yet (`sargBody()` has no `bodyStage[3]`, so he uses the shared upright body). Measure one once the strips are in.
-- **Still to draw:** Undertow, Kelp Line, Bladder Bomb, Anchor Drop
+- **Still to draw:** Kelp Line, Bladder Bomb, Anchor Drop
   and Verdant Eruption.
 
 ## Passive — Holdfast
