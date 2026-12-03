@@ -19,8 +19,10 @@ The run is the same pipeline with the rig's run mode (longer, higher strides, bo
   then remove_specks, the same /edit-animation-v2 prompt (seed 0) and snap_palette as above.
   The long strides tear globs of kelp-slime off the feet (frames 0, 1 and 7, 18-39px each). He's a slime guy: the run keeps them,
   so only specks under 5px go; the walk drops chips under 40px.
-The jump strips come from tools/sargathoth_s3_jump_rig.py (rig-jump-rise/air/land.png), each through remove_specks, the same
-/edit-animation-v2 prompt (seed 0) and snap_palette, then this with the rig strip as the last argument: the feet are lined up with
+The jump strips come from tools/sargathoth_s3_jump_rig.py (rig-jump-rise/air/land.png), each through remove_specks,
+/edit-animation-v2 (seed 0) with a prompt that lets it draw the flow, not just clean outlines:
+  "clean pixel art of a loose slimy kelp monster in motion: its kelp fronds and slime flow, stream and trail with the motion like wet seaweed and drip; keep the body pose, leg and arm positions, design and colours of every frame; crisp dark outlines"
+and snap_palette, then this with the rig strip as the last argument: the feet are lined up with
 the rig's (the tucked legs sit above row 191 mid-jump), and jump-land's last frame is the base exactly so it hands off to the idle.
 Usage: python3 -I tools/sargathoth_s3_walk.py pl-snap.png public/assets/sargathoth-s3.png out-dir walk|run|jump-rise|jump-air|jump-land [rig.png]
 Drops detached chips (see above), lines each frame's feet up with the rig's (row 191 without a rig), checks the palette and edges,

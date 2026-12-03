@@ -190,7 +190,9 @@ A heap of kelp and old net lying on the street.
   leaves nose-up with the back legs trailing and the front pair tucking, his crown and arms dragged down by the launch, then
   catching up into a stretch with the arms whipping up. In the air he levels out, legs tucked and paddling. He lands front feet
   first, nose down, and his weight carries on after the feet stop (the top sags and bulges, arms slap down), jiggles back up and
-  settles. Nothing scales uniformly: the squash is the top of him lagging the feet. The assembler lines the feet up with the rig's
+  settles. Nothing scales uniformly: the squash is the top of him lagging the feet. His whole fringe of fronds trails
+  the motion too (the rig's FLOW drag field), and the PixelLab prompt asks it to draw the fronds flowing and dripping rather than
+  only clean outlines, which is where the wet, streaming look comes from. A body that moves as one rigid block reads as stiff. The assembler lines the feet up with the rig's
   (the tucked legs sit above row 191) and makes the landing's last frame the base exactly.
 - **Registered:** `SARGATHOTH_S3` in `src/presentation.ts` as `stages[3]` with `borrow`, so every move without Stage 3 art plays the
   Stage 1 strip until it's drawn. Test: `tests/sargathoth-s3.test.ts`.
