@@ -184,11 +184,15 @@ A heap of kelp and old net lying on the street.
   loose slime, never rigid: in every strip they flop on a wave that lags out to the hooked tips, the two arms out of sync (9px at
   the tips walking, 12px running, 5px idling). `run` (8 frames at 16 fps, Stage 1's timing) is the same
   pipeline with the rig's run mode: longer, higher strides, the body sunk and leaning in, the arms streaming back. The strides tear
-  globs of kelp-slime off his feet and the run keeps them on purpose (he's a slime guy).
+  globs of kelp-slime off his feet and the run keeps them on purpose (he's a slime guy). The jump (`jump-rise` 6, `jump-air` 4,
+  `jump-land` 5, Stage 1's timing) is rigged by `tools/sargathoth_s3_jump_rig.py` and redrawn the same way: he sags into a squash
+  (legs splayed, arms drooping), springs tall and thin with the arms whipping up and back, hangs with the legs tucked and paddling
+  and the arms floating, then splats wide and flat and rebounds to the base. The assembler lines the feet up with the rig's (the
+  tucked legs sit above row 191) and makes the landing's last frame the base exactly.
 - **Registered:** `SARGATHOTH_S3` in `src/presentation.ts` as `stages[3]` with `borrow`, so every move without Stage 3 art plays the
   Stage 1 strip until it's drawn. Test: `tests/sargathoth-s3.test.ts`.
 - **Body box:** none yet (`sargBody()` has no `bodyStage[3]`, so he uses the shared upright body). Measure one once the strips are in.
-- **Still to draw:** jump, crouch, climb, grab/carry/throw, the Frond Lash combo, Undertow, Kelp Line, Bladder Bomb, Anchor Drop
+- **Still to draw:** crouch, climb, grab/carry/throw, the Frond Lash combo, Undertow, Kelp Line, Bladder Bomb, Anchor Drop
   and Verdant Eruption.
 
 ## Passive — Holdfast
