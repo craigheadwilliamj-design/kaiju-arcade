@@ -118,6 +118,11 @@ const SARGATHOTH_S2:Form={width:120,borrow:true,anims:{idle:{src:'assets/sargath
  // as seawater bursts up; ultRoar rears him up, maw open, arms flung wide, the street erupting in a fan of seawater on frame 4 (the impact); ultPound sways the held pose; ultSettle slumps him back onto the base.
  ultCharge:{src:'assets/sargathoth-s2-ult-charge.png',frames:12,fps:16,once:true,...SG2_NATIVE},ultRoar:{src:'assets/sargathoth-s2-ult-roar.png',frames:8,fps:16,once:true,impact:4,...SG2_NATIVE},
  ultPound:{src:'assets/sargathoth-s2-ult-pound.png',frames:4,fps:10,...SG2_NATIVE},ultSettle:{src:'assets/sargathoth-s2-ult-settle.png',frames:8,fps:12,once:true,...SG2_NATIVE}}};
+// Sargathoth Stage 3 base (base still only, no strips yet): the user's render keyed with tools/key_render.py --square, a 184x120 overgrown
+// giant (ship, chain, net and buoys in the kelp, lime eyes) centred at x=36 in a 256x192 frame, so the anchor is the frame's centre.
+const SG3_NATIVE={scale:184/256,anchor:36+128*184/256};
+// Sargathoth Stage 3 form (base only): the idle is the new still. `borrow` plays the Stage 1 strip for every other move until Stage 3 draws them.
+const SARGATHOTH_S3:Form={width:154,borrow:true,anims:{idle:{src:'assets/sargathoth-s3.png',frames:1,fps:1,...SG3_NATIVE}}};
 const TZ1_LEFT={scale:128/256,anchor:24+128*128/256};
 // Tlézcatl Stage 2 strips: the tlezcatl-s2 base still, a 157x125 semi-upright sprite at x=49 in a 256x192 frame, keyed with tools/key_render.py.
 const TZ2_NATIVE={scale:157/256,anchor:49+128*157/256};
@@ -1020,7 +1025,7 @@ export const SPRITES:Record<string,Form&{stages?:Record<number,Form>}>={
   // Undertow (heavy): the mound swells into a tall column whose crest curls forward (tools/sargathoth_s1_heavy.py), trembles while held, then topples and crashes flat like a breaking wave, spraying debris.
   heavyRear:{src:'assets/sargathoth-s1-heavy-rear.png',frames:5,fps:20,once:true,...SG1_LEFT},heavyHold:{src:'assets/sargathoth-s1-heavy-hold.png',frames:4,fps:10,...SG1_LEFT},
   heavySlam:{src:'assets/sargathoth-s1-heavy-slam.png',frames:9,fps:18,once:true,impact:3,...SG1_LEFT}},
-  stages:{2:SARGATHOTH_S2}},
+  stages:{2:SARGATHOTH_S2,3:SARGATHOTH_S3}},
 };
 // Resolves the form drawn for a kaiju at a stage (stage omitted = base form).
 function form(name:string,stage?:number):Form|undefined{const s=SPRITES[name];return s&&((stage&&s.stages?.[stage])||s);}
