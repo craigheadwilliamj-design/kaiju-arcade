@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build Sargathoth Stage 3's base sprite and its idle / walk strips (procedural, like Stages 1 and 2: every frame is an
+"""Build Sargathoth Stage 3's base sprite and its idle strip (procedural, like Stages 1 and 2: every frame is an
 inverse-mapped, nearest-neighbour warp of the base, so the palette and pixel grid never change).
 
 Usage: python3 -I tools/sargathoth_s3_anim.py s3-render.png out-dir
@@ -12,12 +12,10 @@ centre trunk), crowned with a wrecked ship's hull, studded with pink bloom cryst
 round lamprey maw ringed with teeth. Faces right (the maw is on the right).
 
 Writes out-dir/sargathoth-s3.png (base, reduced to 64 colours by max coverage so the pink crystals, cream teeth and buoys,
-orange chain and the brown hull keep their own colours, eyes repainted), sargathoth-s3-idle.png and sargathoth-s3-walk.png
-(8 frames each, 256x192).
+orange chain and the brown hull keep their own colours, eyes repainted), sargathoth-s3-idle.png
+(8 frames, 256x192). The walk is PixelLab art: tools/sargathoth_s3_walk.py.
   idle: the body swells and settles from the legs up, the frond canopy and the hull sway with a lag that grows with height, the
         outer arches flex out of phase, the maw breathes open and shut, eyes pulse.
-  walk: a tripod gait: the two outer arches lift and step together, then the centre trunk; the body bobs low on each plant and
-        leans into the step, the canopy trails.
 """
 import math, sys, numpy as np
 from PIL import Image
@@ -44,17 +42,10 @@ eye = np.all(base == EYE, axis=2)
 yc = gy + .5; xc = gx + .5
 hn = np.clip((FH - yc) / H, 0, 1)                                              # 0 at the ground, 1 at the crown
 u = (xc - cx) / (W / 2)                                                        # -1 far edge (left), +1 near edge (right)
-ub = (xc - x0) / W                                                             # 0..1 across the sprite
 # the maw: a ring of cream teeth round a dark hole, centred at art (121.5,67)
 MX, MY, MR = X0 + 121.5, FH - 120 + 67, 9.5
 dm = np.hypot(xc - MX, yc - MY)
 maw = np.clip(1 - dm / MR, 0, 1)
-# the three root-legs, by where they meet the ground (art columns 0-48, 55-118, 125-178), fading out by 45% of his height
-def band(a, c):
-    lo, hi = (X0 + a) / 1, (X0 + c) / 1
-    return np.clip(np.minimum(xc - lo + 6, hi + 6 - xc) / 10, 0, 1)
-legh = np.clip(1 - hn / .45, 0, 1) ** 1.3
-outer = (band(0, 48) + band(125, 178)) * legh; centre = band(55, 118) * legh
 arches = np.exp(-((hn - .6) / .25) ** 2) * np.clip((np.abs(u) - .45) / .4, 0, 1)
 
 def render(sx, sy, pulse=0.):
@@ -77,21 +68,7 @@ def idle(t):
     sx = sx + (MX - sx) * (1 - 1 / mw) * maw; sy = sy + (MY - sy) * (1 - 1 / mw) * maw
     return render(sx, sy, .25 * math.sin(p + .8))
 
-def walk(t):
-    p = 2 * math.pi * t / N
-    la, lb = max(0., math.sin(p)), max(0., -math.sin(p))                      # outer arches step on the first half, the centre on the second
-    fa, fb = -math.cos(p), math.cos(p)                                         # each foot swings back-to-front while lifted, front-to-back while planted
-    bob = 2.2 * abs(math.sin(p))                                               # body rises mid-step, drops on each plant
-    lift = 6.0 * (outer * la + centre * lb)
-    stride = 4.0 * (outer * fa + centre * fb) * legh
-    lean = 3.0 * hn ** 1.4 * (.5 + .5 * np.sin(2 * p - 1.2 * hn)) - 1.5          # canopy leans in and trails, twice per cycle
-    lean += 1.4 * hn ** 2 * np.sin(2 * p - 2 * hn)
-    heave = 1 - .025 * math.cos(2 * p)
-    sy = FH - (FH - yc) / heave + bob * (1 - legh) + lift
-    sx = cx + (xc - cx - lean - stride - 1.2 * arches * np.sign(u) * math.sin(p))
-    return render(sx, sy, .2 * math.sin(p + .4))
-
-for name, fn in (('idle', idle), ('walk', walk)):
+for name, fn in (('idle', idle),):
     strip = np.zeros((FH, FW * N, 4), np.uint8)
     for i in range(N):
         f = fn(i); a = f[..., 3] > 0

@@ -175,10 +175,11 @@ A heap of kelp and old net lying on the street.
 - **Base:** the user's art is already clean native pixel art (184x120, binary alpha), committed as `tools/sargathoth-s3-render.png`,
   so it skips `tools/key_render.py`. It's pasted bottom-aligned at x=36 in a 256x192 frame (`SG3_NATIVE={scale:184/256,anchor:36+128*184/256}`),
   centred (sprite centre 128). That leaves only 36px either side, so attack strips will want a shifted base (`SG3_LEFT`), as Stage 2's card 1 made.
-- **Done:** `sargathoth-s3.png` (base, 64 colours by max coverage, eyes repainted), `idle` and `walk` (8 frames each, same timing as
-  Stage 1) from `tools/sargathoth_s3_anim.py`: procedural warps. Idle swells from the legs up, sways the canopy and hull with a lag,
-  flexes the outer arches out of phase and breathes the maw open and shut; walk is a tripod gait (the two outer arches step together,
-  then the centre trunk) with a bob on each plant and the canopy trailing.
+- **Done:** `sargathoth-s3.png` (base, 64 colours by max coverage, eyes repainted) and `idle` (8 frames) from
+  `tools/sargathoth_s3_anim.py`, a procedural warp: it swells from the legs up, sways the canopy and hull with a lag, flexes the outer
+  arches out of phase and breathes the maw open and shut. `walk` (8 frames, same timing as Stage 1) is PixelLab art assembled by
+  `tools/sargathoth_s3_walk.py`: he creeps like a giant tick, the side arches stepping in turn while the body sways low, looping on the
+  base. PixelLab needs the base as the `--last` frame and a prompt that pins the arches as legs, or it flexes them overhead like arms.
 - **Registered:** `SARGATHOTH_S3` in `src/presentation.ts` as `stages[3]` with `borrow`, so every move without Stage 3 art plays the
   Stage 1 strip until it's drawn. Test: `tests/sargathoth-s3.test.ts`.
 - **Body box:** none yet (`sargBody()` has no `bodyStage[3]`, so he uses the shared upright body). Measure one once the strips are in.
