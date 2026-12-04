@@ -979,3 +979,36 @@ export const SARG = {lashReach:[1.6,1.75,1.7] as number[],lashPull:24,
  // ankle-deep for vErupFloodSeconds (Holdfast regen counts it as water) with vErupSnares Kelp Snares scattered through it. All of it is Ultimate damage.
  vErupCharge:.75,vErupSpeed:1650,vErupRange:1100,vErupDamage:60,vErupAirMult:1.5,vErupBuildingDamage:260,vErupDebris:14,vErupDebrisDamage:20,
  vErupSettle:.7,vErupRivalPull:320,vErupFloodSeconds:6,vErupSnares:4};
+
+// ---- Paris rework, card 2: the swarm (docs/PAR_REWORK.md). Read in src/game.ts; every part is opt-in per level (BlockDef `swarm`, `hives`, `hivesAuto`, `swarmOn`).
+// The hazard drones reuse Myrmex's Swarm drones (the `Wasp` flight and sting code) with a `wild` flag: they are nobody's, and sting whatever is nearest.
+export const HIVE = {
+ // Strays: wild drones wandering the view, kept topped up to strays[state-1] (states 1-3; state 4 is twice state 3), never more than strayCap.
+ // A stray lives forever; one that dies (acid, flame) is replaced after `respawn` s, coming in from the top of the view.
+ strays:[3,5,8] as number[],strayCap:16,respawn:4,
+ // Every wild drone: flies at `speed` px/s (x sqrt(stage scale) of nothing: it is the city's, not the kaiju's), picks the nearest target within `aggro` px
+ // (troops, aircraft, civilian cars and, for drones out of a burst hive, the kaiju; never the rival, so Myrmex's own swarm leaves him alone), and stings at most every `sting` s.
+ speed:170,aggro:420,sting:1.1,
+ // Strays are scenery with teeth: they never sting the kaiju, only go for a troop or car within `strayAggro` px and sting at most every `straySting` s.
+ strayAggro:160,straySting:2.4,
+ // A sting: `unit` damage to a troop or aircraft, `kaiju` to the kaiju (environment damage, so it counts against the player like a train; small, so one
+ // burst hive's drones can't take more than about a fifth of a Stage 1 kaiju's health even if every one of them goes for it), `car` wear on a
+ // civilian car (a wreck at `carHP`).
+ unit:4,kaiju:.35,car:5,carHP:20,
+ // Cars count as `carFar` x farther away than they are when a drone picks a target, so troops and the kaiju come first.
+ carFar:2.2,
+ // A hive (BlockDef `hives`: x on the roof of the building standing there) bursts into `burst` wild drones that live `life` s. Bursting one by a hit
+ // scores `points`. Acid dissolves it instead: any corrosion stack on its building (the Vomit stream, a Deluge drop, a seep), with no burst.
+ // A Pounce is a slam first, so it bursts the hive before its acid lands.
+ burst:9,life:8,points:180,
+ // `hivesAuto`: each hive bursts on its own `autoFirst` + i x `autoStagger` s into the level, after `throb` s of warning (it swells and pulses).
+ autoFirst:6,autoStagger:5,throb:1.6,
+ // How the hive is drawn on the roof: a lumpy comb `w` x `h` px. A hive goes on the lowest roof within `near` px of its x, so the camera can see it.
+ w:40,h:30,near:200,
+ // State 3 and 4 tint the mood toward a bruised grey (`tint[0]` at 3, `tint[1]` at 4; k is the mix), like the volcano's ash. State 4 also draws a dark
+ // mass of swarm over the far skyline (`mass` motes) and the rising's banner and shake.
+ tint:[{k:.18,top:'#6d6873',bottom:'#a8a29a',far:'#8a8790',mid:'#6f6c74',near:'#55525a',sun:'#d9d2c0'},
+  {k:.42,top:'#3f3846',bottom:'#837a76',far:'#5f5964',mid:'#4f4a55',near:'#3d3943',sun:'#b9ae9a'}],
+ mass:220,
+ rise:{banner:'THE SWARM RISES',bannerSeconds:2.6,shake:16},
+};

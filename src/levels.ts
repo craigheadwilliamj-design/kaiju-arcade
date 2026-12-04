@@ -112,6 +112,10 @@ export type BlockDef={name:string,screens:number,kind:'district'|'stronghold'|'b
  // Paris rework (card 1), opt-in: `catacombs` puts the catacombs under every street on this level (src/game.ts): a slam caves the street in
  // anywhere, catacombDepth deep, drawn as an ossuary. Set on Montparnasse and the five `par-classic` blocks only (never on a boss arena: its pits stay ordinary).
  catacombs?:true,
+ // Paris rework (card 2, src/config.ts HIVE), opt-in: the swarm. `swarm` 1 strays, 2 hives, 3 clouds (hives may burst on their own, the sky dims), 4 rising (the sky
+ // darkens, strays double). Absent = none. `hives`: x of a hive on the roof of the building standing there; a hit bursts it into wild drones, acid dissolves it.
+ // `hivesAuto`: each hive bursts on its own (HIVE.autoFirst/autoStagger, after a throb). `swarmOn:'target'`: a level at 3 goes to 4 when its stronghold target falls.
+ swarm?:1|2|3|4,hives?:number[],hivesAuto?:true,swarmOn?:'target',
  // Mexico City rework (card 2), opt-in: `volcano` is Popocatépetl's state on this level (1 wisp, 2 plume, 3 ash, 4 erupting; absent = today's skyline, state 0;
  // src/game.ts, CONFIG VOLCANO). `volcanoOn:'target'` (a level that starts at 3) switches to 4 when its stronghold target dies, once. `ashLate:x` (state 2) starts ash
  // falling after the kaiju passes x. Only the Mexico City route levels set them; the other cities and `mex-classic` never do.
@@ -1261,31 +1265,31 @@ const PAR_ROW='s,m,m,_,h,m,s,_,m,h,_,l,m,_',PAR_TALL='h,l,m,_,x,h,_,l,s,_',PAR_L
 const parRep=(unit:string,n:number)=>Array(n).fill(unit).join(',');
 const PARIS:BlockDef[]=[
  // 1. Act 1 (Stage 1, cap 1). Île de la Cité: up out of a sewer outfall in the Seine.
- {...cityLevel('par','Île de la Cité',7,'district',parRep(PAR_LOW,6),[],{startStage:1,cap:1,tier:1}),police:true,air:[sc(3600)]},
+ {...cityLevel('par','Île de la Cité',7,'district',parRep(PAR_LOW,6),[],{startStage:1,cap:1,tier:1}),swarm:1,police:true,air:[sc(3600)]},
  // 2. Le Marais and the Hôtel de Ville.
  {...cityLevel('par','Le Marais and the Hôtel de Ville',7,'stronghold',parRep(PAR_ROW,4),[],{startStage:1,cap:1,tier:2},{target:4000}),
-  target:{x:sc(4000),label:'HÔTEL DE VILLE',art:'command'},police:true,air:[sc(3000)]},
+  target:{x:sc(4000),label:'HÔTEL DE VILLE',art:'command'},swarm:1,police:true,air:[sc(3000)]},
  // 3. Les Halles and Châtelet: the crystal under the Forum lifts the cap to 2, the Gendarmerie rolls in.
- {...cityLevel('par','Les Halles and Châtelet',7,'district',`${PAR_ROW},${parRep(PAR_LOW,4)}`,[],{startStage:1,cap:1,capLift:2,tier:2}),crystal:sc(3900),guard:true,police:true,air:[sc(3000)]},
+ {...cityLevel('par','Les Halles and Châtelet',7,'district',`${PAR_ROW},${parRep(PAR_LOW,4)}`,[],{startStage:1,cap:1,capLift:2,tier:2}),crystal:sc(3900),swarm:1,guard:true,police:true,air:[sc(3000)]},
  // 4. Act 2 (Stage 2, cap 2). Opéra and the Grands Boulevards.
- {...cityLevel('par','Opéra and the Grands Boulevards',7,'district',parRep(PAR_TALL,5),[],{startStage:2,cap:2,tier:2}),guard:true,police:true,air:[sc(2400),sc(4800)]},
+ {...cityLevel('par','Opéra and the Grands Boulevards',7,'district',parRep(PAR_TALL,5),[],{startStage:2,cap:2,tier:2}),swarm:2,hives:[sc(1200),sc(2500),sc(3800),sc(5300)],guard:true,police:true,air:[sc(2400),sc(4800)]},
  // 5. Champs-Élysées: the avenue and the Grand Palais.
  {...cityLevel('par','Champs-Élysées',8,'stronghold',parRep(PAR_ROW,5),[],{startStage:2,cap:2,tier:3},{target:6000}),
-  target:{x:sc(6000),label:'GRAND PALAIS',art:'command'},guard:true,police:true,air:[sc(2600)]},
+  target:{x:sc(6000),label:'GRAND PALAIS',art:'command'},swarm:2,hives:[sc(1400),sc(3000),sc(4600)],guard:true,police:true,air:[sc(2600)]},
  // 6. The Louvre and the Tuileries: there and back from mid-map. The crystal under the inverted pyramid lifts the cap to 3. East exit leads on
  // to Montparnasse (the main route); the west exit, along the river, leads to the secret Versailles.
  {...cityLevel('par','The Louvre and the Tuileries',8,'district',`${parRep(PAR_LOW,3)},>2400,=,=,>4200,=,>5400,${parRep(PAR_LOW,2)}`,[],{startStage:2,cap:2,capLift:3,tier:3}),
-  start:sc(3840),crystal:sc(4400),guard:true,exits:{east:'Montparnasse and the Catacombs',west:'Versailles'}},
+  start:sc(3840),crystal:sc(4400),swarm:2,hives:[sc(1000),sc(2000),sc(5800),sc(6800)],guard:true,exits:{east:'Montparnasse and the Catacombs',west:'Versailles'}},
  // 7. Act 3 (Stage 3, cap 3). Montparnasse and the Catacombs: the one reworked level with the catacombs twist.
- {...cityLevel('par','Montparnasse and the Catacombs',8,'district',parRep(PAR_TALL,6),[],{startStage:3,cap:3,tier:4}),catacombs:true,guard:true,police:true,air:[sc(2600),sc(4400),sc(6400)]},
+ {...cityLevel('par','Montparnasse and the Catacombs',8,'district',parRep(PAR_TALL,6),[],{startStage:3,cap:3,tier:4}),catacombs:true,swarm:3,hives:[sc(1300),sc(2600),sc(4100),sc(5600),sc(6900)],hivesAuto:true,guard:true,police:true,air:[sc(2600),sc(4400),sc(6400)]},
  // 8. Les Invalides: the Military Governor's command post.
  {...cityLevel('par','Les Invalides',8,'stronghold',`${parRep(PAR_LOW,3)},${parRep(PAR_ROW,3)}`,[],{startStage:3,cap:3,tier:4},{target:5600}),
-  target:{x:sc(5600),label:'LES INVALIDES',art:'command'},guard:true,police:true,air:[sc(2600),sc(4000)]},
+  target:{x:sc(5600),label:'LES INVALIDES',art:'command'},swarm:3,swarmOn:'target',hives:[sc(1500),sc(3000),sc(4200)],guard:true,police:true,air:[sc(2600),sc(4000)]},
  // 9. Tour Eiffel (boss): the approach, then the arena. Myrmex is the rival (shared moveset until his kit).
- cityLevel('par','Tour Eiffel',6,'boss',`s,m,h,_,m,s,l,_,h,m`,[],{startStage:3,cap:3,tier:5}),
+ {...cityLevel('par','Tour Eiffel',6,'boss',`s,m,h,_,m,s,l,_,h,m`,[],{startStage:3,cap:3,tier:5}),swarm:4},
  // Secret. Versailles, reached from the Louvre's west exit; rejoins the route at Montparnasse.
  {...cityLevel('par','Versailles',5,'district',parRep('s,r,s,_',5),[],{startStage:3,cap:3,tier:5,secret:true}),
-  after:'Montparnasse and the Catacombs',secretId:'versailles',lore:'THE RER C RUNS WEST TO THE PALACE.',guard:true,police:true},
+  swarm:3,hives:[sc(1200),sc(2600)],after:'Montparnasse and the Catacombs',secretId:'versailles',lore:'THE RER C RUNS WEST TO THE PALACE.',guard:true,police:true},
 ];
 // The old five Paris blocks, kept verbatim as the off-route fixture city 'par-classic' (not in CAMPAIGN, never shown in Free Play,
 // the map or the records). Each has the catacombs (`catacombs`), as the whole city did before the rework.

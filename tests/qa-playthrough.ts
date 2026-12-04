@@ -4,7 +4,9 @@ import {CHECKPOINT_KEY,PERMANENT_KEY,CAMPAIGN,campaignCityIndex,routeLevels} fro
 const h=await bootGame(.75),rows:any[]=[],peaks:Record<string,number>={};let polls=0,landingProbe=false,cityStart=0,peakStage=1,evolutions:Record<string,number>={};
 const check=(s:any)=>{assert.ok(Number.isFinite(s.x)&&Number.isFinite(s.y)&&Number.isFinite(s.hp)&&Number.isFinite(s.score));assert.ok(s.x>=-.001&&s.x+s.width<=s.worldWidth+.001);assert.ok(s.hp>=0&&s.hp<=100);for(const [k,v] of Object.entries(s.entityCounts))peaks[k]=Math.max(peaks[k]||0,Number(v));// Police boats are stationed on the water and sit outside the squad cap (src/military.ts fielded()); everything else is under it.
  // Naval units (police boats, Bay Bridge's warships) are outside the cap, as in the game (NAVAL_UNITS in src/military.ts).
- assert.ok(s.entityCounts.units-s.military.filter((u:any)=>NAVAL_UNITS.has(u.type)).length<=M.caps[s.militaryTier-1], 'military cap');assert.ok(s.entityCounts.enemyShots<=M.projectileCap);assert.ok(s.entityCounts.wrecks<=M.wreckCap);assert.ok(s.shards<=B.shardCap);assert.ok(s.particleCount<=C.particleCap);};
+ // Martial law (src/game.ts escalate) can bump a tier 4 level into tier 5, whose cap (the boss arenas') is lower than tier 4's: the units
+ // already out stay, and the spawner just stops. So the cap that holds is the larger of the current tier's and the level's own.
+ {const n=s.entityCounts.units-s.military.filter((u:any)=>NAVAL_UNITS.has(u.type)).length,own=LEVELS[s.cityIndex]?.[s.blockIndex]?.tier,cap=Math.max(M.caps[s.militaryTier-1],own?M.caps[own-1]:0);if(n>cap)assert.fail(`military cap: ${s.cityCode} block ${s.blockIndex+1}, tier ${s.militaryTier}, ${n} units over ${cap}: ${JSON.stringify(s.military.reduce((o:any,u:any)=>(o[u.type+(u.hp>0?'':'(dead)')]=(o[u.type+(u.hp>0?'':'(dead)')]||0)+1,o),{}))} swarm ${s.swarmState}`);}assert.ok(s.entityCounts.enemyShots<=M.projectileCap);assert.ok(s.entityCounts.wrecks<=M.wreckCap);assert.ok(s.shards<=B.shardCap);assert.ok(s.particleCount<=C.particleCap);};
 function fightBlock(){
  const startFrames=h.frames();let lastX=-1,stuck=0;
  for(let n=0;n<4000;n++){
@@ -72,7 +74,8 @@ function fightBlock(){
   }
   h.step(6);
   const after=h.state();if(Math.abs(after.x-lastX)<.1)stuck++;else stuck=0;lastX=after.x;
-  if(stuck>100&&after.canAct){h.tap('Space');stuck=0;}
+  // Stuck against something: hop it. Belial (Paris) can't stand in the fire for ten seconds at Stage 1, so he tries much sooner.
+  if(stuck>(after.activeKaiju==='Belial'?20:100)&&after.canAct){h.tap('Space');stuck=0;}
  }
  h.release();const s=h.state();rows.push({city:s.cityIndex+1,code:s.cityCode,block:s.blockIndex+1,kind:s.blockKind,stage:s.stage,...(s.blockKind==='boss'?{evolutionSeconds:evolutions}:{}),seconds:Math.round((h.frames()-startFrames)/60),mode:s.mode,hp:Math.round(s.hp),damage:Math.round(s.damageTaken),destruction:Math.round(s.destruction*100),score:s.score,x:Math.round(s.x),objectiveHP:s.objectiveHP,bossHP:s.bossHP});console.log(JSON.stringify(rows.at(-1)));
  assert.ok(['results','conquered'].includes(s.mode),`City ${s.cityIndex+1} block ${s.blockIndex+1}: ${s.mode} x=${s.x} quota=${s.destruction} hp=${s.hp}`);

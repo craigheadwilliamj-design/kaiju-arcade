@@ -1,4 +1,4 @@
-import {SARG,XOCHI,CONEY,CONFIG as C,COMBAT as B,MILITARY as M,MILITARY_FEEL as MF,CAMPAIGN as P,EXPLORE as X,FEEL as F,VEHICLES as VC,MOVE as MV,CITY as Y,FLOORS as FL,RIVER as R,FIRE as FI,RUBBLE as RB,TWISTS as TW,RESPONSE as RS,MAINS as MN,TUNNEL as TN,ELEVATED as EL,WATER as W,SF as SFC,RUNAWAY as RN,SF2,FOG as FOGC,CRACK as CK,GAS as GS,BRIDGE as BR,GATE as GT,KAIBAN_BOSS as KB,TLEZCATL_BOSS as TB,BELIAL_BOSS as BB,EMPIRE as EMP,NYC1,NYC3,PARADE as PD,BULL as BL,STEAM as ST,NYC2,NYC5,VOLCANO as VO,MEX1,MEX2,MEX3,ROCK,SINKHOLE,PICADO,STONE,LEAN,FLAG,TARP,ACID,AZTECA,FLOOD} from './config.ts';
+import {HIVE,SARG,XOCHI,CONEY,CONFIG as C,COMBAT as B,MILITARY as M,MILITARY_FEEL as MF,CAMPAIGN as P,EXPLORE as X,FEEL as F,VEHICLES as VC,MOVE as MV,CITY as Y,FLOORS as FL,RIVER as R,FIRE as FI,RUBBLE as RB,TWISTS as TW,RESPONSE as RS,MAINS as MN,TUNNEL as TN,ELEVATED as EL,WATER as W,SF as SFC,RUNAWAY as RN,SF2,FOG as FOGC,CRACK as CK,GAS as GS,BRIDGE as BR,GATE as GT,KAIBAN_BOSS as KB,TLEZCATL_BOSS as TB,BELIAL_BOSS as BB,EMPIRE as EMP,NYC1,NYC3,PARADE as PD,BULL as BL,STEAM as ST,NYC2,NYC5,VOLCANO as VO,MEX1,MEX2,MEX3,ROCK,SINKHOLE,PICADO,STONE,LEAN,FLAG,TARP,ACID,AZTECA,FLOOD} from './config.ts';
 import {groundAt,groundUnder,setTerrain,terrainPoints,hasTerrain,profileFrom,submerged,waterAt,waterSpans,bedAt,addMound,moundList,deckAt,pitAt,pitList,addPit,depthAt,setPlatforms,platformFloor} from './terrain.ts';
 import {bandAt,bandSpeed,bandRuns,bandJump,blockedStep,drowning,safeGround,nearestDry,startDrown,tickDrown,slideX} from './water.ts';
 import type {Band,Drown} from './water.ts';
@@ -96,10 +96,14 @@ function tickVolcano(dt:number){if(!volcano)return;
   globs.push({x,y:top,vx:(Math.random()*2-1)*40,vy:VO.bombSpeed,grav:B.eruptGravity,life:6,damage:VO.bombDamage*damageMultiplier(combat),size:VO.bombSize*Math.sqrt(scale(combat))*(.8+Math.random()*.4),ult:true,bomb:true});}
  volcanoQueue=volcanoQueue.filter(q=>q.t>0);}
 // The mood the level is drawn in, darkened by the volcano at states 3 and 4 (smog on, a dimmer sun; red and black when erupting). Cached per source mood and state.
-function moodNow():Mood{const m=baseMood();if(volcano<3)return m;
+function moodNow():Mood{const m=baseMood();if(volcano<3)return swarmMood(m);
  if(volcanoMoodKey===m&&volcanoMoodState===volcano&&volcanoMoodOut)return volcanoMoodOut;
  const t=VO.tint[volcano-3],mx=(a:string,b:string)=>hexOk(a)?mixHex(a,b,t.k):b;volcanoMoodKey=m;volcanoMoodState=volcano;
  return volcanoMoodOut={...m,top:mx(m.top,t.top),bottom:mx(m.bottom,t.bottom),far:mx(m.far,t.far),mid:mx(m.mid,t.mid),near:mx(m.near,t.near),sun:mx(m.sun,t.sun),smog:true};}
+// The swarm's states 3 and 4 tint the mood toward a bruised grey (HIVE.tint), cached per source mood and state like the volcano's. Nothing below 3.
+function swarmMood(m:Mood):Mood{if(swarmState<3)return m;if(swarmMoodKey===m&&swarmMoodState===swarmState&&swarmMoodOut)return swarmMoodOut;
+ const t=HIVE.tint[swarmState-3],mx=(a:string,b:string)=>hexOk(a)?mixHex(a,b,t.k):b;swarmMoodKey=m;swarmMoodState=swarmState;
+ return swarmMoodOut={...m,top:mx(m.top,t.top),bottom:mx(m.bottom,t.bottom),far:mx(m.far,t.far),mid:mx(m.mid,t.mid),near:mx(m.near,t.near),sun:mx(m.sun,t.sun)};}
 // A light-driven switch: a hard threshold at `t` normally, a smooth 0..1 ramp `w` wide around it on a level with `moodRamp`.
 function thr(l:number,t:number,w=.2){return block.moodRamp?Math.max(0,Math.min(1,(l-(t-w/2))/w)):l>t?1:0;}
 // The stronghold's target: the central crystal by default; a SF level's `target` makes it a clock tower or a command post (same HP, same hit rules, a taller or wider box).
@@ -357,11 +361,76 @@ type Cloud={x:number,y:number,r:number,life:number,max:number,vx:number};
 let brew:{t:number}|null=null,spit:{t:number,dir:number,charge:number}|null=null,clouds:Cloud[]=[];const poison=new Map<object,{t:number,tick:number,ult?:boolean}>();
 // Myrmex's Ultimate: `swarm` while it charges (released once the drones are out); `wasps` are the drones, which outlive it. `target` is
 // what each one is chasing, `sting` its cooldown, `seed` its weave.
-type Wasp={x:number,y:number,vx:number,vy:number,life:number,sting:number,target:any,seed:number,tr:number[]};
+// `wild` (Paris's swarm, card 2): a hazard drone, nobody's: it stings the nearest troop, aircraft, civilian car or the kaiju (never the rival).
+// `stray` ones wander the view and never expire; `hx`/`hy` is where a wild drone with nothing to chase is drifting.
+type Wasp={x:number,y:number,vx:number,vy:number,life:number,sting:number,target:any,seed:number,tr:number[],wild?:boolean,stray?:boolean,hx?:number,hy?:number};
 // Swarm effects (looks only; see also drawTornado): `hive` is the abdomen bursting open (shockwave ring and flash, `t` seconds since), `stings` the sparks
 // where drones strike.
 let swarm:{released:boolean}|null=null,wasps:Wasp[]=[],hive:{x:number,y:number,t:number}|null=null,stings:{x:number,y:number,t:number}[]=[];
 function poisonTarget(o:object,ult=false){const p=poison.get(o);if(p){p.t=MV.poisonSeconds;if(ult)p.ult=true;}else poison.set(o,{t:MV.poisonSeconds,tick:time,ult});}
+// ---- Paris: the swarm (card 2; docs/PAR_REWORK.md, HIVE in src/config.ts). State 0 (no `swarm` on the level) runs none of it. ----
+// `swarmState` 1 strays, 2 hives, 3 clouds, 4 rising. Hives sit on roofs; a hit bursts one into wild drones, acid dissolves it. The wild drones ride
+// the Swarm Ultimate's `wasps` list with `wild` set, so tickWasps flies them; only their targets, stings and looks differ.
+type Hive={x:number,b:typeof buildings[number],state:'live'|'warn'|'burst'|'dissolved',t:number};
+let swarmState=0,swarmOn=false,swarmRisen=0,hives:Hive[]=[],hiveBursts=0,hiveDissolved=0,strayWait=0,wildStung={units:0,kaiju:0,cars:0},wildKilled=0,swarmMoodKey:Mood|null=null,swarmMoodState=0,swarmMoodOut:Mood|null=null;
+const wildWear=new WeakMap<object,number>(),KAIJU_T={kaiju:true};
+const wildCount=()=>{let n=0;for(const w of wasps)if(w.wild)n++;return n;},ultWasps=()=>{let n=0;for(const w of wasps)if(!w.wild)n++;return n;};
+function setupSwarm(){swarmState=block.swarm??0;swarmOn=block.swarmOn==='target';swarmRisen=0;hiveBursts=0;hiveDissolved=0;strayWait=0;wildStung={units:0,kaiju:0,cars:0};wildKilled=0;
+ hives=[];for(let [i,x] of (block.hives??[]).entries()){
+  // The lowest roof within HIVE.near px of x (so the hive sits where the camera can see it, not up a tower); none, no hive.
+  const b=buildings.filter(o=>o.kind!=='tiny'&&!o.role&&o.hpNow>0&&o.x<x+HIVE.near&&o.x+o.w>x-HIVE.near).sort((a,c)=>a.h-c.h||Math.abs(a.x+a.w/2-x)-Math.abs(c.x+c.w/2-x))[0];
+  if(!b)continue;x=b.x+b.w/2;
+  hives.push({x:Math.max(b.x+HIVE.w/2+4,Math.min(b.x+b.w-HIVE.w/2-4,x)),b,state:'live',t:block.hivesAuto?HIVE.autoFirst+i*HIVE.autoStagger:Infinity});}
+ if(swarmState)for(let i=0;i<strayTarget();i++)spawnStray(true);}
+function strayTarget(){return swarmState<=0?0:Math.min(HIVE.strayCap,swarmState>=4?HIVE.strays[2]*2:HIVE.strays[swarmState-1]);}
+function setSwarm(state:number,o:{on?:boolean}={}){swarmState=Math.max(0,Math.min(4,Math.round(state)));swarmOn=!!o.on;if(!swarmState)wasps=wasps.filter(w=>!w.stray);}
+function hiveTop(h:Hive){return topAt(h.b,h.x)??h.b.base-h.b.h;}
+function spawnStray(anywhere=false){const vw=viewW(),x=camera+(anywhere?Math.random()*vw:(Math.random()<.5?-20:vw+20)),y=anywhere?120+Math.random()*180:60+Math.random()*120;
+ wasps.push({x,y,vx:0,vy:0,life:Infinity,sting:Math.random(),target:null,seed:Math.random()*100,tr:[],wild:true,stray:true,hx:x,hy:y});}
+function burstHive(h:Hive,byItself=false){if(h.state==='burst'||h.state==='dissolved')return;h.state='burst';hiveBursts++;const y=hiveTop(h)-HIVE.h/2;
+ for(let i=0;i<HIVE.burst;i++){const a=-Math.PI*(.1+.8*Math.random()),sp=HIVE.speed*(.8+Math.random()*.8);
+  wasps.push({x:h.x,y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,life:HIVE.life*(.8+Math.random()*.4),sting:.4+Math.random()*.5,target:null,seed:Math.random()*100,tr:[],wild:true,hx:h.x,hy:y-60});}
+ burst(h.x,y,'#d9a441',14);burst(h.x,y,'#3a2a14',8);
+ if(!byItself){award(HIVE.points);action='HIVE BURST';actionTime=1.2;}shake=Math.max(shake,byItself?3:5);}
+function dissolveHive(h:Hive){if(h.state==='burst'||h.state==='dissolved')return;h.state='dissolved';hiveDissolved++;const y=hiveTop(h)-HIVE.h/2;
+ for(let n=0;n<10&&particles.length<C.particleCap;n++)particles.push({x:h.x+(Math.random()-.5)*HIVE.w,y,vx:(Math.random()-.5)*30,vy:-20-Math.random()*40,life:.5+Math.random()*.4,color:Math.random()<.5?'#c8f03a':'#8a7a3a',size:2});
+ action='HIVE DISSOLVED';actionTime=1.2;}
+// A building with a hive on it was hit: acid already on it dissolves the hive, anything else bursts it.
+function hiveStruck(b:typeof buildings[number]){for(const h of hives)if(h.b===b&&(h.state==='live'||h.state==='warn')){if(corr.has(b))dissolveHive(h);else burstHive(h);}}
+// Acid (and Tlézcatl's flame) kills the wild drones it touches.
+function killDrones(x:number,y:number,r:number){if(!wasps.length)return;const r2=r*r;let k=0;
+ for(const w of wasps)if(w.wild&&w.life>0&&(w.x-x)**2+(w.y-y)**2<r2){w.life=0;k++;if(particles.length<C.particleCap)particles.push({x:w.x,y:w.y,vx:0,vy:30,life:.3,color:'#3a2a14',size:2});}
+ if(k){wildKilled+=k;if(swarmState)strayWait=Math.max(strayWait,HIVE.respawn);}}
+function swarmDebug(){return {swarmState,swarmRisen,hiveBursts,hiveDissolved,wildKilled,wildStung:{...wildStung},wild:wildCount(),strays:wasps.filter(w=>w.stray).length,ultDrones:ultWasps(),
+ hiveList:hives.map(h=>({x:h.x,state:h.state,t:h.t,building:buildings.indexOf(h.b),top:hiveTop(h)})),wildList:wasps.filter(w=>w.wild).map(w=>({x:w.x,y:w.y,stray:!!w.stray,target:w.target===KAIJU_T?'kaiju':w.target?(w.target.type??w.target.kind):null}))};}
+function tickHives(dt:number){if(!swarmState&&!hives.length)return;
+ // The rising: a level at 3 with `swarmOn:'target'` goes to 4 when its stronghold target falls (once).
+ if(swarmOn&&swarmState===3&&objective?.shattered){swarmState=4;swarmRisen++;const R=HIVE.rise;shake=Math.max(shake,R.shake);banner={label:R.banner,side:0,life:R.bannerSeconds};action=R.banner;actionTime=R.bannerSeconds;}
+ for(const h of hives){if(h.state==='burst'||h.state==='dissolved')continue;
+  if(corr.has(h.b)){dissolveHive(h);continue;}
+  if(h.b.hpNow<=0||h.b.topple||h.b.lifted){burstHive(h,true);continue;}
+  if(h.t!==Infinity){h.t-=dt;if(h.state==='live'&&h.t<=HIVE.throb)h.state='warn';if(h.t<=0)burstHive(h,true);}}
+ // Acid puddles on the street kill drones that dip into them.
+ for(const p of pools)if(p.acid)for(const w of wasps)if(w.wild&&w.life>0&&w.x>p.x&&w.x<p.x+p.w&&w.y>groundAt(w.x)-20)killDrones(w.x,w.y,4);
+ // Keep the strays topped up (one at a time, from the edge of the view, after a pause when one dies).
+ strayWait=Math.max(0,strayWait-dt);let n=0;for(const w of wasps)if(w.stray)n++;
+ if(n<strayTarget()&&strayWait<=0){spawnStray();strayWait=.6;}
+ // Strays left far behind follow the view along.
+ const vw=viewW();for(const w of wasps)if(w.stray&&(w.x<camera-400||w.x>camera+vw+400)){w.x=camera+(w.x<camera?-20:vw+20);w.tr=[];}}
+// A wild drone's next target: the nearest troop, aircraft, loose civilian car or the kaiju within HIVE.aggro.
+function wildTarget(wp:Wasp){const ag=wp.stray?HIVE.strayAggro:HIVE.aggro;let best:any=null,bd=ag*ag;const see=(o:any,x:number,y:number)=>{const d=(x-wp.x)**2+(y-wp.y)**2;if(d<bd){bd=d;best=o;}};
+ for(const u of military.units)if(u.hp>0)see(u,u.x+u.w/2,u.y+u.h/2);
+ // Cars are the last thing a drone bothers with: they count as HIVE.carFar x farther away.
+ for(const v of vehicles)if(CIVIL_CARS.has(v.kind)&&(v.state==='parked'||v.state==='driving'))see(v,wp.x+(v.x+v.w/2-wp.x)*HIVE.carFar,wp.y+(v.y+v.h/2-wp.y)*HIVE.carFar);
+ // Strays buzz the kaiju but never sting it (they are scenery with teeth for the troops); drones out of a burst hive do.
+ if(!combat.dead&&!wp.stray)see(KAIJU_T,player.x+bodyWidth()/2,player.y+bodyHeight()*.4);
+ return best;}
+function wildAlive(o:any){return !!o&&(o===KAIJU_T?!combat.dead:isCar(o)?o.state==='parked'||o.state==='driving':o.hp>0);}
+const CIVIL_CARS=new Set(['car','van','bus']),isCar=(o:any)=>o!==KAIJU_T&&o.traffic!==undefined&&CIVIL_CARS.has(o.kind);
+function wildSting(wp:Wasp,t:any){const dir=Math.sign(wp.vx)||1;
+ if(t===KAIJU_T){if(receiveHit(combat,HIVE.kaiju,'environment',0,dir)>0){hurtFlash=Math.max(hurtFlash,MF.hurtFlash*.4);}wildStung.kaiju++;}
+ else if(isCar(t)){const w=(wildWear.get(t)??0)+HIVE.car;wildWear.set(t,w);if(t.panic===0)t.panic=1;if(w>=HIVE.carHP)flattenVehicle(t,false);wildStung.cars++;}
+ else{hitUnit(military,t,HIVE.unit,'player',4,dir,true,'blast');wildStung.units++;}}
 // Flame Jet afterburn: a track of fire spots up the wall where the flame touched (x = wall face, y = height above the street, snapped
 // to jetWallCell rows), each burning `t` more seconds. Damage ticks once per building however many spots it has (`burnHits`).
 type Burn={b:typeof buildings[number],x:number,y:number,t:number,size:number,side:number};
@@ -1594,7 +1663,7 @@ function loadBlock(drill=false){
   if(!drill)setupPocket();else pocketRoof=null;
   stations=[];garageDrops=[];rampage=createRampage();rampFlash=0;wires=[];splashes=[];fired=new Set();ultKill=new Set();
   subs=substations(buildings,block.grids);power=gridPowered(subs);roofs=createRoofProps(buildings,block.grids);roofOf=new Map(roofs.map(p=>[p.b,p]));gridOfB=new Map(buildings.map(b=>[b,gridOf(b.x+b.w/2,block.grids)]));
-  poleXs=block.poles??[];poles=createPoles(poleXs,poleXs.map(x=>gridOf(x,block.grids)),Y.poleH,800);vehicles.push(...poles);for(const [kind,xs,color,label] of [['tram',block.streetcars,'#b9402f',''],['cablecar',block.cablecars,'#8a2f2a',''],['bus',block.trolleys,'#c9c3a2','TROLLEY'],['firetruck',block.firetrucks,'#c0392b',''],['bus',block.buses,'#3d6f8a','TRANSIT'],['bull',block.bull===undefined?undefined:[block.bull],'#3b2e24',''],['pole',block.pole===undefined?undefined:[block.pole-FLAG.thick/2],'#d9d6c8',''],['stone',block.stone===undefined?undefined:[block.stone-STONE.d/2],'#b9a37a',''],['carriage',block.carriages,'#2b2830','']] as const)if(xs&&!drill){vehicles.push(...createFleet(kind,xs,nextVehicle,color,label));nextVehicle+=xs.length;}bullBroken=false;bullHinted=false;bullBumpT=0;bullLastX=-1e9;if(block.bull!==undefined&&!drill){const z0=block.bull-BL.clear,z1=block.bull+BL.w+BL.clear;vehicles=vehicles.filter(v=>v.kind==='bull'||v.pole!==undefined||v.x+v.w<z0||v.x>z1);population.civilians=population.civilians.filter(c=>c.x+8<z0||c.x>z1);}if(block.pole!==undefined&&!drill){const z0=block.pole-FLAG.clear,z1=block.pole+FLAG.clear;vehicles=vehicles.filter(v=>v.kind==='pole'||v.pole!==undefined||v.x+v.w<z0||v.x>z1);population.civilians=population.civilians.filter(c=>c.x+8<z0||c.x>z1);}held=null;trafficTimer=0;trafficBudget=!drill&&block.kind!=='boss'?Math.round(worldWidth/C.width*VC.trafficPerScreen):0;shots=[];spit=null;brew=null;clouds=[];bladderT=null;bladders=[];blooms=[];poison.clear();snares=[];kline=null;tangled.clear();playerSnared=0;swarm=null;wasps=[];hive=null;stings=[];keys.clear();shards=[];growths=[];waves=[];tremor=null;debris=null;jet=null;jetFuel=1;jetLocked=false;burns=[];burnHits=new Map();rocks=[];globs=[];pools=[];corr=new Map();spewState={pts:[],land:null,landOn:null};stampede=null;eruption=null;verdant=null;vFlood=null;resetVolcano();deluge=null;rain=[];delugeLandings=[];ambientTimer=0;growthTimer=0;ultimateTimer=0;
+  poleXs=block.poles??[];poles=createPoles(poleXs,poleXs.map(x=>gridOf(x,block.grids)),Y.poleH,800);vehicles.push(...poles);for(const [kind,xs,color,label] of [['tram',block.streetcars,'#b9402f',''],['cablecar',block.cablecars,'#8a2f2a',''],['bus',block.trolleys,'#c9c3a2','TROLLEY'],['firetruck',block.firetrucks,'#c0392b',''],['bus',block.buses,'#3d6f8a','TRANSIT'],['bull',block.bull===undefined?undefined:[block.bull],'#3b2e24',''],['pole',block.pole===undefined?undefined:[block.pole-FLAG.thick/2],'#d9d6c8',''],['stone',block.stone===undefined?undefined:[block.stone-STONE.d/2],'#b9a37a',''],['carriage',block.carriages,'#2b2830','']] as const)if(xs&&!drill){vehicles.push(...createFleet(kind,xs,nextVehicle,color,label));nextVehicle+=xs.length;}bullBroken=false;bullHinted=false;bullBumpT=0;bullLastX=-1e9;if(block.bull!==undefined&&!drill){const z0=block.bull-BL.clear,z1=block.bull+BL.w+BL.clear;vehicles=vehicles.filter(v=>v.kind==='bull'||v.pole!==undefined||v.x+v.w<z0||v.x>z1);population.civilians=population.civilians.filter(c=>c.x+8<z0||c.x>z1);}if(block.pole!==undefined&&!drill){const z0=block.pole-FLAG.clear,z1=block.pole+FLAG.clear;vehicles=vehicles.filter(v=>v.kind==='pole'||v.pole!==undefined||v.x+v.w<z0||v.x>z1);population.civilians=population.civilians.filter(c=>c.x+8<z0||c.x>z1);}held=null;trafficTimer=0;trafficBudget=!drill&&block.kind!=='boss'?Math.round(worldWidth/C.width*VC.trafficPerScreen):0;shots=[];spit=null;brew=null;clouds=[];bladderT=null;bladders=[];blooms=[];poison.clear();snares=[];kline=null;tangled.clear();playerSnared=0;swarm=null;wasps=[];hive=null;stings=[];setupSwarm();keys.clear();shards=[];growths=[];waves=[];tremor=null;debris=null;jet=null;jetFuel=1;jetLocked=false;burns=[];burnHits=new Map();rocks=[];globs=[];pools=[];corr=new Map();spewState={pts:[],land:null,landOn:null};stampede=null;eruption=null;verdant=null;vFlood=null;resetVolcano();deluge=null;rain=[];delugeLandings=[];ambientTimer=0;growthTimer=0;ultimateTimer=0;
  // Campaign levels with their own growth set the stage window; Free Play, drills and the original cities stay fully dynamic.
  if(!drill&&session==='campaign'&&block.startStage)setGrowth(combat,block.startStage,block.cap??3);
  cancelCharge(combat);combat.cooldown=0;combat.rangedCooldown=0;combat.combo=0;combat.comboWindow=0;attack=null;combat.stagger=0;combat.staggerGuard=0;combat.knockback=0;
@@ -1651,6 +1720,7 @@ function dropShards(x:number,count:number){
 // dir: direction of the blow (away from the attacker); at: world point struck, for the hole and debris.
 // `quiet`: a rapid damage tick (the Flame Jet), so no hole, hitstop or shake per tick unless it brings the building down.
 function hit(b:typeof buildings[number],damage:number,fromUltimate=false,dir=player.face,at?:{x:number,y:number},quiet=false){
+ if(hives.length&&damage>0)hiveStruck(b);
  if(b.prop&&b.hpNow>0&&damage>=b.hpNow){const c=({vending:'#d94f4f',trash:'#6d7a52',hotdog:'#e9b44c',taco:'#2f8f6a',morris:'#2f5a45',cafe:'#b9473b',stall:'#c2312b',workbench:'#7a6a4a',kiosk:'#2d5a3f',cab:'#f2c230',cart:'#c2312b',scaffold:'#2f5a45'} as Record<string,string>)[b.prop]??'#888';spawnChunks(b.x+b.w/2,b.base-b.h/2,dir,c,8,1.2);burst(b.x+b.w/2,b.base-b.h/2,c,8);}
  if(style()==='tyo'&&b.h>=TW.quakeHeight&&!quiet&&!fromUltimate&&b.kind!=='tiny'){b.sway=TW.swaySeconds;if(damage<TW.quakeBreak)damage*=TW.quakeKeep;}
  const r=damageBuilding(b,damage*vuln(b));if(!r.damage)return;releaseOccupants(population,buildings.indexOf(b),b.x+b.w/2);award(r.points);heatUp(r.damage*Y.gainPerDamage);if(r.destroyed&&fromUltimate)ultKill.add(b);creditDamage(combat,r.damage,'player',fromUltimate);if(r.destroyed)dropShards(b.x+b.w/2,B.buildingShards);if(!quiet||r.destroyed)burst(b.x+b.w/2,groundAt(b.x+b.w/2)-Math.min(b.h,60),'#e8d8ab',r.destroyed?23:7);if(!quiet||r.destroyed)shake=r.destroyed?5:2;if(r.destroyed||!quiet||!fromUltimate){action=r.destroyed?'STRUCTURE COLLAPSED':quiet?(isBelial()?'ACID':'FLAME JET'):`IMPACT −${Math.round(r.damage)}`;actionTime=1.2;}
@@ -1850,6 +1920,7 @@ function breathe(j:Jet){const s=scale(combat),g=Math.sqrt(s),w=bodyWidth(),h=bod
  j.len=j.stop?Math.max(len,12*g):len;
  const dmg=B.jetDamage*damageMultiplier(combat),kb=B.jetKnockback*(combat.superTime>0?B.superKnockback:1),dir=player.face;
  const inCone=(r:{x:number,y:number,w:number,h:number})=>circles.some(([x,y,rr])=>circleRect(x,y,rr,r));
+ if(wasps.length)for(const [x,y,rr] of circles)killDrones(x,y,rr);
  const tick=(o:object,f:()=>void)=>{if(time-(j.hits.get(o)??-9)<B.jetTick)return;j.hits.set(o,time);f();};
  if(wall){const b=wall,end=circles[circles.length-1];tick(b,()=>hit(b,dmg,false,dir,{x:end[0],y:end[1]},true));if(b.hpNow>0)ignite(b,b.base-end[1],end[0]);}
  if(j.bend<j.len)scorchStreet(j);
@@ -1886,6 +1957,7 @@ function spew(j:Jet,dt:number){const s=scale(combat),g=Math.sqrt(s),w=bodyWidth(
   if(rival&&!rival.dead&&!through.includes(rival)&&overlaps(p,rival))through.push(rival);
   for(const pr of military.projectiles)if(!pr.dead&&WEAPONS[pr.weapon].interceptable&&overlaps(p,{x:pr.x-8,y:pr.y-8,w:16,h:16}))intercept(military,pr);}
  j.len=pts.length;spewState={pts,land,landOn};
+ if(wasps.length)for(let k=0;k<pts.length;k+=3)killDrones(pts[k][0],pts[k][1],12*g);
  for(const o of through){if(o===rival){corrode(o,dt);tick(o,()=>strikeRival(dmg,20,dir));continue;}
   const u=o as Unit;corrode(u,dt);tick(u,()=>hitUnit(military,u,UNITS[u.type].air?dmg*B.vomitAirMult:dmg,'player',20,dir,false,'ranged'));}
  if(wall&&land){const b=wall,at={x:land[0],y:land[1]};corrode(b,dt);tick(b,()=>hit(b,dmg,false,dir,at,true));}
@@ -2237,7 +2309,7 @@ function acidPounce(struck:object[],cx:number,feet:number,w:number,power:number,
  const st=Math.min(B.corrodeMax,MV.pounceStacks+(power>=MV.pounceFullPower?1:0));
  for(const o of struck){const d=o as {hpNow?:number,hp?:number};if((d.hpNow??1)<=0||(d.hp??1)<=0)continue;corrode(o,0);const c=corr.get(o)!;c.expo=Math.max(c.expo,st*B.corrodePerStack);c.stacks=Math.max(c.stacks,st);}
  if(street){const pw=w*MV.pouncePoolWidth*Math.min(1.5,power),cell=Math.round(B.vomitPuddleCell*Math.sqrt(scale(combat)));for(let x=cx-pw/2;x<cx+pw/2;x+=cell)acidPuddle(x);}
- burst(cx,feet-6,'#b8e63a',14+Math.round(power*5));}
+ burst(cx,feet-6,'#b8e63a',14+Math.round(power*5));killDrones(cx,feet-w*.3,w*MV.pouncePoolWidth*.6);}
 // Tlézcatl's lava splash (Magma Dive landing, heavy slam): n molten globs out both ways from x0±spread at the feet, plus an
 // optional pool of width poolW under the impact (street only) and a spray of molten sparks.
 function splashLava(x0:number,feet:number,spread:number,power:number,n:number,poolW:number,sparks:number){
@@ -2565,11 +2637,25 @@ function tickSwarm(dt:number,w:number,h:number){const sw=swarm!;if(combat.ultima
  // They erupt in a fountain, fastest straight up, and fan out from there.
  for(let i=0;i<B.swarmCount;i++){const a=-Math.PI*(.05+.9*Math.random()),sp=v*(.9+Math.random()*1.1)*(1.3-.6*Math.abs(Math.cos(a)));
   wasps.push({x,y,vx:Math.cos(a)*sp*(Math.random()<.5?-1:1),vy:Math.sin(a)*sp,life:B.swarmLife*(.8+Math.random()*.4),sting:.3+Math.random()*.4,target:null,seed:Math.random()*100,tr:[]});}}
+// A wild drone: the Swarm drone's weave and steering at the city's own speed. It chases its target and stings on contact; with nothing in
+// reach it drifts about a point near where it is (strays keep to the upper half of the view).
+function flyWild(wp:Wasp,dt:number){
+ if(!wildAlive(wp.target)||Math.random()<dt*.6)wp.target=wildTarget(wp);
+ const t=wp.target;let tx:number,ty:number;
+ if(t===KAIJU_T){tx=player.x+bodyWidth()/2;ty=player.y+bodyHeight()*.35;}else if(t){tx=t.x+t.w/2;ty=t.y+t.h*.4;}
+ else{if(wp.hx===undefined||Math.hypot((wp.hx??0)-wp.x,(wp.hy??0)-wp.y)<30||Math.random()<dt*.3){wp.hx=wp.x+(Math.random()-.5)*260;wp.hy=Math.max(80,Math.min(C.ground-140,wp.y+(Math.random()-.5)*120));
+   if(wp.stray){wp.hx=Math.max(camera+40,Math.min(camera+viewW()-40,wp.hx));wp.hy=Math.min(wp.hy,300);}}
+  tx=wp.hx!;ty=wp.hy!;}
+ const v=HIVE.speed,dx=tx-wp.x,dy=ty-wp.y,d=Math.hypot(dx,dy)||1,wob=Math.sin(time*7+wp.seed)*.7;
+ const ax=(dx/d*Math.cos(wob)-dy/d*Math.sin(wob))*v,ay=(dy/d*Math.cos(wob)+dx/d*Math.sin(wob))*v;
+ wp.vx+=(ax-wp.vx)*Math.min(1,dt*3);wp.vy+=(ay-wp.vy)*Math.min(1,dt*3);wp.x+=wp.vx*dt;wp.y+=wp.vy*dt;wp.tr.push(wp.x,wp.y);if(wp.tr.length>10)wp.tr.splice(0,2);
+ if(t&&d<14&&wp.sting<=0){wp.sting=(wp.stray?HIVE.straySting:HIVE.sting)*(.8+Math.random()*.4);wildSting(wp,t);wp.vx=-wp.vx*.8;wp.vy=-Math.abs(wp.vy)*.6-50;if(stings.length<60)stings.push({x:wp.x,y:wp.y,t:0});}}
 function tickSwarmFx(dt:number){if(hive&&(hive.t+=dt)>1)hive=null;if(stings.length){for(const k of stings)k.t+=dt;stings=stings.filter(k=>k.t<.22);}}
 // Drones chase the nearest troop, aircraft or the rival in range (else the nearest building), weaving as they fly, and sting what
 // they reach: Ultimate damage plus poison for anything alive, a chunk of damage for a building.
 function tickWasps(dt:number){const g=Math.sqrt(scale(combat)),v=B.swarmSpeed*g,R=B.swarmRange*g,dm=damageMultiplier(combat);
  for(const wp of wasps){wp.life-=dt;wp.sting-=dt;
+  if(wp.wild){flyWild(wp,dt);continue;}
   const alive=(o:any)=>o&&(o===rival?!rival!.dead:o.base!==undefined?o.hpNow>0:o.hp>0);
   if(!alive(wp.target)||Math.random()<dt*.5){let best:any=null,bd=R*R;
    for(const u of military.units)if(u.hp>0){const d=(u.x+u.w/2-wp.x)**2+(u.y+u.h/2-wp.y)**2;if(d<bd){bd=d;best=u;}}
@@ -2620,6 +2706,7 @@ function tickRain(dt:number){const g=Math.sqrt(scale(combat)),cx=player.x+bodyWi
  for(const r of rain){const oy=r.y;r.vy+=B.delugeGravity*g*dt;r.y+=r.vy*dt;
   let stop=groundAt(r.x)-2,roof:typeof buildings[number]|null=null;
   for(const b of buildings){const t=solid(b)&&b.hpNow>0?topAt(b,r.x):null;if(t!==null&&t<stop){stop=t;roof=b;}}
+  if(wasps.length)killDrones(r.x,Math.min(r.y,stop),r.size*3+8);
   const end=Math.min(r.y,stop),box={x:r.x-r.size,y:oy-r.size*2,w:r.size*2,h:end-oy+r.size*2},dir=Math.sign(r.x-cx)||1;
   for(const p of military.projectiles)if(!p.dead&&WEAPONS[p.weapon].interceptable&&overlaps(box,{x:p.x-8,y:p.y-8,w:16,h:16}))intercept(military,p);
   let best:{y:number,f:()=>void}|null=null;const see=(t:{x:number,y:number,w:number,h:number},f:()=>void)=>{if(overlaps(box,t)&&(!best||t.y<best.y))best={y:t.y,f};};
@@ -2974,7 +3061,7 @@ function update(dt:number){
  if(combat.ultimateTime<=0){stampede=null;eruption=null;if(verdant)endVerdant();}
  if(vFlood){vFlood.t-=dt;if(vFlood.t<=0)vFlood=null;}
  if(deluge)tickDeluge(dt,w,h);
- if(swarm)tickSwarm(dt,w,h);if(wasps.length)tickWasps(dt);tickSwarmFx(dt);
+ if(swarm)tickSwarm(dt,w,h);tickHives(dt);if(wasps.length)tickWasps(dt);tickSwarmFx(dt);
  if(combat.ultimateTime>0&&stampede)tickStampede(dt,w,h);
  else if(combat.ultimateTime>0&&eruption)tickEruption(dt,w,h);
  else if(combat.ultimateTime>0&&verdant)tickVerdant(dt,w,h);
@@ -3024,6 +3111,15 @@ function update(dt:number){
 function rect(x:number,y:number,w:number,h:number,color:string){ctx.fillStyle=color;ctx.fillRect(Math.round(x),Math.round(y),Math.round(w),Math.round(h));}
 function text(s:string,x:number,y:number,size=12,color='#e7edde',align:CanvasTextAlign='left'){ctx.fillStyle=color;ctx.font=`bold ${size}px monospace`;ctx.textAlign=align;ctx.fillText(s,Math.round(x),Math.round(y));}
 function poly(points:number[][],color:string){ctx.fillStyle=color;ctx.beginPath();points.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.closePath();ctx.fill();}
+// The swarm in the sky (Paris, states 3 and 4): at 3 a scatter of far specks drifting over the skyline; at 4 a dark churning mass of them banked over
+// the far skyline, pulsing. Far parallax, so it hangs over the city rather than following the kaiju.
+function drawSwarmSky(W:number){if(swarmState<3)return;const big=swarmState>=4,n=big?HIVE.mass:Math.round(HIVE.mass*.3),cx=W*.55-camera*.03,cy=big?120:110;
+ // At 4 a dark smudge first, so the mass reads as one body from a distance.
+ if(big){ctx.fillStyle='#1c1820';for(let k=0;k<5;k++){const ox=Math.sin(time*.4+k*1.7)*40,oy=Math.cos(time*.3+k)*10;ctx.globalAlpha=.16;ctx.beginPath();ctx.ellipse?.(cx+ox+(k-2)*90,cy+oy,170,46,0,0,Math.PI*2);ctx.fill();}}
+ ctx.fillStyle=big?'#15121a':'#3a3640';
+ for(let k=0;k<n;k++){const a=k*2.399+time*(.15+(k%7)*.03),r=(big?40:110)+((k*37)%(big?180:140)),x=cx+Math.cos(a)*r*1.8+Math.sin(time*.7+k)*8,y=cy+Math.sin(a*1.3)*r*.32+Math.cos(time+k)*4;
+  ctx.globalAlpha=big?.6+.3*Math.sin(time*3+k):.4;const z=big?(k%3?3:4):(k%3?2:3);ctx.fillRect(x,y,z,Math.max(1,z-1));}
+ ctx.globalAlpha=1;}
 function background(){
  // W covers the zoomed-out view; layers repeat across it and the street fill runs down past the old 540 floor.
  const W=viewW()+100,top=C.ground-(C.ground+cameraY)/zoom-20,th=CITIES[cityIndex],m=moodNow(),night=m.lights>.6,nightA=thr(m.lights,.6,.4);
@@ -3037,6 +3133,7 @@ function background(){
    if(!moon){ctx.globalAlpha=.18;ctx.beginPath();ctx.arc(sx,sy,r*1.8,0,Math.PI*2);ctx.fill();}ctx.globalAlpha=1;}
   else{const sx=W*.72-camera*.02,sy=m.lights>.6?150:m.lights>.35?250:170,r=m.lights>.35&&m.lights<.6?46:m.lights>.6?18:30;ctx.globalAlpha=m.lights>.6?.9:.75;
   ctx.fillStyle=m.sun;ctx.beginPath();ctx.arc(sx,sy,r,0,Math.PI*2);ctx.fill();if(!night){ctx.globalAlpha=.18;ctx.beginPath();ctx.arc(sx,sy,r*1.8,0,Math.PI*2);ctx.fill();}ctx.globalAlpha=1;}}
+ drawSwarmSky(W);
  if(th.id==='sfo')sfBackdrop(W,m);else{farSkyline(th.style,W,m);
  if(nycDist())nycMidLayers(W,m);else{
  // Two parallax layers of city in the mood's colours; windows light up as the light goes.
@@ -4638,7 +4735,7 @@ function drawEruption(){const e=eruption;if(!e?.blasted)return;const w=bodyWidth
 // While the swarm is out (looks only), a tornado of bugs whirls round him: a funnel narrow at his feet and flaring wide overhead,
 // reaching far above him and leaning as it sways. Each bug spirals up it and wraps back to the bottom; the half of the funnel behind
 // him is drawn before him (smaller, darker) and the front half after. It spins up as the abdomen bursts and thins as drones die.
-function drawTornado(front:boolean){if(!wasps.length)return;const g=Math.sqrt(scale(combat)),f=Math.min(1,wasps.length/B.swarmCount)*Math.min(1,hive?hive.t/.35:1),
+function drawTornado(front:boolean){const nu=ultWasps();if(!nu)return;const g=Math.sqrt(scale(combat)),f=Math.min(1,nu/B.swarmCount)*Math.min(1,hive?hive.t/.35:1),
  w=bodyWidth(),h=bodyHeight(),cx=player.x-camera+w/2,foot=player.y+h,H=Math.max(440,h*4.5),r0=w*.55,r1=r0+H*.5,n=Math.round(650*f),z=Math.max(2.2,2.6*g);
  if(f<=0)return;
  if(!front){// Funnel haze: stacked dark violet bands, wider going up.
@@ -4654,7 +4751,14 @@ function drawTornado(front:boolean){if(!wasps.length)return;const g=Math.sqrt(sc
  if(front)for(let i=0;i<40*f;i++){const a=time*5+i*2.4,t=((i*.37+time*.9)%1)*.25,r=r0*(1+t*2),x=cx+Math.cos(a)*r,y=foot-t*60*g+Math.sin(a)*6*g;
   ctx.globalAlpha=.5*(1-t*4);rect(x-1.5*g,y-1.5*g,3*g,3*g,i%2?'#8d7a66':'#c9a77c');}
  ctx.globalAlpha=1;}
-function drawSwarm(){const g=Math.sqrt(scale(combat)),C2=ctx as any;
+// Hives: a lumpy papery comb stuck to the roof, cells dotted dark, a few drones crawling on it. A warning hive swells and pulses before it goes.
+function drawHives(){for(const h of hives){if(h.state==='burst'||h.state==='dissolved')continue;const sx=h.x-camera;if(sx<-60||sx>viewW()+60)continue;
+ const warn=h.state==='warn',p=warn?1+.12*Math.sin(time*18)+.15*(1-Math.max(0,h.t)/HIVE.throb):1,w=HIVE.w*p,hh=HIVE.h*p,y=hiveTop(h);
+ rect(sx-2,y-4,4,4,'#3a2f22');
+ rect(sx-w/2,y-hh,w,hh*.8,warn?'#c98a2a':'#a88a5a');rect(sx-w/2+3,y-hh-3,w-6,4,'#b89a68');rect(sx-w/2+2,y-hh*.2,w-4,hh*.25,'#8a6e44');
+ for(let k=0;k<6;k++)rect(sx-w/2+4+((k*7)%Math.max(1,w-8)),y-hh+4+((k*5)%Math.max(1,hh*.6)),2,2,'#3a2a14');
+ for(let k=0;k<3;k++){const a=time*2+k*2.1;rect(sx+Math.cos(a)*w*.4-1,y-hh*.5+Math.sin(a*1.3)*hh*.3-1,2,2,'#1f1a12');}}}
+function drawSwarm(){drawHives();const g=Math.sqrt(scale(combat)),C2=ctx as any;
  if(swarm&&!swarm.released&&combat.ultimateTime>0){const w=bodyWidth(),h=bodyHeight(),p=Math.min(1,(B.ultimateDuration-combat.ultimateTime)/B.swarmCharge),
   x=player.x-camera+w/2-player.face*w*.25,y=player.y+h*.55,r=(6+16*p)*g*(1+.18*Math.sin(time*(14+16*p)));
   C2.globalCompositeOperation='lighter';for(const [k,a] of [[2.2,.10],[1.4,.18],[.8,.32],[.4,.55]] as [number,number][]){ctx.globalAlpha=a*(.4+.6*p);ctx.fillStyle=k<.5?'#ffe0ff':'#b23cf0';ctx.beginPath();ctx.arc(x,y,r*k,0,Math.PI*2);ctx.fill();}
@@ -4669,7 +4773,7 @@ function drawSwarm(){const g=Math.sqrt(scale(combat)),C2=ctx as any;
  if(!wasps.length&&!stings.length)return;const vw=viewW(),on=(wp:Wasp)=>wp.x-camera>-40&&wp.x-camera<vw+40;
  // Glow pass.
  C2.globalCompositeOperation='lighter';
- for(const wp of wasps){if(!on(wp))continue;const a=Math.min(1,wp.life*1.5),sx=wp.x-camera;
+ for(const wp of wasps){if(!on(wp)||wp.wild)continue;const a=Math.min(1,wp.life*1.5),sx=wp.x-camera;
   ctx.globalAlpha=.07*a;ctx.fillStyle='#a12ee0';ctx.beginPath();ctx.arc(sx,wp.y,26*g,0,Math.PI*2);ctx.fill();
   ctx.globalAlpha=.22*a;ctx.fillStyle='#d77bff';ctx.beginPath();ctx.arc(sx,wp.y,6*g,0,Math.PI*2);ctx.fill();}
  for(const k of stings){const f=1-k.t/.22,sx=k.x-camera,r=(4+16*k.t/.22)*g;ctx.globalAlpha=.8*f;ctx.fillStyle='#e9a8ff';ctx.beginPath();ctx.arc(sx,k.y,r,0,Math.PI*2);ctx.fill();}
@@ -4677,17 +4781,21 @@ function drawSwarm(){const g=Math.sqrt(scale(combat)),C2=ctx as any;
  // Streaks.
  ctx.lineCap='round';
  for(const wp of wasps){if(!on(wp)||wp.tr.length<4)continue;const a=Math.min(1,wp.life*1.5),n=wp.tr.length;
+  if(wp.wild){ctx.globalAlpha=.3*a;ctx.strokeStyle='#4a3a22';ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(wp.tr[0]-camera,wp.tr[1]);for(let i=2;i<n;i+=2)ctx.lineTo(wp.tr[i]-camera,wp.tr[i+1]);ctx.stroke();continue;}
   ctx.globalAlpha=.45*a;ctx.strokeStyle='#b23cf0';ctx.lineWidth=2.2*g;ctx.beginPath();ctx.moveTo(wp.tr[0]-camera,wp.tr[1]);for(let i=2;i<n;i+=2)ctx.lineTo(wp.tr[i]-camera,wp.tr[i+1]);ctx.stroke();
   ctx.globalAlpha=.7*a;ctx.strokeStyle='#f0b8ff';ctx.lineWidth=1*g;ctx.beginPath();ctx.moveTo(wp.tr[Math.max(0,n-8)]-camera,wp.tr[Math.max(1,n-7)]);ctx.lineTo(wp.x-camera,wp.y);ctx.stroke();}
  ctx.lineCap='butt';
  // Trailing specks.
- for(const wp of wasps){if(!on(wp))continue;const a=Math.min(1,wp.life*1.5),n=wp.tr.length;ctx.globalAlpha=a;
+ for(const wp of wasps){if(!on(wp)||wp.wild)continue;const a=Math.min(1,wp.life*1.5),n=wp.tr.length;ctx.globalAlpha=a;
   for(let k=1;k<=5;k++){const i=Math.max(0,n-2-k*3);if(i>=n)break;const s=wp.seed*k,ox=Math.sin(time*13+s)*(6+3*k)*g,oy=Math.cos(time*11+s*1.7)*(5+3*k)*g,
    px=(n?wp.tr[i]:wp.x)-camera+ox,py=(n?wp.tr[i+1]:wp.y)+oy,z=Math.max(1.5,2.6*g-k*.25);rect(px-z/2,py-z/2,z,z,k%2?'#2a0a14':'#6a1424');
    if(Math.sin(time*70+s)>0)rect(px-z/2,py-z/2-z*.8,z,z*.6,'#ffe9c866');}}
  // Drones.
  for(const wp of wasps){if(!on(wp))continue;const sx=wp.x-camera,f=wp.vx>=0?1:-1,fl=Math.sin(time*60+wp.seed)>0,z=1.8*g,y=wp.y;
   ctx.globalAlpha=Math.min(1,wp.life*1.5);
+  // A wild drone (Paris's swarm): smaller, banded black and amber like a hornet, grey wings; not the kaiju's violet.
+  if(wp.wild){const q=2;rect(sx-2.6*q,y-1.2*q,5.2*q,2.4*q,'#1f1a12');rect(sx-1.6*q,y-1.2*q,1.1*q,2.4*q,'#e0a526');rect(sx+.2*q,y-1.2*q,1.1*q,2.4*q,'#e0a526');rect(sx+f*2.4*q-(f>0?0:1.4*q),y-1*q,1.4*q,1.6*q,'#120e08');
+   ctx.globalAlpha*=.7;rect(sx-1.8*q,y-(fl?3.6:2.6)*q,3.6*q,(fl?1.3:.9)*q,'#e8eef2');ctx.globalAlpha=1;continue;}
   rect(sx-3*z-(f>0?0:0),y-1.5*z,6*z,3*z,'#7a0f12');rect(sx-2.6*z,y-1.3*z,5.2*z,2.3*z,'#d8301f');rect(sx-1.5*z,y-1.3*z,2.5*z,.8*z,'#ff7a4a');
   rect(sx+f*2.6*z-(f>0?0:1.8*z),y-1.2*z,1.8*z,1.8*z,'#2a0606');rect(sx-f*3.4*z-(f>0?1.6*z:0),y-.2*z,1.6*z,1.1*z,'#e08cff');
   ctx.globalAlpha*=.75;rect(sx-2.2*z,y-(fl?4.2:3)*z,4.4*z,(fl?1.6:1)*z,'#fff4e0');rect(sx-1.2*z,y-(fl?2.2:5)*z+(fl?0:1.6*z),2.4*z,1*z,'#ffe9c8');}
@@ -4757,8 +4865,8 @@ function render(){
  drawSeaLions();drawRain();drawFireballs();drawIncoming();
  ctx.restore();ctx.restore();if(eruption?.blasted){rect(0,0,960,540,`rgba(255,80,20,${(.16+.04*Math.sin(time*9)).toFixed(3)})`);if(eruption.flash>0)rect(0,0,960,540,`rgba(255,236,190,${(eruption.flash*1.1).toFixed(3)})`);}
  // The swarm darkens the sky with a violet cast while it's out, and the abdomen bursting flashes the screen.
- if(wasps.length){const f=Math.min(1,wasps.length/B.swarmCount);rect(0,0,960,540,`rgba(48,6,70,${(f*(.24+.04*Math.sin(time*11))).toFixed(3)})`);
-}
+ {const nu=ultWasps();if(nu){const f=Math.min(1,nu/B.swarmCount);rect(0,0,960,540,`rgba(48,6,70,${(f*(.24+.04*Math.sin(time*11))).toFixed(3)})`);
+}}
  if(hive&&hive.t<.18)rect(0,0,960,540,`rgba(236,170,255,${((.18-hive.t)/.18*.45).toFixed(3)})`);
  // The downpour greens the whole sky while it lasts.
  if(rain.length)rect(0,0,960,540,`rgba(150,210,40,${Math.min(.14,rain.length*.004+.04*Math.sin(time*7)**2).toFixed(3)})`);drawAsh();drawRain2();drawFog();hud();
@@ -4821,8 +4929,11 @@ if((window as any).__kaijuTest)Object.defineProperty(window,'kaijuTest',{value:{
  growTo:(n:number)=>{setGrowth(combat,n,3);},
  // Popocatépetl: jump to a skyline state (0-4); `on:true` arms the `volcanoOn:'target'` trigger and `ashLate` sets the state-2 ash line. `volcanoPuff` is the one-off puff hook.
  hitTrain:(i:number,d:number)=>{const t=trains[i];if(!t)return false;hitTrain(t,d);return true;},
+ // Paris's swarm (card 2): jump to a swarm state (0-4; `on:true` arms the `swarmOn:'target'` rising), burst hive i as if hit, or release n wild drones at (x, y).
+ setSwarm:(state:number,o?:{on?:boolean})=>setSwarm(state,o),burstHive:(i:number)=>{const h=hives[i];if(!h)return false;burstHive(h);return true;},
+ spawnWild:(x:number,y:number,n=1)=>{for(let i=0;i<n;i++)wasps.push({x:x+(Math.random()-.5)*10,y:y+(Math.random()-.5)*10,vx:0,vy:0,life:HIVE.life,sting:.5,target:null,seed:Math.random()*100,tr:[],wild:true,hx:x,hy:y});},
  setVolcano:(state:number,o?:{on?:boolean,ashLate?:number})=>setVolcano(state,o),volcanoPuff:()=>volcanoPuff(),smashSlope:(i:number)=>{const s=slopes[i];if(s&&s.alive)hitSlope(s,1e9);},
  shear:(i:number,frac:number)=>{const b=buildings[i];return !!b&&tryShear(b,1e6,{x:b.x+b.w/2,y:b.base-b.h*frac},false,1);},place:(px:number,py:number)=>{player.x=px;player.y=py-bodyHeight();player.vy=0;player.grounded=false;},
  demolish:(frac:number)=>{for(const b of [...buildings].sort((p,q)=>q.value-p.value)){if(destruction(buildings)>=frac)break;if(b.hpNow>0)hit(b,b.hpNow,false,1);}}}});
 function teleport(px:number){player.x=px;player.y=groundAt(px+bodyWidth()/2)-bodyHeight();player.vy=0;camera=Math.max(0,Math.min(worldWidth-viewW(),px-viewW()*.34));safeX=px;}
-Object.defineProperty(window,'kaijuDebug',{get:()=>({...mex2Debug(),...mex3Debug(),...xochiDebug(),...floodDebug(),seepList:seeps.map(v=>({x:v.x,state:v.state,t:v.t,puddle:v.puddle,auto:v.auto})),seepBurned,seepWrecked,seepEaten,seepBursts,pole:{swung:poleSwung,thrown:poleThrown,stops:poleStops,cool:poleCool},pitOut,pitPuffs,tarpBridges,blazeCount:blazes.size,blazing:[...blazes.keys()].map(o=>buildings.indexOf(o as typeof buildings[number])),ventList:vents.map(v=>({x:v.x,state:v.state,t:v.t,auto:v.auto})),ventBlinded,ventScalded,balloons:balloons.map(b=>({x:b.x,y:b.y,alt:b.alt,shape:b.shape,state:b.state,hp:b.hp,tether:b.tether?{x:b.tether.x,y:b.tether.y,state:b.tether.state,w:b.tether.w,h:b.tether.h}:null,cover:b.cover?{...b.cover}:null})),balloonStats:{...balloonStats},sheltered:[...sheltered.entries()].map(([id,b])=>({id,x:b.x})),yard:{drops:yardDrops,buildings:yardBuildings,falling:yardFall.size,list:[...yardFall].map(([b,f])=>({x:b.x,w:b.w,h:b.h,base:b.base,sunk:f.sunk,depth:f.depth,lean:f.lean,dir:f.dir}))},bull:(()=>{const v=vehicles.find(o=>o.kind==='bull');return v?{x:v.x,y:v.y,w:v.w,h:v.h,state:v.state,vx:v.vx,vy:v.vy,hp:v.hp,freed:!!v.freed}:null;})(),bullBroken,bullBreaks,band:footBand(),drowning:drown?drown.phase:null,safeX,mercy:combat.mercy,floor:combat.floor,pitDepth:pitDepth(),blockName:block.name,pocketHP:pocketRoof?pocketRoof.hpNow:null,pocketMax:pocketRoof?pocketRoof.hp:null,shows:shows.length,lanterns:strings.map(q=>({x0:q.x0,x1:q.x1,n:q.n,lit:q.lit.filter(Boolean).length,burning:q.burn.filter(v=>v>0).length,fall:q.fall??null})),slopes:slopes.map(s=>({x0:s.x0,y0:s.y0,x1:s.x1,y1:s.y1,alive:s.alive})),trucks:[...trucks].map(([v,t])=>({x:v.x,mode:t.mode})),guardCalled,formationHP:growths.find(g=>g.big)?.hp??null,formationX:growths.find(g=>g.big)?.x??null,capNow:combat.cap,objective:objective?{x:objective.x,w:objective.w,h:objective.h,art:objective.art,hp:objective.hp,shattered:objective.shattered}:null,depth:(x:number)=>depthAt(x),boats:military.units.filter(u=>u.type==='boat').map(u=>({id:u.id,x:u.x,y:u.y,hp:u.hp})),sinking:sinkers.length,rails:rails.map(r=>({x0:r.x0,x1:r.x1,y:r.y,alive:r.alive,hp:r.hp})),railTrains:railTrains.length,tunnels:tunnels.size,alert,geysers:geysers.length,bombs:bombQueue.length,militaryTier:military.tier,ground:(x:number)=>groundAt(x),street:(x:number)=>bedAt(x),blazeList:[...blazes.keys()].map(b=>buildings.indexOf(b as typeof buildings[number])),blazes:blazes.size,wind:windDir(),mounds:moundList().length,sunk:buildings.filter(b=>b.sink>0).length,swaying:buildings.filter(b=>b.sway>0).length,damageTaken:combat.damageTaken,spans:spans.map(s=>({x0:s.x0,x1:s.x1,hp:s.hp,alive:s.alive})),pits:pitList().map(p=>({...p})),trains:trains.filter(t=>!t.crashed).length,trainsWrecked:wrecked,trainWrecks:trains.filter(t=>t.crashed).length,trainList:trains.map(t=>({x:t.x,dir:t.dir,hp:t.hp,crashed:t.crashed})),cutOff:{...military.cutOff},inWater:submerged(player.x+bodyWidth()/2),rampage:{heat:rampage.heat,mult:rampageMult(rampage),level:rampageLevel(rampage)},power:[...power],roofs:roofs.map(p=>({kind:p.kind,hp:p.hp,dead:p.dead,call:p.call,x:roofBox(p).x,y:roofBox(p).y})),wires:wires.length,poles:poles.map(v=>({x:v.x,upright:upright(v),snapped:!!v.snapped})),creaking:buildings.filter(b=>b.creak>0).length,roles:buildings.filter(b=>b.role).map(b=>({role:b.role,x:b.x,hp:b.hpNow})),barges,cameraY,zoom,camera,mode,clinging:!!clingTo,running,diving:!!dive,rolling:!!roll,anim:currentAnim()[0],airJumps,brewing:brew?brew.t:null,swarmReleased:swarm?swarm.released:null,wasps:wasps.length,waspTargets:wasps.filter(w=>w.target&&w.target.hp!==undefined&&!w.target.base).length,face:player.face,grounded:player.grounded,vy:player.vy,cooldown:combat.cooldown,rangedCooldown:combat.rangedCooldown,canAct:canAct(combat),blockKind:block.kind,cityScore:Math.round(cityScore()),banked:run?.banked??0,buildings:buildings.map(b=>({lean:b.lean??0,tarp:b.tarp,sink:b.sink,tilt:b.tilt,role:b.role,prop:b.prop,deco:b.deco,explosive:!!b.explosive,floors:b.floors.length,base:b.base,x:b.x,y:b.base-b.h,w:b.w,h:b.h,parts:hitParts(b).map(p=>({x:p.x,y:p.y,w:p.w,h:p.h,solid:p.solid})),hp:b.hpNow,kind:b.kind,landmark:!!b.landmark,cache:!!b.cache,topple:b.topple,tiltDir:b.tiltDir,holes:b.holes.length,lifted:b.lifted})),hitstop,chunks:chunks.length,held:held?held.kind:null,vehicles:vehicles.map(v=>({id:v.id,kind:v.kind,label:v.label,hp:v.hp,state:v.state,x:v.x,y:v.y,w:v.w,h:v.h,angle:v.angle,traffic:v.traffic,dir:v.dir,panic:v.panic,burn:v.burn??0,thrown:!!v.thrown,vx:v.vx,vy:v.vy,plows:v.plows})),rival:rival?{x:rival.x,y:rival.y,w:rival.w,h:rival.h,hp:rival.hp,windup:rival.windup,attack:rival.attack}:null,militaryUnits:military.units.map(u=>({type:u.type,x:u.x,y:u.y,hp:u.hp,windup:u.windup,pending:u.pending,stun:u.stun,spotter:u.spotter})),fireballs:fireballs.length,banner:banner?.label??null,action:actionTime>0?action:null,hurtFlash,entityCounts:{units:military.units.length,enemyShots:military.projectiles.length,effects:military.effects.length,wrecks:military.wrecks.length,waves:waves.length,tremorWaves:waves.filter(w=>!w.ult).length,shards:shards.length,particles:particles.length,civilians:population.civilians.length,growths:growths.length,playerShots:shots.length,rocks:rocks.length,lavaGlobs:globs.length,lavaPools:pools.filter(p=>!p.fire&&!p.acid&&!p.venom).length,venomGlobs:globs.filter(g=>g.venom).length,venomGlobY:globs.filter(g=>g.venom).map(g=>g.y),venomGlobX:globs.filter(g=>g.venom).map(g=>g.x),venomPools:pools.filter(p=>p.venom).length,clouds:clouds.map(c=>({x:c.x,y:c.y,r:c.r})),venomPoolX:pools.filter(p=>p.venom).map(p=>p.x+p.w/2),poisoned:poison.size,acidPools:pools.filter(p=>p.acid).length,jetFires:pools.filter(p=>p.fire).length,burning:burns.length},stampeding:!!stampede?.charging,erupting:!!eruption?.blasted,delugeSpout:!!deluge?.spout&&deluge.spoutT<deluge.spoutLen,delugeActive:!!deluge,rainDrops:rain.length,delugeSpawned:deluge?.spawned??0,delugeLandings:[...delugeLandings],delugePools:pools.filter(p=>p.acid&&p.ult).length,eruptGlobs:globs.filter(g=>g.ult).length,eruptPools:pools.filter(p=>p.ult).length,eruptPoolX:pools.filter(p=>p.ult).map(p=>p.x+p.w/2),eruptSpat:eruption?.spat??0,eruptLandings:[...eruptLandings],jet:jet?jet.phase:null,jetFuel,jetLocked,jetAngle:jet?.angle??0,jetLen:jet?.len??0,spewLand:spewState.land,spewLandOn:spewState.landOn,spewPts:spewState.pts.length,corrosion:buildings.map(b=>corr.get(b)?.stacks??0),unitCorrosion:military.units.map(u=>corr.get(u)?.stacks??0),jetOrigin:jet?[jet.ox,jet.oy]:null,activeKaiju,selectedKaiju,introCount,introElapsed,gallery:[...permanent.gallery],freeChoice:{...freeChoice},score:netScore(),destruction:destruction(buildings),exitOpen:objectiveOpen(),x:player.x,y:player.y,crouched:player.crouched,buildingHP:buildings.map(b=>b.hpNow),particleCount:particles.length,shotCount:shots.length,shotY:shots.map(s=>s.y),stage:combat.stage,growthCap:combat.cap,growthFloor:combat.floor,cityCode:CITIES[cityIndex].code,level:{name:block.name,startStage:block.startStage,cap:block.cap,capLift:block.capLift,police:!!block.police},hp:combat.hp,ultimate:combat.ultimate,ultimateTime:combat.ultimateTime,superCharge:combat.superCharge,superTime:combat.superTime,transform:combat.transform,width:bodyWidth(),height:bodyHeight(),charging:combat.charging,charge:combat.charge,combo:combat.combo,shards:shards.length,growths:growths.length,session,cityIndex,blockIndex,worldWidth,objectiveHP:objective?.hp??null,bossHP:rival?.hp??null,bossName:rival?bossName():null,particleDrift:particles.length?particles.reduce((a,q)=>a+q.vx,0)/particles.length:0,checkpoint:checkpoint?{...checkpoint}:null,highScores:permanent.scores.map(r=>({...r})),military:military.units.map(u=>({type:u.type,x:u.x,y:u.y,w:u.w,h:u.h,hp:u.hp,stun:u.stun,cooldown:u.cooldown,burst:u.burst,windup:u.windup})),enemyShots:military.projectiles.length,damageTaken:combat.damageTaken,civilians:population.civilians.filter(c=>!c.squashed&&!c.escaped).length,cars:vehicles.filter(v=>v.state!=='flat').length,...act2Debug(),...act3Debug(),...sargDebug(),...nycDebug(),volcano:{state:volcano,ash:ashActive(),flare:volcanoFlare,flares:volcanoFlares,puffs:volcanoPuffs.length,queued:volcanoQueue.length,bombs:globs.filter(g=>g.bomb).length,dropped:volcanoDropped,blown:volcanoBlown,mood:{smog:!!moodNow().smog,sun:moodNow().sun,top:moodNow().top}}})});
+Object.defineProperty(window,'kaijuDebug',{get:()=>({...swarmDebug(),...mex2Debug(),...mex3Debug(),...xochiDebug(),...floodDebug(),seepList:seeps.map(v=>({x:v.x,state:v.state,t:v.t,puddle:v.puddle,auto:v.auto})),seepBurned,seepWrecked,seepEaten,seepBursts,pole:{swung:poleSwung,thrown:poleThrown,stops:poleStops,cool:poleCool},pitOut,pitPuffs,tarpBridges,blazeCount:blazes.size,blazing:[...blazes.keys()].map(o=>buildings.indexOf(o as typeof buildings[number])),ventList:vents.map(v=>({x:v.x,state:v.state,t:v.t,auto:v.auto})),ventBlinded,ventScalded,balloons:balloons.map(b=>({x:b.x,y:b.y,alt:b.alt,shape:b.shape,state:b.state,hp:b.hp,tether:b.tether?{x:b.tether.x,y:b.tether.y,state:b.tether.state,w:b.tether.w,h:b.tether.h}:null,cover:b.cover?{...b.cover}:null})),balloonStats:{...balloonStats},sheltered:[...sheltered.entries()].map(([id,b])=>({id,x:b.x})),yard:{drops:yardDrops,buildings:yardBuildings,falling:yardFall.size,list:[...yardFall].map(([b,f])=>({x:b.x,w:b.w,h:b.h,base:b.base,sunk:f.sunk,depth:f.depth,lean:f.lean,dir:f.dir}))},bull:(()=>{const v=vehicles.find(o=>o.kind==='bull');return v?{x:v.x,y:v.y,w:v.w,h:v.h,state:v.state,vx:v.vx,vy:v.vy,hp:v.hp,freed:!!v.freed}:null;})(),bullBroken,bullBreaks,band:footBand(),drowning:drown?drown.phase:null,safeX,mercy:combat.mercy,floor:combat.floor,pitDepth:pitDepth(),blockName:block.name,pocketHP:pocketRoof?pocketRoof.hpNow:null,pocketMax:pocketRoof?pocketRoof.hp:null,shows:shows.length,lanterns:strings.map(q=>({x0:q.x0,x1:q.x1,n:q.n,lit:q.lit.filter(Boolean).length,burning:q.burn.filter(v=>v>0).length,fall:q.fall??null})),slopes:slopes.map(s=>({x0:s.x0,y0:s.y0,x1:s.x1,y1:s.y1,alive:s.alive})),trucks:[...trucks].map(([v,t])=>({x:v.x,mode:t.mode})),guardCalled,formationHP:growths.find(g=>g.big)?.hp??null,formationX:growths.find(g=>g.big)?.x??null,capNow:combat.cap,objective:objective?{x:objective.x,w:objective.w,h:objective.h,art:objective.art,hp:objective.hp,shattered:objective.shattered}:null,depth:(x:number)=>depthAt(x),boats:military.units.filter(u=>u.type==='boat').map(u=>({id:u.id,x:u.x,y:u.y,hp:u.hp})),sinking:sinkers.length,rails:rails.map(r=>({x0:r.x0,x1:r.x1,y:r.y,alive:r.alive,hp:r.hp})),railTrains:railTrains.length,tunnels:tunnels.size,alert,geysers:geysers.length,bombs:bombQueue.length,militaryTier:military.tier,ground:(x:number)=>groundAt(x),street:(x:number)=>bedAt(x),blazeList:[...blazes.keys()].map(b=>buildings.indexOf(b as typeof buildings[number])),blazes:blazes.size,wind:windDir(),mounds:moundList().length,sunk:buildings.filter(b=>b.sink>0).length,swaying:buildings.filter(b=>b.sway>0).length,damageTaken:combat.damageTaken,spans:spans.map(s=>({x0:s.x0,x1:s.x1,hp:s.hp,alive:s.alive})),pits:pitList().map(p=>({...p})),trains:trains.filter(t=>!t.crashed).length,trainsWrecked:wrecked,trainWrecks:trains.filter(t=>t.crashed).length,trainList:trains.map(t=>({x:t.x,dir:t.dir,hp:t.hp,crashed:t.crashed})),cutOff:{...military.cutOff},inWater:submerged(player.x+bodyWidth()/2),rampage:{heat:rampage.heat,mult:rampageMult(rampage),level:rampageLevel(rampage)},power:[...power],roofs:roofs.map(p=>({kind:p.kind,hp:p.hp,dead:p.dead,call:p.call,x:roofBox(p).x,y:roofBox(p).y})),wires:wires.length,poles:poles.map(v=>({x:v.x,upright:upright(v),snapped:!!v.snapped})),creaking:buildings.filter(b=>b.creak>0).length,roles:buildings.filter(b=>b.role).map(b=>({role:b.role,x:b.x,hp:b.hpNow})),barges,cameraY,zoom,camera,mode,clinging:!!clingTo,running,diving:!!dive,rolling:!!roll,anim:currentAnim()[0],airJumps,brewing:brew?brew.t:null,swarmReleased:swarm?swarm.released:null,wasps:wasps.length,waspTargets:wasps.filter(w=>w.target&&w.target.hp!==undefined&&!w.target.base).length,face:player.face,grounded:player.grounded,vy:player.vy,cooldown:combat.cooldown,rangedCooldown:combat.rangedCooldown,canAct:canAct(combat),blockKind:block.kind,cityScore:Math.round(cityScore()),banked:run?.banked??0,buildings:buildings.map(b=>({lean:b.lean??0,tarp:b.tarp,sink:b.sink,tilt:b.tilt,role:b.role,prop:b.prop,deco:b.deco,explosive:!!b.explosive,floors:b.floors.length,base:b.base,x:b.x,y:b.base-b.h,w:b.w,h:b.h,parts:hitParts(b).map(p=>({x:p.x,y:p.y,w:p.w,h:p.h,solid:p.solid})),hp:b.hpNow,kind:b.kind,landmark:!!b.landmark,cache:!!b.cache,topple:b.topple,tiltDir:b.tiltDir,holes:b.holes.length,lifted:b.lifted})),hitstop,chunks:chunks.length,held:held?held.kind:null,vehicles:vehicles.map(v=>({id:v.id,kind:v.kind,label:v.label,hp:v.hp,state:v.state,x:v.x,y:v.y,w:v.w,h:v.h,angle:v.angle,traffic:v.traffic,dir:v.dir,panic:v.panic,burn:v.burn??0,thrown:!!v.thrown,vx:v.vx,vy:v.vy,plows:v.plows})),rival:rival?{x:rival.x,y:rival.y,w:rival.w,h:rival.h,hp:rival.hp,windup:rival.windup,attack:rival.attack}:null,militaryUnits:military.units.map(u=>({type:u.type,x:u.x,y:u.y,hp:u.hp,windup:u.windup,pending:u.pending,stun:u.stun,spotter:u.spotter})),fireballs:fireballs.length,banner:banner?.label??null,action:actionTime>0?action:null,hurtFlash,entityCounts:{units:military.units.length,enemyShots:military.projectiles.length,effects:military.effects.length,wrecks:military.wrecks.length,waves:waves.length,tremorWaves:waves.filter(w=>!w.ult).length,shards:shards.length,particles:particles.length,civilians:population.civilians.length,growths:growths.length,playerShots:shots.length,rocks:rocks.length,lavaGlobs:globs.length,lavaPools:pools.filter(p=>!p.fire&&!p.acid&&!p.venom).length,venomGlobs:globs.filter(g=>g.venom).length,venomGlobY:globs.filter(g=>g.venom).map(g=>g.y),venomGlobX:globs.filter(g=>g.venom).map(g=>g.x),venomPools:pools.filter(p=>p.venom).length,clouds:clouds.map(c=>({x:c.x,y:c.y,r:c.r})),venomPoolX:pools.filter(p=>p.venom).map(p=>p.x+p.w/2),poisoned:poison.size,acidPools:pools.filter(p=>p.acid).length,jetFires:pools.filter(p=>p.fire).length,burning:burns.length},stampeding:!!stampede?.charging,erupting:!!eruption?.blasted,delugeSpout:!!deluge?.spout&&deluge.spoutT<deluge.spoutLen,delugeActive:!!deluge,rainDrops:rain.length,delugeSpawned:deluge?.spawned??0,delugeLandings:[...delugeLandings],delugePools:pools.filter(p=>p.acid&&p.ult).length,eruptGlobs:globs.filter(g=>g.ult).length,eruptPools:pools.filter(p=>p.ult).length,eruptPoolX:pools.filter(p=>p.ult).map(p=>p.x+p.w/2),eruptSpat:eruption?.spat??0,eruptLandings:[...eruptLandings],jet:jet?jet.phase:null,jetFuel,jetLocked,jetAngle:jet?.angle??0,jetLen:jet?.len??0,spewLand:spewState.land,spewLandOn:spewState.landOn,spewPts:spewState.pts.length,corrosion:buildings.map(b=>corr.get(b)?.stacks??0),unitCorrosion:military.units.map(u=>corr.get(u)?.stacks??0),jetOrigin:jet?[jet.ox,jet.oy]:null,activeKaiju,selectedKaiju,introCount,introElapsed,gallery:[...permanent.gallery],freeChoice:{...freeChoice},score:netScore(),destruction:destruction(buildings),exitOpen:objectiveOpen(),x:player.x,y:player.y,crouched:player.crouched,buildingHP:buildings.map(b=>b.hpNow),particleCount:particles.length,shotCount:shots.length,shotY:shots.map(s=>s.y),stage:combat.stage,growthCap:combat.cap,growthFloor:combat.floor,cityCode:CITIES[cityIndex].code,level:{name:block.name,startStage:block.startStage,cap:block.cap,capLift:block.capLift,police:!!block.police},hp:combat.hp,ultimate:combat.ultimate,ultimateTime:combat.ultimateTime,superCharge:combat.superCharge,superTime:combat.superTime,transform:combat.transform,width:bodyWidth(),height:bodyHeight(),charging:combat.charging,charge:combat.charge,combo:combat.combo,shards:shards.length,growths:growths.length,session,cityIndex,blockIndex,worldWidth,objectiveHP:objective?.hp??null,bossHP:rival?.hp??null,bossName:rival?bossName():null,particleDrift:particles.length?particles.reduce((a,q)=>a+q.vx,0)/particles.length:0,checkpoint:checkpoint?{...checkpoint}:null,highScores:permanent.scores.map(r=>({...r})),military:military.units.map(u=>({type:u.type,x:u.x,y:u.y,w:u.w,h:u.h,hp:u.hp,stun:u.stun,cooldown:u.cooldown,burst:u.burst,windup:u.windup})),enemyShots:military.projectiles.length,damageTaken:combat.damageTaken,civilians:population.civilians.filter(c=>!c.squashed&&!c.escaped).length,cars:vehicles.filter(v=>v.state!=='flat').length,...act2Debug(),...act3Debug(),...sargDebug(),...nycDebug(),volcano:{state:volcano,ash:ashActive(),flare:volcanoFlare,flares:volcanoFlares,puffs:volcanoPuffs.length,queued:volcanoQueue.length,bombs:globs.filter(g=>g.bomb).length,dropped:volcanoDropped,blown:volcanoBlown,mood:{smog:!!moodNow().smog,sun:moodNow().sun,top:moodNow().top}}})});
