@@ -137,9 +137,11 @@ A heap of kelp and old net lying on the street.
   held up over his head** (Stage 1 balanced it on the crown). Every strip meets in one held pose, the throw's first frame, so grab,
   carry, carry-walk and throw never pop. Grab (PixelLab): the claw reaches down to the street in front, closes round the prop, hoists it
   through the chest and raises it overhead, ending exactly on the held pose. Carry (PixelLab): a breathing loop on the held pose, claw
-  steady. Carry-walk: the Stage 2 walk warp (same constants and base geometry as `tools/sargathoth_s2_anim.py`) run on the held pose, so
-  the mound rolls and the far arm swings exactly as in the walk while the raised claw only leans with the crown; its far claw tips clip
-  the left frame edge on two frames (PixelLab's walks slid the whole body 20-30px and shed the far arm as leaves). Throw (PixelLab):
+  steady. Carry-walk: the walk rig's carry mode (`tools/sargathoth_s2_rig.py ... carry`) on the held pose, redrawn by PixelLab and
+  assembled by `tools/sargathoth_s2_walk.py` (which prints the hold points): the mound sloshes and the far arm flops as in the walk
+  (held in a little so its claw stays off the left frame edge), the raised claw sways 3px and leans with the crown so the prop rides
+  steady (PixelLab's own walks slid the whole body 20-30px and shed the far arm as leaves; frames 4-7 are a second redraw seed, the
+  first darkened the raised claw). Throw (PixelLab):
   from the held pose the claw hurls forward and down overhand, flings open at full stretch and swings back to his side; the release
   frame's hairline swoosh is stripped by a 3x3 opening. Hold points (printed by the script) follow the claw: on the street at frame x 155
   while it reaches and closes (frames 0-5), hanging in it as it lifts (6), then in the raised fist, measured automatically as the fist's
