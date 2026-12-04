@@ -20,7 +20,13 @@ test('move lists: signature moves are per kaiju, combat and controls are shared'
  assert.ok(names('Kaiban').includes('Stampede')&&names('Kaiban').includes('Debris Shotgun')&&!names('Kaiban').includes('Cannonball'));
  assert.ok(names('Kaiban').includes('Gore Charge')&&names('Kaiban').includes('Meteor Drop'));
  assert.ok(names('Tlézcatl').includes('Magma Dive'));assert.ok(names('Belial').includes('Acid Pounce'));
- for(const k of ['Mogurodon','Kaiban','Belial']){assert.ok(names(k).includes('Pound')&&names(k).some(n=>/Slam$|Meteor Drop|Acid Pounce/.test(n)));assert.ok(moveList(k).controls.flatMap(s=>s.moves).some(m=>m.name==='Leap-grab'));}
+ // Every finished kaiju has named basics (light combo, heavy, pound); Sargathoth has his full kit instead of the placeholder list.
+ const basics={Mogurodon:['Quarry Claws','Bedrock Breaker','Aftershock'],Tlézcatl:['Obsidian Rake','Caldera Crash','Forge Hammer'],Belial:['Caustic Rake','Sulfur Scythe','Brimstone Stamp'],
+  Kaiban:['Tusk & Knuckle','Landslide','Juggernaut Stomp'],Myrmex:['Hive Fury','Venom Lance','Stinger Stomp'],Sargathoth:['Frond Lash','Undertow','Snare Stomp']};
+ for(const [k,b] of Object.entries(basics)){const combat=moveList(k).moves.find(s=>s.title==='Combat')!.moves;assert.deepEqual(['J › J › J','K','S+J'].map(key=>combat.find(m=>m.keys===key)!.name),b,k);}
+ assert.ok(['Kelp Line','Reel','Holdfast','Verdant Eruption','Anchor Drop','Bladder Bomb (air / wall)'].every(n=>names('Sargathoth').includes(n))&&!names('Sargathoth').includes('Spine'));
+ assert.ok(names('Atomotitan').includes('Light combo')&&names('Atomotitan').includes('Pound'));
+ for(const k of ['Mogurodon','Kaiban','Belial']){assert.ok(names(k).some(n=>/Slam$|Meteor Drop|Acid Pounce/.test(n)));assert.ok(moveList(k).controls.flatMap(s=>s.moves).some(m=>m.name==='Leap-grab'));}
 });
 
 test('pause menu opens the Moves & Controls panel with tabs and returns to pause',async()=>{

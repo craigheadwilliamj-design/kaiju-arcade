@@ -1216,6 +1216,37 @@ export function drawEnding(ctx:CanvasRenderingContext2D,name:string){if(art(ctx,
 // Signature moves differ per kaiju; combat and controls are shared. Only Mogurodon's dive art spins, so only he rolls.
 export type MoveEntry={keys:string,name:string,desc:string};
 export type MoveSection={title:string,moves:MoveEntry[]};
+// Named basics (light combo, heavy, pound) per kaiju: [name, move-list description]. The names follow each kaiju's strips; where a
+// later stage swaps the body (Kaiban's tusks for fists, Myrmex's bites for scythes) the description says so. '' is the unnamed fallback.
+const HEAVY_CHARGE='Hold to charge (up to 1.5s), release to smash. Charged heavies hit far harder.';
+const POUND_RULE='On a rooftop it hammers the building under your feet; the third pound in a row is the biggest.';
+const BASICS:Record<string,{light:[string,string],heavy:[string,string],pound:[string,string]}>={
+ '':{light:['Light combo','Three-hit string; the third hit is the big one.'],heavy:['Heavy',HEAVY_CHARGE],pound:['Pound',`Beat down on whatever you stand on. ${POUND_RULE}`]},
+ Mogurodon:{
+  light:['Quarry Claws','Near paw swipe, far paw swipe, then a lunging bite. Three-hit string; the bite is the big one.'],
+  heavy:['Bedrock Breaker',`He rears up onto his hind legs, strains while you hold, then drives both forepaws down. ${HEAVY_CHARGE}`],
+  pound:['Aftershock',`Beat down on whatever you stand on. ${POUND_RULE}`]},
+ Tlézcatl:{
+  light:['Obsidian Rake','A raking claw, a second strike (a lunging bite at Stage 1, a hooking rake later), then the finisher (his scorpion tail cracking down at Stage 1, a lunging bite later). Three-hit string; the third is the big one.'],
+  heavy:['Caldera Crash','He rears up with his crest bursting into flame, then crashes chest and claws into the street. On the ground the crash splashes lava out both ways and leaves a burning pool; charged, it hits far harder and splashes more. Hold to charge (up to 1.5s), release to smash.'],
+  pound:['Forge Hammer',`Crash down on whatever you stand on. ${POUND_RULE}`]},
+ Belial:{
+  light:['Caustic Rake','Forward claw swipe, backhand rake, then a gaping lunge that snaps shut in a puff of acid. Three-hit string; the bite is the big one.'],
+  heavy:['Sulfur Scythe',`His bladed tail curls up over his back and quivers while you hold, then whips over his head and slashes down in front of him. ${HEAVY_CHARGE}`],
+  pound:['Brimstone Stamp',`Bring the tail down on whatever you stand on. ${POUND_RULE}`]},
+ Kaiban:{
+  light:['Tusk & Knuckle','Stage 1 fights with the tusks: a hooking tusk swipe, a headbutt, a low goring lunge. From Stage 2 he fights with his fists: hammer, hammer or hook, then a double-fist smash. Three-hit string; the third is the big one.'],
+  heavy:['Landslide',`He braces and shudders with power while you hold, then lets it go: a tusk gore at Stage 1, a lunging tusk uppercut at Stage 2, both fists swung over the top into the street at Stage 3. ${HEAVY_CHARGE}`],
+  pound:['Juggernaut Stomp',`Rear up and stamp down on whatever you stand on. ${POUND_RULE}`]},
+ Myrmex:{
+  light:['Hive Fury','Snap, bite, then the sting: Stage 1 curls the abdomen under him and sprays venom forward, Stage 2 lashes the tail over his back, and Stage 3 trades the bites for scythe stabs. Three-hit string; the sting is the big one.'],
+  heavy:['Venom Lance',`He cocks the stinger while a drop of venom swells on it, then drives it into the street in a splash of venom. ${HEAVY_CHARGE}`],
+  pound:['Stinger Stomp',`Stab down into whatever you stand on. ${POUND_RULE}`]},
+ Sargathoth:{
+  light:['Frond Lash','Swipe, backhand, then a whip of kelp blades. Each lash reaches well past a normal swipe, and the whip wraps small units and pulls them in instead of knocking them back.'],
+  heavy:['Undertow',`He swells up like a wave and comes crashing down, sending a surge rolling along the street ahead. Charged close to full, the crash also throws Kelp Snares out across the street. He can't be staggered while charging. ${HEAVY_CHARGE}`],
+  pound:['Snare Stomp',`Stomp down with the holdfast, leaving a Kelp Snare just in front of him on the street: anything that walks into it is Tangled. ${POUND_RULE}`]},
+};
 export function moveList(kaiju:string):{moves:MoveSection[],controls:MoveSection[]}{
  const slam:MoveEntry={keys:'SPACE › S',name:'Slam',desc:'Dive straight down from the air. Hits the roof or street you land on plus everything nearby, harder the further you fell. A roof that gives way keeps you falling into whatever is below.'};
  const signature:MoveEntry[]=kaiju==='Mogurodon'?[
@@ -1243,6 +1274,13 @@ export function moveList(kaiju:string):{moves:MoveSection[],controls:MoveSection
   {keys:'SHIFT+A/D',name:'Gore Charge',desc:'His run is a head-down tusk charge. Ramming a building with a running start hits far harder than a normal barge (back off and charge again for another hit), troops get thrown, and cars get flipped up over his tusks.'},
   {...slam,name:'Meteor Drop',desc:'Dive tusks- or fists-first. The landing cracks the ground and hurls a ring of rock chunks out both ways, on top of the slam itself.'},
   {keys:'L',name:'Single shot (air / wall)',desc:'Airborne or clinging there is no street to scoop: fire one shot.'}]
+ :kaiju==='Sargathoth'?[
+  {keys:'L',name:'Kelp Line',desc:'On the ground: hold to lash a kelp strand out low along the street. It latches the first troop, vehicle, building or rival it reaches and Tangles it. Anchored in Holdfast it reaches further.'},
+  {keys:'L › L',name:'Reel',desc:'Tap L again just after the line latches to yank the target in: troops and cars land Tangled at his feet, ready to grab; the rival is dragged closer and staggered; a building has a chunk of façade torn off.'},
+  {keys:'S (hold)',name:'Holdfast',desc:'Stay crouched on the ground and he anchors: he takes far less damage, shrugs off stagger and knockback, and regrows in water or rain.'},
+  {keys:'U',name:'Verdant Eruption',desc:'Full meter, planted. The street floods, then a skyline-tall kelp forest bursts up and races out both ways, Tangling and hoisting everything it reaches and snatching aircraft out of the sky. Then the Undertow: the forest collapses and the water drags everything still Tangled back to his feet, leaving the street flooded and strewn with Kelp Snares. Invulnerable while it lasts.'},
+  {...slam,name:'Anchor Drop',desc:'Swing a ship\'s anchor under him and land on it. Ground units in the landing zone are Tangled and the chain lays Kelp Snares to either side; off a big drop the buildings it hits are Tangled too, on top of the slam itself.'},
+  {keys:'L',name:'Bladder Bomb (air / wall)',desc:'Airborne or clinging: lob a gas bladder that pops into a cloud of toxic bloom. It chokes aircraft and slows their wind-up. His anti-air.'}]
  :kaiju==='Myrmex'?[
   {keys:'SPACE › SPACE › SPACE',name:'Wing Beat',desc:'He can\'t fly, but his jump is huge, and in the air he can beat his wings for two more jumps before he has to touch down. They come back as soon as he lands or grabs a wall.'},
   {keys:'SPACE (hold)',name:'Glide',desc:'He floats down far more gently than anyone else; hold Space on the way down to glide even slower and cover more ground.'},
@@ -1254,11 +1292,12 @@ export function moveList(kaiju:string):{moves:MoveSection[],controls:MoveSection
   {keys:'L',name:'Spine',desc:'A horizontal ranged spine.'},
   {keys:'U',name:'Seismic Rupture',desc:'Full meter. Shockwaves both ways while invulnerable (shared preview Ultimate).'},
   slam];
+ const basics=BASICS[kaiju]??BASICS[''];
  return {
   moves:[{title:'Signature',moves:signature},{title:'Combat',moves:[
-   {keys:'J › J › J',name:'Light combo',desc:'Three-hit string; the third hit is the big one.'},
-   {keys:'K',name:'Heavy',desc:kaiju==='Tlézcatl'?'Hold to charge (up to 1.5s), release to smash. On the ground the slam splashes lava out both ways and leaves a burning pool on the street; charged heavies hit far harder and splash more.':'Hold to charge (up to 1.5s), release to smash. Charged heavies hit far harder.'},
-   {keys:'S+J',name:'Pound',desc:'Beat down on whatever you stand on. On a rooftop it hammers the building under your feet; the third pound in a row is the biggest.'},
+   {keys:'J › J › J',name:basics.light[0],desc:basics.light[1]},
+   {keys:'K',name:basics.heavy[0],desc:basics.heavy[1]},
+   {keys:'S+J',name:basics.pound[0],desc:basics.pound[1]},
    {keys:'H',name:'Grab',desc:'Pick up a car, wreck, enemy vehicle, lamppost or barricade. At Stage 3, whole small buildings.'},
    {keys:'H/J/K',name:'Throw',desc:'Throw what you are carrying. Hold W to lob it upward at aircraft.'},
    {keys:'J',name:'Wall punch',desc:'While clinging to a building: punch into the wall without letting go.'},
