@@ -12,7 +12,7 @@ test('Stage 3: idle, walk, run and crouch come from the Stage 3 form with the St
   assert.equal(animDuration('Sargathoth',a,3),animDuration('Sargathoth',a,1),`${a} duration`);
   assert.equal(!!s3.anims[a].once,!!SPRITES.Sargathoth.anims[a].once,`${a} once`);
  }
- assert.equal(animDuration('Sargathoth','dive',3),animDuration('Sargathoth','dive',1),'an undrawn move plays at Stage 1 timing');
+ assert.equal(animDuration('Sargathoth','ultCharge',3),animDuration('Sargathoth','ultCharge',1),'an undrawn move plays at Stage 1 timing');
 });
 test('Stage 3 jump: his own sloppy PixelLab strips (visual intros, so not bound to Stage 1 frame counts)',()=>{
  const s3=SPRITES.Sargathoth.stages![3];
@@ -93,4 +93,17 @@ test('Stage 3 Bladder Bomb: Stage 1 timing and impact, and the lob leaves from t
  // the bladder's centre on the impact frame (tools/sargathoth_s3_bladder.py): over his back, ahead of the left-shifted base's centre
  const m=a.mouth as number[];assert.ok(m&&m[0]>(a.anchor as number)&&m[0]<256&&m[1]>0&&m[1]<100,`mouth ${m}`);
  assert.notDeepEqual(m,SPRITES.Sargathoth.anims.bladderThrow.mouth);assert.notDeepEqual(m,SPRITES.Sargathoth.stages![2].anims.bladderThrow.mouth);
+});
+test('Stage 3 Anchor Drop: Stage 1 timing, and each frame is placed by its own anchor so he drops straight down and ends on the base',()=>{
+ const s3=SPRITES.Sargathoth.stages![3];
+ for(const a of ['dive','slamLand']){
+  assert.match(s3.anims[a]?.src??'',/sargathoth-s3-(dive|slam-land)\.png/,`${a} comes from the Stage 3 form`);assert.ok(existsSync('public/'+s3.anims[a].src));
+  assert.equal(animDuration('Sargathoth',a,3),animDuration('Sargathoth',a,1),`${a} duration`);
+  assert.equal(animImpact('Sargathoth',a,3),animImpact('Sargathoth',a,1),`${a} impact`);
+  assert.equal(!!s3.anims[a].once,!!SPRITES.Sargathoth.anims[a].once,`${a} once`);
+  const an=s3.anims[a].anchor as number[];assert.ok(Array.isArray(an)&&an.length===s3.anims[a].frames,`${a} has a per-frame anchor`);
+ }
+ // the dive starts on the SG3_LEFT base's centre; the landing ends on the centred native base (36 + 184/2)
+ assert.equal((s3.anims.dive.anchor as number[])[0],Math.round(8+128*184/256));
+ assert.ok(Math.abs((s3.anims.slamLand.anchor as number[]).at(-1)!-128)<=1);
 });

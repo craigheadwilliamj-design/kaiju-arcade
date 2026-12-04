@@ -129,7 +129,13 @@ const SARGATHOTH_S3:Form={width:120,borrow:true,anims:{idle:{src:'assets/sargath
  // Bladder Bomb (tools/sargathoth_s3_bladder.py, PixelLab art, SG3_LEFT, Stage 1 timing): a gas bladder swells up out of the kelp on his back,
  // the near hooked arm swings back over it and flings it off on frame 4 (the impact), then flops back into its arch. The strip drops the
  // bladder from the impact frame on; the game's lobbed one leaves from `mouth`, the bladder's centre on that frame.
- bladderThrow:{src:'assets/sargathoth-s3-bladder-throw.png',frames:8,fps:18,once:true,impact:4,...SG3_LEFT,mouth:[126,54]}}};
+ bladderThrow:{src:'assets/sargathoth-s3-bladder-throw.png',frames:8,fps:18,once:true,impact:4,...SG3_LEFT,mouth:[126,54]},
+ // Anchor Drop (tools/sargathoth_s3_dive.py, PixelLab art at SG3_LEFT's scale, Stage 1 timing): dive stretches the heap up off its legs and slumps it
+ // into a dripping ball, the wrecked ship's anchor dropping on its chain below (held on the last frame); slamLand lands on the anchor, splats into a
+ // wide puddle that swallows anchor and chain, then heaves back up onto four legs, arms raised. The landing was drawn centred (the splat needs both
+ // sides of the frame), so every frame has its own anchor, the body's centre: he drops straight down and ends on the base.
+ dive:{src:'assets/sargathoth-s3-dive.png',frames:4,fps:24,once:true,...SG3_LEFT,anchor:[100,100,100,100]},
+ slamLand:{src:'assets/sargathoth-s3-slam-land.png',frames:8,fps:16,once:true,...SG3_LEFT,anchor:[129,131,130,129,125,125,128,128]}}};
 const SARGATHOTH_S2:Form={width:120,borrow:true,anims:{idle:{src:'assets/sargathoth-s2-idle.png',frames:8,fps:8,...SG2_NATIVE},walk:{src:'assets/sargathoth-s2-walk.png',frames:8,fps:10,...SG2_NATIVE},
  // Run, jump and crouch (tools/sargathoth_s2_moves.py, procedural warps, Stage 1 timing): a forward-pitched surge with the arms pumping; bunch down and stretch tall
  // on his bladders, float with hair and arms trailing up, slap down wide; sink to about 0.6 of his height, mound spread and claws planted (the Holdfast stance).

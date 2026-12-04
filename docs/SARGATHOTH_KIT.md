@@ -242,10 +242,15 @@ A heap of kelp and old net lying on the street.
   kelp on his back, the near hooked arm swings back over it and flings it off on frame 4 (the impact), then flops back into its arch.
   The strip erases the bladder (and PixelLab's speed arcs) from the impact frame on; the game's lobbed bladder leaves from
   `mouth` = [126, 54], the drawn bladder's centre on that frame. The drawn bladder is bigger than the in-game one, as at Stage 2.
+- **Anchor Drop** (`tools/sargathoth_s3_dive.py`, PixelLab art at `SG3_LEFT`'s scale, Stage 1 timing): dive stretches the heap up off
+  its legs and slumps it into a round dripping ball, wrecked ship still on top, and the ship's rusty anchor drops on its chain to dangle
+  below (held on the last frame). Slam-land hits on the anchor, splats into a wide wet puddle that swallows anchor and chain, then heaves
+  back up onto four legs with both hooks raised, ending on the base. The landing was drawn centred so the splat has room both ways
+  (its widest frame's strand tips are trimmed off the outer columns), so each frame has its own `anchor`: dive 100, slam-land 125-131.
 - **Registered:** `SARGATHOTH_S3` in `src/presentation.ts` as `stages[3]` with `borrow`, so every move without Stage 3 art plays the
   Stage 1 strip until it's drawn. Test: `tests/sargathoth-s3.test.ts`.
 - **Body box:** none yet (`sargBody()` has no `bodyStage[3]`, so he uses the shared upright body). Measure one once the strips are in.
-- **Still to draw:** Anchor Drop
+- **Still to draw:** Verdant Eruption (`ult-charge`, `ult-roar`, `ult-pound`, `ult-settle`)
   and Verdant Eruption.
 
 ## Passive — Holdfast
