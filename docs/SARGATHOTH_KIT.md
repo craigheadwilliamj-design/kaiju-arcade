@@ -53,7 +53,7 @@ A heap of kelp and old net lying on the street.
 
 - **Body box:** at Stage 1 he no longer uses the shared 48x69 upright body. `SARG.body` gives him an 80x46 box (the mound is 120x46),
   28 tall crouched, and 44x100 while clinging (turned a quarter, belly to the wall; the wall-side edge stays put when he turns). Stage 2
-  has its own (`SARG.bodyStage[2]`, see "Stage 2 body and art"); Stage 3 falls back to the shared body until it has art. The water/drowning checks still use the shared stand height.
+  has its own (`SARG.bodyStage[2]`, see "Stage 2 body and art"); Stage 3 has its own too (`SARG.bodyStage[3]`, see "Stage 3 body and art"). The water/drowning checks still use the shared stand height.
 - **Reach follows the art:** Frond Lash `lashReach` [1.6, 1.75, 1.7] (Stage 2: `lashReachStage[2]`), Undertow `undertowReach` 1.5 (Stage 2: `undertowReachStage[2]`), grab `grabReach` 2 (Stage 2: `grabReachStage[2]`), so each box
   ends where the strip's frond, wave crest or tentacle lands.
 - **Strip presets:** the PixelLab strips (grab, throw, Kelp Line, Bladder Bomb, dive, slam-land) were drawn from a 128px mound, not
@@ -82,7 +82,7 @@ A heap of kelp and old net lying on the street.
 - **Reach (Frond Lash):** Stage 2 has its own `SARG.lashReachStage[2]` = [1.04, 0.97, 1.49]. On Stage 2's body box (`SARG.bodyStage[2]`,
   88 wide) each box ends 34 + 76 x reach ahead of his centre, about 113 / 108 / 147 world units: where the claw lands on each strip's
   reach frame. The rake and backhand end inside a plain fist's reach from his front edge (his bulk is wide; the claws don't reach far past
-  it); the whip lashes well past it. Stages 1 and 3 keep `lashReach` [1.6, 1.75, 1.7] (Stage 3 still plays the Stage 1 strips).
+  it); the whip lashes well past it. Stage 1 keeps `lashReach` [1.6, 1.75, 1.7]; Stage 3 has its own (see "Stage 3 body and art").
 - **Done (Undertow):** `heavy-rear` (5 @ 20, once), `heavy-hold` (4 @ 10, loop) and `heavy-slam` (9 @ 18, once, impact 3), as Stage 1,
   from `tools/sargathoth_s2_heavy.py`, PixelLab art on `SG2_LEFT`. Both arms swell and rise overhead, tremble at the top while held, then
   crash down on the street in front; a breaking wave of kelp and spray bursts up on frame 3 and washes out ahead. The body is snapped to
@@ -160,11 +160,109 @@ A heap of kelp and old net lying on the street.
 - **Registered:** `SARGATHOTH_S2` in `src/presentation.ts` as `stages[2]`. Every Stage 1 animation has its own Stage 2 strip; `borrow`
   stays only as the safety net, as on the other complete forms (a move added to Stage 1 later plays its Stage 1 strip until Stage 2 draws it).
 - **Body box:** Stage 2 has its own, `SARG.bodyStage[2]` = 88 x 92 standing, 50 tall crouched, 96 x 104 clinging (world units, x the 1.4 stage
-  scale); `sargBody()` returns it at Stage 2 (Stage 3 still uses the shared upright body). The slumped giant is about 120 wide claw tip to claw
+  scale); `sargBody()` returns it at Stage 2 (Stage 3 has its own, `bodyStage[3]`). The slumped giant is about 120 wide claw tip to claw
   tip and 100 tall to the frond tips, but his bulk (mound, trunk and head) is about 88 x 92; crouched he sinks to 55-58 with the head well
   down; clinging the turned body runs 81-88 back from the wall and 109-120 up it. The shared 48 x 69 body covered only his core. Checked with
   the backtick hitbox view through a full Stage 2 move tour.
 - **Still to draw:** nothing. Stage 2 is complete.
+
+## Stage 3 body and art (in progress)
+
+- **Who he is now:** he has torn free of the mound. A sprawling kelp colossus, wider than he is tall, walking on four kelp legs
+  (back-outer, back-inner, front-inner, front-outer) with two hooked kelp arms raised high, crowned with a wrecked ship's hull,
+  studded with pink bloom crystals (the red-tide look of the Abyssal Overgrowth phase), still crusted with net, buoys and chain.
+  Two lime eyes sit over a round lamprey maw ringed with cream teeth on the right: he faces right.
+- **Base:** the user's art is already clean native pixel art (184x120, binary alpha), committed as `tools/sargathoth-s3-render.png`,
+  so it skips `tools/key_render.py`. It's pasted bottom-aligned at x=36 in a 256x192 frame (`SG3_NATIVE={scale:184/256,anchor:36+128*184/256}`),
+  centred (sprite centre 128). That leaves only 36px either side, so attack strips will want a shifted base (`SG3_LEFT`), as Stage 2's card 1 made.
+- **Done:** `sargathoth-s3.png` (base, 64 colours by max coverage, eyes repainted) and `idle` (8 frames) from
+  `tools/sargathoth_s3_anim.py`, a procedural warp: it swells from the legs up, sways the canopy and hull with a lag, lets the raised
+  arms drift loose and breathes the maw open and shut. `walk` (8 frames, same timing as Stage 1) is a four-legged diagonal
+  gait: `tools/sargathoth_s3_walk_rig.py` lifts and swings each leg (back-outer + front-inner, then back-inner + front-outer),
+  PixelLab's `/edit-animation-v2` redraws it clean, and `tools/sargathoth_s3_walk.py` assembles it. PixMiniMax alone couldn't find
+  his legs in the tangle (it waved the arms or wobbled him in place), so don't go back to it for leg motion. His raised arms are
+  loose slime, never rigid: in every strip they flop on a wave that lags out to the hooked tips, the two arms out of sync (9px at
+  the tips walking, 12px running, 5px idling). `run` (8 frames at 16 fps, Stage 1's timing) is the same
+  pipeline with the rig's run mode: longer, higher strides, the body sunk and leaning in, the arms streaming back. The strides tear
+  globs of kelp-slime off his feet and the run keeps them on purpose (he's a slime guy). The jump is PixelLab's own motion (`tools/sargathoth_s3_slop.py`, see
+  "He is allowed to slop" below): the rise (7 frames at 24 fps, starting airborne) stretches into a tall dripping column, melts into a
+  round blob raining goo and pulls into the in-air pose; the air loop (4 at 10) wobbles and sags; the landing (8 at 20) splats into
+  a low heap with goo splashing out both sides and oozes back up into the base. 256x256 frames: on 192 the stretch ran off the top.
+  These are visual intros (`jumpLand` plays into the idle and is cut by any move), so they don't keep Stage 1's frame counts. The assembler lines the feet up with the rig's
+  (the tucked legs sit above row 191) and makes the landing's last frame the base exactly.
+- **He is allowed to slop.** On every other kaiju we tell PixelLab to keep the sprite's look so nothing gets mashed or smeared.
+  Sargathoth is the exception: he's a walking pile of slime and his body SHOULD change shape as he moves (stretch, melt, splat,
+  drip, re-form). So for his moves, let PixelLab draw the motion (PixMiniMax with only the key poses pinned as first/last frames)
+  and push the prompt toward sloppy, gooey, shape-changing; use a rig only where PixelLab can't find a body part (it couldn't find
+  his four legs for the walk). Ask for the body itself to deform ("the body itself stretches and squashes, no separate blobs, no
+  effects") when PixelLab starts drawing flat goo shapes that fly off instead of moving him.
+- **Climb** (`tools/sargathoth_s3_climb.py`, Stage 1 timing): he stops being a creature on the wall. The grab throws him at it,
+  he slumps into a heap at its foot and rises into a column of goo with his lamprey mouth on top, pointing up the way he climbs.
+  The loop inchworms mouth first: he slumps into a fat glob and stretches back up, goo dripping below, nothing left on the wall
+  above him. The strike is a bite, not a fist: the top rears back and the maw gapes and chomps into the wall on frame 4
+  (climbPunch's impact). The mantle rears up over the edge, arcs over onto the roof, collapses into a heap and grows his four legs
+  and two arms back out into the base pose. The climb key is PixelLab melting the base turned a quarter (mouth up) into goo:
+  pinning the turned base itself left him a rigid sticker, and a sheet melted from the upright base kept his face pointing into the
+  wall. The column's wall side is on frame x 165 and the mantle starts with its top 70 rows over the roof edge at frame x 121; he
+  climbs with a 48-wide clinging box (`bodyStage[3].climbW`), so the climb and punch need no anchor shifts; the grab and mantle ease
+  their anchors from the standing box (see Body box below). Prompts: never name a roof or ledge in a
+  mantle prompt (PixelLab draws a plank roof under him), and say "nothing is left on the wall above it" in the climb (otherwise
+  goo smears up the wall ahead of him).
+- **Crouch** (`tools/sargathoth_s3_crouch.py`, Stage 1 timing: 5 @ 22 down, 4 @ 6 loop, 5 @ 22 up): PixelLab's own motion. The arms
+  flop out wide and he melts into a mound of goo about 0.7 of his height (87 of 120 px), hull on top, maw and eyes peeking out
+  front; the loop breathes (87 to 95 px); the rise grows his legs back underneath, peels the arms up out of the goo, overshoots to
+  130 px and settles into the base. A gentle "hunkers down" prompt only sank him to 0.83: ask for "squashes flat ... half as tall".
+- **Grab, carry, throw** (`tools/sargathoth_s3_grab.py`, Stage 1 timing: grab 13 @ 22, carry 8 @ 8, carry-walk 8 @ 10, throw 8 @ 18):
+  he carries the prop **cradled on top of his near hooked arm's arch**. Grab (PixelLab, `SG3_LEFT`: the base moved 28px left so the
+  arm has room): the near arm stretches like rubber out to the street ahead, the hook drags and curls round the prop, hauls it up and
+  settles back into the arch. Carry and carry-walk are his idle and walk (the floppy arm sways the prop) with hold points 6px under
+  the arch top; the grab ends on the carry's first hold. Throw (PixelLab): the hook arm whips up into a huge crescent, lashes far out
+  and recoils. Reach: `SARG.grabReachStage[3]` = 1.6, so the box ends where the hook hits the street (frame x 240-253, 94-100 world
+  units ahead of his centre).
+- **Frond Lash** (`tools/sargathoth_s3_light.py`, PixelLab art on `SG3_LEFT`, Stage 1 timing): fought with the hooked arms as floppy
+  ropes of kelp. light1 whips the near hook down and rakes it along the street; light2 sweeps the far arm across in front at chest
+  height (its clip ends flinging the arm overhead, so the last frame is set to the base); light3 ropes the near arm out long and low as
+  a whip and reels it in. Ask for the arm "drawn as kelp strands in every frame, never a solid smear or crescent": plain swipe prompts
+  turned it into big swoosh blades. Reach: `SARG.lashReachStage[3]` = [1.08, 1.06, 1.13], so on the shared 48-wide body each box ends
+  where the arm reaches (frame x 247 / 244 / 253, about 97 / 95 / 100 world units ahead of his centre).
+- **Undertow** (`tools/sargathoth_s3_heavy.py`, PixelLab art on `SG3_LEFT` at 256x256, Stage 1 timing, impact 3): he IS the wave.
+  The rear swells him into a towering column leaning over like a crest (twice his height, hence 256 tall); the hold quivers at the
+  top; the slam pitches him forward over his own feet and slams him down sprawled ahead of where he stood (frame 3), a big curling wave
+  of slime surges out of his front and rolls on along the street, and he slides back and pulls himself up. Free slam clips always
+  collapsed him straight down into his footprint (reading as falling backward), so the slam is two clips through a pinned crash key:
+  his crouched heap moved 45px ahead. He stays sprawled forward while the wave rolls out and eases back over the last five frames (a
+  short back half yanked him back on the frame after the landing, which read as a cut straight to standing). The wave is slime, so it stays in the base palette. Reach: `SARG.undertowReachStage[3]` = 0.88,
+  so the box ends between his landing (frame x 246) and the wave's farthest roll (253), about 98 world units ahead of his centre; the
+  in-game surge still rolls on from the crash frame.
+- **Kelp Line** (`tools/sargathoth_s3_line.py`, PixelLab art on `SG3_LEFT`, Stage 1 timing): his near hooked arm becomes the rope. Start
+  curls the arm back and flings it out, stretching into a thick kelp rope down to the street off the right edge; hold quivers taut;
+  reel whips the rope up into an S and coils it back into the arm (the lurch back clips the far arm on the left edge for two frames).
+  The in-game strand starts where the rope leaves the arm, `SARG.lineClawStage[3]` = [49, 27], and slopes down to the street by the
+  frame edge, `lineDropStage[3]` = 101, both measured off the hold loop by the script.
+- **Bladder Bomb** (`tools/sargathoth_s3_bladder.py`, PixelLab art on `SG3_LEFT`, Stage 1 timing): a gas bladder swells up out of the
+  kelp on his back, the near hooked arm swings back over it and flings it off on frame 4 (the impact), then flops back into its arch.
+  The strip erases the bladder (and PixelLab's speed arcs) from the impact frame on; the game's lobbed bladder leaves from
+  `mouth` = [126, 54], the drawn bladder's centre on that frame. The drawn bladder is bigger than the in-game one, as at Stage 2.
+- **Anchor Drop** (`tools/sargathoth_s3_dive.py`, PixelLab art at `SG3_LEFT`'s scale, Stage 1 timing): dive stretches the heap up off
+  its legs and slumps it into a round dripping ball, wrecked ship still on top, and the ship's rusty anchor drops on its chain to dangle
+  below (held on the last frame). Slam-land hits on the anchor, splats into a wide wet puddle that swallows anchor and chain, then heaves
+  back up onto four legs with both hooks raised, ending on the base. The landing was drawn centred so the splat has room both ways
+  (its widest frame's strand tips are trimmed off the outer columns), so each frame has its own `anchor`: dive 100, slam-land 125-131.
+- **Verdant Eruption** (`tools/sargathoth_s3_ult.py`, PixelLab art on `SG3_NATIVE`, Stage 1 timing): charge squats the heap low and wide
+  on splayed legs, hooks dug into the street, quivering, eyes flaring as seawater bursts up round his feet. Roar gathers, then surges him
+  up into a tall slime globe on his legs, lamprey maw roaring and hooks flung wide, and the street bursts in a fan of seawater, biggest on
+  frame 4 (the impact). Pound sways that pose, eyes pulsing; settle melts him back down into the heap as splashes wash in, ending on the
+  base. Roar, pound and settle are 256x256 (the risen globe needs the headroom); the game draws them bottom-aligned.
+- **Registered:** `SARGATHOTH_S3` in `src/presentation.ts` as `stages[3]` with `borrow`, so every move without Stage 3 art plays the
+  Stage 1 strip until it's drawn. Test: `tests/sargathoth-s3.test.ts`.
+- **Body box:** `SARG.bodyStage[3]` = 100 x 72 standing, 54 tall crouched, 48 x 120 clinging (world units, x the 2.8 stage scale). The
+  heap is about 120 wide hook tip to hook tip and 78 tall to the arch tips; its bulk, the heap on four legs, about 100 x 72. Crouched it
+  melts into a mound that tops out at 57-62; clinging the goo column runs 46 back from the wall and 94-150 up it as it inchworms (48 keeps
+  the wall edge at frame x 165, where the climb was pinned). The reaches were re-based on the new front (50): Frond Lash
+  `lashReachStage[3]` [.74, .72, .79], Undertow `undertowReachStage[3]` .61, grab `grabReachStage[3]` 1.035; every box still ends where
+  it did. The climb-grab eases from the standing box (its front on the wall) onto the wall by frame 3, and the mantle from the roof edge
+  to the base centred on the standing box, so neither pops. Test: `tests/sargathoth-s3.test.ts`.
+- **Still to draw:** nothing. Every Stage 1 move has Stage 3 art.
 
 ## Passive — Holdfast
 

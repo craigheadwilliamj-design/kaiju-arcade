@@ -81,6 +81,71 @@ const SG2_NATIVE={scale:143/256,anchor:56+128*143/256};
 const SG2_LEFT={scale:143/256,anchor:8+128*143/256};
 // Sargathoth Stage 2 form (complete): every move has its own strip. `borrow` stays only as a safety net (as on the other complete forms): an animation added
 // to Stage 1 later falls back to its Stage 1 strip instead of the idle until Stage 2 draws it.
+// Sargathoth Stage 3 strips (idle: tools/sargathoth_s3_anim.py; walk: rigged by tools/sargathoth_s3_walk_rig.py, redrawn by PixelLab, tools/sargathoth_s3_walk.py): the sargathoth-s3 base still, the user's 184x120 native art (no keying needed)
+// pasted bottom-aligned at x=36 in a 256x192 frame: a sprawling kelp colossus on four kelp legs with two hooked arms raised, a wrecked hull for a crown, bloom crystals, a lamprey maw.
+const SG3_NATIVE={scale:184/256,anchor:36+128*184/256};
+// The grab and throw reach far out with the near arm, so they're drawn with the base moved 28px left (x 8).
+const SG3_LEFT={scale:184/256,anchor:8+128*184/256};
+// Sargathoth Stage 3 form (in progress): breathing idle, the four-legged walk, the run, the jump, the climb, the crouch, grab/carry/throw, Frond Lash, Undertow and Kelp Line so far. `borrow`: every move not drawn yet plays the Stage 1 strip.
+const SARGATHOTH_S3:Form={width:120,borrow:true,anims:{idle:{src:'assets/sargathoth-s3-idle.png',frames:8,fps:8,...SG3_NATIVE},walk:{src:'assets/sargathoth-s3-walk.png',frames:8,fps:10,...SG3_NATIVE},
+ // Run: the walk rig's run mode (longer, higher strides, sunk and leaning in, arms streaming back), redrawn by PixelLab; keeps the slime globs the strides tear off his feet.
+ run:{src:'assets/sargathoth-s3-run.png',frames:8,fps:16,...SG3_NATIVE},
+ // Jump (tools/sargathoth_s3_slop.py): PixelLab's own motion, free to deform him (he's a pile of slime). 256x256 frames for the
+ // stretch's headroom. Rise (starts airborne) stretches into a tall dripping column and melts into a blob; air wobbles and sags;
+ // land splats into a heap with goo splashing out and oozes back into shape. Frame counts are his own: these are visual intros.
+ jumpRise:{src:'assets/sargathoth-s3-jump-rise.png',frames:7,fps:24,once:true,...SG3_NATIVE},jumpAir:{src:'assets/sargathoth-s3-jump-air.png',frames:4,fps:10,...SG3_NATIVE},jumpLand:{src:'assets/sargathoth-s3-jump-land.png',frames:8,fps:20,once:true,...SG3_NATIVE},
+ // Climb (tools/sargathoth_s3_climb.py): PixelLab's own sloppy motion, 256x256, Stage 1 timing. Grab slumps him against the wall
+ // and rises into a column of goo, maw on top pointing up the wall (its wall side at frame x 165, the edge of his clinging box: SARG.bodyStage[3].climbW/2 ahead); the climb inchworms
+ // up it mouth first; the strike is a bite (the maw chomps the wall on frame 4); the mantle arcs over the roof edge, collapses into a heap
+ // and regrows his legs into the base pose.
+ // Anchored on Stage 3's box (SARG.bodyStage[3]): clinging (climbW 48) frame x 165 sits on the wall edge at the native anchor. climbGrab starts on the
+ // standing pose where the 100-wide standing box left it (its front on the wall, 26 further back) and eases onto the wall by frame 3; climbMantle
+ // starts with frame x 121 on the roof edge (mantle() stands the box 0.3 x w inboard, its centre 32 past the edge) and eases to the base pose
+ // centred on the standing box, so nothing pops either way.
+ climbGrab:{src:'assets/sargathoth-s3-climb-grab.png',frames:5,fps:20,once:true,...SG3_NATIVE,anchor:[167.9,154.6,141.3,128.0,128.0]},climb:{src:'assets/sargathoth-s3-climb.png',frames:8,fps:10,...SG3_NATIVE},
+ climbPunch:{src:'assets/sargathoth-s3-climb-punch.png',frames:8,fps:24,once:true,impact:4,...SG3_NATIVE},climbMantle:{src:'assets/sargathoth-s3-climb-mantle.png',frames:9,fps:20,once:true,...SG3_NATIVE,anchor:[169.7,164.5,159.3,154.1,148.9,143.6,138.4,133.2,128.0]},
+ // Crouch (tools/sargathoth_s3_crouch.py): PixelLab's own motion, Stage 1 timing. The arms flop out and he melts into a mound of goo about 0.7 of
+ // his height, maw and eyes peeking out front; the loop breathes; the rise grows the legs back, peels the arms up and overshoots a little tall.
+ crouchDown:{src:'assets/sargathoth-s3-crouch-down.png',frames:5,fps:22,once:true,...SG3_NATIVE},crouch:{src:'assets/sargathoth-s3-crouch.png',frames:4,fps:6,...SG3_NATIVE},
+ crouchUp:{src:'assets/sargathoth-s3-crouch-up.png',frames:5,fps:22,once:true,...SG3_NATIVE},
+ // Grab and throw (tools/sargathoth_s3_grab.py, PixelLab art, SG3_LEFT, Stage 1 timing): the near hooked arm stretches like rubber out to the street
+ // ahead, hooks the prop and hauls it up onto the top of its arch; he carries it cradled there, so carry and carry-walk are the idle and walk with
+ // hold points on the arch (the floppy arm sways it). The throw whips the arm up into a huge crescent, lashes it far out and recoils.
+ grab:{src:'assets/sargathoth-s3-grab.png',frames:13,fps:22,once:true,...SG3_LEFT,hold:[[244,191],[244,191],[244,191],[244,191],[244,191],[244,191],[244,191],[240,191],[224,182],[209,158],[212,133],[188,109],[164,86]]},
+ carry:{src:'assets/sargathoth-s3-idle.png',frames:8,fps:8,...SG3_NATIVE,hold:[[192,86],[194,84],[198,85],[200,89],[197,92],[191,93],[189,92],[190,89]]},
+ carryWalk:{src:'assets/sargathoth-s3-walk.png',frames:8,fps:10,...SG3_NATIVE,hold:[[194,94],[204,89],[198,80],[186,87],[193,94],[203,88],[198,80],[186,87]]},
+ throw:{src:'assets/sargathoth-s3-throw.png',frames:8,fps:18,once:true,...SG3_LEFT},
+ // Frond Lash (tools/sargathoth_s3_light.py, PixelLab art, SG3_LEFT, Stage 1 timing), fought with the hooked arms as floppy ropes of kelp: light1
+ // whips the near hook down and rakes it along the street; light2 sweeps the far arm across in front at chest height; light3 ropes the near arm
+ // out long low along the street as a whip and reels it in.
+ light1:{src:'assets/sargathoth-s3-light1.png',frames:8,fps:24,once:true,...SG3_LEFT},light2:{src:'assets/sargathoth-s3-light2.png',frames:8,fps:21,once:true,...SG3_LEFT},
+ light3:{src:'assets/sargathoth-s3-light3.png',frames:8,fps:20,once:true,...SG3_LEFT},
+ // Undertow (tools/sargathoth_s3_heavy.py, PixelLab art, SG3_LEFT at 256x256, Stage 1 timing): he IS the wave. Rear swells him into a towering column
+ // leaning over like a crest; hold quivers at the top; slam flings goo off the crest, crashes him forward into a heap and rolls a curling wave of
+ // slime out along the street (biggest on frame 3, the impact), then he re-forms.
+ heavyRear:{src:'assets/sargathoth-s3-heavy-rear.png',frames:5,fps:20,once:true,...SG3_LEFT},heavyHold:{src:'assets/sargathoth-s3-heavy-hold.png',frames:4,fps:10,...SG3_LEFT},
+ heavySlam:{src:'assets/sargathoth-s3-heavy-slam.png',frames:9,fps:18,once:true,impact:3,...SG3_LEFT},
+ // Kelp Line (tools/sargathoth_s3_line.py, PixelLab art, SG3_LEFT, Stage 1 timing): the near hooked arm curls back and flings out, stretching into a
+ // thick kelp rope down to the street off the right edge; the hold quivers taut; the reel whips the rope up into an S and coils it back into the arm.
+ // The strand's far end is drawn in game from where the rope leaves the arm (SARG.lineClawStage[3]).
+ lineStart:{src:'assets/sargathoth-s3-line-start.png',frames:6,fps:24,once:true,...SG3_LEFT},lineHold:{src:'assets/sargathoth-s3-line-hold.png',frames:4,fps:10,...SG3_LEFT},
+ lineReel:{src:'assets/sargathoth-s3-line-reel.png',frames:8,fps:24,once:true,...SG3_LEFT},
+ // Bladder Bomb (tools/sargathoth_s3_bladder.py, PixelLab art, SG3_LEFT, Stage 1 timing): a gas bladder swells up out of the kelp on his back,
+ // the near hooked arm swings back over it and flings it off on frame 4 (the impact), then flops back into its arch. The strip drops the
+ // bladder from the impact frame on; the game's lobbed one leaves from `mouth`, the bladder's centre on that frame.
+ bladderThrow:{src:'assets/sargathoth-s3-bladder-throw.png',frames:8,fps:18,once:true,impact:4,...SG3_LEFT,mouth:[126,54]},
+ // Anchor Drop (tools/sargathoth_s3_dive.py, PixelLab art at SG3_LEFT's scale, Stage 1 timing): dive stretches the heap up off its legs and slumps it
+ // into a dripping ball, the wrecked ship's anchor dropping on its chain below (held on the last frame); slamLand lands on the anchor, splats into a
+ // wide puddle that swallows anchor and chain, then heaves back up onto four legs, arms raised. The landing was drawn centred (the splat needs both
+ // sides of the frame), so every frame has its own anchor, the body's centre: he drops straight down and ends on the base.
+ dive:{src:'assets/sargathoth-s3-dive.png',frames:4,fps:24,once:true,...SG3_LEFT,anchor:[100,100,100,100]},
+ slamLand:{src:'assets/sargathoth-s3-slam-land.png',frames:8,fps:16,once:true,...SG3_LEFT,anchor:[129,131,130,129,125,125,128,128]},
+ // Verdant Eruption (tools/sargathoth_s3_ult.py, PixelLab art, SG3_NATIVE: the base is already centred, as the Ultimate goes both ways; Stage 1 timing):
+ // ultCharge squats him low and wide on splayed legs, hooks dug into the street, eyes flaring as seawater bursts up; ultRoar surges him up into a tall
+ // slime globe, maw roaring and hooks flung wide, the street bursting in a fan of seawater on frame 4 (the impact); ultPound sways the held pose;
+ // ultSettle melts him back down into the heap. The roar, pound and settle are 256x256 (the risen globe needs the headroom), drawn bottom-aligned.
+ ultCharge:{src:'assets/sargathoth-s3-ult-charge.png',frames:12,fps:16,once:true,...SG3_NATIVE},ultRoar:{src:'assets/sargathoth-s3-ult-roar.png',frames:8,fps:16,once:true,impact:4,...SG3_NATIVE},
+ ultPound:{src:'assets/sargathoth-s3-ult-pound.png',frames:4,fps:10,...SG3_NATIVE},ultSettle:{src:'assets/sargathoth-s3-ult-settle.png',frames:8,fps:12,once:true,...SG3_NATIVE}}};
 const SARGATHOTH_S2:Form={width:120,borrow:true,anims:{idle:{src:'assets/sargathoth-s2-idle.png',frames:8,fps:8,...SG2_NATIVE},walk:{src:'assets/sargathoth-s2-walk.png',frames:8,fps:10,...SG2_NATIVE},
  // Run, jump and crouch (tools/sargathoth_s2_moves.py, procedural warps, Stage 1 timing): a forward-pitched surge with the arms pumping; bunch down and stretch tall
  // on his bladders, float with hair and arms trailing up, slap down wide; sink to about 0.6 of his height, mound spread and claws planted (the Holdfast stance).
@@ -988,6 +1053,7 @@ export const SPRITES:Record<string,Form&{stages?:Record<number,Form>}>={
  // Sargathoth (mass of kelp grown through maritime debris). Stage 1 so far: breathing idle, lumbering walk, surging run (tools/sargathoth_s1_run.py), bladder jump (tools/sargathoth_s1_jump.py), crouch (tools/sargathoth_s1_crouch.py), climb (tools/sargathoth_s1_climb.py), grab, carry and throw (tools/sargathoth_s1_grab.py, tools/sargathoth_s1_throw.py), the Frond Lash light combo
  // (swipe, backhand with a wind-up behind the mound, net-wrapping whip) and the Undertow heavy strips (rear, hold, slam). Everything else falls back to the idle until it is animated.
  // Stage 2 (SARGATHOTH_S2) is complete: every move has its own Stage 2 strip (borrow is only the safety net); see docs/SARGATHOTH_KIT.md.
+ // Stage 3 (SARGATHOTH_S3) has its own idle, walk, run, jump, climb, crouch, grab/carry/throw, Frond Lash, Undertow and Kelp Line so far and borrows the rest from Stage 1.
  'Sargathoth':{width:120,anims:{idle:{src:'assets/sargathoth-s1-idle.png',frames:8,fps:8,...SG1_NATIVE},walk:{src:'assets/sargathoth-s1-walk.png',frames:8,fps:10,...SG1_NATIVE},run:{src:'assets/sargathoth-s1-run.png',frames:8,fps:16,...SG1_NATIVE},
   // Jump (tools/sargathoth_s1_jump.py): bunches down, shoots tall on his gas bladders, slaps flat on landing.
   jumpRise:{src:'assets/sargathoth-s1-jump-rise.png',frames:6,fps:24,once:true,...SG1_NATIVE},jumpAir:{src:'assets/sargathoth-s1-jump-air.png',frames:4,fps:10,...SG1_NATIVE},jumpLand:{src:'assets/sargathoth-s1-jump-land.png',frames:5,fps:20,once:true,...SG1_NATIVE},
@@ -1020,7 +1086,7 @@ export const SPRITES:Record<string,Form&{stages?:Record<number,Form>}>={
   // Undertow (heavy): the mound swells into a tall column whose crest curls forward (tools/sargathoth_s1_heavy.py), trembles while held, then topples and crashes flat like a breaking wave, spraying debris.
   heavyRear:{src:'assets/sargathoth-s1-heavy-rear.png',frames:5,fps:20,once:true,...SG1_LEFT},heavyHold:{src:'assets/sargathoth-s1-heavy-hold.png',frames:4,fps:10,...SG1_LEFT},
   heavySlam:{src:'assets/sargathoth-s1-heavy-slam.png',frames:9,fps:18,once:true,impact:3,...SG1_LEFT}},
-  stages:{2:SARGATHOTH_S2}},
+  stages:{2:SARGATHOTH_S2,3:SARGATHOTH_S3}},
 };
 // Resolves the form drawn for a kaiju at a stage (stage omitted = base form).
 function form(name:string,stage?:number):Form|undefined{const s=SPRITES[name];return s&&((stage&&s.stages?.[stage])||s);}
