@@ -73,11 +73,123 @@ const SG1_LEFT={scale:118/256,anchor:24+128*118/256};
 const SG1_PL={scale:128/256,anchor:24+128*128/256};
 // Sargathoth Stage 1 Ultimate strips (Verdant Eruption): the same 128px PixelLab mound, but centred at x=64 since the Ultimate goes both ways (the roar fans out to either side).
 const SG1_ULT={scale:128/256,anchor:64+128*128/256};
-// Sargathoth Stage 2 strips (tools/sargathoth_s2_anim.py): the sargathoth-s2 base still, the user's render keyed with tools/key_render.py --square
+// Sargathoth Stage 2 strips (base: tools/sargathoth_s2_anim.py): the sargathoth-s2 base still, the user's render keyed with tools/key_render.py --square
 // (a 143x129 slumped kelp giant: mound base, hunched trunk crusted with net, buoys and chain, two clawed frond arms) at x=56 in a 256x192 frame.
 const SG2_NATIVE={scale:143/256,anchor:56+128*143/256};
-// Sargathoth Stage 2 form (in progress): breathing idle and the lumbering walk so far. `borrow`: every move not drawn yet plays the Stage 1 strip.
-const SARGATHOTH_S2:Form={width:120,borrow:true,anims:{idle:{src:'assets/sargathoth-s2-idle.png',frames:8,fps:8,...SG2_NATIVE},walk:{src:'assets/sargathoth-s2-walk.png',frames:8,fps:10,...SG2_NATIVE}}};
+// Sargathoth Stage 2 attack strips: the same base shifted to x=8 (tools/sargathoth-s2-left.png), leaving 105px in front of the near claw for
+// swipes, lines and throws. No halving: the S2 sprite is already under PixelLab's 256px cap, and PixelLab kept its size and placement.
+const SG2_LEFT={scale:143/256,anchor:8+128*143/256};
+// Sargathoth Stage 2 form (complete): every move has its own strip. `borrow` stays only as a safety net (as on the other complete forms): an animation added
+// to Stage 1 later falls back to its Stage 1 strip instead of the idle until Stage 2 draws it.
+// Sargathoth Stage 3 strips (idle: tools/sargathoth_s3_anim.py; walk: rigged by tools/sargathoth_s3_walk_rig.py, redrawn by PixelLab, tools/sargathoth_s3_walk.py): the sargathoth-s3 base still, the user's 184x120 native art (no keying needed)
+// pasted bottom-aligned at x=36 in a 256x192 frame: a sprawling kelp colossus on four kelp legs with two hooked arms raised, a wrecked hull for a crown, bloom crystals, a lamprey maw.
+const SG3_NATIVE={scale:184/256,anchor:36+128*184/256};
+// The grab and throw reach far out with the near arm, so they're drawn with the base moved 28px left (x 8).
+const SG3_LEFT={scale:184/256,anchor:8+128*184/256};
+// Sargathoth Stage 3 form (in progress): breathing idle, the four-legged walk, the run, the jump, the climb, the crouch, grab/carry/throw, Frond Lash, Undertow and Kelp Line so far. `borrow`: every move not drawn yet plays the Stage 1 strip.
+const SARGATHOTH_S3:Form={width:120,borrow:true,anims:{idle:{src:'assets/sargathoth-s3-idle.png',frames:8,fps:8,...SG3_NATIVE},walk:{src:'assets/sargathoth-s3-walk.png',frames:8,fps:10,...SG3_NATIVE},
+ // Run: the walk rig's run mode (longer, higher strides, sunk and leaning in, arms streaming back), redrawn by PixelLab; keeps the slime globs the strides tear off his feet.
+ run:{src:'assets/sargathoth-s3-run.png',frames:8,fps:16,...SG3_NATIVE},
+ // Jump (tools/sargathoth_s3_slop.py): PixelLab's own motion, free to deform him (he's a pile of slime). 256x256 frames for the
+ // stretch's headroom. Rise (starts airborne) stretches into a tall dripping column and melts into a blob; air wobbles and sags;
+ // land splats into a heap with goo splashing out and oozes back into shape. Frame counts are his own: these are visual intros.
+ jumpRise:{src:'assets/sargathoth-s3-jump-rise.png',frames:7,fps:24,once:true,...SG3_NATIVE},jumpAir:{src:'assets/sargathoth-s3-jump-air.png',frames:4,fps:10,...SG3_NATIVE},jumpLand:{src:'assets/sargathoth-s3-jump-land.png',frames:8,fps:20,once:true,...SG3_NATIVE},
+ // Climb (tools/sargathoth_s3_climb.py): PixelLab's own sloppy motion, 256x256, Stage 1 timing. Grab slumps him against the wall
+ // and rises into a column of goo, maw on top pointing up the wall (its wall side at frame x 165, the edge of his clinging box: SARG.bodyStage[3].climbW/2 ahead); the climb inchworms
+ // up it mouth first; the strike is a bite (the maw chomps the wall on frame 4); the mantle arcs over the roof edge, collapses into a heap
+ // and regrows his legs into the base pose.
+ // Anchored on Stage 3's box (SARG.bodyStage[3]): clinging (climbW 48) frame x 165 sits on the wall edge at the native anchor. climbGrab starts on the
+ // standing pose where the 100-wide standing box left it (its front on the wall, 26 further back) and eases onto the wall by frame 3; climbMantle
+ // starts with frame x 121 on the roof edge (mantle() stands the box 0.3 x w inboard, its centre 32 past the edge) and eases to the base pose
+ // centred on the standing box, so nothing pops either way.
+ climbGrab:{src:'assets/sargathoth-s3-climb-grab.png',frames:5,fps:20,once:true,...SG3_NATIVE,anchor:[167.9,154.6,141.3,128.0,128.0]},climb:{src:'assets/sargathoth-s3-climb.png',frames:8,fps:10,...SG3_NATIVE},
+ climbPunch:{src:'assets/sargathoth-s3-climb-punch.png',frames:8,fps:24,once:true,impact:4,...SG3_NATIVE},climbMantle:{src:'assets/sargathoth-s3-climb-mantle.png',frames:9,fps:20,once:true,...SG3_NATIVE,anchor:[169.7,164.5,159.3,154.1,148.9,143.6,138.4,133.2,128.0]},
+ // Crouch (tools/sargathoth_s3_crouch.py): PixelLab's own motion, Stage 1 timing. The arms flop out and he melts into a mound of goo about 0.7 of
+ // his height, maw and eyes peeking out front; the loop breathes; the rise grows the legs back, peels the arms up and overshoots a little tall.
+ crouchDown:{src:'assets/sargathoth-s3-crouch-down.png',frames:5,fps:22,once:true,...SG3_NATIVE},crouch:{src:'assets/sargathoth-s3-crouch.png',frames:4,fps:6,...SG3_NATIVE},
+ crouchUp:{src:'assets/sargathoth-s3-crouch-up.png',frames:5,fps:22,once:true,...SG3_NATIVE},
+ // Grab and throw (tools/sargathoth_s3_grab.py, PixelLab art, SG3_LEFT, Stage 1 timing): the near hooked arm stretches like rubber out to the street
+ // ahead, hooks the prop and hauls it up onto the top of its arch; he carries it cradled there, so carry and carry-walk are the idle and walk with
+ // hold points on the arch (the floppy arm sways it). The throw whips the arm up into a huge crescent, lashes it far out and recoils.
+ grab:{src:'assets/sargathoth-s3-grab.png',frames:13,fps:22,once:true,...SG3_LEFT,hold:[[244,191],[244,191],[244,191],[244,191],[244,191],[244,191],[244,191],[240,191],[224,182],[209,158],[212,133],[188,109],[164,86]]},
+ carry:{src:'assets/sargathoth-s3-idle.png',frames:8,fps:8,...SG3_NATIVE,hold:[[192,86],[194,84],[198,85],[200,89],[197,92],[191,93],[189,92],[190,89]]},
+ carryWalk:{src:'assets/sargathoth-s3-walk.png',frames:8,fps:10,...SG3_NATIVE,hold:[[194,94],[204,89],[198,80],[186,87],[193,94],[203,88],[198,80],[186,87]]},
+ throw:{src:'assets/sargathoth-s3-throw.png',frames:8,fps:18,once:true,...SG3_LEFT},
+ // Frond Lash (tools/sargathoth_s3_light.py, PixelLab art, SG3_LEFT, Stage 1 timing), fought with the hooked arms as floppy ropes of kelp: light1
+ // whips the near hook down and rakes it along the street; light2 sweeps the far arm across in front at chest height; light3 ropes the near arm
+ // out long low along the street as a whip and reels it in.
+ light1:{src:'assets/sargathoth-s3-light1.png',frames:8,fps:24,once:true,...SG3_LEFT},light2:{src:'assets/sargathoth-s3-light2.png',frames:8,fps:21,once:true,...SG3_LEFT},
+ light3:{src:'assets/sargathoth-s3-light3.png',frames:8,fps:20,once:true,...SG3_LEFT},
+ // Undertow (tools/sargathoth_s3_heavy.py, PixelLab art, SG3_LEFT at 256x256, Stage 1 timing): he IS the wave. Rear swells him into a towering column
+ // leaning over like a crest; hold quivers at the top; slam flings goo off the crest, crashes him forward into a heap and rolls a curling wave of
+ // slime out along the street (biggest on frame 3, the impact), then he re-forms.
+ heavyRear:{src:'assets/sargathoth-s3-heavy-rear.png',frames:5,fps:20,once:true,...SG3_LEFT},heavyHold:{src:'assets/sargathoth-s3-heavy-hold.png',frames:4,fps:10,...SG3_LEFT},
+ heavySlam:{src:'assets/sargathoth-s3-heavy-slam.png',frames:9,fps:18,once:true,impact:3,...SG3_LEFT},
+ // Kelp Line (tools/sargathoth_s3_line.py, PixelLab art, SG3_LEFT, Stage 1 timing): the near hooked arm curls back and flings out, stretching into a
+ // thick kelp rope down to the street off the right edge; the hold quivers taut; the reel whips the rope up into an S and coils it back into the arm.
+ // The strand's far end is drawn in game from where the rope leaves the arm (SARG.lineClawStage[3]).
+ lineStart:{src:'assets/sargathoth-s3-line-start.png',frames:6,fps:24,once:true,...SG3_LEFT},lineHold:{src:'assets/sargathoth-s3-line-hold.png',frames:4,fps:10,...SG3_LEFT},
+ lineReel:{src:'assets/sargathoth-s3-line-reel.png',frames:8,fps:24,once:true,...SG3_LEFT},
+ // Bladder Bomb (tools/sargathoth_s3_bladder.py, PixelLab art, SG3_LEFT, Stage 1 timing): a gas bladder swells up out of the kelp on his back,
+ // the near hooked arm swings back over it and flings it off on frame 4 (the impact), then flops back into its arch. The strip drops the
+ // bladder from the impact frame on; the game's lobbed one leaves from `mouth`, the bladder's centre on that frame.
+ bladderThrow:{src:'assets/sargathoth-s3-bladder-throw.png',frames:8,fps:18,once:true,impact:4,...SG3_LEFT,mouth:[126,54]},
+ // Anchor Drop (tools/sargathoth_s3_dive.py, PixelLab art at SG3_LEFT's scale, Stage 1 timing): dive stretches the heap up off its legs and slumps it
+ // into a dripping ball, the wrecked ship's anchor dropping on its chain below (held on the last frame); slamLand lands on the anchor, splats into a
+ // wide puddle that swallows anchor and chain, then heaves back up onto four legs, arms raised. The landing was drawn centred (the splat needs both
+ // sides of the frame), so every frame has its own anchor, the body's centre: he drops straight down and ends on the base.
+ dive:{src:'assets/sargathoth-s3-dive.png',frames:4,fps:24,once:true,...SG3_LEFT,anchor:[100,100,100,100]},
+ slamLand:{src:'assets/sargathoth-s3-slam-land.png',frames:8,fps:16,once:true,...SG3_LEFT,anchor:[129,131,130,129,125,125,128,128]},
+ // Verdant Eruption (tools/sargathoth_s3_ult.py, PixelLab art, SG3_NATIVE: the base is already centred, as the Ultimate goes both ways; Stage 1 timing):
+ // ultCharge squats him low and wide on splayed legs, hooks dug into the street, eyes flaring as seawater bursts up; ultRoar surges him up into a tall
+ // slime globe, maw roaring and hooks flung wide, the street bursting in a fan of seawater on frame 4 (the impact); ultPound sways the held pose;
+ // ultSettle melts him back down into the heap. The roar, pound and settle are 256x256 (the risen globe needs the headroom), drawn bottom-aligned.
+ ultCharge:{src:'assets/sargathoth-s3-ult-charge.png',frames:12,fps:16,once:true,...SG3_NATIVE},ultRoar:{src:'assets/sargathoth-s3-ult-roar.png',frames:8,fps:16,once:true,impact:4,...SG3_NATIVE},
+ ultPound:{src:'assets/sargathoth-s3-ult-pound.png',frames:4,fps:10,...SG3_NATIVE},ultSettle:{src:'assets/sargathoth-s3-ult-settle.png',frames:8,fps:12,once:true,...SG3_NATIVE}}};
+const SARGATHOTH_S2:Form={width:120,borrow:true,anims:{idle:{src:'assets/sargathoth-s2-idle.png',frames:8,fps:8,...SG2_NATIVE},walk:{src:'assets/sargathoth-s2-walk.png',frames:8,fps:10,...SG2_NATIVE},
+ // Idle, walk and run (tools/sargathoth_s2_rig.py, Stage 3's loose slime): the clawed arms flop on a wave lagging out to the claws, never rigid. The idle is the rig itself;
+ // walk and run are the rig's sloshing mound and heaving trunk redrawn by PixelLab (tools/sargathoth_s2_walk.py), the run pitched forward with the arms streaming back.
+ run:{src:'assets/sargathoth-s2-run.png',frames:8,fps:16,...SG2_NATIVE},
+ // Jump (tools/sargathoth_s2_slop.py): PixelLab's own motion, free to deform him, as Stage 3. 256x256 frames for the stretch. Rise (starts airborne) stretches into a tall
+ // dripping column that pulls up into a hanging blob with the claws flung out; air wobbles and drips; land hits as a column, splats into a heap and oozes back into the giant.
+ // Frame counts are his own: these are visual intros.
+ jumpRise:{src:'assets/sargathoth-s2-jump-rise.png',frames:7,fps:24,once:true,...SG2_NATIVE},jumpAir:{src:'assets/sargathoth-s2-jump-air.png',frames:4,fps:10,...SG2_NATIVE},jumpLand:{src:'assets/sargathoth-s2-jump-land.png',frames:8,fps:20,once:true,...SG2_NATIVE},
+ // Crouch (tools/sargathoth_s2_crouch.py, PixelLab's own motion, Stage 1 timing): the trunk and arms melt down into a low heap of goo (0.64 of his height, the Holdfast
+ // stance), the loop breathes with the maw opening, and the rise bulges the trunk back up and peels the claws out of the goo.
+ crouchDown:{src:'assets/sargathoth-s2-crouch-down.png',frames:5,fps:22,once:true,...SG2_NATIVE},crouch:{src:'assets/sargathoth-s2-crouch.png',frames:4,fps:6,...SG2_NATIVE},crouchUp:{src:'assets/sargathoth-s2-crouch-up.png',frames:5,fps:22,once:true,...SG2_NATIVE},
+ // Frond Lash (tools/sargathoth_s2_light.py, PixelLab art): near-claw rake down onto the street, chain-arm backhand wound up behind the trunk, net-trailing whip that curls back in.
+ light1:{src:'assets/sargathoth-s2-light1.png',frames:8,fps:24,once:true,...SG2_LEFT},light2:{src:'assets/sargathoth-s2-light2.png',frames:8,fps:21,once:true,...SG2_LEFT},
+ light3:{src:'assets/sargathoth-s2-light3.png',frames:8,fps:20,once:true,...SG2_LEFT},
+ // Undertow (tools/sargathoth_s2_heavy.py, PixelLab art): both arms swell and rise overhead, tremble while held, then crash down on the street in front, a wave of kelp and spray bursting up on frame 3 (the impact).
+ heavyRear:{src:'assets/sargathoth-s2-heavy-rear.png',frames:5,fps:20,once:true,...SG2_LEFT},heavyHold:{src:'assets/sargathoth-s2-heavy-hold.png',frames:4,fps:10,...SG2_LEFT},
+ heavySlam:{src:'assets/sargathoth-s2-heavy-slam.png',frames:9,fps:18,once:true,impact:3,...SG2_LEFT},
+ // Kelp Line (tools/sargathoth_s2_line.py, PixelLab art): the near claw flings a kelp rope out low along the street, strains holding it taut (loop), then hauls it back hand over claw. The far end of the strand is drawn in game, from the claw (SARG.lineClawStage).
+ lineStart:{src:'assets/sargathoth-s2-line-start.png',frames:6,fps:24,once:true,...SG2_LEFT},lineHold:{src:'assets/sargathoth-s2-line-hold.png',frames:4,fps:10,...SG2_LEFT},lineReel:{src:'assets/sargathoth-s2-line-reel.png',frames:8,fps:24,once:true,...SG2_LEFT},
+ // Bladder Bomb (tools/sargathoth_s2_bladder.py, PixelLab art): a gas bladder swells off his shoulder, the claw plucks it and lobs it on the impact frame (the bladder itself is drawn in game, leaving from `mouth`), then settles.
+ bladderThrow:{src:'assets/sargathoth-s2-bladder-throw.png',frames:8,fps:18,once:true,impact:4,...SG2_LEFT,mouth:[185,60]},
+ // Climb (tools/sargathoth_s2_climb.py, PixelLab's own sloppy motion, 256x256 frames, Stage 1 timing): grab splats him against the wall into a sheet of goo, face on top
+ // pointing up (its wall side at frame x=155); the climb inchworms up it; the strike lashes a claw out of the goo and rakes it into the wall on frame 4; the mantle oozes over,
+ // slumps into a heap and rises back into the giant.
+ // Anchored on Stage 2's box (SARG.bodyStage[2]): clinging, frame x 155/156 sits on the box's wall edge (anchor 156-48/k, k=120/143 world units per frame px). climbGrab
+ // starts on the standing pose where the standing box left it (its front on the wall) and eases onto the wall; climbMantle starts with the column's top on the wall line
+ // (mantle() stands the box 0.1 x climbW past the wall) and eases back to the base pose centred on the standing box, so nothing pops either way.
+ climbGrab:{src:'assets/sargathoth-s2-climb-grab.png',frames:5,fps:20,once:true,...SG2_NATIVE,anchor:[122.7,116.8,110.8,104.8,98.8]},climb:{src:'assets/sargathoth-s2-climb.png',frames:8,fps:10,...SG2_NATIVE,anchor:98.8},
+ climbPunch:{src:'assets/sargathoth-s2-climb-punch.png',frames:8,fps:24,once:true,impact:4,...SG2_NATIVE,anchor:98.8},
+ climbMantle:{src:'assets/sargathoth-s2-climb-mantle.png',frames:9,fps:20,once:true,...SG2_NATIVE,anchor:[167.4,162.4,157.5,152.5,147.5,142.5,137.5,132.5,127.5]},
+ // Grab (tools/sargathoth_s2_grab.py, PixelLab art, Stage 1 timing): the near claw reaches down to the street, closes round the prop and raises it high overhead; the hold points follow the claw.
+ // Carry and carry-walk hold it up in that claw (he carries it in his hand, not on the crown): a breathing loop on the held pose (PixelLab) and the floppy walk rig run on it, redrawn by PixelLab (tools/sargathoth_s2_rig.py carry); the grab ends and the throw starts on the same pose.
+ grab:{src:'assets/sargathoth-s2-grab.png',frames:13,fps:22,once:true,...SG2_LEFT,hold:[[155,190],[155,190],[155,190],[155,190],[155,190],[155,190],[157,142],[140,54],[108,29],[110,35],[110,35],[110,35],[110,35]]},
+ carry:{src:'assets/sargathoth-s2-carry.png',frames:8,fps:8,...SG2_LEFT,hold:[[110,35],[110,36],[110,36],[110,36],[112,37],[111,36],[110,36],[110,36]]},
+ carryWalk:{src:'assets/sargathoth-s2-carry-walk.png',frames:8,fps:10,...SG2_LEFT,hold:[[107,35],[110,43],[114,45],[116,41],[112,36],[110,29],[108,24],[107,26]]},
+ // Throw (tools/sargathoth_s2_grab.py, PixelLab art): the prop leaves on the key press, so it starts on the carry's held pose, claw up overhead, and hurls it forward and down overhand, flinging open at full stretch, then settles on the base.
+ throw:{src:'assets/sargathoth-s2-throw.png',frames:8,fps:18,once:true,...SG2_LEFT},
+ // Anchor Drop (tools/sargathoth_s2_dive.py, PixelLab art at SG2_LEFT's scale): dive melts the giant down into a round dripping blob of kelp with a rusty anchor dangling under it (held on the last frame); slamLand bursts it on the anchor into a wide wet heap that swallows anchor and chain, then pulls the giant back up out of it.
+ // The landing was drawn centred (the splat needs both sides of the frame), so every frame has its own anchor, the body's centre: he drops straight down and ends on the base.
+ dive:{src:'assets/sargathoth-s2-dive.png',frames:4,fps:24,once:true,...SG2_LEFT,anchor:[86,90,96,98]},slamLand:{src:'assets/sargathoth-s2-slam-land.png',frames:8,fps:16,once:true,...SG2_LEFT,anchor:[140,132,132,132,130,130,128,128]},
+ // Verdant Eruption (tools/sargathoth_s2_ult.py, PixelLab art, SG2_NATIVE: the base is already centred, as the Ultimate goes both ways): ultCharge hunkers him into the base, arms spread and claws dug in, eyes flaring
+ // as seawater bursts up; ultRoar rears him up, maw open, arms flung wide, the street erupting in a fan of seawater on frame 4 (the impact); ultPound sways the held pose; ultSettle slumps him back onto the base.
+ ultCharge:{src:'assets/sargathoth-s2-ult-charge.png',frames:12,fps:16,once:true,...SG2_NATIVE},ultRoar:{src:'assets/sargathoth-s2-ult-roar.png',frames:8,fps:16,once:true,impact:4,...SG2_NATIVE},
+ ultPound:{src:'assets/sargathoth-s2-ult-pound.png',frames:4,fps:10,...SG2_NATIVE},ultSettle:{src:'assets/sargathoth-s2-ult-settle.png',frames:8,fps:12,once:true,...SG2_NATIVE}}};
 const TZ1_LEFT={scale:128/256,anchor:24+128*128/256};
 // Tlézcatl Stage 2 strips: the tlezcatl-s2 base still, a 157x125 semi-upright sprite at x=49 in a 256x192 frame, keyed with tools/key_render.py.
 const TZ2_NATIVE={scale:157/256,anchor:49+128*157/256};
@@ -947,7 +1059,8 @@ export const SPRITES:Record<string,Form&{stages?:Record<number,Form>}>={
   stages:{1:MYRMEX_S1,3:MYRMEX_S3}},
  // Sargathoth (mass of kelp grown through maritime debris). Stage 1 so far: breathing idle, lumbering walk, surging run (tools/sargathoth_s1_run.py), bladder jump (tools/sargathoth_s1_jump.py), crouch (tools/sargathoth_s1_crouch.py), climb (tools/sargathoth_s1_climb.py), grab, carry and throw (tools/sargathoth_s1_grab.py, tools/sargathoth_s1_throw.py), the Frond Lash light combo
  // (swipe, backhand with a wind-up behind the mound, net-wrapping whip) and the Undertow heavy strips (rear, hold, slam). Everything else falls back to the idle until it is animated.
- // Stage 2 (SARGATHOTH_S2) has its own idle and walk and borrows the rest from Stage 1; see docs/SARGATHOTH_KIT.md.
+ // Stage 2 (SARGATHOTH_S2) is complete: every move has its own Stage 2 strip (borrow is only the safety net); see docs/SARGATHOTH_KIT.md.
+ // Stage 3 (SARGATHOTH_S3) has its own idle, walk, run, jump, climb, crouch, grab/carry/throw, Frond Lash, Undertow and Kelp Line so far and borrows the rest from Stage 1.
  'Sargathoth':{width:120,anims:{idle:{src:'assets/sargathoth-s1-idle.png',frames:8,fps:8,...SG1_NATIVE},walk:{src:'assets/sargathoth-s1-walk.png',frames:8,fps:10,...SG1_NATIVE},run:{src:'assets/sargathoth-s1-run.png',frames:8,fps:16,...SG1_NATIVE},
   // Jump (tools/sargathoth_s1_jump.py): bunches down, shoots tall on his gas bladders, slaps flat on landing.
   jumpRise:{src:'assets/sargathoth-s1-jump-rise.png',frames:6,fps:24,once:true,...SG1_NATIVE},jumpAir:{src:'assets/sargathoth-s1-jump-air.png',frames:4,fps:10,...SG1_NATIVE},jumpLand:{src:'assets/sargathoth-s1-jump-land.png',frames:5,fps:20,once:true,...SG1_NATIVE},
@@ -980,7 +1093,7 @@ export const SPRITES:Record<string,Form&{stages?:Record<number,Form>}>={
   // Undertow (heavy): the mound swells into a tall column whose crest curls forward (tools/sargathoth_s1_heavy.py), trembles while held, then topples and crashes flat like a breaking wave, spraying debris.
   heavyRear:{src:'assets/sargathoth-s1-heavy-rear.png',frames:5,fps:20,once:true,...SG1_LEFT},heavyHold:{src:'assets/sargathoth-s1-heavy-hold.png',frames:4,fps:10,...SG1_LEFT},
   heavySlam:{src:'assets/sargathoth-s1-heavy-slam.png',frames:9,fps:18,once:true,impact:3,...SG1_LEFT}},
-  stages:{2:SARGATHOTH_S2}},
+  stages:{2:SARGATHOTH_S2,3:SARGATHOTH_S3}},
 };
 // Resolves the form drawn for a kaiju at a stage (stage omitted = base form).
 function form(name:string,stage?:number):Form|undefined{const s=SPRITES[name];return s&&((stage&&s.stages?.[stage])||s);}
@@ -1103,6 +1216,37 @@ export function drawEnding(ctx:CanvasRenderingContext2D,name:string){if(art(ctx,
 // Signature moves differ per kaiju; combat and controls are shared. Only Mogurodon's dive art spins, so only he rolls.
 export type MoveEntry={keys:string,name:string,desc:string};
 export type MoveSection={title:string,moves:MoveEntry[]};
+// Named basics (light combo, heavy, pound) per kaiju: [name, move-list description]. The names follow each kaiju's strips; where a
+// later stage swaps the body (Kaiban's tusks for fists, Myrmex's bites for scythes) the description says so. '' is the unnamed fallback.
+const HEAVY_CHARGE='Hold to charge (up to 1.5s), release to smash. Charged heavies hit far harder.';
+const POUND_RULE='On a rooftop it hammers the building under your feet; the third pound in a row is the biggest.';
+const BASICS:Record<string,{light:[string,string],heavy:[string,string],pound:[string,string]}>={
+ '':{light:['Light combo','Three-hit string; the third hit is the big one.'],heavy:['Heavy',HEAVY_CHARGE],pound:['Pound',`Beat down on whatever you stand on. ${POUND_RULE}`]},
+ Mogurodon:{
+  light:['Quarry Claws','Near paw swipe, far paw swipe, then a lunging bite. Three-hit string; the bite is the big one.'],
+  heavy:['Bedrock Breaker',`He rears up onto his hind legs, strains while you hold, then drives both forepaws down. ${HEAVY_CHARGE}`],
+  pound:['Aftershock',`Beat down on whatever you stand on. ${POUND_RULE}`]},
+ Tlézcatl:{
+  light:['Obsidian Rake','A raking claw, a second strike (a lunging bite at Stage 1, a hooking rake later), then the finisher (his scorpion tail cracking down at Stage 1, a lunging bite later). Three-hit string; the third is the big one.'],
+  heavy:['Caldera Crash','He rears up with his crest bursting into flame, then crashes chest and claws into the street. On the ground the crash splashes lava out both ways and leaves a burning pool; charged, it hits far harder and splashes more. Hold to charge (up to 1.5s), release to smash.'],
+  pound:['Forge Hammer',`Crash down on whatever you stand on. ${POUND_RULE}`]},
+ Belial:{
+  light:['Caustic Rake','Forward claw swipe, backhand rake, then a gaping lunge that snaps shut in a puff of acid. Three-hit string; the bite is the big one.'],
+  heavy:['Sulfur Scythe',`His bladed tail curls up over his back and quivers while you hold, then whips over his head and slashes down in front of him. ${HEAVY_CHARGE}`],
+  pound:['Brimstone Stamp',`Bring the tail down on whatever you stand on. ${POUND_RULE}`]},
+ Kaiban:{
+  light:['Tusk & Knuckle','Stage 1 fights with the tusks: a hooking tusk swipe, a headbutt, a low goring lunge. From Stage 2 he fights with his fists: hammer, hammer or hook, then a double-fist smash. Three-hit string; the third is the big one.'],
+  heavy:['Landslide',`He braces and shudders with power while you hold, then lets it go: a tusk gore at Stage 1, a lunging tusk uppercut at Stage 2, both fists swung over the top into the street at Stage 3. ${HEAVY_CHARGE}`],
+  pound:['Juggernaut Stomp',`Rear up and stamp down on whatever you stand on. ${POUND_RULE}`]},
+ Myrmex:{
+  light:['Hive Fury','Snap, bite, then the sting: Stage 1 curls the abdomen under him and sprays venom forward, Stage 2 lashes the tail over his back, and Stage 3 trades the bites for scythe stabs. Three-hit string; the sting is the big one.'],
+  heavy:['Venom Lance',`He cocks the stinger while a drop of venom swells on it, then drives it into the street in a splash of venom. ${HEAVY_CHARGE}`],
+  pound:['Stinger Stomp',`Stab down into whatever you stand on. ${POUND_RULE}`]},
+ Sargathoth:{
+  light:['Frond Lash','Swipe, backhand, then a whip of kelp blades. Each lash reaches well past a normal swipe, and the whip wraps small units and pulls them in instead of knocking them back.'],
+  heavy:['Undertow',`He swells up like a wave and comes crashing down, sending a surge rolling along the street ahead. Charged close to full, the crash also throws Kelp Snares out across the street. He can't be staggered while charging. ${HEAVY_CHARGE}`],
+  pound:['Snare Stomp',`Stomp down with the holdfast, leaving a Kelp Snare just in front of him on the street: anything that walks into it is Tangled. ${POUND_RULE}`]},
+};
 export function moveList(kaiju:string):{moves:MoveSection[],controls:MoveSection[]}{
  const slam:MoveEntry={keys:'SPACE › S',name:'Slam',desc:'Dive straight down from the air. Hits the roof or street you land on plus everything nearby, harder the further you fell. A roof that gives way keeps you falling into whatever is below.'};
  const signature:MoveEntry[]=kaiju==='Mogurodon'?[
@@ -1130,6 +1274,13 @@ export function moveList(kaiju:string):{moves:MoveSection[],controls:MoveSection
   {keys:'SHIFT+A/D',name:'Gore Charge',desc:'His run is a head-down tusk charge. Ramming a building with a running start hits far harder than a normal barge (back off and charge again for another hit), troops get thrown, and cars get flipped up over his tusks.'},
   {...slam,name:'Meteor Drop',desc:'Dive tusks- or fists-first. The landing cracks the ground and hurls a ring of rock chunks out both ways, on top of the slam itself.'},
   {keys:'L',name:'Single shot (air / wall)',desc:'Airborne or clinging there is no street to scoop: fire one shot.'}]
+ :kaiju==='Sargathoth'?[
+  {keys:'L',name:'Kelp Line',desc:'On the ground: hold to lash a kelp strand out low along the street. It latches the first troop, vehicle, building or rival it reaches and Tangles it. Anchored in Holdfast it reaches further.'},
+  {keys:'L › L',name:'Reel',desc:'Tap L again just after the line latches to yank the target in: troops and cars land Tangled at his feet, ready to grab; the rival is dragged closer and staggered; a building has a chunk of façade torn off.'},
+  {keys:'S (hold)',name:'Holdfast',desc:'Stay crouched on the ground and he anchors: he takes far less damage, shrugs off stagger and knockback, and regrows in water or rain.'},
+  {keys:'U',name:'Verdant Eruption',desc:'Full meter, planted. The street floods, then a skyline-tall kelp forest bursts up and races out both ways, Tangling and hoisting everything it reaches and snatching aircraft out of the sky. Then the Undertow: the forest collapses and the water drags everything still Tangled back to his feet, leaving the street flooded and strewn with Kelp Snares. Invulnerable while it lasts.'},
+  {...slam,name:'Anchor Drop',desc:'Swing a ship\'s anchor under him and land on it. Ground units in the landing zone are Tangled and the chain lays Kelp Snares to either side; off a big drop the buildings it hits are Tangled too, on top of the slam itself.'},
+  {keys:'L',name:'Bladder Bomb (air / wall)',desc:'Airborne or clinging: lob a gas bladder that pops into a cloud of toxic bloom. It chokes aircraft and slows their wind-up. His anti-air.'}]
  :kaiju==='Myrmex'?[
   {keys:'SPACE › SPACE › SPACE',name:'Wing Beat',desc:'He can\'t fly, but his jump is huge, and in the air he can beat his wings for two more jumps before he has to touch down. They come back as soon as he lands or grabs a wall.'},
   {keys:'SPACE (hold)',name:'Glide',desc:'He floats down far more gently than anyone else; hold Space on the way down to glide even slower and cover more ground.'},
@@ -1141,11 +1292,12 @@ export function moveList(kaiju:string):{moves:MoveSection[],controls:MoveSection
   {keys:'L',name:'Spine',desc:'A horizontal ranged spine.'},
   {keys:'U',name:'Seismic Rupture',desc:'Full meter. Shockwaves both ways while invulnerable (shared preview Ultimate).'},
   slam];
+ const basics=BASICS[kaiju]??BASICS[''];
  return {
   moves:[{title:'Signature',moves:signature},{title:'Combat',moves:[
-   {keys:'J › J › J',name:'Light combo',desc:'Three-hit string; the third hit is the big one.'},
-   {keys:'K',name:'Heavy',desc:kaiju==='Tlézcatl'?'Hold to charge (up to 1.5s), release to smash. On the ground the slam splashes lava out both ways and leaves a burning pool on the street; charged heavies hit far harder and splash more.':'Hold to charge (up to 1.5s), release to smash. Charged heavies hit far harder.'},
-   {keys:'S+J',name:'Pound',desc:'Beat down on whatever you stand on. On a rooftop it hammers the building under your feet; the third pound in a row is the biggest.'},
+   {keys:'J › J › J',name:basics.light[0],desc:basics.light[1]},
+   {keys:'K',name:basics.heavy[0],desc:basics.heavy[1]},
+   {keys:'S+J',name:basics.pound[0],desc:basics.pound[1]},
    {keys:'H',name:'Grab',desc:'Pick up a car, wreck, enemy vehicle, lamppost or barricade. At Stage 3, whole small buildings.'},
    {keys:'H/J/K',name:'Throw',desc:'Throw what you are carrying. Hold W to lob it upward at aircraft.'},
    {keys:'J',name:'Wall punch',desc:'While clinging to a building: punch into the wall without letting go.'},

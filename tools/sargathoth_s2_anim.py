@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
-"""Build Sargathoth Stage 2's base sprite and its idle / walk strips (procedural, like Stage 1: every frame is an inverse-mapped,
-nearest-neighbour warp of the base, so the palette and pixel grid never change).
+"""Build Sargathoth Stage 2's base sprite. It used to write the idle and walk too (procedural warps, kept below as idle() and walk():
+tools/sargathoth_s2_grab.py's carry-walk mirrors walk()); those strips now come from tools/sargathoth_s2_rig.py (Stage 3's floppy arms,
+the walk redrawn by PixelLab), so this script no longer writes them.
 
 Usage: python3 -I tools/sargathoth_s2_anim.py keyed.png out-dir
 
@@ -8,8 +9,8 @@ keyed.png is the user's render keyed with tools/key_render.py --square (8.9px gr
 256x192 frame). Stage 2 has risen out of the Stage 1 heap: a slumped kelp giant with a mound for a base, a hunched trunk crusted
 with net, buoys and chain, and two long clawed frond arms (near arm reaching forward on the right, far arm hanging on the left).
 
-Writes out-dir/sargathoth-s2.png (base, reduced to 64 colours by max coverage so the cream buoys, net and orange chain keep their own colours, eyes repainted), sargathoth-s2-idle.png and sargathoth-s2-walk.png
-(8 frames each, 256x192).
+Writes out-dir/sargathoth-s2.png only (base, reduced to 64 colours by max coverage so the cream buoys, net and orange chain keep their own colours, eyes repainted).
+The old warps, for reference:
   idle: the trunk swells and settles from the mound up, the head and frond hair sway with a lag that grows with height, the claws
         drift and curl a little out of phase with each other, eyes pulse.
   walk: the mound rolls forward on a pedal wave along its underside (he has no legs), the trunk heaves low-and-long then bunches up,
@@ -74,7 +75,7 @@ def walk(t):
     sx = cx + (xc - cx - lean - swing - 3.0 * heave * (1 - hn) ** 2) / sh
     return render(sx, sy, .2 * math.sin(p + .4))
 
-for name, fn in (('idle', idle), ('walk', walk)):
+for name, fn in ():   # idle and walk: tools/sargathoth_s2_rig.py
     strip = np.zeros((FH, FW * N, 4), np.uint8)
     for i in range(N): strip[:, i * FW:(i + 1) * FW] = fn(i)
     Image.fromarray(strip).save(f'{out}/sargathoth-s2-{name}.png', optimize=True); print(name, strip.shape)

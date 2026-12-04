@@ -5,7 +5,7 @@ test('Undertow: his heavy rear, hold and slam strips are registered',()=>{
  for(const [a,d] of [['heavyRear',5/20],['heavyHold',4/10],['heavySlam',9/18]] as const)assert.equal(animDuration('Sargathoth',a),d,a);
 });
 import {SARG,CONFIG as C} from '../src/config.ts';
-import {animImpact} from '../src/presentation.ts';
+import {animImpact,SPRITES} from '../src/presentation.ts';
 import {createCombat,beginHeavy,receiveHit,chargeArmor} from '../src/combat.ts';
 import {bootCampaign} from './helpers/game-harness.ts';
 test('Undertow: the slam strip has a crash frame the hit waits for',()=>{assert.equal(animImpact('Sargathoth','heavySlam'),3/18);});
@@ -23,4 +23,14 @@ test('Undertow in the real loop: nothing is hit at release, the crash frame hits
   h.step(Math.ceil(animImpact('Sargathoth','heavySlam')*60)+4);
   assert.ok(hp().some((v:number,i:number)=>v<before[i])||hp().length<before.length,'the crash frame lands the hit past the normal heavy reach');
  }finally{h.cleanup();}
+});
+test('Undertow at Stage 2: the S2 form draws its own two-arm slam with exactly the Stage 1 timing and crash frame',()=>{
+ const s2=SPRITES.Sargathoth.stages![2];
+ for(const a of ['heavyRear','heavyHold','heavySlam']){
+  assert.match(s2.anims[a]?.src??'',/sargathoth-s2-heavy-/,`${a} comes from the Stage 2 form`);
+  assert.equal(animDuration('Sargathoth',a,2),animDuration('Sargathoth',a,1),`${a} duration`);
+  assert.equal(animImpact('Sargathoth',a,2),animImpact('Sargathoth',a,1),`${a} impact`);
+  assert.equal(!!s2.anims[a].once,!!SPRITES.Sargathoth.anims[a].once,`${a} once`);
+ }
+ assert.equal(animImpact('Sargathoth','heavySlam',2),3/18,'the wave crashes on frame 3');
 });

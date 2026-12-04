@@ -1,6 +1,6 @@
 import {test} from 'node:test';import assert from 'node:assert/strict';
 import {SARG,CONFIG as C} from '../src/config.ts';
-import {animDuration} from '../src/presentation.ts';
+import {animDuration,animImpact,SPRITES} from '../src/presentation.ts';
 import {bootCampaign} from './helpers/game-harness.ts';
 // Sargathoth's jump (docs/SARGATHOTH_KIT.md): three strips, the worst ground jump on the roster, and a slightly slower fall.
 test('Jump: rise, air and land strips are registered and timed',()=>{
@@ -17,4 +17,12 @@ test('Jump: he launches at SARG.jump of a normal jump (its square in height) and
  assert.ok(s.height>20&&m.height>s.height,`heights ${s.height} vs ${m.height}`);
  assert.ok(Math.abs(s.height/m.height-SARG.jump**2)<.06,`height ratio ${s.height/m.height}`);
  assert.ok(Math.abs(s.fallAccel/m.fallAccel-SARG.fallGravity)<.03,`fall accel ${s.fallAccel} vs ${m.fallAccel} (gravity ${C.gravity})`);
+});
+test('Jump at Stage 2: his own sloppy PixelLab strips (visual intros, so not bound to Stage 1 frame counts)',()=>{
+ const s2=SPRITES.Sargathoth.stages![2];
+ for(const [a,frames,fps,once] of [['jumpRise',7,24,true],['jumpAir',4,10,false],['jumpLand',8,20,true]] as const){
+  assert.match(s2.anims[a]?.src??'',/sargathoth-s2-jump-/,`${a} comes from the Stage 2 form`);
+  assert.equal(s2.anims[a].frames,frames,`${a} frames`);assert.equal(s2.anims[a].fps,fps,`${a} fps`);
+  assert.equal(!!s2.anims[a].once,once,`${a} once`);
+ }
 });
