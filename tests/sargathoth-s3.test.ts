@@ -3,7 +3,7 @@ import {existsSync} from 'node:fs';
 import {animDuration,animImpact,SPRITES} from '../src/presentation.ts';
 import {SARG,VEHICLES} from '../src/config.ts';
 // Sargathoth Stage 3 (docs/SARGATHOTH_KIT.md "Stage 3 body and art"): his own idle, walk, run, jump, climb and crouch, borrowing every other move from Stage 1.
-test('Stage 3: idle, walk, run and crouch come from the Stage 3 form with the Stage 1 timing, and the rest is borrowed',()=>{
+test('Stage 3: idle, walk, run and crouch come from the Stage 3 form with the Stage 1 timing, and every Stage 1 move has Stage 3 art',()=>{
  const s3=SPRITES.Sargathoth.stages![3];
  assert.ok(s3.borrow,'borrows undrawn moves');
  for(const a of ['idle','walk','run','crouchDown','crouch','crouchUp']){
@@ -12,7 +12,7 @@ test('Stage 3: idle, walk, run and crouch come from the Stage 3 form with the St
   assert.equal(animDuration('Sargathoth',a,3),animDuration('Sargathoth',a,1),`${a} duration`);
   assert.equal(!!s3.anims[a].once,!!SPRITES.Sargathoth.anims[a].once,`${a} once`);
  }
- assert.equal(animDuration('Sargathoth','ultCharge',3),animDuration('Sargathoth','ultCharge',1),'an undrawn move plays at Stage 1 timing');
+ for(const a of Object.keys(SPRITES.Sargathoth.anims))assert.ok(s3.anims[a],`${a} has Stage 3 art`);
 });
 test('Stage 3 jump: his own sloppy PixelLab strips (visual intros, so not bound to Stage 1 frame counts)',()=>{
  const s3=SPRITES.Sargathoth.stages![3];
@@ -106,4 +106,16 @@ test('Stage 3 Anchor Drop: Stage 1 timing, and each frame is placed by its own a
  // the dive starts on the SG3_LEFT base's centre; the landing ends on the centred native base (36 + 184/2)
  assert.equal((s3.anims.dive.anchor as number[])[0],Math.round(8+128*184/256));
  assert.ok(Math.abs((s3.anims.slamLand.anchor as number[]).at(-1)!-128)<=1);
+});
+test('Stage 3 Verdant Eruption: Stage 1 timing and impact, centred on the native layout, ending on the base',()=>{
+ const s3=SPRITES.Sargathoth.stages![3];
+ for(const a of ['ultCharge','ultRoar','ultPound','ultSettle']){
+  assert.match(s3.anims[a]?.src??'',/sargathoth-s3-ult-/,`${a} comes from the Stage 3 form`);assert.ok(existsSync('public/'+s3.anims[a].src));
+  assert.equal(animDuration('Sargathoth',a,3),animDuration('Sargathoth',a,1),`${a} duration`);
+  assert.equal(animImpact('Sargathoth',a,3),animImpact('Sargathoth',a,1),`${a} impact`);
+  assert.equal(!!s3.anims[a].once,!!SPRITES.Sargathoth.anims[a].once,`${a} once`);
+  assert.equal(s3.anims[a].anchor,36+128*184/256,`${a} on SG3_NATIVE (the Ultimate goes both ways)`);
+ }
+ assert.equal(animDuration('Sargathoth','ultCharge',3),SARG.vErupCharge);assert.equal(animImpact('Sargathoth','ultRoar',3),4/16);
+ assert.ok(animDuration('Sargathoth','ultSettle',3)<=SARG.vErupSettle);
 });

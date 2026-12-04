@@ -135,7 +135,13 @@ const SARGATHOTH_S3:Form={width:120,borrow:true,anims:{idle:{src:'assets/sargath
  // wide puddle that swallows anchor and chain, then heaves back up onto four legs, arms raised. The landing was drawn centred (the splat needs both
  // sides of the frame), so every frame has its own anchor, the body's centre: he drops straight down and ends on the base.
  dive:{src:'assets/sargathoth-s3-dive.png',frames:4,fps:24,once:true,...SG3_LEFT,anchor:[100,100,100,100]},
- slamLand:{src:'assets/sargathoth-s3-slam-land.png',frames:8,fps:16,once:true,...SG3_LEFT,anchor:[129,131,130,129,125,125,128,128]}}};
+ slamLand:{src:'assets/sargathoth-s3-slam-land.png',frames:8,fps:16,once:true,...SG3_LEFT,anchor:[129,131,130,129,125,125,128,128]},
+ // Verdant Eruption (tools/sargathoth_s3_ult.py, PixelLab art, SG3_NATIVE: the base is already centred, as the Ultimate goes both ways; Stage 1 timing):
+ // ultCharge squats him low and wide on splayed legs, hooks dug into the street, eyes flaring as seawater bursts up; ultRoar surges him up into a tall
+ // slime globe, maw roaring and hooks flung wide, the street bursting in a fan of seawater on frame 4 (the impact); ultPound sways the held pose;
+ // ultSettle melts him back down into the heap. The roar, pound and settle are 256x256 (the risen globe needs the headroom), drawn bottom-aligned.
+ ultCharge:{src:'assets/sargathoth-s3-ult-charge.png',frames:12,fps:16,once:true,...SG3_NATIVE},ultRoar:{src:'assets/sargathoth-s3-ult-roar.png',frames:8,fps:16,once:true,impact:4,...SG3_NATIVE},
+ ultPound:{src:'assets/sargathoth-s3-ult-pound.png',frames:4,fps:10,...SG3_NATIVE},ultSettle:{src:'assets/sargathoth-s3-ult-settle.png',frames:8,fps:12,once:true,...SG3_NATIVE}}};
 const SARGATHOTH_S2:Form={width:120,borrow:true,anims:{idle:{src:'assets/sargathoth-s2-idle.png',frames:8,fps:8,...SG2_NATIVE},walk:{src:'assets/sargathoth-s2-walk.png',frames:8,fps:10,...SG2_NATIVE},
  // Run, jump and crouch (tools/sargathoth_s2_moves.py, procedural warps, Stage 1 timing): a forward-pitched surge with the arms pumping; bunch down and stretch tall
  // on his bladders, float with hair and arms trailing up, slap down wide; sink to about 0.6 of his height, mound spread and claws planted (the Holdfast stance).

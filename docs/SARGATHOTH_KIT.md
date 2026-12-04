@@ -247,10 +247,15 @@ A heap of kelp and old net lying on the street.
   below (held on the last frame). Slam-land hits on the anchor, splats into a wide wet puddle that swallows anchor and chain, then heaves
   back up onto four legs with both hooks raised, ending on the base. The landing was drawn centred so the splat has room both ways
   (its widest frame's strand tips are trimmed off the outer columns), so each frame has its own `anchor`: dive 100, slam-land 125-131.
+- **Verdant Eruption** (`tools/sargathoth_s3_ult.py`, PixelLab art on `SG3_NATIVE`, Stage 1 timing): charge squats the heap low and wide
+  on splayed legs, hooks dug into the street, quivering, eyes flaring as seawater bursts up round his feet. Roar gathers, then surges him
+  up into a tall slime globe on his legs, lamprey maw roaring and hooks flung wide, and the street bursts in a fan of seawater, biggest on
+  frame 4 (the impact). Pound sways that pose, eyes pulsing; settle melts him back down into the heap as splashes wash in, ending on the
+  base. Roar, pound and settle are 256x256 (the risen globe needs the headroom); the game draws them bottom-aligned.
 - **Registered:** `SARGATHOTH_S3` in `src/presentation.ts` as `stages[3]` with `borrow`, so every move without Stage 3 art plays the
   Stage 1 strip until it's drawn. Test: `tests/sargathoth-s3.test.ts`.
 - **Body box:** none yet (`sargBody()` has no `bodyStage[3]`, so he uses the shared upright body). Measure one once the strips are in.
-- **Still to draw:** Verdant Eruption (`ult-charge`, `ult-roar`, `ult-pound`, `ult-settle`)
+- **Still to draw:** nothing. Every Stage 1 move has Stage 3 art.
   and Verdant Eruption.
 
 ## Passive — Holdfast
