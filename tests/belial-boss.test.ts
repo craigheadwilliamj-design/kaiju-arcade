@@ -233,7 +233,7 @@ test('the debug hook starts any move\'s telegraph directly',()=>{
  for(const [move,t] of [['vomit',BB.vomitTelegraph],['pounce',BB.pounceTelegraph],['back',BB.backTelegraph],['deluge',BB.delugeCharge],['submerge',BB.diveTelegraph],['melee',P.bossTelegraph]] as const){const r=bel();beginBelial(r,move,player(2800));assert.equal(r.attack,move);assert.ok(near(r.windup,t,.005),move);}
 });
 
-const MEXC=cityIndexOf('mex'),azteca=LEVELS[MEXC].findIndex(b=>b.name==='Estadio Azteca'),PAR=cityIndexOf('par'),parBoss=LEVELS[PAR].findIndex(b=>b.kind==='boss');
+const MEXC=cityIndexOf('mex'),azteca=LEVELS[MEXC].findIndex(b=>b.name==='Estadio Azteca'),PAR=cityIndexOf('par-classic'),parBoss=LEVELS[PAR].findIndex(b=>b.kind==='boss');
 const fight=(h:any,gap:number,frames:number,until:(s:any)=>boolean)=>{for(let n=0;n<frames&&h.state().modeNow==='playing';n++){h.test().teleport(Math.max(0,h.state().rivalState.x-gap));h.step();if(until(h.state()))return true;}return false;};
 test('real loop: Estadio Azteca\'s Belial fights with the kit: a telegraph, a stream, puddles, corrosion on the kaiju that raises the damage it takes',async()=>{
  const h=await bootCampaign(.75,{city:'mex',kaiju:'Tlézcatl'});
@@ -286,7 +286,7 @@ test('the kit runs wherever Belial is the rival: Free Play and Paris\'s arena as
  try{for(let n=0;n<20;n++)f.step();const r=f.state().rivalState;assert.ok(r&&r.belial,'Free Play with Belial as the rival has the kit');
   let vomit=false;for(let n=0;n<60*20&&!vomit;n++){f.test().teleport(Math.max(0,f.state().rivalState.x-300));f.step();if(f.state().rivalState.spew)vomit=true;}assert.ok(vomit,'and he vomits');
  }finally{f.release();f.cleanup();}
- const h=await bootCampaign(.75,{city:'par',kaiju:'Mogurodon'});
+ const h=await bootCampaign(.75,{city:'par-classic',kaiju:'Mogurodon'});
  try{assert.ok(parBoss>=0);assert.ok(h.test().goto(parBoss,0));h.step(2);assert.ok(h.state().rivalState?.belial,'Paris\'s arena rival is Belial with the kit');assert.equal(h.state().bossName,'Belial');
  }finally{h.release();h.cleanup();}
 });

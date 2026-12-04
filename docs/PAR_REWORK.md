@@ -1,6 +1,6 @@
 # Paris rework plan (campaign redesign, city 4)
 
-**Status: planned, no cards started.** Every open question is settled (see "Open questions"). The eight work cards are at the end of this file; card 1 (scaffold) blocks the rest. Format follows `docs/MEX_REWORK.md`; read that first, since most of what Paris reuses was built there.
+**Status: cards 1 (scaffold) and 2 (the swarm) done.** Every open question is settled (see "Open questions"). The eight work cards are at the end of this file. In: the city entry, the nine placeholder route levels and Versailles, the `par-classic` fixture city, the opt-in `catacombs` field, the swarm schedule (`swarm`, `hives`, `hivesAuto`, `swarmOn`, `HIVE`), tests (`tests/par-scaffold.test.ts`, `tests/par-swarm.test.ts`), the QA playthrough (51 levels; the bot has two Belial-only rules) and the README. Cards 3, 5 and 8 can start now. Balance (Act 1 as Belial at `difficulty:2`) is for the user's playtest, not the bot.
 
 Paris gets the treatment San Francisco, New York and Mexico City got: nine route levels plus one secret level in three acts, its own playable kaiju and boss, per-level growth, and one new opt-in mechanic per level (a `BlockDef` field or config block).
 
@@ -26,7 +26,7 @@ Mexico City was acid below, fire above. Paris keeps the shape with new players: 
 
 1. **Arrival.** Belial dove down the Azteca storm drain into the Drenaje Profundo, heading for the sewers of Paris. He comes up out of a sewer outfall in the Seine embankment below Île de la Cité, with Notre-Dame above him.
 2. **The swarm (Myrmex).** Something has colonised the rooftops. Paris really does keep beehives on its roofs (the Opéra Garnier has them). Here they've gone wrong:
-   - **Act 1:** stray drones, a few at a time, buzzing troops and the kaiju alike. The first odd hive on a roof in Les Halles.
+   - **Act 1:** stray drones, a few at a time, stinging troops and buzzing the kaiju (they never sting it; a burst hive's drones do). The first odd hive on a roof in Les Halles.
    - **Act 2:** hives on the landmarks. The Opéra's roof is one big nest. Swarms come off them when disturbed.
    - **Act 3:** swarm clouds dim the sky, buildings packed with comb, and the hive that matters is visible on the Eiffel Tower from every level.
 3. **The iron.** Paris is a stone city with an iron skeleton: the Eiffel Tower, the Grand Palais nave, the Galeries Lafayette dome, the Louvre pyramid, the bridges. Acid eats iron. That's the player's thread: the city's stone is heavy and slow to corrode, but anything iron goes fast, and the biggest piece of iron in the city is where the swarm lives.
@@ -40,7 +40,7 @@ Like Popocatépetl, one opt-in level field sets the swarm's state for the level:
 | State | Levels | In play |
 |---|---|---|
 | 0 | default (no field) | nothing. `par-classic` unchanged |
-| 1 `strays` | Act 1 (1–3) | a few wandering drones, neutral: they sting whatever is nearest. Level 3 adds the first hives |
+| 1 `strays` | Act 1 (1–3) | a few wandering drones: they sting troops and cars, and only buzz the kaiju. Level 3 adds the first hives |
 | 2 `hives` | Act 2 (4–6) | hives on roofs and landmarks (`hives`), burst by a hit into a swarm that attacks the nearest thing |
 | 3 `clouds` | 7, 8 until the target falls, the secret | hives burst on their own (`hivesAuto`, the `seepsAuto` counterpart); a light dimming of the sky |
 | 4 `rising` | 8 after the target falls, 9 | the sky goes dark with the swarm, a banner (`THE SWARM RISES`) |
@@ -185,6 +185,8 @@ Each card stands alone: start a session with the card's text. Read this whole fi
 
 ## Card 1: Scaffold — the city entry, the route and the `par-classic` fixture
 
+**Done.** Notes for later cards are under "Done: notes for later cards".
+
 **Goal.** Paris is laid out the redesign way: nine route levels and one secret level, as placeholders with the right names, sizes, kinds, growth, tiers, exits and rejoin. Belial is forced, Myrmex is the boss, and the old five districts survive as an off-route fixture city. *Blocks every other card.*
 
 **Read first.** MEX card 1 (`docs/MEX_REWORK.md`), which this copies step for step: `MEX_CLASSIC`, the `sinking` gate, `tests/mex-scaffold.test.ts`.
@@ -227,6 +229,8 @@ Each card stands alone: start a session with the card's text. Read this whole fi
 
 ## Card 2: The swarm — the schedule and `HIVE`
 
+**Done.** Notes for later cards are under "Done: notes for later cards".
+
 **Needs card 1.** Can run in parallel with cards 5 and 8.
 
 **Goal.** The swarm hazard: a per-level schedule, roof hives that burst into neutral drones, acid that kills both, and the scripted rising.
@@ -235,7 +239,7 @@ Each card stands alone: start a session with the card's text. Read this whole fi
 
 **Do.**
 - **The level field** `swarm?:1|2|3|4` (document it). Absent means none.
-- **Strays** (state ≥1): `HIVE.strays` drones wander the view and sting the nearest thing in `HIVE.aggro`: troops, aircraft, civilians' cars, **and the kaiju**. Never more than `HIVE.strayCap`.
+- **Strays** (state ≥1): `HIVE.strays` drones wander the view and sting the nearest troop, aircraft or civilian car in `HIVE.strayAggro`. They buzz the kaiju but **never sting it** (changed in the build: at Stage 1 in Act 1, stinging strays alone killed Belial in Le Marais). Never more than `HIVE.strayCap`.
 - **Hives** (`hives?:number[]`, roof fixtures on the building at each x): drawn as a lumpy comb on the roof. A hit (any attack, a thrown car, a falling neighbour) bursts it into `HIVE.burst` neutral drones that go for the nearest target and live `HIVE.life` s. **Acid dissolves a hive** without a burst (any corrosion stack on its building does it, or a direct stream hit). A hive lost with its building bursts.
 - **Acid vs drones:** the Vomit stream, puddles, Pounce splash and Deluge drops kill drones they touch. Tlézcatl's flame does too (fire is fine here, Free Play).
 - **Auto-burst** (`hivesAuto:true`, the `seepsAuto` counterpart): each hive bursts on its own after `HIVE.autoEvery` s with a warning throb first.
@@ -424,3 +428,34 @@ Each card stands alone: start a session with the card's text. Read this whole fi
 - One run with a non-Belial kaiju.
 
 **Done when** the tests are green and screenshots show a banked shot down the Hall of Mirrors and a fountain rinsing (`par-8-*.png`).
+
+---
+
+## Done: notes for later cards
+
+- **Card 1 (scaffold).**
+  - `PARIS` and `PAR_CLASSIC` are in `src/levels.ts` (just before `LEVELS`). The placeholders are `cityLevel('par', …)` over three patterns (`PAR_ROW`, `PAR_TALL`, `PAR_LOW`) with `parRep`; each act card replaces its levels' entries with a `parXxx()` builder the way Mexico City's cards did. Every layout must stay distinct (`tests/campaign.test.ts` hashes building x/w across all levels).
+  - The three placeholder strongholds use `art:'command'`; card 3 adds `mairie`, card 4 `nave`, card 6 `invalides` to the `target.art` union.
+  - **The catacombs gate** is `block.catacombs` in two places in `src/game.ts`: the pit code (`cata=!!block.catacombs&&block.kind!=='boss'`, beside `addPit(…TW.catacombDepth…)`) and `drawPits` (the ossuary). Montparnasse sets it in the placeholder already; card 6 must keep it on `parMontparnasse`. Without it a Paris level has no pits at all unless it has a `subway` or `garage`, so Île de la Cité's slams open nothing.
+  - **Pins.** `tests/sydney.test.ts` re-pins `par` (`0b33a64d67cb4580` at card 1, `dedad24e6ab4c6a1` at card 2) and checks that `par-classic` with its id/name put back and `catacombs` stripped is the old `par` pin `990f83d9c463c3ec`. Every later card that changes Paris's levels re-pins `par` only.
+  - `par-classic` is appended last in `CITIES`/`LEVELS` (after `mex-classic`); Sydney is now `CITIES.length-3`.
+  - Versailles has `secretId:'versailles'`, `after:'Montparnasse and the Catacombs'`; `tests/alcatraz.test.ts` lists it in `secretIds()` and excludes it from the "nobody else has secret fields" check.
+  - `tests/belial-boss.test.ts`'s "Paris's arena" check now boots `par-classic`'s Belial Arena; the real Tour Eiffel has Myrmex on the shared moveset until card 5.
+  - The header label in `public/index.html` (`7 CITIES / 51 LEVELS`) is hardcoded; it had been left at 43 since the Mexico City rework.
+  - Screenshots: `docs/screenshots/par-1-*.png`.
+  - **The QA bot and Belial.** `npm run qa`'s bot is melee-only (Heavy and the Ultimate). Paris is the first city to force Belial, and the first to put a Stage 1 kaiju into `difficulty:2`: a helicopter overhead killed him in Act 1 every time (the police barely scratch him; Tlézcatl gets by on his Heavy's lava globs, Belial's Heavy is the shared one). The bot now has one Belial-only rule in `tests/qa-playthrough.ts`: with an aircraft within 260 px it jumps and swipes it (a jumping light attack). With it the run clears all 51 levels; no other city's run changes. What didn't work, for the record: standing off and spewing Acid Vomit (standing in the fire), tilting the stream up at the helicopter (too slow to climb, too little damage at Stage 1), grabbing a car to lob (none in reach), and `difficulty:1` alone (dies at the Opéra). Whether Act 1 as Belial is too harsh for a person is a playtest question.
+- **Card 2 (the swarm).**
+  - Code: `HIVE` at the end of `src/config.ts` (every number commented); the "Paris: the swarm" block in `src/game.ts` right after `poisonTarget` (`setupSwarm`, `tickHives`, `burstHive`, `dissolveHive`, `hiveStruck`, `killDrones`, `wildTarget`/`wildSting`), `flyWild` beside `tickWasps`, `drawHives`/`drawSwarmSky`/`swarmMood` with the other drawing. The `BlockDef` fields are documented next to `catacombs` in `src/levels.ts`.
+  - **Wild drones ride Myrmex's `wasps` list** with `wild:true` (and `stray:true` for strays). `tickWasps` hands them to `flyWild`. Anything that counts the Ultimate's drones must use `ultWasps()`, not `wasps.length` (the purple tornado and screen tint already do).
+  - **Who they sting:** troops and aircraft (`HIVE.unit`, credited to the player, `blast` cause), civilian cars (`car`/`van`/`bus`, wear to `HIVE.carHP`, weighted `HIVE.carFar` x farther so troops come first) and, for drones out of a burst hive only, the kaiju (`HIVE.kaiju`, environment damage). **Strays never sting the kaiju.** Never the rival. Both were playtest changes from the bot runs (below).
+  - **Hives** go on the *lowest* roof within `HIVE.near` px of the authored x (so the camera can see them; a hive up a 460 px tower is off the top of the view at Stage 2). `hiveStruck` runs at the top of `hit()`: a building already in `corr` dissolves its hive, anything else bursts it. That covers punches, thrown or punted cars (the bot bursts hives from 600 px away by punting cars into them), falling neighbours and fire. A Pounce is a slam first, so it bursts. `tickHives` dissolves any hive whose building picks up corrosion, and bursts one whose building is down, toppling or lifted.
+  - **Acid kills drones** in `spew` (every third point of the arc), `acidPounce`, `tickRain` (each drop as it falls) and acid puddles (`tickHives`); Tlézcatl's flame in `breathe` (the cone's circles).
+  - **The rising** (`swarmOn:'target'`) works like `volcanoOn`: `tickHives` checks `objective?.shattered` at state 3.
+  - **Placeholder schedule:** `swarm` 1/1/1/2/2/2/3/3/4 and 3 for Versailles; placeholder hives on Act 2, 7, 8 and Versailles; `hivesAuto` on Montparnasse; `swarmOn` on Les Invalides. **Les Halles has no placeholder hives**: with them the bot (Belial, Stage 1) died there in every run, so card 3 places Les Halles' real hives in its real layout and has to get the bot (and the balance) through it. Expect to need either softer Act 1 hives (fewer drones, `HIVE.burst`) or a bot that dissolves them; a Belial-only "spit before you punch" rule didn't help because punted cars burst the hives first.
+  - **Test hooks:** `kaijuTest.setSwarm(state,{on})`, `burstHive(i)`, `spawnWild(x,y,n)`; `kaijuDebug` has `swarmState`, `swarmRisen`, `hiveList` (x, state, building index, top), `wild`, `strays`, `ultDrones`, `wildStung`, `wildKilled`, `hiveBursts`, `hiveDissolved`, `wildList`.
+  - **The harness pins `Math.random`**, so all strays fly as one clump in tests (they spread out in the browser). Any test that needs a drone in a particular spot should use `spawnWild`.
+  - **QA bot:** one more Belial-only rule: when stuck against something it hops after 20 polls instead of 100 (stuck under the Guard's emplacements at Les Halles' exit was killing him once the strays changed which troops were alive).
+  - Pins: `par` re-pinned again (card 2 values above).
+  - **QA's military-cap check** now allows the larger of the current tier's cap and the level's own tier's (`tests/qa-playthrough.ts`), and says which units broke it. The swarm exposed an old quirk: martial law (`escalate` in `src/game.ts`) bumps a tier 4 level to tier 5, the boss-arena tier, whose cap (8) is far below tier 4's (24), so the units already out sit over the new cap. It's been possible on every tier 4 level; it showed in Les Invalides because the strays change which troops are alive when martial law hits. Not fixed here (it would change SF, NYC and Mexico City's Act 3). **Since fixed** (PR #189): martial law stops at tier 4 (`RESPONSE.martialTop`), and the QA check is back to the current tier's cap only (it still says which units broke it).
+  - Screenshots: `docs/screenshots/par-2-*.png`.
+

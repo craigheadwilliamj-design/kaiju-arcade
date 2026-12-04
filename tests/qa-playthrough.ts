@@ -4,7 +4,7 @@ import {CHECKPOINT_KEY,PERMANENT_KEY,CAMPAIGN,campaignCityIndex,routeLevels} fro
 const h=await bootGame(.75),rows:any[]=[],peaks:Record<string,number>={};let polls=0,landingProbe=false,cityStart=0,peakStage=1,evolutions:Record<string,number>={};
 const check=(s:any)=>{assert.ok(Number.isFinite(s.x)&&Number.isFinite(s.y)&&Number.isFinite(s.hp)&&Number.isFinite(s.score));assert.ok(s.x>=-.001&&s.x+s.width<=s.worldWidth+.001);assert.ok(s.hp>=0&&s.hp<=100);for(const [k,v] of Object.entries(s.entityCounts))peaks[k]=Math.max(peaks[k]||0,Number(v));// Police boats are stationed on the water and sit outside the squad cap (src/military.ts fielded()); everything else is under it.
  // Naval units (police boats, Bay Bridge's warships) are outside the cap, as in the game (NAVAL_UNITS in src/military.ts).
- assert.ok(s.entityCounts.units-s.military.filter((u:any)=>NAVAL_UNITS.has(u.type)).length<=M.caps[s.militaryTier-1], 'military cap');assert.ok(s.entityCounts.enemyShots<=M.projectileCap);assert.ok(s.entityCounts.wrecks<=M.wreckCap);assert.ok(s.shards<=B.shardCap);assert.ok(s.particleCount<=C.particleCap);};
+ {const n=s.entityCounts.units-s.military.filter((u:any)=>NAVAL_UNITS.has(u.type)).length,cap=M.caps[s.militaryTier-1];if(n>cap)assert.fail(`military cap: ${s.cityCode} block ${s.blockIndex+1}, tier ${s.militaryTier}, ${n} units over ${cap}: ${JSON.stringify(s.military.reduce((o:any,u:any)=>(o[u.type+(u.hp>0?'':'(dead)')]=(o[u.type+(u.hp>0?'':'(dead)')]||0)+1,o),{}))} swarm ${s.swarmState}`);}assert.ok(s.entityCounts.enemyShots<=M.projectileCap);assert.ok(s.entityCounts.wrecks<=M.wreckCap);assert.ok(s.shards<=B.shardCap);assert.ok(s.particleCount<=C.particleCap);};
 function fightBlock(){
  const startFrames=h.frames();let lastX=-1,stuck=0;
  for(let n=0;n<4000;n++){
@@ -54,6 +54,12 @@ function fightBlock(){
    if(Math.abs(s.x-over)>hull.w/4){goal=over;}
    else{h.up('KeyA');h.up('KeyD');h.down('KeyS');h.step();if(s.canAct&&s.cooldown<=0)h.tap('KeyJ');h.step(6);h.up('KeyS');continue;}
   }
+  // Belial (forced in Paris) has no Heavy that reaches the sky, and at Stage 1 a helicopter overhead kills him. With one within reach he
+  // jumps to its altitude and swipes it (a jumping light attack), instead of walking on under its rockets. Only Belial: every other
+  // city's run is unchanged.
+  const heli=s.activeKaiju==='Belial'?s.military.filter((u:any)=>u.hp>0&&['helicopter','jet','bomber'].includes(u.type)).map((u:any)=>({u,d:u.x+u.w/2-px})).filter((o:any)=>Math.abs(o.d)<260).sort((x:any,y:any)=>Math.abs(x.d)-Math.abs(y.d))[0]:null;
+  if(heli&&s.grounded&&s.canAct&&s.cooldown<=0){const f=Math.sign(heli.d)||1;h.up('KeyA');h.up('KeyD');if(s.face!==f){h.down(f>0?'KeyD':'KeyA');h.step();h.up('KeyA');h.up('KeyD');}
+   h.tap('Space');h.step(14);h.tap('KeyJ');h.step(20);continue;}
   let direction=goal>s.x+2?1:goal<s.x-2?-1:0;
   h.up('KeyA');h.up('KeyD');if(direction)h.down(direction>0?'KeyD':'KeyA');
   // Fight close ground reinforcements on either flank, then resume the objective.
@@ -66,7 +72,8 @@ function fightBlock(){
   }
   h.step(6);
   const after=h.state();if(Math.abs(after.x-lastX)<.1)stuck++;else stuck=0;lastX=after.x;
-  if(stuck>100&&after.canAct){h.tap('Space');stuck=0;}
+  // Stuck against something: hop it. Belial (Paris) can't stand in the fire for ten seconds at Stage 1, so he tries much sooner.
+  if(stuck>(after.activeKaiju==='Belial'?20:100)&&after.canAct){h.tap('Space');stuck=0;}
  }
  h.release();const s=h.state();rows.push({city:s.cityIndex+1,code:s.cityCode,block:s.blockIndex+1,kind:s.blockKind,stage:s.stage,...(s.blockKind==='boss'?{evolutionSeconds:evolutions}:{}),seconds:Math.round((h.frames()-startFrames)/60),mode:s.mode,hp:Math.round(s.hp),damage:Math.round(s.damageTaken),destruction:Math.round(s.destruction*100),score:s.score,x:Math.round(s.x),objectiveHP:s.objectiveHP,bossHP:s.bossHP});console.log(JSON.stringify(rows.at(-1)));
  assert.ok(['results','conquered'].includes(s.mode),`City ${s.cityIndex+1} block ${s.blockIndex+1}: ${s.mode} x=${s.x} quota=${s.destruction} hp=${s.hp}`);
