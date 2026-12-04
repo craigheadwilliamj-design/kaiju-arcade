@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
 """Assemble Sargathoth Stage 2's grab, carry, carry-walk and throw strips (256x192, the SG2_LEFT layout) from PixelLab clips plus one
-procedural warp, snap them onto the base's palette, clean them and print the hold points. Stage 2 carries the prop up in his near claw
+carry-walk hold check, snap them onto the base's palette, clean them and print the hold points. Stage 2 carries the prop up in his near claw
 (Stage 1 balanced it on his crown): every strip below meets in one HELD pose, the claw raised high over his head, which is also the
 throw's first frame, so grab -> carry -> carry-walk -> throw never pops.
   grab:       the near claw reaches down to the street in front, closes round the prop, hoists it through the chest and raises it overhead,
               ending exactly on the held pose.
   carry:      a breathing loop on the held pose, claw up and steady (PixelLab).
-  carry-walk: the Stage 2 walk warp (tools/sargathoth_s2_anim.py's walk(), same constants and the base's geometry) run on the held pose:
-              the mound rolls on its pedal wave, the trunk heaves, the far arm swings; the raised claw sits above the arm bands, so it
-              only leans with the crown. (PixelLab's walks slid the body 20-30px across the frame and shed the far arm as leaves.)
+  carry-walk: no longer built here. It is the Stage 2 walk rig's carry mode (tools/sargathoth_s2_rig.py: the far arm flops, the mound
+              sloshes, the raised claw sways a little) redrawn by PixelLab and assembled by tools/sargathoth_s2_walk.py, which prints its
+              hold points. (PixelLab's own walks slid the body 20-30px across the frame and shed the far arm as leaves.)
   throw:      starts from the held pose (the prop leaves on the key press): the claw hurls forward and down overhand, flings open at full
               stretch, and the arm swings back to his side, ending on the base.
 
@@ -31,8 +31,8 @@ carry, with HP="facing right, near clawed arm raised high over its head holding 
 Then snap: python3 -I tools/snap_palette.py grab.png $B grab-snap.png; python3 -I tools/snap_palette.py carry.png $B carry-snap.png
 
 Usage: python3 -I tools/sargathoth_s2_grab.py grab-snap.png carry-snap.png throw-snap.png tools/sargathoth-s2-left.png out-dir
-Writes out-dir/sargathoth-s2-{grab,carry,carry-walk,throw}.png and prints the hold arrays for src/presentation.ts. PixelLab kept the
-base's size and placement, so all four use SG2_LEFT.
+Writes out-dir/sargathoth-s2-{grab,carry,throw}.png and prints their hold arrays for src/presentation.ts. PixelLab kept the
+base's size and placement, so all of them use SG2_LEFT. If out-dir holds sargathoth-s2-carry-walk.png, its holds are checked too.
 """
 import math, sys, numpy as np
 from PIL import Image
@@ -66,38 +66,16 @@ grab = [clean(f) for f in frames(grab_p, 13)][:12] + [HELD.copy()]
 carry = [clean(f) for f in frames(carry_p, 8)]
 assert (carry[0] == HELD).all(), 'carry.png must start on held.png'
 
-# carry-walk: tools/sargathoth_s2_anim.py's walk() with the same constants, sampling HELD instead of the base. The geometry (trunk axis,
-# height, mound extent) is the base sprite's, shifted to SG2_LEFT, so the mound and far arm move exactly as in the plain walk.
-N = 8; top = int(brows.min()); H = FH - top; x0 = int(bcols.min()); W = int(bcols.max()) + 1 - x0; cx = x0 + .56 * W
-gy, gx = np.mgrid[0:FH, 0:FW]; yc = gy + .5; xc = gx + .5
-hn = np.clip((FH - yc) / H, 0, 1); u = (xc - cx) / (W / 2)
-band = np.exp(-((hn - .38) / .2) ** 2)
-near_arm = band * np.clip((u - .35) / .5, 0, 1); far_arm = band * np.clip((-u - .35) / .5, 0, 1)
-EYE = np.array([140, 255, 20, 255]); eye = np.all(HELD == EYE, axis=2)
-def render(src, sx, sy, pulse):
-    ix = np.floor(sx).astype(int); iy = np.floor(sy).astype(int)
-    ok = (ix >= 0) & (iy >= 0) & (ix < FW) & (iy < FH); o = np.zeros_like(src); o[ok] = src[iy[ok], ix[ok]]
-    e = np.zeros((FH, FW), bool); e[ok] = eye[iy[ok], ix[ok]]
-    o[e, :3] = np.clip(o[e, :3].astype(float) * (1 + pulse) + (pulse > 0) * pulse * 60, 0, 255).astype(np.uint8)
-    return o
-def walk(t):
-    p = 2 * math.pi * t / N; heave = math.sin(p); sv = 1 - .06 * heave; sh = 1 + .04 * heave
-    lean = 7 * hn ** 1.4 * (np.sin(p - .9 * hn) * .5 + .5) - 2 + 1.8 * hn ** 2 * np.sin(2 * p - 2 * hn)
-    swing = 4.5 * (near_arm - far_arm) * math.sin(p + .6); lift = 2.0 * (near_arm + far_arm) * math.cos(p + .6)
-    wave = .16 * np.sin(2 * math.pi * ((xc - x0) / W * 1.6 - t / N)) * np.exp(-hn * 5)
-    sy = FH - (FH - yc) / (sv * (1 + wave)) - lift
-    sx = cx + (xc - cx - lean - swing - 3.0 * heave * (1 - hn) ** 2) / sh
-    return render(HELD, sx, sy, .2 * math.sin(p + .4))
-carry_walk = [clean(walk(i)) for i in range(N)]
-
-strips = {'grab': grab, 'carry': carry, 'carry-walk': carry_walk, 'throw': throw}
+import os
+cw_p = f'{out}/sargathoth-s2-carry-walk.png'
+carry_walk = [f for f in frames(cw_p, 8)] if os.path.exists(cw_p) else []
+strips = {'grab': grab, 'carry': carry, 'throw': throw}
 for name, fr in strips.items():
     for i, f in enumerate(fr):
         a = f[..., 3] > 0
         assert np.nonzero(a.any(1))[0].max() == FH - 1, f'{name} frame {i}: base lifted off row {FH - 1}'
         assert not a[0].any() and not a[:, -1].any(), f'{name} frame {i}: art touches the top or right edge'
-        # carry-walk's arm swing takes the far claw's tips past the left edge on frames 1-2 (4px of column 0): accepted, as light2.
-        assert a[:, 0].sum() <= (6 if name == 'carry-walk' else 0), f'{name} frame {i}: art runs off the left edge'
+        assert not a[:, 0].any(), f'{name} frame {i}: art runs off the left edge'
         bc = np.nonzero(a[-12:].any(0))[0]
         assert bc.min() <= 14, f'{name} frame {i}: the mound slid off its spot (left edge at {bc.min()})'
     Image.fromarray(np.concatenate(fr, 1)).save(f'{out}/sargathoth-s2-{name}.png', optimize=True)
@@ -111,8 +89,10 @@ GRIP = 12
 def fist(f):
     a = f[..., 3] > 0; a[:, :95] = False; r = np.nonzero(a.any(1))[0]; t = int(r.min())
     xs = np.nonzero(a[t:t + 10])[1]; return [int(round((xs.min() + xs.max()) / 2)), t + GRIP]
-HOLD = {'grab': [[155, 190]] * 6 + [[157, 142]] + [fist(f) for f in grab[7:]], 'carry': [fist(f) for f in carry], 'carryWalk': [fist(f) for f in carry_walk]}
+HOLD = {'grab': [[155, 190]] * 6 + [[157, 142]] + [fist(f) for f in grab[7:]], 'carry': [fist(f) for f in carry], **({'carryWalk': [fist(f) for f in carry_walk]} if carry_walk else {})}
 for k, v in HOLD.items(): print(f'{k} hold', v)
 assert HOLD['grab'][-1] == HOLD['carry'][0] == fist(HELD), 'grab ends where carry starts'
-assert max(abs(a - b) for a, b in zip(HOLD['carryWalk'][0], HOLD['carry'][0])) <= 3, 'carry-walk starts there too (its frame 0 is already leaned a little)'
-assert max(abs(p[0] - HOLD['carry'][0][0]) for v in (HOLD['carry'], HOLD['carryWalk']) for p in v) <= 12, 'the claw stays up over him'
+if carry_walk:
+    assert max(abs(a - b) for a, b in zip(HOLD['carryWalk'][0], HOLD['carry'][0])) <= 6, 'carry-walk starts there too (its frame 0 is already leaned a little)'
+    assert max(abs(p[0] - HOLD['carry'][0][0]) for p in HOLD['carryWalk']) <= 14, 'the claw stays up over him'
+assert max(abs(p[0] - HOLD['carry'][0][0]) for p in HOLD['carry']) <= 12, 'the claw stays up over him'

@@ -18,12 +18,11 @@ test('Jump: he launches at SARG.jump of a normal jump (its square in height) and
  assert.ok(Math.abs(s.height/m.height-SARG.jump**2)<.06,`height ratio ${s.height/m.height}`);
  assert.ok(Math.abs(s.fallAccel/m.fallAccel-SARG.fallGravity)<.03,`fall accel ${s.fallAccel} vs ${m.fallAccel} (gravity ${C.gravity})`);
 });
-test('Jump at Stage 2: the S2 form draws its own strips with exactly the Stage 1 timing',()=>{
+test('Jump at Stage 2: his own sloppy PixelLab strips (visual intros, so not bound to Stage 1 frame counts)',()=>{
  const s2=SPRITES.Sargathoth.stages![2];
- for(const a of ['jumpRise','jumpAir','jumpLand']){
-  assert.match(s2.anims[a]?.src??'',/sargathoth-s2-/,`${a} comes from the Stage 2 form`);
-  assert.equal(animDuration('Sargathoth',a,2),animDuration('Sargathoth',a,1),`${a} duration`);
-  assert.equal(animImpact('Sargathoth',a,2),animImpact('Sargathoth',a,1),`${a} impact`);
-  assert.equal(!!s2.anims[a].once,!!SPRITES.Sargathoth.anims[a].once,`${a} once`);
+ for(const [a,frames,fps,once] of [['jumpRise',7,24,true],['jumpAir',4,10,false],['jumpLand',8,20,true]] as const){
+  assert.match(s2.anims[a]?.src??'',/sargathoth-s2-jump-/,`${a} comes from the Stage 2 form`);
+  assert.equal(s2.anims[a].frames,frames,`${a} frames`);assert.equal(s2.anims[a].fps,fps,`${a} fps`);
+  assert.equal(!!s2.anims[a].once,once,`${a} once`);
  }
 });

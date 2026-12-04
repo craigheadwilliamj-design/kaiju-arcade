@@ -4,7 +4,9 @@ Status: **base, idle and walk done** (`tools/sargathoth_s2_anim.py`, registered 
 done** (attack base `tools/sargathoth-s2-left.png` / `SG2_LEFT`, Frond Lash from `tools/sargathoth_s2_light.py`); **card 2 done** (Undertow from
 `tools/sargathoth_s2_heavy.py`); **card 3 done** (run, jump and crouch from `tools/sargathoth_s2_moves.py`); **card 4 done** (climb from `tools/sargathoth_s2_climb.py`); **card 5 done** (grab, carry, carry-walk and throw from `tools/sargathoth_s2_grab.py`); **card 6 done** (Kelp Line and Bladder Bomb from `tools/sargathoth_s2_line.py` and `_bladder.py`); **card 7 done** (Anchor Drop from `tools/sargathoth_s2_dive.py`); **card 8 done** (Verdant Eruption from `tools/sargathoth_s2_ult.py`); **card 9 done** (Stage 2 body box
 `SARG.bodyStage[2]`, per-stage Undertow and grab reach, climb anchors). **Stage 2 is complete:** every move plays Stage 2 art; `borrow` is only
-the safety net. These cards drew it. Each card stands alone: start a session with the card's text. Read this
+the safety net. These cards drew it. **Later reworked with Stage 3's techniques:** idle, walk and run from
+`tools/sargathoth_s2_rig.py` (floppy arms, sloshing mound; walk and run redrawn by PixelLab), and the jump, crouch and climb as PixelLab's own
+sloppy motion (`tools/sargathoth_s2_slop.py`, `_crouch.py`, `_climb.py`); `tools/sargathoth_s2_moves.py` is gone. See `docs/SARGATHOTH_KIT.md`. Each card stands alone: start a session with the card's text. Read this
 whole file, `docs/SARGATHOTH_KIT.md` ("Stage 2 body and art" and the move you're drawing) and the matching `tools/sargathoth_s1_*.py`
 header first.
 

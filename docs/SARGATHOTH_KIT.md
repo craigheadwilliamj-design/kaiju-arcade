@@ -71,9 +71,13 @@ A heap of kelp and old net lying on the street.
   of the near claw. Attack strips use the shifted base `tools/sargathoth-s2-left.png` (same sprite at x=8, `SG2_LEFT`), which leaves
   105px in front of the claw. PixelLab keeps that base's size and placement (the first frame of each clip matches it), so no `SG2_PL`.
 - **Done:** `sargathoth-s2.png` (base, 64 colours by max coverage so the cream buoys and net and the orange chain keep their own
-  colours), `idle` and `walk` (8 frames each) from `tools/sargathoth_s2_anim.py`: procedural warps like Stage 1. Idle swells from the
-  mound up, sways the hair with a lag and drifts the claws out of phase; walk rolls the mound forward on a pedal wave while the trunk
-  heaves and the arms swing against each other.
+  colours) from `tools/sargathoth_s2_anim.py`. **Reworked with Stage 3's techniques** (it was all procedural warps): `idle`, `walk` and
+  `run` (8 frames each, Stage 1 timing) come from `tools/sargathoth_s2_rig.py`, a rig with Stage 3's loose slime: the clawed arms are
+  never rigid, each flops on a wave that starts at the shoulder and lags out to the claw, the two arms out of sync (5px at the claw
+  tips idling, 9px walking, 12px running), and the mound sloshes as goo (its front oozes forward and the back drags after it) on top of
+  the pedal wave. The idle is the rig itself (a procedural warp, like Stage 3's idle); the walk and run are redrawn by PixelLab's
+  `/edit-animation-v2` and assembled by `tools/sargathoth_s2_walk.py`, as Stage 3's walk and run (the redraw also closes the tears the
+  warp leaves where the arms meet the trunk). The run pitches the trunk forward and sinks it, the arms streaming back.
 - **Done (Frond Lash):** `light1` / `light2` / `light3` (8 frames at 24 / 21 / 20 fps, once, as Stage 1) from `tools/sargathoth_s2_light.py`,
   PixelLab art on `SG2_LEFT`, snapped to the base palette with only the largest shape kept (drops PixelLab's streaks and leaf debris).
   light1 lifts the near claw and rakes it down onto the street; light2 winds the chain-wrapped far arm up behind the trunk (it clips the
@@ -91,20 +95,24 @@ A heap of kelp and old net lying on the street.
 - **Reach (Undertow):** Stage 2 has its own `SARG.undertowReachStage[2]` = 1.07, so the box ends 34 + 96 x 1.07 = 137 world units ahead of
   his centre: between the wave's reach on the crash frame (frame x 235, 131 units) and its widest (247, 141). Stage 1's 1.5 would have
   run to 178, past the 256px frame. The surge still rolls on ahead from the crash. Stage 1 keeps `undertowReach` 1.5.
-- **Done (run, jump, crouch):** `run` (8 @ 16), `jump-rise` (6 @ 24, once), `jump-air` (4 @ 10), `jump-land` (5 @ 20, once), `crouch-down`
-  (5 @ 22, once), `crouch` (4 @ 6) and `crouch-up` (5 @ 22, once) from `tools/sargathoth_s2_moves.py`: procedural warps of the base on
-  `SG2_NATIVE`, timed exactly as Stage 1. The arm bands are taken in source space so they stay on the claws through the big squashes.
-  Run pitches the trunk forward with two pedal-wave crests in the mound and the arms pumping against each other (no hop: he slides). The
-  jump bunches down with the claws on the street, stretches to about 1.4x tall on the bladders, floats with hair and arms trailing up and
-  slaps down wide with the claws flung out. The crouch sinks him to 0.6 of his height (77 of 129 px) while the mound spreads at the street
-  like a holdfast and the claws draw in and plant down beside it, eyes dimmed: it doubles as the Holdfast stance.
+- **Done (jump):** PixelLab's own motion ("He is allowed to slop", below), assembled by `tools/sargathoth_s2_slop.py` on 256x256 frames
+  (`SG2_NATIVE` x placement), as Stage 3: `jump-rise` (7 @ 24, once, starts airborne) stretches him into a tall dripping column that
+  pulls up into a hanging blob with the claws flung out; `jump-air` (4 @ 10) wobbles and drips; `jump-land` (8 @ 20, once) hits as a
+  column, splats into a heap with goo splashing out and oozes back up into the giant, ending on the base. The in-air key is the rise's
+  own last frame (no rig pose). These are visual intros, so they keep Stage 3's frame counts, not Stage 1's. A few frond tips graze the
+  top row on the stretched frames.
+- **Done (crouch):** `crouch-down` (5 @ 22, once), `crouch` (4 @ 6) and `crouch-up` (5 @ 22, once), Stage 1 timing, from
+  `tools/sargathoth_s2_crouch.py`: PixelLab's own motion, as Stage 3. The trunk and arms melt down into a low heap of goo, 0.64 of his
+  height (83 of 129 px), net, buoys and hair on top and the eyes and maw peeking out front; the loop breathes (83 to 88 px) with the maw
+  opening; the rise bulges the trunk back up, lifts the head and peels the claws out of the goo, overshooting to 135 px and settling on
+  the base. It doubles as the Holdfast stance.
 - **Done (climb):** `climb-grab` (5 @ 20, once), `climb` (8 @ 10), `climb-punch` (8 @ 24, once, impact 4) and `climb-mantle` (9 @ 20,
-  once) from `tools/sargathoth_s2_climb.py`, 256x256 frames on `SG2_NATIVE`, timed exactly as Stage 1. Like Stage 1 he is turned a quarter,
-  mound to the wall, but the frames aren't the rotated walk: each is a warp of the base with the two arms moved on their own bands, then
-  turned. Turned, the near claw points up the wall and the chain arm hangs down it. The loop is hand over claw: the near claw reaches up
-  clear of the wall, plants and hauls down hard against it as the body heaves up behind it, while the far arm shoves down in counter-phase.
-  Grab swings the claw up and slaps it on the wall as he tips over; punch cocks the claw up and out and rakes it in and down the wall (flash
-  on frame 4); mantle hooks the claw over the roof edge and hauls him upright, ending on the base. No PixelLab: the warp sells the reach.
+  once) from `tools/sargathoth_s2_climb.py`, 256x256 frames on `SG2_NATIVE`, timed exactly as Stage 1, all PixelLab's own sloppy motion
+  as Stage 3's climb. The climb key is PixelLab melting the base turned a quarter (face up, mound on the wall) into a 168px sheet of goo,
+  face on top and the clawed arms hanging loose out of it. Grab flings him at the wall and smears him up it; the loop inchworms (slumps
+  into a fat glob, stretches back up face first); the strike lashes a claw out of the goo and rakes it into the wall on frame 4 (Stage 2
+  has claws, so a rake rather than Stage 3's bite); the mantle starts with the sheet's top 44 rows above the roof (the clinging box is
+  124 px tall, so that's where its top is when `mantle()` fires), oozes over, slumps into a heap and rises back into the giant.
 - **Done (Kelp Line):** `line-start` (6 @ 24, once), `line-hold` (4 @ 10, loop) and `line-reel` (8 @ 24, once), as Stage 1, from
   `tools/sargathoth_s2_line.py` on `SG2_LEFT` (PixelLab kept the base's size and placement). The near arm swings back and flings a thick
   kelp rope out of the claw, low along the street to the frame edge; the hold strains with the rope taut and quivering; the reel hauls it
@@ -119,19 +127,21 @@ A heap of kelp and old net lying on the street.
   gas bladder swells up off his shoulder, the near claw rises, reaches back over his head and closes on it, lobs it forward and up on
   frame 4, then settles on the base pose. The bladder and PixelLab's speed streak behind it are erased from the impact frame on (the game
   draws the lobbed one); `mouth` = [185, 60], the bladder's centre on the impact frame (radius 25), up and ahead of the open claw.
-- **Climb anchors:** the climb strips were drawn with the mound's underside at frame x 156. Clinging on Stage 2's box (96 wide), that
+- **Climb anchors:** the climb strips are drawn with the wall side at frame x 155/156 (the goo sheet's, as the old warp's mound underside). Clinging on Stage 2's box (96 wide), that
   edge sits on the wall at `anchor` 98.8 (156 - 48 x 143/120) for `climb` and `climb-punch`. `climb-grab` starts on the standing pose
   where the 88-wide standing box left it (its front on the wall, anchor 122.7) and eases onto the wall over its 5 frames; `climb-mantle`
-  starts with the mound on the wall line (`mantle()` stands the box 0.1 x climbW past the wall, anchor 167.4) and eases back to the base
+  starts with the sheet on the wall line (`mantle()` stands the box 0.1 x climbW past the wall, anchor 167.4) and eases back to the base
   pose centred on the standing box (127.5) over its 9 frames. Checked in game frame by frame: no pop onto the wall or over the roof edge.
 - **Done (grab, carry, throw):** `grab` (13 @ 22, once), `carry` (8 @ 8), `carry-walk` (8 @ 10) and `throw` (8 @ 18, once), timed as
   Stage 1, from `tools/sargathoth_s2_grab.py`, all on `SG2_LEFT` and snapped to the base palette. He carries the prop **in his near claw,
   held up over his head** (Stage 1 balanced it on the crown). Every strip meets in one held pose, the throw's first frame, so grab,
   carry, carry-walk and throw never pop. Grab (PixelLab): the claw reaches down to the street in front, closes round the prop, hoists it
   through the chest and raises it overhead, ending exactly on the held pose. Carry (PixelLab): a breathing loop on the held pose, claw
-  steady. Carry-walk: the Stage 2 walk warp (same constants and base geometry as `tools/sargathoth_s2_anim.py`) run on the held pose, so
-  the mound rolls and the far arm swings exactly as in the walk while the raised claw only leans with the crown; its far claw tips clip
-  the left frame edge on two frames (PixelLab's walks slid the whole body 20-30px and shed the far arm as leaves). Throw (PixelLab):
+  steady. Carry-walk: the walk rig's carry mode (`tools/sargathoth_s2_rig.py ... carry`) on the held pose, redrawn by PixelLab and
+  assembled by `tools/sargathoth_s2_walk.py` (which prints the hold points): the mound sloshes and the far arm flops as in the walk
+  (held in a little so its claw stays off the left frame edge), the raised claw sways 3px and leans with the crown so the prop rides
+  steady (PixelLab's own walks slid the whole body 20-30px and shed the far arm as leaves; frames 4-7 are a second redraw seed, the
+  first darkened the raised claw). Throw (PixelLab):
   from the held pose the claw hurls forward and down overhand, flings open at full stretch and swings back to his side; the release
   frame's hairline swoosh is stripped by a 3x3 opening. Hold points (printed by the script) follow the claw: on the street at frame x 155
   while it reaches and closes (frames 0-5), hanging in it as it lifts (6), then in the raised fist, measured automatically as the fist's
@@ -195,7 +205,8 @@ A heap of kelp and old net lying on the street.
   drip, re-form). So for his moves, let PixelLab draw the motion (PixMiniMax with only the key poses pinned as first/last frames)
   and push the prompt toward sloppy, gooey, shape-changing; use a rig only where PixelLab can't find a body part (it couldn't find
   his four legs for the walk). Ask for the body itself to deform ("the body itself stretches and squashes, no separate blobs, no
-  effects") when PixelLab starts drawing flat goo shapes that fly off instead of moving him.
+  effects") when PixelLab starts drawing flat goo shapes that fly off instead of moving him. Stage 2 was reworked the same way
+  afterwards (see "Stage 2 body and art"): the subject description is capped at 300 characters, so keep it short.
 - **Climb** (`tools/sargathoth_s3_climb.py`, Stage 1 timing): he stops being a creature on the wall. The grab throws him at it,
   he slumps into a heap at its foot and rises into a column of goo with his lamprey mouth on top, pointing up the way he climbs.
   The loop inchworms mouth first: he slumps into a fat glob and stretches back up, goo dripping below, nothing left on the wall
@@ -267,7 +278,7 @@ A heap of kelp and old net lying on the street.
 ## Passive — Holdfast
 
 Kelp anchors with a holdfast, so this is his stance.
-- **Crouch strips (Stage 1 and 2, done):** `crouch-down` / `crouch` (loop) / `crouch-up` from `tools/sargathoth_s1_crouch.py` and `tools/sargathoth_s2_moves.py`, about .6 of his height. Holdfast itself isn't implemented yet and can reuse them.
+- **Crouch strips (Stage 1 and 2, done):** `crouch-down` / `crouch` (loop) / `crouch-up` from `tools/sargathoth_s1_crouch.py` and `tools/sargathoth_s2_crouch.py` (Stage 2 melts into a heap of goo, PixelLab), about .6 of his height. Holdfast itself isn't implemented yet and can reuse them.
 - **Implemented (Stage 1):** crouching on the ground for `SARG.holdfastDelay` anchors him (`holdfast` in `src/combat.ts`): `holdfastResistance` less damage, no stagger or knockback, and `holdfastRegen` HP/s in water or rain only (`regenHP`, which never charges Super). It reuses the crouch strips and flashes HOLDFAST when it sets. Kelp Line range x`holdfastRange` and the crouch-light Kelp Snare wait on those moves.
 - **Entering it:** hold crouch for `holdfastDelay` and he anchors (`holdfast-down` → `holdfast-idle` loop → `holdfast-up`).
 - **While anchored:**
@@ -286,7 +297,7 @@ Kelp anchors with a holdfast, so this is his stance.
 - **Walk** at `sargMoveSpeed` of normal.
   - **Implemented (Stage 1):** `SARG.moveSpeed` (.8) scales both walking and running (shift or double-tap dash), so his run is a lumbering surge, not a sprint; the run strip is `tools/sargathoth_s1_run.py`. No water speed-up yet (open question 1).
 
-- **Climb strips (Stage 1 and 2, done):** Stage 2's are claw-hauling warps from `tools/sargathoth_s2_climb.py` (see "Stage 2 body and art"). Stage 1: `climb-grab` / `climb` (loop) / `climb-punch` / `climb-mantle` from `tools/sargathoth_s1_climb.py`: his walk rotated a quarter turn (belly to the wall), so the slime crawls up; grab tips him onto his side, mantle tips him back upright onto the roof. Climbing uses the shared climb rules at `SARG.climbSpeed` (.8) of normal speed, matching his walk.
+- **Climb strips (Stage 1 and 2, done):** Stage 2's are PixelLab goo (a sheet of slime inching up, a claw rake) from `tools/sargathoth_s2_climb.py` (see "Stage 2 body and art"). Stage 1: `climb-grab` / `climb` (loop) / `climb-punch` / `climb-mantle` from `tools/sargathoth_s1_climb.py`: his walk rotated a quarter turn (belly to the wall), so the slime crawls up; grab tips him onto his side, mantle tips him back upright onto the roof. Climbing uses the shared climb rules at `SARG.climbSpeed` (.8) of normal speed, matching his walk.
 - **Grab strips (Stage 1 and 2, done):** Stage 2 carries the prop up in his near claw, from `tools/sargathoth_s2_grab.py` (see "Stage 2 body and art"). Stage 1: `grab` from `tools/sargathoth_s1_grab.py` (PixelLab art: a kelp tentacle lashes out of the crown, coils round the prop, hauls it onto the top of the mound and withdraws; `SARG.grabReach` doubles his grab reach to match); `carry` and `carry-walk` reuse his idle and walk with the prop riding on the crown (hold points). `throw` (`tools/sargathoth_s1_throw.py`, PixelLab art) starts mid-whip, since the prop leaves on the key press: a tentacle snaps forward and up off the crown and recoils. Props leave `SARG.throwSpeed` (1.25) times as fast as the generic throw.
 
 ## Moves
