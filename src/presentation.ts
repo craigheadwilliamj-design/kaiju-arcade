@@ -95,11 +95,15 @@ const SARGATHOTH_S3:Form={width:120,borrow:true,anims:{idle:{src:'assets/sargath
  // land splats into a heap with goo splashing out and oozes back into shape. Frame counts are his own: these are visual intros.
  jumpRise:{src:'assets/sargathoth-s3-jump-rise.png',frames:7,fps:24,once:true,...SG3_NATIVE},jumpAir:{src:'assets/sargathoth-s3-jump-air.png',frames:4,fps:10,...SG3_NATIVE},jumpLand:{src:'assets/sargathoth-s3-jump-land.png',frames:8,fps:20,once:true,...SG3_NATIVE},
  // Climb (tools/sargathoth_s3_climb.py): PixelLab's own sloppy motion, 256x256, Stage 1 timing. Grab slumps him against the wall
- // and rises into a column of goo, maw on top pointing up the wall (its wall side at frame x 165, the shared box's edge); the climb inchworms
+ // and rises into a column of goo, maw on top pointing up the wall (its wall side at frame x 165, the edge of his clinging box: SARG.bodyStage[3].climbW/2 ahead); the climb inchworms
  // up it mouth first; the strike is a bite (the maw chomps the wall on frame 4); the mantle arcs over the roof edge, collapses into a heap
  // and regrows his legs into the base pose.
- climbGrab:{src:'assets/sargathoth-s3-climb-grab.png',frames:5,fps:20,once:true,...SG3_NATIVE},climb:{src:'assets/sargathoth-s3-climb.png',frames:8,fps:10,...SG3_NATIVE},
- climbPunch:{src:'assets/sargathoth-s3-climb-punch.png',frames:8,fps:24,once:true,impact:4,...SG3_NATIVE},climbMantle:{src:'assets/sargathoth-s3-climb-mantle.png',frames:9,fps:20,once:true,...SG3_NATIVE},
+ // Anchored on Stage 3's box (SARG.bodyStage[3]): clinging (climbW 48) frame x 165 sits on the wall edge at the native anchor. climbGrab starts on the
+ // standing pose where the 100-wide standing box left it (its front on the wall, 26 further back) and eases onto the wall by frame 3; climbMantle
+ // starts with frame x 121 on the roof edge (mantle() stands the box 0.3 x w inboard, its centre 32 past the edge) and eases to the base pose
+ // centred on the standing box, so nothing pops either way.
+ climbGrab:{src:'assets/sargathoth-s3-climb-grab.png',frames:5,fps:20,once:true,...SG3_NATIVE,anchor:[167.9,154.6,141.3,128.0,128.0]},climb:{src:'assets/sargathoth-s3-climb.png',frames:8,fps:10,...SG3_NATIVE},
+ climbPunch:{src:'assets/sargathoth-s3-climb-punch.png',frames:8,fps:24,once:true,impact:4,...SG3_NATIVE},climbMantle:{src:'assets/sargathoth-s3-climb-mantle.png',frames:9,fps:20,once:true,...SG3_NATIVE,anchor:[169.7,164.5,159.3,154.1,148.9,143.6,138.4,133.2,128.0]},
  // Crouch (tools/sargathoth_s3_crouch.py): PixelLab's own motion, Stage 1 timing. The arms flop out and he melts into a mound of goo about 0.7 of
  // his height, maw and eyes peeking out front; the loop breathes; the rise grows the legs back, peels the arms up and overshoots a little tall.
  crouchDown:{src:'assets/sargathoth-s3-crouch-down.png',frames:5,fps:22,once:true,...SG3_NATIVE},crouch:{src:'assets/sargathoth-s3-crouch.png',frames:4,fps:6,...SG3_NATIVE},

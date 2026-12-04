@@ -931,16 +931,19 @@ export const XOCHI = {
 export const SARG = {lashReach:[1.6,1.75,1.7] as number[],
  // Stage 2 swings his arms instead of crown tentacles (tools/sargathoth_s2_light.py): the claw tips land about 113, 108 and 147 world units
  // ahead of his centre (rake, backhand, whip), so its boxes (from the bodyStage[2] front) end there. Stages without an entry use lashReach.
- // Stage 3 (shared 48-wide body, so boxes end 14 + 76 x reach ahead): the hook rakes the street 97 ahead, the backhand 95, the whip 100
- // (tools/sargathoth_s3_light.py).
- lashReachStage:{2:[1.04,.97,1.49],3:[1.08,1.06,1.13]} as Record<number,number[]>,lashPull:24,
+ // Stage 3: the hook rakes the street 96 ahead, the backhand 95, the whip 100 (tools/sargathoth_s3_light.py); boxes run from the
+ // bodyStage[3] front - 10 (40), so they end 40 + 76 x reach ahead.
+ lashReachStage:{2:[1.04,.97,1.49],3:[.74,.72,.79]} as Record<number,number[]>,lashPull:24,
  // Stage 1 body box (px at Stage 1, x stage scale): the mound's art is 120 wide and 46 tall (28 crouched), so his box is its bulk (w x h,
  // crouch tall when crouched) instead of the shared 48x69 upright body. Clinging he is turned a quarter, belly to the wall: climbW thin, climbH tall.
  body:{w:80,h:46,crouch:28,climbW:44,climbH:100},
  // Stage 2's box, per stage like the reaches (same units, x stage scale). The slumped giant is about 120 wide claw tip to claw tip and 100 tall to the
  // frond tips, but his bulk (mound, trunk and head) is about 88 wide and 92 tall; crouched it sinks to about 50; clinging (the climb strips) he runs
- // 96 back from the wall and 104 up it. Stages without an entry use the shared upright body (Stage 3 has no form of its own yet).
- bodyStage:{2:{w:88,h:92,crouch:50,climbW:96,climbH:104}} as Record<number,{w:number,h:number,crouch:number,climbW:number,climbH:number}>,
+ // 96 back from the wall and 104 up it. Stages without an entry use the shared upright body.
+ // Stage 3's heap is about 120 wide hook tip to hook tip and 78 tall to the arch tips (184x120 frame px at 120/184); its bulk, the heap on four
+ // legs, is about 100 x 72. Crouched it melts into a mound about 54 tall. Clinging, the column of goo runs 46 back from the wall (48 keeps the
+ // wall edge at frame x 165, where the climb strips were pinned) and averages about 120 up it (94-150 as it inchworms).
+ bodyStage:{2:{w:88,h:92,crouch:50,climbW:96,climbH:104},3:{w:100,h:72,crouch:54,climbW:48,climbH:120}} as Record<number,{w:number,h:number,crouch:number,climbW:number,climbH:number}>,
  // Bladder Bomb (ranged, airborne or clinging; docs/SARGATHOTH_KIT.md): L lobs a gas bladder at bladderSpeed px/s (bladderAngle degrees up, bladderLobAngle while W is held;
  // bladderGravity pulls it down) that pops on the first aircraft, troop, rival, building or the street into a bloom cloud of bladderCloud px radius (x sqrt stage scale)
  // for bladderCloudSeconds. Everything inside takes bladderDamage every bladderTick and its wind-up runs at bladderSlow x speed while it breathes the gas.
@@ -950,8 +953,9 @@ export const SARG = {lashReach:[1.6,1.75,1.7] as number[],
  grabReach:2,
  // Stage 2 grabs with the near claw: it closes on the prop about 48-76 world units ahead of his centre, its farthest tip about 84, so the box (from his
  // centre to bodyStage[2].w/2 + grabReach x this) ends there. Stages without an entry use grabReach.
- // Stage 3 hooks it with the near arm on the street 94-98 ahead of his centre, the hook's farthest tip about 100 (tools/sargathoth_s3_grab.py).
- grabReachStage:{2:.87,3:1.6} as Record<number,number>,
+ // Stage 3 hooks it with the near arm on the street 94-98 ahead of his centre, the hook's farthest tip about 100 (tools/sargathoth_s3_grab.py),
+ // so the box (to bodyStage[3].w/2 + grabReach x this) ends about 98.
+ grabReachStage:{2:.87,3:1.035} as Record<number,number>,
  // Throw: the tentacle whip flings a held prop throwSpeed x as fast as the others' generic throw (flat or lobbed), so thrown cars and wrecks carry farther (his Range 4).
  throwSpeed:1.25,
  // Climbing: the slime crawls up a wall at climbSpeed x the normal climb speed (up and down), matching his walk.
@@ -961,9 +965,9 @@ export const SARG = {lashReach:[1.6,1.75,1.7] as number[],
  undertowReach:1.5,
  // Stage 2 brings both arms down and the breaking wave reaches about 131 world units ahead of his centre on the crash frame (141 at its widest),
  // so the box (from the bodyStage[2] front) ends about 137. Stages without an entry use undertowReach.
- // Stage 3 (shared 48-wide body, box ends 14 + 96 x this ahead): he lands sprawled out to frame x 246 on the crash frame and his slime wave rolls on
- // to 253, about 96-100 world units ahead (tools/sargathoth_s3_heavy.py).
- undertowReachStage:{2:1.07,3:.88} as Record<number,number>,surgeRange:300,surgeDamage:.4,surgeSpeed:520,
+ // Stage 3: he lands sprawled out to frame x 246 on the crash frame and his slime wave rolls on to 253, about 96-101 world units ahead
+ // (tools/sargathoth_s3_heavy.py), so the box (from the bodyStage[3] front - 10, ending 40 + 96 x this ahead) ends about 98.
+ undertowReachStage:{2:1.07,3:.61} as Record<number,number>,surgeRange:300,surgeDamage:.4,surgeSpeed:520,
  // Slowest kaiju on the roster: walking and running (shift, or a double-tap dash) both scale by moveSpeed, so his run is a lumbering surge, not a sprint.
  moveSpeed:.8,
  // Gas bladders: the worst ground jump on the roster (jump x the normal launch speed), but he falls a little slower (fallGravity x gravity on the way down, not in a dive or roll).

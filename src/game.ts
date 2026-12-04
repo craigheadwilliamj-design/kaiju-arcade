@@ -413,7 +413,7 @@ function viewW(){return C.width/zoom;}
 function screenX(wx:number){return (wx-camera)*zoom;}
 function screenY(wy:number){return C.ground+(wy+cameraY-C.ground)*zoom;}
 // Sargathoth Stage 1 is a low wide mound, not the shared upright body, so his box follows his art (SARG.body): wide and low standing,
-// lower crouched, and turned a quarter (thin and tall) while he clings belly-to-the-wall. Stage 2's slumped giant has its own (SARG.bodyStage).
+// lower crouched, and turned a quarter (thin and tall) while he clings belly-to-the-wall. Stage 2's slumped giant and Stage 3's heap have their own (SARG.bodyStage).
 // Other forms keep the shared body.
 function sargBody(){return activeKaiju!=='Sargathoth'?null:combat.stage===1?SARG.body:SARG.bodyStage[combat.stage]??null;}
 function bodyWidth(){const b=sargBody();return (b?(clingTo?b.climbW:b.w):C.playerWidth)*scale(combat);}

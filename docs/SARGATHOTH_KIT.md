@@ -53,7 +53,7 @@ A heap of kelp and old net lying on the street.
 
 - **Body box:** at Stage 1 he no longer uses the shared 48x69 upright body. `SARG.body` gives him an 80x46 box (the mound is 120x46),
   28 tall crouched, and 44x100 while clinging (turned a quarter, belly to the wall; the wall-side edge stays put when he turns). Stage 2
-  has its own (`SARG.bodyStage[2]`, see "Stage 2 body and art"); Stage 3 falls back to the shared body until it has art. The water/drowning checks still use the shared stand height.
+  has its own (`SARG.bodyStage[2]`, see "Stage 2 body and art"); Stage 3 has its own too (`SARG.bodyStage[3]`, see "Stage 3 body and art"). The water/drowning checks still use the shared stand height.
 - **Reach follows the art:** Frond Lash `lashReach` [1.6, 1.75, 1.7] (Stage 2: `lashReachStage[2]`), Undertow `undertowReach` 1.5 (Stage 2: `undertowReachStage[2]`), grab `grabReach` 2 (Stage 2: `grabReachStage[2]`), so each box
   ends where the strip's frond, wave crest or tentacle lands.
 - **Strip presets:** the PixelLab strips (grab, throw, Kelp Line, Bladder Bomb, dive, slam-land) were drawn from a 128px mound, not
@@ -160,7 +160,7 @@ A heap of kelp and old net lying on the street.
 - **Registered:** `SARGATHOTH_S2` in `src/presentation.ts` as `stages[2]`. Every Stage 1 animation has its own Stage 2 strip; `borrow`
   stays only as the safety net, as on the other complete forms (a move added to Stage 1 later plays its Stage 1 strip until Stage 2 draws it).
 - **Body box:** Stage 2 has its own, `SARG.bodyStage[2]` = 88 x 92 standing, 50 tall crouched, 96 x 104 clinging (world units, x the 1.4 stage
-  scale); `sargBody()` returns it at Stage 2 (Stage 3 still uses the shared upright body). The slumped giant is about 120 wide claw tip to claw
+  scale); `sargBody()` returns it at Stage 2 (Stage 3 has its own, `bodyStage[3]`). The slumped giant is about 120 wide claw tip to claw
   tip and 100 tall to the frond tips, but his bulk (mound, trunk and head) is about 88 x 92; crouched he sinks to 55-58 with the head well
   down; clinging the turned body runs 81-88 back from the wall and 109-120 up it. The shared 48 x 69 body covered only his core. Checked with
   the backtick hitbox view through a full Stage 2 move tour.
@@ -204,7 +204,8 @@ A heap of kelp and old net lying on the street.
   and two arms back out into the base pose. The climb key is PixelLab melting the base turned a quarter (mouth up) into goo:
   pinning the turned base itself left him a rigid sticker, and a sheet melted from the upright base kept his face pointing into the
   wall. The column's wall side is on frame x 165 and the mantle starts with its top 70 rows over the roof edge at frame x 121; he
-  climbs with the shared 48x69 box (no `bodyStage[3]`), so no anchor shifts are needed. Prompts: never name a roof or ledge in a
+  climbs with a 48-wide clinging box (`bodyStage[3].climbW`), so the climb and punch need no anchor shifts; the grab and mantle ease
+  their anchors from the standing box (see Body box below). Prompts: never name a roof or ledge in a
   mantle prompt (PixelLab draws a plank roof under him), and say "nothing is left on the wall above it" in the climb (otherwise
   goo smears up the wall ahead of him).
 - **Crouch** (`tools/sargathoth_s3_crouch.py`, Stage 1 timing: 5 @ 22 down, 4 @ 6 loop, 5 @ 22 up): PixelLab's own motion. The arms
@@ -254,9 +255,14 @@ A heap of kelp and old net lying on the street.
   base. Roar, pound and settle are 256x256 (the risen globe needs the headroom); the game draws them bottom-aligned.
 - **Registered:** `SARGATHOTH_S3` in `src/presentation.ts` as `stages[3]` with `borrow`, so every move without Stage 3 art plays the
   Stage 1 strip until it's drawn. Test: `tests/sargathoth-s3.test.ts`.
-- **Body box:** none yet (`sargBody()` has no `bodyStage[3]`, so he uses the shared upright body). Measure one once the strips are in.
+- **Body box:** `SARG.bodyStage[3]` = 100 x 72 standing, 54 tall crouched, 48 x 120 clinging (world units, x the 2.8 stage scale). The
+  heap is about 120 wide hook tip to hook tip and 78 tall to the arch tips; its bulk, the heap on four legs, about 100 x 72. Crouched it
+  melts into a mound that tops out at 57-62; clinging the goo column runs 46 back from the wall and 94-150 up it as it inchworms (48 keeps
+  the wall edge at frame x 165, where the climb was pinned). The reaches were re-based on the new front (50): Frond Lash
+  `lashReachStage[3]` [.74, .72, .79], Undertow `undertowReachStage[3]` .61, grab `grabReachStage[3]` 1.035; every box still ends where
+  it did. The climb-grab eases from the standing box (its front on the wall) onto the wall by frame 3, and the mantle from the roof edge
+  to the base centred on the standing box, so neither pops. Test: `tests/sargathoth-s3.test.ts`.
 - **Still to draw:** nothing. Every Stage 1 move has Stage 3 art.
-  and Verdant Eruption.
 
 ## Passive — Holdfast
 
