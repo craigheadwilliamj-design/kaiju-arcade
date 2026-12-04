@@ -430,11 +430,12 @@ export const TWISTS = {
 };
 
 // City response (phase 5b): the city escalates as the block's destruction climbs past each threshold. Evacuation: every civilian
-// flees and roadblocks (barriers, `roadblocks` each side) go up ahead of the kaiju. Martial law: the military response steps up a tier
-// and the buildings still standing are reinforced (`reinforce` x HP). Air strike: a bombing run walks marked strikes across the kaiju
+// flees and roadblocks (barriers, `roadblocks` each side) go up ahead of the kaiju. Martial law: the military response steps up a tier,
+// never past `martialTop` (tier 5 is the boss arenas' low-cap support, so stepping a tier 4 level into it would cut the squad cap and the
+// roster; a tier 4 level stays at tier 4, and a level already at tier 5 stays there), and the buildings still standing are reinforced (`reinforce` x HP). Air strike: a bombing run walks marked strikes across the kaiju
 // (`bombs` of them, `bombGap` px apart, `bombStep` s apart), again every `bombEvery` s.
 export const RESPONSE = {
- thresholds:[.2,.45,.65],labels:['EVACUATION','MARTIAL LAW','AIR STRIKE'],roadblocks:2,roadblockOffset:Math.round(380*CITY_SCALE),
+ thresholds:[.2,.45,.65],labels:['EVACUATION','MARTIAL LAW','AIR STRIKE'],martialTop:4,roadblocks:2,roadblockOffset:Math.round(380*CITY_SCALE),
  // The air-strike stage only comes in a city's blocks from airStrikeFrom on (block 1 tops out at martial law).
  airStrikeFrom:1,reinforce:1.2,bombs:5,bombGap:Math.round(110*CITY_SCALE),bombStep:.4,bombEvery:20,
 };
@@ -817,7 +818,8 @@ export const ACID = {trigger:Math.round(200*CITY_SCALE),ultTrigger:Math.round(48
 //  `dome`: Bellas Artes' one-off. The dome is drawn sunk `sunk` px into the lake bed from the start; the seep beside it (`BlockDef.domeSeep`, an index into `seeps`) drops it `drop`
 //   px further and tilts it `tilt` degrees (towards the plaza, + east) the first time it bursts, once. It is damage and a tilt on that one landmark, not the sinking twist.
 //  `campo`: Campo Marte (target art `campo`): `w` x `h` is the target's box (a long low grandstand); `wake` px is how near the kaiju must come (or any damage to the target) before
-//   the fight starts and the helicopters on the pad lift off (`pads` x offsets from the target, `lift` s of rotor spin-up before they leave the ground).
+//   the fight starts and the helicopters on the pad lift off (`pads` x offsets from the target, `lift` s of rotor spin-up before they leave the ground; they count against
+//   the squad cap, so with the field too full for all of them they keep turning on the pad until there is room).
 //  `parade`: the Día de Muertos floats (a stronghold's BARRIER buildings re-skinned `mfloat`): the flatbed is `w` x `h` (Herald Square's float is 84 x 72) and cycles `colors`.
 //  `lake`: Chapultepec's lake band (authored x of its west and east shore, and the bed depth: over a Stage 2 kaiju's head, wading depth at Stage 3, the Reservoir's rule).
 export const MEX2 = {

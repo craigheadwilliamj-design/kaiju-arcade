@@ -771,7 +771,7 @@ function escalate(stage:number){const label=RS.labels[stage-1];banner={label:`CI
  if(stage===1){for(const c of population.civilians)c.panicked=true;const cx=player.x+bodyWidth()/2;
   for(const side of [-1,1])for(let k=0;k<RS.roadblocks;k++){const x=cx+side*(RS.roadblockOffset+k*60);if(x<40||x>worldWidth-80||submerged(x))continue;const v=makeProp(nextVehicle++,'barrier',x,'#8d8f86');v.state='parked';v.rewarded=false;v.y=groundAt(x+v.w/2)-v.h;v.lane=(k%2) as 0|1;vehicles.push(v);}
   action='EVACUATION · ROADBLOCKS UP';actionTime=2;}
- if(stage===2){military.tier=Math.min(5,military.tier+1);for(const b of buildings)if(b.hpNow>0&&b.kind!=='tiny'&&!b.role){b.hp*=RS.reinforce;b.hpNow*=RS.reinforce;reinforced.add(b);}action='MARTIAL LAW · BUILDINGS REINFORCED';actionTime=2;}
+ if(stage===2){if(military.tier<RS.martialTop)military.tier++;for(const b of buildings)if(b.hpNow>0&&b.kind!=='tiny'&&!b.role){b.hp*=RS.reinforce;b.hpNow*=RS.reinforce;reinforced.add(b);}action='MARTIAL LAW · BUILDINGS REINFORCED';actionTime=2;}
  if(stage===3){bombTimer=1.5;action='AIR STRIKE INBOUND';actionTime=2;}}
 // A bombing run: marked strikes walk across the kaiju's position, west to east or east to west.
 function airStrike(){const cx=player.x+bodyWidth()/2,dir=Math.random()<.5?1:-1,start=cx-dir*RS.bombGap*(RS.bombs-1)/2;
@@ -1570,7 +1570,8 @@ function tickMex2(dt:number){
   else if(s.state==='burning'){s.t-=dt;if(s.t<=0){s.state='gone';const far=s.ends[s.from===0?1:0];if(far&&far.hpNow>0&&!far.lifted&&setAlight(far)){picadoCrossed++;action='THE FIRE JUMPS THE STREET';actionTime=1.6;}}}}
  if(objective&&objective.art==='campo'&&!objective.shattered){const cx=player.x+bodyWidth()/2;
   if(!campoWoke&&(Math.abs(cx-objective.x)<MEX2.campo.wake||objective.hp<objective.maxHP)){campoWoke=true;campoT=0;banner={label:'ROTORS UP',side:0,life:2.2};}
-  if(campoWoke&&campoLaunched===0){campoT+=dt;if(campoT>=MEX2.campo.lift)for(const off of MEX2.campo.pads){const px=objective.x+off,u=spawnUnit(military,'helicopter',px-UNITS.helicopter.w/2,1);u.y=groundAt(px)-u.h;campoLaunched++;}}}
+  // The helicopters count against the squad cap: once spun up they wait on the pad (rotors turning) until both fit under it, then lift together.
+  if(campoWoke&&campoLaunched===0){campoT+=dt;if(campoT>=MEX2.campo.lift&&military.units.filter(u=>u.hp>0&&!NAVAL_UNITS.has(u.type)).length+MEX2.campo.pads.length<=M.caps[military.tier-1])for(const off of MEX2.campo.pads){const px=objective.x+off,u=spawnUnit(military,'helicopter',px-UNITS.helicopter.w/2,1);u.y=groundAt(px)-u.h;campoLaunched++;}}}
  for(const v of vehicles){if(v.kind!=='stone')continue;if(v.state==='rolling')v.angle+=v.vx/(v.w/2)*dt;if(v.state==='held')v.angle+=player.face*1.4*dt;}
  if(!stoneHinted&&!held&&!banner&&combat.stage>=STONE.minStage){const v=vehicles.find(o=>o.kind==='stone'&&o.state==='parked');if(v&&Math.abs(v.x+v.w/2-(player.x+bodyWidth()/2))<STONE.hint){stoneHinted=true;banner={label:'GRAB · THE SUN STONE',side:0,life:2.4};}}}
 // The Sun Stone landed from a throw: it keeps going (src/rolling.ts), like Times Square's ball, never breaking.
