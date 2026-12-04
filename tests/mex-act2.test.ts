@@ -1,6 +1,6 @@
 import {test} from 'node:test';import assert from 'node:assert/strict';
 import {LEVELS,CITIES,cityIndexOf,levelWidth} from '../src/levels.ts';
-import {CONFIG as C,MEX2,PICADO,ANGEL,STONE,ACID,FIRE as FI,FEEL as F,NYC2} from '../src/config.ts';
+import {CONFIG as C,MEX2,PICADO,ANGEL,STONE,ACID,FIRE as FI,FEEL as F,NYC2,MILITARY as M} from '../src/config.ts';
 import {createBuildings} from '../src/rules.ts';
 import {checkParts} from '../src/hitbox.ts';
 import {profileY,setTerrain} from '../src/terrain.ts';
@@ -204,6 +204,16 @@ test('real loop: Campo Marte: helicopters sit on the pad until the fight starts,
   const gy=s.ground(T);const heli=h.state().militaryUnits.filter((u:any)=>u.type==='helicopter'&&pads.some(p=>Math.abs(u.x+25-p)<260));assert.ok(heli.length>=MEX2.campo.pads.length,'in the air');
   const y0=Math.min(...heli.map((u:any)=>u.y));assert.ok(y0>gy-120,`just off the ground (${Math.round(gy-y0)}px up)`);for(let n=0;n<45;n++)h.step(1);
   const y1=Math.min(...h.state().militaryUnits.filter((u:any)=>u.type==='helicopter').map((u:any)=>u.y));assert.ok(y1<y0-40,`and climbing (${Math.round(y0)} -> ${Math.round(y1)})`);
+ }finally{h.release();h.cleanup();}
+});
+
+test('real loop: Campo Marte\'s helicopters count against the cap, waiting on the pad until both fit',async()=>{
+ const h=await bootCampaign(.75,{city:'mex',kaiju:'Mogurodon'});
+ try{assert.ok(h.test().goto(L.findIndex(b=>b.name==='Paseo de la Reforma')));h.step(2);let s=h.state();const T=s.objective.x,cap=M.caps[s.militaryTier-1];
+  h.test().shield(300);const live=()=>h.state().military.filter((u:any)=>u.hp>0&&u.type!=='boat').length;
+  for(let n=live();n<cap-1;n++)h.test().fieldUnit('soldier',T+900+n*4);
+  h.test().teleport(T-MEX2.campo.wake+120);h.step(Math.ceil(MEX2.campo.lift*60)+30);s=h.state();
+  assert.equal(s.campo.woke,true);assert.equal(s.campo.launched,0,'no room for both: still on the pad');assert.ok(live()<=cap,'the field stays under the cap');
  }finally{h.release();h.cleanup();}
 });
 

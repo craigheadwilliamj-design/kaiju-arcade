@@ -20,8 +20,19 @@ test('real loop: the city responds in stages as the block falls (block 1 stops a
    const q=h.state();if(q.banner)seen.add(q.banner);top=Math.max(top,q.alert);barriers=Math.max(barriers,q.vehicles.filter((v:any)=>v.kind==='barrier').length);}};
   sweep('KeyD','KeyA',120);sweep('KeyA','KeyD',200);
   assert.equal(top,2,'evacuation, then martial law');
-  assert.ok(barriers>=2,'roadblocks went up');assert.equal(h.state().militaryTier,Math.min(5,tier0+1),'the response stepped up a tier');
+  assert.ok(barriers>=2,'roadblocks went up');assert.equal(h.state().militaryTier,Math.min(RS.martialTop,tier0+1),'the response stepped up a tier');
   assert.ok(!seen.has(`CITY RESPONSE · ${RS.labels[2]}`)&&h.state().alert<3,'no air strike in block 1');
+ }finally{h.release();h.cleanup();}
+});
+
+// Martial law steps up a tier but never into tier 5 (the boss arenas' low-cap, three-unit roster): a tier 4 level stays at tier 4
+// with its full cap, and a tier 5 level (a secret) stays at tier 5.
+test('real loop: martial law never moves a tier 4 level into tier 5',async()=>{
+ const NYC=cityIndexOf('nyc'),bi=LEVELS[NYC].findIndex(b=>b.tier===4&&b.kind!=='boss');assert.ok(bi>=0,'a tier 4 New York level');
+ const h=await bootCampaign(.75,{city:'nyc',kaiju:'Mogurodon'});
+ try{assert.ok(h.test().goto(bi));h.step(2);assert.equal(h.state().militaryTier,4);
+  for(let n=0;n<40&&h.state().alert<2;n++){h.state().buildings.forEach((b:any,i:number)=>{if(b.hp>0&&b.kind!=='tiny'&&!b.role&&!b.landmark)h.test().hitBuilding(i,1e6);});h.step(4);}
+  assert.ok(h.state().alert>=2,'martial law was declared');assert.equal(h.state().militaryTier,4,'still tier 4, not the arena tier');
  }finally{h.release();h.cleanup();}
 });
 
