@@ -45,7 +45,7 @@ test('Tlalpan data: a stronghold with the field HQ, the Tren Ligero beside the r
  const conv=holes[0];assert.ok(TL.units!.filter(([,x])=>x>=conv[0]&&x<conv[1]).length>=3,'a convoy waits on a hollow');assert.ok(TL.cars!.filter(x=>x>=conv[0]&&x<conv[1]).length>=3,'and cars');
  assert.ok(TL.buildings.some(b=>b.kind!=='tiny'&&b.x+b.w/2>=conv[0]&&b.x+b.w/2<conv[1]),'a building stands on it');
  // Military: armour, artillery, emplacement, helicopters, a garrison; heavier than level 7. A few troops between the HQ and the exit.
- const ty=TL.units!.map(([t])=>t);for(const k of ['tank','apc','soldier','artillery','emplacement','helicopter'])assert.ok(ty.includes(k as any),`Tlalpan has ${k}`);assert.ok(TL.garrison!.length>=6&&TL.garrison!.length<=8,'a garrison round the HQ, small enough that martial law (tier +1, a smaller cap) does not leave the field over the cap');
+ const ty=TL.units!.map(([t])=>t);for(const k of ['tank','apc','soldier','artillery','emplacement','helicopter'])assert.ok(ty.includes(k as any),`Tlalpan has ${k}`);assert.ok(TL.garrison!.length>=6&&TL.garrison!.length<=8,'a garrison round the HQ, small enough to stay under the tier 4 cap');
  assert.ok(TL.units!.filter(([,x])=>x>T.x+sc(250)&&x<W-sc(200)).length>=3,'troops between the target and the exit for the first bomb Eruption');
  assert.ok(TL.units!.filter(([t])=>GROUND.includes(t)).length>CU.units!.length,'heavier than Ciudad Universitaria');
  assert.equal(TL.seeps,undefined);assert.equal(TL.seepsAuto,undefined);assert.equal(TL.rock,undefined);
