@@ -29,7 +29,7 @@ const NEW_YORK_BLOCK_ONE_AUTHORED:BuildingSpec[]=[
  {x:3460,w:100,h:122,hp:90,value:100,kind:'medium',label:'SHOP',color:'#b2826f'},
 ];
 
-import {CONFIG,BUILDING_PRESETS,MAINS,SF,GAS,BRIDGE,GATE,EMPIRE,CONEY,NYC2,NYC5,BULL,MEX1,MEX2,MEX3,LEAN,FLAG,TARP,ANGEL,STONE,AZTECA,XOCHI,PAR1,PAR2,PAR3,DRAIN} from './config.ts';
+import {CONFIG,BUILDING_PRESETS,MAINS,SF,GAS,BRIDGE,GATE,EMPIRE,EIFFEL,CONEY,NYC2,NYC5,BULL,MEX1,MEX2,MEX3,LEAN,FLAG,TARP,ANGEL,STONE,AZTECA,XOCHI,PAR1,PAR2,PAR3,DRAIN} from './config.ts';
 import {shapeParts} from './hitbox.ts';
 import {VEHICLE_SPECS} from './vehicles.ts';
 import {profileFrom,profileY} from './terrain.ts';
@@ -140,7 +140,7 @@ export type BlockDef={name:string,screens:number,kind:'district'|'stronghold'|'b
  volcano?:1|2|3|4,volcanoOn?:'target',ashLate?:number,
  // Phase 5 (SF Act 3), all opt-in. See the notes below.
  cracks?:number[],gas?:boolean,fireCap?:number,elevatedDecks?:2,approach?:number,deckApproach?:number,
- finale?:{x:number,wake:number,breaks:number[],perches?:{x0:number,x1:number,h:number}[],tower?:number,crack?:number,flood?:true},warships?:['gunboat'|'destroyer',number][],deckUnits?:[('tank'|'soldier'|'apc'|'artillery'|'emplacement'),number][],
+ finale?:{x:number,wake:number,breaks:number[],perches?:{x0:number,x1:number,h:number}[],tower?:number,crack?:number,flood?:true,legs?:[number,number,number,number][][]},warships?:['gunboat'|'destroyer',number][],deckUnits?:[('tank'|'soldier'|'apc'|'artillery'|'emplacement'),number][],
  // Phase 6 (Alcatraz), all opt-in. `exitAt`: the destruction a district needs before its exits open (default CONFIG.exitThreshold).
  // `secretId`: clearing this secret level in the campaign unlocks it in Free Play and adds its gallery entry (src/campaign.ts).
  // `lore`: one results-screen line. `hazmat`: this level's soldiers are drawn in hazmat suits (a reskin, nothing else changes).
@@ -235,6 +235,10 @@ export type BlockDef={name:string,screens:number,kind:'district'|'stronghold'|'b
 // `finale`: a boss level's Kaiban finale (src/config.ts GATE): `x` where it waits, `wake` the x that wakes it, `breaks` the health fractions at which the deck gives way.
 // Opt-in climbing finale (NYC rework card 6, src/config.ts EMPIRE): `perches` the setback ledges up a tower, bottom first ([x0,x1] the standable x range, `h` the surface height
 // above the street); `tower` the x of the tower building (its west edge) whose setbacks give way at each break; `crack` the x the street splits at on the wake.
+// Opt-in corrodable finale (PAR rework card 7, src/config.ts EIFFEL; Tour Eiffel only): `legs` the tower's sections, one per break in order, each a list of boxes
+// [x0, x1, h0, h1] (world x, heights above the street) that make it up. Each section has its own wear meter (acid wears it, other hits chip it); a break needs both the
+// rival's health at or under its fraction (`breaks`) and its section corroded through. With `legs`, `perches` are the platforms (bottom first) and the rival starts on the
+// first one, `crack` is unused.
 // `warships`: gunboats and destroyers stationed on the water (under a deck too). `deckUnits`: ground units that stand on an upper deck
 // (building spec `upperDeck`). A target `launch`: the carrier launches jets. See src/config.ts BRIDGE.
 // `approach`: the length of the ramp at each end of an elevated deck (SF: the roof park and the freeway), climbing from the street to the deck
@@ -1448,6 +1452,35 @@ function parInvalides():BlockDef{
   units:[['tank',sc(2400)],['soldier',sc(2900)],['apc',sc(3400)],['soldier',sc(3760)],['soldier',sc(5700)],['apc',sc(6300)],['soldier',sc(6900)]],
   garrison:[['tank',-860],['soldier',-610],['emplacement',-300],['soldier',-200],['artillery',400],['soldier',470]]};
 }
+// Level 9. Tour Eiffel (PAR rework card 7): two screens of the Champ de Mars (the lawn and its trees, the last push of the full military), then the tower itself, every
+// part of it iron: the two legs on their piers, the first platform, the second-platform supports and the second platform, the lattice's spine (the core, its top a
+// narrow third ledge), the hive's mounting on the core with the shaft and the mast above. Myrmex waits on the first platform and comes down off his hive when the
+// kaiju passes `wake`. `finale.legs` (src/config.ts EIFFEL) makes it a corrodable finale: each break needs his health at its fraction AND its section (the first leg,
+// the supports, the mounting) worn through; the platforms are the perches. The far skyline's Eiffel Tower is not drawn here (this is the real one).
+function parEiffel():BlockDef{
+ const E=EIFFEL,X0=E.x,a=(n:number)=>X0+n,P=(x0:number,x1:number,top:number,base=0,spire=false):Part=>({x:x0,w:x1-x0,top,...(base?{base}:{}),...(spire?{spire}:{})});
+ let b=cityLevel('par','Tour Eiffel',6,'boss',`>4580,m,s,_,m,h,_,m,s`,[],{startStage:3,cap:3,tier:5});
+ // The approach is open lawn (the Champ de Mars) from the start to the tower; a row of blocks only east of it, past the Pont d'Iéna end.
+ const lawn:[number,number]=[60,Math.round((X0+E.w+300)/CONFIG.cityScale)];
+ b=clearClutter({...b,buildings:b.buildings.filter(x=>x.kind==='tiny'||x.x>=X0+E.w+260)},[lawn],true);
+ const mx0=(E.shaft[0]+E.shaft[1])/2-10,mx1=mx0+20;
+ // Legs first: a punch at the foot of the tower finds the leg before the deck over it. The second platform is flush with the piers' outer faces, so
+ // climbing a pier from the first platform tops out on it (no overhang to stop the climb).
+ const parts:Part[]=[P(E.legW[0],E.legW[1],E.p1),P(E.legE[0],E.legE[1],E.p1),P(0,E.w,E.p1,E.p1-E.deckT),
+  P(E.piers[0][0],E.piers[0][1],E.p2,E.p1),P(E.piers[1][0],E.piers[1][1],E.p2,E.p1),P(E.deck2[0],E.deck2[1],E.p2,E.p2-E.deckT+10),
+  P(E.core[0],E.core[1],E.coreTop,E.p1),P(E.mount[0],E.mount[1],E.mountTop,E.coreTop),P(E.shaft[0],E.shaft[1],E.summit,E.coreTop),P(mx0,mx1,E.summit+E.mast,E.summit,true)];
+ const tower:BuildingSpec={x:X0,w:E.w,h:E.summit,hp:1e7,value:1,kind:'large',label:'TOUR EIFFEL',color:'#7a5a3e',landmark:true,iron:true,parts};
+ const trees=parkTrees(260,Math.round((E.wake-200)/CONFIG.cityScale),[],41).concat(parkTrees(Math.round((E.wake+120)/CONFIG.cityScale),Math.round((X0-E.ramp-120)/CONFIG.cityScale),[],43));
+ b={...b,buildings:[...b.buildings,...trees,tower],cars:b.cars.filter(x=>x>X0+E.w+260)};
+ // The platforms (bottom first): the first platform's two open ends, the second platform's two ends either side of the core, the core's top either side of
+ // the mounting, the summit. Each section is the boxes [x0, x1, h0, h1] that make it up.
+ const perches=[[0,E.piers[0][0],E.p1],[E.piers[1][1],E.w,E.p1],[E.deck2[0],E.core[0],E.p2],[E.core[1],E.deck2[1],E.p2],[E.core[0],E.mount[0],E.coreTop],[E.mount[1],E.core[1],E.coreTop],[E.shaft[0],E.shaft[1],E.summit]]
+  .map(([x0,x1,h])=>({x0:a(x0),x1:a(x1),h}));
+ const legs:[number,number,number,number][][]=[[[a(E.legW[0]),a(E.legW[1]),0,E.p1]],E.piers.map(([x0,x1])=>[a(x0),a(x1),E.p1,E.p2] as [number,number,number,number]),[[a(E.mount[0]),a(E.mount[1]),E.coreTop,E.mountTop]]];
+ return {...b,swarm:4,finale:{x:(perches[0].x0+perches[0].x1)/2,wake:E.wake,breaks:E.breaks,perches,tower:X0,legs},police:true,guard:true,
+  // The last push across the Champ de Mars, ahead of the wake: armour, artillery, infantry, an emplacement, air cover.
+  units:[['soldier',sc(500)],['apc',sc(800)],['tank',sc(1050)],['soldier',sc(1300)],['tank',sc(1600)],['artillery',sc(1850)],['emplacement',sc(1750)],['soldier',sc(2050)],['helicopter',sc(1500),520]],air:[sc(1400)]};
+}
 const PARIS:BlockDef[]=[
  // 1. Act 1 (Stage 1, cap 1). Île de la Cité: up out of a sewer outfall in the Seine.
  parCite(),
@@ -1466,8 +1499,8 @@ const PARIS:BlockDef[]=[
  parMontparnasse(),
  // 8. Les Invalides: the Military Governor's command post (art `invalides`) among infested buildings; the swarm rises when it falls.
  parInvalides(),
- // 9. Tour Eiffel (boss): the approach, then the arena. Myrmex is the rival (shared moveset until his kit).
- {...cityLevel('par','Tour Eiffel',6,'boss',`s,m,h,_,m,s,l,_,h,m`,[],{startStage:3,cap:3,tier:5}),swarm:4},
+ // 9. Tour Eiffel (boss): the Champ de Mars, then the tower. Myrmex on the platforms; each break needs a tower section corroded through (PAR rework card 7).
+ parEiffel(),
  // Secret. Versailles, reached from the Louvre's west exit; rejoins the route at Montparnasse.
  {...cityLevel('par','Versailles',5,'district',parRep('s,r,s,_',5),[],{startStage:3,cap:3,tier:5,secret:true}),
   swarm:3,hives:[sc(1200),sc(2600)],after:'Montparnasse and the Catacombs',secretId:'versailles',lore:'THE RER C RUNS WEST TO THE PALACE.',guard:true,police:true},

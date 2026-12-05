@@ -9,6 +9,8 @@ export type Rival=Rect&{hp:number,maxHP:number,dead:boolean,face:number,turn:num
  // The Golden Gate finale (src/game.ts): `dormant` = waiting in the fog, untouchable; `hidden` = vanished into the fog (untargetable);
  // `retreats` = at 0 health it retreats instead of falling (`retreating`, then `retreated` once gone, which also sets `dead`); `alpha` = how visible it is.
  dormant?:boolean,hidden?:boolean,retreats?:boolean,retreating?:boolean,retreated?:boolean,alpha?:number,
+ // A corrodable finale (PAR card 7, `finale.legs`): `hpFloor` = the health he cannot be driven under yet (the finale sets it while a tower section still stands).
+ hpFloor?:number,
  // Kaiban's boss moves (KAIBAN_BOSS): `kaiban` switches them on; `rocks` = Debris Shotgun chunks in flight; `charge` = a Stampede under way
  // (`dir`, px run `ran`, `hit` once it has struck the kaiju); `combo` counts attacks for the pattern, `streak` the barges in a row.
  kaiban?:boolean,rocks?:Rock[],charge?:{dir:number,ran:number,hit:boolean}|null,combo?:number,streak?:number,
@@ -48,7 +50,9 @@ export type Crust={x:number,w:number,y:number,dissolved?:boolean};
 // What the world hands tickRival: `burnOff` = Tlezcatl's fire is on the kaiju right now (corrosion fades faster); `flood` = the acid flood's surface and crusts, only on a `finale.flood` level.
 // Myrmex: `perches` = the level's own high points (a finale's ledges; he hops between them instead of roofs); `leg` = the tower section the kaiju is corroding (card 7's
 // `finale.legs` only; null when the kaiju is not at one).
-export type RivalEnv={burnOff?:boolean,flood?:{surface:number,crusts:Crust[]}|null,perches?:{x0:number,x1:number,y:number}[]|null,leg?:{x0:number,x1:number}|null};
+export type RivalEnv={burnOff?:boolean,flood?:{surface:number,crusts:Crust[]}|null,perches?:{x0:number,x1:number,y:number}[]|null,leg?:{x0:number,x1:number}|null,
+ // Myrmex's hover floor (the Tour Eiffel finale): the surface his air posts hang over at x, in place of the street. Unset = the street.
+ floor?:((x:number)=>number)|null};
 export type Flame={t:number,tick:number,mx:number,my:number,angle:number,len:number,street:number|null,hit:boolean};
 export type Glob={x:number,y:number,vx:number,vy:number,grav:number,floor:number,damage:number,size:number,pool:number,poolSeconds:number,life:number};
 export type Pool={x:number,w:number,y:number,life:number,max:number,damage:number,fire?:boolean};
@@ -57,7 +61,7 @@ export function createRival(worldWidth:number,city:number,boss=''):Rival{const h
 function clearKaiban(r:Rival){if(r.kaiban){r.rocks=[];r.charge=null;}if(r.tlez){r.flame=null;r.globs=[];r.pools=[];r.dive=null;r.ring=null;}if(r.belial){if(r.leap||r.under)r.y=groundAt(r.x+r.w/2)-r.h;r.spew=null;r.leap=null;r.puddles=[];r.drops=[];r.rain=null;r.ring=null;r.under=0;r.crust=null;r.press=0;r.struck=false;r.kcorr={stacks:0,expo:0,touched:false};}
  if(r.myrmex){r.flight=null;r.bombs=[];r.clouds=[];r.drones=[];r.hopTo=null;r.beat=0;r.cloudT=0;r.kpois={stacks:0,t:0,tick:0};if(r.dead){r.perch=null;r.roost=null;r.y=groundAt(r.x+r.w/2)-r.h;}}}
 const erupting=(r:Rival)=>!!r.tlez&&r.attack==='erupt'&&r.windup>0;
-export function hitRival(r:Rival,damage:number,source='player',strength=0,direction=1){if(r.dead||r.retreating||r.dormant||r.hidden||(r.under??0)>0||source!=='player'||damage<=0)return 0;const actual=Math.min(r.hp,damage);r.hp-=actual;if(r.belial)r.struck=true;if(r.hp<=0&&r.retreats){r.hp=0;r.retreating=true;r.windup=0;r.shots=[];r.kb=0;clearKaiban(r);}else if(r.hp<=0){r.dead=true;r.windup=0;r.shots=[];r.kb=0;clearKaiban(r);}else if(erupting(r)){if(strength>=TB.eruptBreak){r.windup=0;r.stagger=Math.max(r.stagger,TB.eruptStagger);r.cooldown=TB.eruptStagger+TB.eruptCooldown;r.kb=direction*strength*.4;}}
+export function hitRival(r:Rival,damage:number,source='player',strength=0,direction=1){if(r.dead||r.retreating||r.dormant||r.hidden||(r.under??0)>0||source!=='player'||damage<=0)return 0;const actual=Math.min(r.hp-Math.min(r.hp,r.hpFloor??0),damage);if(actual<=0)return 0;r.hp-=actual;if(r.belial)r.struck=true;if(r.hp<=0&&r.retreats){r.hp=0;r.retreating=true;r.windup=0;r.shots=[];r.kb=0;clearKaiban(r);}else if(r.hp<=0){r.dead=true;r.windup=0;r.shots=[];r.kb=0;clearKaiban(r);}else if(erupting(r)){if(strength>=TB.eruptBreak){r.windup=0;r.stagger=Math.max(r.stagger,TB.eruptStagger);r.cooldown=TB.eruptStagger+TB.eruptCooldown;r.kb=direction*strength*.4;}}
  else if(r.belial&&r.attack==='deluge'&&r.windup>0){if(strength>=BB.delugeBreak){r.windup=0;r.stagger=Math.max(r.stagger,BB.delugeStagger);r.cooldown=BB.delugeStagger+BB.delugeCooldown;r.kb=direction*strength*.4;}}
  else if(r.myrmex&&r.attack==='swarm'&&r.windup>0){if(strength>=MB.swarmBreak){r.windup=0;r.stagger=Math.max(r.stagger,MB.swarmStagger);r.cooldown=MB.swarmStagger+MB.swarmCooldown;}}
  else if(strength>=150&&!r.charge&&!r.flame&&!r.dive&&!r.leap&&!r.spew&&!r.flight){r.stagger=Math.max(r.stagger,.3);r.windup=0;r.kb=direction*strength*.4;}return actual;}
@@ -368,8 +372,12 @@ export function pickPost(r:Rival,player:Rect,worldWidth:number,buildings:Buildin
   const d=Math.abs(sx-pcx);if(d<MB.crowd)continue;const s=Math.abs(d-MB.prefer);if(s<score){score=s;best=p;}}
  if(best)return best;
  const side=rc>=pcx?1:-1;let x=pcx+side*MB.prefer;if(x<r.w||x>worldWidth-r.w)x=pcx-side*MB.prefer;
+ // With a level floor (RivalEnv `floor`), not over something that stands far above the kaiju's own floor (the Tour Eiffel's core): the other side.
+ else if(env.floor&&hoverFloor(env,pcx)-hoverFloor(env,x)>MB.roofMax)x=pcx-side*MB.prefer;
  x=clampN(clampN(x,rc-MB.hopRange,rc+MB.hopRange),r.w/2,worldWidth-r.w/2);
- return {x0:x-r.w/2,x1:x+r.w/2,y:groundAt(x)-MB.hoverHeight,air:true};}
+ return {x0:x-r.w/2,x1:x+r.w/2,y:hoverFloor(env,x)-MB.hoverHeight,air:true};}
+// The surface an air post hangs over: the street, or the level's own floor (RivalEnv `floor`).
+export const hoverFloor=(env:RivalEnv,x:number)=>env.floor?env.floor(x):groundAt(x);
 // Time the telegraph of a move takes (for drawing and tests).
 export const myrmexTelegraph=(attack:Rival['attack'])=>attack==='sting'?MB.stingTelegraph:attack==='bomb'?MB.bombTelegraph:attack==='hop'?MB.hopTelegraph:attack==='swarm'?MB.swarmCharge:P.bossTelegraph;
 // Where a bomb is aimed: the kaiju's spot, or (the legs hook) the point of the leg it is corroding nearest to it.
@@ -403,9 +411,9 @@ function tickMyrmex(r:Rival,dt:number,player:Rect,worldWidth:number,buildings:Bu
  // A roof that goes from under him (down, toppling, lifted, or shorter than it was) sends him up to another post at once.
  const rb=r.roost;if(r.perch&&rb&&(!solid(rb)||rb.hpNow<=0||rb.topple||rb.lifted||Math.abs(Math.min(...solidParts(rb).map(p=>p.y))-r.perch.y)>2)){r.windup=0;flyTo(r,pickPost(r,player,worldWidth,buildings,env),'rise',pcx);return;}
  // In the air he glides down slowly and wing-beats back up to hoverHeight when he gets as low as hoverMin.
- const pr=r.perch;if(pr?.air){const top=groundAt(r.x+r.w/2)-MB.hoverHeight;
+ const pr=r.perch;if(pr?.air){const fl=hoverFloor(env,r.x+r.w/2),top=fl-MB.hoverHeight;
   if((r.beat??0)>0){r.beat=Math.max(0,r.beat!-dt);pr.y=Math.max(top,pr.y-(MB.hoverHeight-MB.hoverMin)/MB.beatTime*dt);}
-  else{pr.y+=MB.hoverSink*dt;if(groundAt(r.x+r.w/2)-pr.y<=MB.hoverMin)r.beat=MB.beatTime;}}
+  else{pr.y+=MB.hoverSink*dt;if(fl-pr.y<=MB.hoverMin)r.beat=MB.beatTime;}}
  if(pr){r.x=pr.x1-pr.x0<=r.w?(pr.x0+pr.x1)/2-r.w/2:clampN(r.x,pr.x0,pr.x1-r.w);r.y=pr.y-r.h;r.hopT=(r.hopT??0)+dt;}
  if(r.stagger>0)return;
  // On the street (his first moment, or after a sting): a wing-jump back up.
