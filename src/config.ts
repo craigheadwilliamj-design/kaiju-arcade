@@ -1204,3 +1204,34 @@ export const EIFFEL = {x:4400,w:1800,wake:3500,p1:440,deckT:50,legW:[0,320] as [
  // and its aircraft peel off at `airLeave` px/s (away from the kaiju, climbing, holding fire) and despawn off screen: the sky up the tower is his.
  standDown:true,airLeave:320,
  liftTime:1.1,liftHeight:160,flyTime:2.8,flySpeed:560};
+// ---- Paris secret level (PAR rework card 8; docs/PAR_REWORK.md): Versailles ----
+// PAR4: Versailles' layout numbers (authored x, at the original scale like every level). The RER C station to arrive by (`gare`: x, w, h) and the one to leave by
+// (`gareOut`); the palace front: the Grille Royale (`grille`: the gilded gate, a walk-through prop, x, w, h), the north wing (`wingN`: x, w, h), the Cour de Marbre
+// (`cour`: the open marble court, x0..x1) and the corps de logis behind it (`logis`: x, w, h); an open terrace (room to stand and lob), then the Hall of Mirrors (`galerie`: the Galerie des Glaces, a long low
+// gallery, x, w, h, its arcade and roof mirrored: low enough that a Stage 3 stream lobbed onto its roof skips along it, which an open vault high enough to walk
+// under could never be: the stream's apex at full tilt is about 200 px over the street); the gardens (`parterre` x0..x1: clipped topiary in rows, no buildings), the Orangerie (`orangerie`: x, w, h; its roof carries the hives, `hives` their x), the two
+// fountains (`fountains`: [x0, x1] spray zones, the Bassin de Latone and the Bassin d'Apollon; `basin` the basin's w and h and hp) and the Grand Canal (`canal`:
+// the water x0..x1, `depth` px over the bed: wading at Stage 2 and 3, the way Xochimilco's canal is, so a kaiju shrunk to Stage 2 is never stuck west of it;
+// `bank` the slope's run at each end).
+export const PAR4 = {
+ gare:{x:150,w:200,h:76},gareOut:{x:4530,w:200,h:76},grille:{x:470,w:90,h:56},
+ wingN:{x:620,w:300,h:150},cour:[924,1176] as [number,number],logis:{x:1180,w:280,h:176},
+ galerie:{x:1800,w:460,h:84},
+ parterre:[2500,3010] as [number,number],orangerie:{x:3070,w:400,h:92},hives:[3140,3270,3400] as number[],
+ fountains:[[2580,2820],[3420,3700]] as [number,number][],basin:{w:110,h:26,hp:70},
+ canal:{x0:3880,x1:4500,depth:60,bank:70},
+};
+// MIRROR (a level's `mirrors`, Versailles' Hall of Mirrors): the mirrored spans. A ranged shot whose path meets the surface of a solid building part at a world x inside a
+// live span (a wall face, the top of the roof) reflects off it, angle in = angle out, instead of stopping, up to `bounces` reflections per
+// shot. The Acid Vomit stream reflects point by point along its arc (it hits nothing in the mirror and runs on); the other shots reflect too: Debris Shotgun rocks
+// and Meteor Drop chunks, Venom Bombs, lava globs, Sargathoth's Bladder Bombs, the basic ranged shot and the Flame Jet's cone. Each reflection costs the span the shot's damage (the stream's and
+// the flame's once per their own tick), and a hit on the mirrored building inside the span (a punch, a thrown car) costs it that hit's damage too; at 0 of `hp` the
+// span shatters (`shards` glass shards, `points` scored) and reflects no more: shots stop on the building again. The kaiju is never hit by its own reflection.
+// Drawn as silvered panes along the span (`glass`, `frame` gilt) with a glint that sweeps along them every `glint` s.
+export const MIRROR = {bounces:5,hp:420,shards:26,points:600,glass:'#cfe3ea',frame:'#c9a441',glint:2.4};
+// FOUNTAIN (a level's `fountains`, Versailles' Bassin de Latone and Bassin d'Apollon): standing water-cannon zones. Each [x0, x1] is a spray zone `height` px high over the
+// street with a basin in its middle (a walk-through `bassin` prop that is not trampled by walking through it: PAR4.basin; heavy blows or acid on it spend its hp and
+// break it). While the basin stands its jets rinse every building, troop, the rival and the kaiju in the zone exactly as a water cannon's jet does (CANNON.rinseStacks
+// stack per CANNON.rinseTick per target, through the same rinse(): nothing new about the rate) and put out the fires in it (burning buildings, flame patches, wall
+// burns); broken, the jets stop and the acid sticks. Drawn as `jets` arcing jets of `water` with spray drifting off them.
+export const FOUNTAIN = {height:Math.round(150*CITY_SCALE),jets:5,water:'#cfe8f2',points:400};

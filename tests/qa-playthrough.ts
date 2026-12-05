@@ -71,6 +71,8 @@ function fightBlock(){
    if(near.length>=2&&s.canAct&&s.cooldown<=0){const f=Math.sign(near.reduce((a:number,d:any)=>a+d.x-cx,0))||1;if(s.face!==f){h.down(f>0?'KeyD':'KeyA');h.step();h.up('KeyA');h.up('KeyD');}h.tap('KeyJ');h.step(10);continue;}
    // Myrmex within reach at its height while his health still has to come down to the break: hit him instead (a break needs both).
    const rv=s.rivalState,rdx=rv?rv.x+rv.w/2-cx:0,needHP=rv&&rv.hp>rv.maxHP*(EF.breaks[ef.stage]??0)+1;
+   // His Swarm charging within reach: a Heavy breaks it up (MYRMEX.swarmBreak), so it never lands.
+   if(rv&&rv.attack==='swarm'&&rv.windup>0&&Math.abs(rdx)<s.width/2+rv.w/2+50&&rv.y+rv.h>feet-s.height-30&&rv.y<feet+10&&s.canAct&&s.cooldown<=0){const f=Math.sign(rdx)||1;if(s.face!==f){h.down(f>0?'KeyD':'KeyA');h.step();h.up('KeyA');h.up('KeyD');}h.tap('KeyK');h.step(10);continue;}
    if(rv&&needHP&&!rv.dormant&&Math.abs(rdx)<s.width/2+rv.w/2+50&&rv.y+rv.h>feet-s.height-30&&rv.y<feet+10&&s.canAct&&s.cooldown<=0){const f=Math.sign(rdx)||1;if(s.face!==f){h.down(f>0?'KeyD':'KeyA');h.step();h.up('KeyA');h.up('KeyD');}h.tap('KeyJ');h.step(10);continue;}
    if(air&&s.canAct&&s.cooldown<=0){const f=Math.sign(air.x+air.w/2-cx)||1;if(s.face!==f){h.down(f>0?'KeyD':'KeyA');h.step();h.up('KeyA');h.up('KeyD');}h.tap('KeyJ');h.step(12);continue;}
    if(climb){h.down('KeyW');h.down('KeyD');h.step(8);h.up('KeyW');h.up('KeyD');continue;}

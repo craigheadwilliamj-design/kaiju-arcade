@@ -1,4 +1,4 @@
-import {HIVE,SARG,XOCHI,CONEY,CONFIG as C,COMBAT as B,MILITARY as M,MILITARY_FEEL as MF,CAMPAIGN as P,EXPLORE as X,FEEL as F,VEHICLES as VC,MOVE as MV,CITY as Y,FLOORS as FL,RIVER as R,FIRE as FI,RUBBLE as RB,TWISTS as TW,RESPONSE as RS,MAINS as MN,TUNNEL as TN,ELEVATED as EL,WATER as W,SF as SFC,RUNAWAY as RN,SF2,FOG as FOGC,CRACK as CK,GAS as GS,BRIDGE as BR,GATE as GT,KAIBAN_BOSS as KB,TLEZCATL_BOSS as TB,BELIAL_BOSS as BB,MYRMEX_BOSS as MB,EMPIRE as EMP,NYC1,NYC3,PARADE as PD,BULL as BL,STEAM as ST,NYC2,NYC5,VOLCANO as VO,MEX1,MEX2,MEX3,ROCK,SINKHOLE,PICADO,STONE,LEAN,FLAG,TARP,ACID,AZTECA,FLOOD,EIFFEL,PAR1,PAR2,PAR3,GALLERY,IRON,FLYPAST,DRAIN,CANNON} from './config.ts';
+import {HIVE,SARG,XOCHI,CONEY,CONFIG as C,COMBAT as B,MILITARY as M,MILITARY_FEEL as MF,CAMPAIGN as P,EXPLORE as X,FEEL as F,VEHICLES as VC,MOVE as MV,CITY as Y,FLOORS as FL,RIVER as R,FIRE as FI,RUBBLE as RB,TWISTS as TW,RESPONSE as RS,MAINS as MN,TUNNEL as TN,ELEVATED as EL,WATER as W,SF as SFC,RUNAWAY as RN,SF2,FOG as FOGC,CRACK as CK,GAS as GS,BRIDGE as BR,GATE as GT,KAIBAN_BOSS as KB,TLEZCATL_BOSS as TB,BELIAL_BOSS as BB,MYRMEX_BOSS as MB,EMPIRE as EMP,NYC1,NYC3,PARADE as PD,BULL as BL,STEAM as ST,NYC2,NYC5,VOLCANO as VO,MEX1,MEX2,MEX3,ROCK,SINKHOLE,PICADO,STONE,LEAN,FLAG,TARP,ACID,AZTECA,FLOOD,EIFFEL,PAR1,PAR2,PAR3,GALLERY,IRON,FLYPAST,DRAIN,CANNON,MIRROR,FOUNTAIN} from './config.ts';
 import {groundAt,groundUnder,setTerrain,terrainPoints,hasTerrain,profileFrom,submerged,waterAt,waterSpans,bedAt,addMound,moundList,deckAt,pitAt,pitList,addPit,depthAt,setPlatforms,platformFloor} from './terrain.ts';
 import {bandAt,bandSpeed,bandRuns,bandJump,blockedStep,drowning,safeGround,nearestDry,startDrown,tickDrown,slideX} from './water.ts';
 import type {Band,Drown} from './water.ts';
@@ -345,13 +345,13 @@ let tremor:{t:number,dir:number}|null=null;
 let undertow:{t:number,strike:Strike}|null=null;
 // Kaiban's Debris Shotgun: the scoop waiting for its fling frame, and the rock chunks in flight (ballistic, stop on first hit).
 let debris:{t:number,dir:number}|null=null;
-type Rock={x:number,y:number,vx:number,vy:number,life:number,damage:number,knockback:number,spin:number,size:number,meteor?:boolean,ult?:boolean};
+type Rock={x:number,y:number,vx:number,vy:number,life:number,damage:number,knockback:number,spin:number,size:number,meteor?:boolean,ult?:boolean,bounces?:number};
 let rocks:Rock[]=[];
 // Tlézcatl's Magma Dive: molten globs in flight (ballistic, stop on the first hit, leave a pool where they reach the street) and the
 // burning pools on the street (x = left edge, w wide; `hits` = last burn tick per target).
 // Eruption globs and pools carry `ult`: their hits are Ultimate damage (no meter gain, no hitstop) and an Eruption glob only collides
 // once it is falling.
-type Glob={x:number,y:number,vx:number,vy:number,life:number,damage:number,size:number,ult?:boolean,grav?:number,venom?:number,bomb?:boolean};
+type Glob={x:number,y:number,vx:number,vy:number,life:number,damage:number,size:number,ult?:boolean,grav?:number,venom?:number,bomb?:boolean,bounces?:number};
 type Pool={x:number,w:number,life:number,max:number,damage:number,hits:Map<object,number>,rock?:boolean,ult?:boolean,fire?:boolean,acid?:boolean,venom?:boolean,tick?:number,size?:number};
 let globs:Glob[]=[],pools:Pool[]=[];
 // Myrmex's Venom Bomb: `brew` while L is held (seconds brewed), then `spit` waits for the throw's impact frame. The bomb rides the
@@ -618,6 +618,79 @@ function eiffelDebug(){const e=eiffel,c=finale?.climb;if(!e||!c)return {eiffel:n
   perches:c.perches.map(p=>({...p,y:perchY(p)})),stats:{...e.stats,breaks:[...e.stats.breaks]},pending:c.pending?{...c.pending}:null}};}
 function par3Debug(){const l=block.galleries??[];return {galleries:{list:l.map(([a,z],i)=>{const r=galRuns.find(q=>q.i===i);return {x0:a,x1:z,open:galOpen.has(i),running:!!r,lo:r?.lo??null,hi:r?.hi??null};}),stats:{...galStats}},
  combs:{list:combs.map(b=>({building:buildings.indexOf(b),out:combOut.has(b)})),stats:{...combStats}}};}
+// ---- Paris secret level (card 8; docs/PAR_REWORK.md, MIRROR / FOUNTAIN / PAR4 in src/config.ts). A level without `mirrors` or `fountains` runs none of it. ----
+// The Hall of Mirrors: each span of `mirrors` has its own health; a shattered span reflects no more. `glints` are the brief flashes where a shot came off the glass.
+type Mirror={x0:number,x1:number,hp:number,shattered:boolean};
+let mirrors:Mirror[]=[],mirrorStats={reflections:0,stream:0,shots:0,flame:0,chipped:0,shattered:0},glints:{x:number,y:number,t:number}[]=[];
+// The fountains: each spray zone with its basin (the `bassin` building in it); `on` until the basin is broken.
+type Fount={x0:number,x1:number,basin:typeof buildings[number]|null,on:boolean};
+let founts:Fount[]=[],fountStats={passes:0,stacks:0,douses:0,broken:0};
+function setupPar4(){mirrors=(block.mirrors??[]).map(([x0,x1])=>({x0,x1,hp:MIRROR.hp,shattered:false}));mirrorStats={reflections:0,stream:0,shots:0,flame:0,chipped:0,shattered:0};glints=[];
+ founts=(block.fountains??[]).map(([x0,x1])=>({x0,x1,basin:buildings.find(b=>b.deco==='bassin'&&b.x+b.w/2>=x0&&b.x+b.w/2<=x1)??null,on:true}));fountStats={passes:0,stacks:0,douses:0,broken:0};}
+// The live mirror at a point, and the part of the standing building it is on: inside a span that has not shattered, on any part (the vault, an end pier) of a solid building.
+function mirrorAt(x:number,y:number):{m:Mirror,p:HitPart}|null{const m=mirrors.find(q=>!q.shattered&&x>=q.x0&&x<=q.x1);if(!m)return null;
+ for(const b of buildings)if(solid(b)&&b.hpNow>0){const p=partAt(b,x,y);if(p)return {m,p};}return null;}
+// Angle in = angle out: the face the path came in through (judged from its last point outside the part) decides which axis flips: over the top or under the
+// bottom flips the vertical, past a side the horizontal.
+function reflectOff(p:HitPart,px:number,py:number,vx:number,vy:number):[number,number]{
+ if(py<p.y)return [vx,-Math.abs(vy)];if(py>p.y+p.h)return [vx,Math.abs(vy)];if(px<p.x)return [-Math.abs(vx),vy];if(px>p.x+p.w)return [Math.abs(vx),vy];return [-vx,-vy];}
+function glintAt(x:number,y:number){if(glints.length<24)glints.push({x,y,t:.25});}
+// A span takes a reflection's (or a blow's) damage; at 0 it shatters: glass showers off the building, it scores, and shots stop on the building again.
+function wearMirror(m:Mirror,dmg:number){if(m.shattered||dmg<=0)return;m.hp-=dmg;if(m.hp>0)return;m.hp=0;m.shattered=true;mirrorStats.shattered++;award(MIRROR.points);shake=Math.max(shake,6);
+ const parts=buildings.filter(b=>solid(b)&&b.hpNow>0).flatMap(b=>hitParts(b).filter(p=>p.x<m.x1&&p.x+p.w>m.x0));
+ for(let n=0;n<MIRROR.shards&&particles.length<C.particleCap;n++){const p=parts[n%Math.max(1,parts.length)],x=p?Math.max(m.x0,Math.min(m.x1,p.x+Math.random()*p.w)):m.x0+Math.random()*(m.x1-m.x0),y=p?p.y+Math.random()*p.h:groundAt(x)-60;
+  particles.push({x,y,vx:(Math.random()-.5)*260,vy:-(60+Math.random()*200),life:.6+Math.random()*.5,color:n%3?MIRROR.glass:'#ffffff',size:2+(n%3)});}
+ banner={label:'THE MIRRORS SHATTER',side:0,life:2};action='THE HALL OF MIRRORS SHATTERS';actionTime=1.6;}
+// A blow on a mirrored building (a punch, a thrown car, a falling neighbour, its corrosion) wears the span it lands in: where it struck, or the building's middle.
+function mirrorStruck(b:typeof buildings[number],dmg:number,at?:{x:number,y:number}){const x=at?.x;
+ const m=mirrors.find(q=>!q.shattered&&q.x0<b.x+b.w&&q.x1>b.x&&(x===undefined||x>=q.x0&&x<=q.x1));if(m){mirrorStats.chipped++;wearMirror(m,dmg);}}
+// A shot in flight (a Debris Shotgun rock, a glob or Venom Bomb, a basic shot) that has just moved into a live mirror goes back to where it was with its velocity
+// reflected, and the span takes its damage. True if it bounced (then it hits nothing this frame). After MIRROR.bounces it stops on the building as anywhere.
+function bounceShot(s:{x:number,y:number,vx:number,vy?:number,bounces?:number},ox:number,oy:number,dmg:number){
+ if(!mirrors.length||(s.bounces??0)>=MIRROR.bounces)return false;const at=mirrorAt(s.x,s.y);if(!at)return false;
+ const [vx,vy]=reflectOff(at.p,ox,oy,s.vx,s.vy??0);s.vx=vx;if(s.vy!==undefined)s.vy=vy;s.x=ox;s.y=oy;s.bounces=(s.bounces??0)+1;
+ mirrorStats.reflections++;mirrorStats.shots++;glintAt(ox,oy);wearMirror(at.m,dmg);return true;}
+// The fountains: while its basin stands, a fountain rinses everything in its spray zone through the water cannons' own rinse() (CANNON.rinseStacks per CANNON.rinseTick
+// per target: the same rate, the same clock) and puts out the fires in it. A broken basin (its hp spent) turns it off for good.
+function fountZone(f:Fount){const cx=(f.x0+f.x1)/2;return {x:f.x0,y:groundAt(cx)-FOUNTAIN.height,w:f.x1-f.x0,h:FOUNTAIN.height};}
+function tickFountains(dt:number){if(!founts.length)return;
+ for(const f of founts){if(!f.on)continue;const bs=f.basin;
+  if(!bs||bs.hpNow<=0){f.on=false;fountStats.broken++;award(FOUNTAIN.points);const cx=(f.x0+f.x1)/2;burst(cx,groundAt(cx)-10,FOUNTAIN.water,20);action='THE FOUNTAIN RUNS DRY';actionTime=1.4;continue;}
+  const z=fountZone(f),cx=z.x+z.w/2,w=bodyWidth(),h=bodyHeight(),before=rinseStats.stacks,n0=rinseStats.passes;
+  for(const b of buildings)if(b!==bs&&b.hpNow>0&&!b.topple&&hitsBox(b,z))rinse(b);
+  for(const u of military.units)if(u.hp>0&&!UNITS[u.type].air&&overlaps(z,u))rinse(u);
+  if(rival&&!rival.dead&&overlaps(z,rival))rinse(rival);
+  if(!drainHidden()&&overlaps(z,{x:player.x,y:player.y,w,h}))rinse(KAIJU_T);
+  fountStats.passes+=rinseStats.passes-n0;fountStats.stacks+=rinseStats.stacks-before;
+  const lit=blazes.size+pools.filter(p=>p.fire&&p.life>0).length+burns.length;
+  if(blazes.size)douse(cx,z.w/2);for(const p of pools)if(p.fire&&p.life>0&&p.x+p.w>z.x&&p.x<z.x+z.w)p.life=0;
+  if(burns.length)burns=burns.filter(bn=>!(bn.x>=z.x-10&&bn.x<=z.x+z.w+10&&bn.b.base-bn.y>=z.y));
+  if(blazes.size+pools.filter(p=>p.fire&&p.life>0).length+burns.length<lit)fountStats.douses++;
+  if(particles.length<C.particleCap&&Math.random()<dt*24){const s=Math.random()<.5?-1:1;particles.push({x:cx+s*Math.random()*z.w*.45,y:z.y+z.h*(.3+Math.random()*.6),vx:s*(20+Math.random()*50),vy:-(10+Math.random()*40),life:.5,color:FOUNTAIN.water,size:2});}}
+ for(const g of glints)g.t-=dt;glints=glints.filter(g=>g.t>0);}
+function par4Debug(){return {mirrors:{list:mirrors.map(m=>({...m})),stats:{...mirrorStats},stream:mirrors.length?spewState.pts.map(p=>[Math.round(p[0]),Math.round(p[1])]):[],glints:glints.length},
+ shotsInFlight:{rocks:rocks.map(r=>({x:r.x,y:r.y,vx:r.vx,vy:r.vy,bounces:r.bounces??0})),globs:globs.map(g=>({x:g.x,y:g.y,vx:g.vx,vy:g.vy,bounces:g.bounces??0,venom:!!g.venom})),shots:shots.map(q=>({x:q.x,y:q.y,vx:q.vx,bounces:q.bounces??0})),bladders:bladders.map(q=>({x:q.x,y:q.y,vx:q.vx,vy:q.vy,bounces:q.bounces??0}))},
+ fountains:{list:founts.map(f=>({x0:f.x0,x1:f.x1,on:f.on,basin:f.basin?buildings.indexOf(f.basin):-1,basinHP:f.basin?.hpNow??0})),stats:{...fountStats}}};}
+// The mirrors: silvered panes in gilt frames along every part of the building inside a live span (the vault's underside and face, the piers), a glint sweeping along
+// them; a shattered span shows bare frames with a few jagged shards. And the glints where shots came off the glass.
+function drawMirrors(){if(!mirrors.length)return;const vw=viewW();
+ for(const m of mirrors){if(m.x1<camera-40||m.x0>camera+vw+40)continue;const sweep=((time/MIRROR.glint)%1)*(m.x1-m.x0+240)-120+m.x0;
+  for(const b of buildings){if(!solid(b)||b.hpNow<=0||b.x>=m.x1||b.x+b.w<=m.x0)continue;
+   for(const p of hitParts(b)){const x0=Math.max(m.x0,p.x),x1=Math.min(m.x1,p.x+p.w);if(x1<=x0)continue;
+    // The arcade: one arched mirror per bay, the gilt frame round it.
+    const n=Math.max(1,Math.round((x1-x0)/(b.w/17))),bay=(x1-x0)/n,py=p.y+p.h*.2,ph=p.h*.62;
+    for(let k=0;k<n;k++){const sx=x0+k*bay+5-camera,pw=bay-10;if(pw<3)continue;rect(sx-1,py-1,pw+2,ph+2,MIRROR.frame);
+     if(m.shattered){rect(sx,py,pw,ph,'#3b3a36');poly([[sx,py],[sx+pw*.7,py],[sx+pw*.15,py+ph*.45]],MIRROR.glass);poly([[sx+pw,py+ph],[sx+pw*.5,py+ph],[sx+pw,py+ph*.6]],MIRROR.glass);continue;}
+     rect(sx,py,pw,ph,MIRROR.glass);ctx.fillStyle=MIRROR.glass;ctx.beginPath();ctx.arc(sx+pw/2,py,pw/2,Math.PI,0);ctx.fill();
+     const d=Math.abs(x0+k*bay+bay/2-sweep);if(d<70){ctx.globalAlpha=1-d/70;rect(sx+pw*.25,py+2,pw*.22,ph-4,'#ffffff');ctx.globalAlpha=1;}rect(sx+2,py+2,2,ph-4,'rgba(255,255,255,.55)');}
+    // The mirrored roof: a silvered strip along the top, glinting with the sweep.
+    if(!m.shattered){rect(x0-camera,p.y-2,x1-x0,3,MIRROR.glass);const gx=Math.max(x0,Math.min(x1-40,sweep-20));ctx.globalAlpha=.8;rect(gx-camera,p.y-2,40,2,'#ffffff');ctx.globalAlpha=1;}}}}
+ for(const g of glints){ctx.globalAlpha=Math.min(1,g.t*5);ctx.fillStyle='#ffffff';ctx.beginPath();ctx.arc(g.x-camera,g.y,6+(.25-g.t)*30,0,7);ctx.fill();ctx.globalAlpha=1;}}
+// The fountains' jets: arcs of water rising out of the basin and falling across the zone, a mist over them; nothing once the basin is broken.
+function drawFountains(){for(const f of founts){if(!f.on||!f.basin)continue;const z=fountZone(f),cx=z.x+z.w/2-camera,top=f.basin.base-f.basin.h;if(cx<-z.w||cx>viewW()+z.w)continue;
+ ctx.strokeStyle=FOUNTAIN.water;ctx.lineCap='round';for(let k=0;k<FOUNTAIN.jets;k++){const s=(k-(FOUNTAIN.jets-1)/2)/((FOUNTAIN.jets-1)/2||1),hh=z.h*(1-Math.abs(s)*.45)*(.92+.08*Math.sin(time*5+k)),reach=s*z.w*.48;
+  ctx.globalAlpha=.75;ctx.lineWidth=k===(FOUNTAIN.jets-1)/2?4:2.5;ctx.beginPath();ctx.moveTo(cx+s*8,top);ctx.quadraticCurveTo(cx+reach*.5,top-hh*1.6,cx+reach,f.basin.base-4);ctx.stroke();}
+ ctx.globalAlpha=.16;ctx.fillStyle=FOUNTAIN.water;ctx.beginPath();ctx.ellipse(cx,top-z.h*.45,z.w*.42,z.h*.5,0,0,7);ctx.fill();ctx.globalAlpha=1;ctx.lineWidth=1;ctx.lineCap='butt';}}
 // The gallery lines: a faint crack along the pavement with a small grate now and then, where the gallery has not given way yet; dust boiling up at a running cave-in's fronts.
 function drawGalleries(){const l=block.galleries;if(!l)return;l.forEach(([a,z],i)=>{if(z<camera-40||a>camera+viewW()+40)return;const r=galRuns.find(q=>q.i===i);
  if(galOpen.has(i)&&!r)return;const shut=(x:number)=>!r||x<r.lo||x>r.hi;
@@ -644,7 +717,7 @@ let burns:Burn[]=[],burnHits=new Map<object,number>();
 // negative = down), `end` plays the wind-down. `on` is time spent breathing; `hits` is the last tick time per target. The cone's
 // current origin, direction and length are kept for drawing. Fuel (0-1) drains while breathing; running dry locks it until jetRelight.
 // `bend` is the distance where the flame meets the street and washes along it (Infinity if it never does).
-type Jet={phase:'start'|'on'|'end',t:number,on:number,angle:number,hits:Map<object,number>,ox:number,oy:number,dx:number,dy:number,len:number,stop:boolean,bend:number,bx:number,face:number};
+type Jet={phase:'start'|'on'|'end',t:number,on:number,angle:number,hits:Map<object,number>,ox:number,oy:number,dx:number,dy:number,len:number,stop:boolean,bend:number,bx:number,face:number,legs?:{d0:number,x:number,y:number,dx:number,dy:number}[]};
 let jet:Jet|null=null,jetFuel=1,jetLocked=false;
 // Belial's Acid Vomit rides the same state machine (start / on / end, `angle`, `on`, `hits`; jetFuel is his gland pressure). While it is
 // on, `pts` is the stream's arc (world points from the jaws to where it stops) and `land`/`landOn` where it came down this frame.
@@ -1895,7 +1968,7 @@ function tickMilitaryFeel(dt:number){
  if(banner){banner.life-=dt;if(banner.life<=0)banner=null;}
  for(const v of vehicles)if(v.burn&&v.burn>0){v.burn-=dt;if(v.state==='flying'&&Math.random()<dt*30)burst(v.x+v.w/2,v.y+v.h/2,Math.random()<.5?'#ff9b3d':'#5e6460',1);}
 }
-let particles:Particle[]=[],shots:{x:number,y:number,vx:number,life:number,damage:number,knockback:number}[]=[];
+let particles:Particle[]=[],shots:{x:number,y:number,vx:number,life:number,damage:number,knockback:number,bounces?:number}[]=[];
 
 function panel(content:string,wide=false){overlay.innerHTML=`<div class="panel ${wide?'panel-wide':''}">${content}</div>`;}
 function focus(){canvas.focus();}
@@ -2009,7 +2082,7 @@ function loadBlock(drill=false){
  if(!drill){for(const [type,x] of block.warships??[])spawnUnit(military,type,x,-1);for(const [type,x] of block.deckUnits??[])stations.push({type,x,side:1,perch:true});for(const [type,x,alt] of block.units??[])stations.push({type,x,side:1,alt});for(const x of block.air??[])stations.push({type:'helicopter',x,side:1});for(const x of block.swat??[])stations.push({type:'soldier',x,side:1});}
  if(openLayout()&&!drill){action=`${block.buildings.filter(b=>b.landmark).length?`${block.buildings.filter(b=>b.landmark).length} LANDMARKS · `:''}EXITS EAST AND WEST`;actionTime=3.5;}
  setupNyc2();
- yardFall=new Map();yardDrops=0;yardBuildings=0;sinkOpen=new Set();sinkholeDrops=0;sinkholeKaiju=0;trenTimer=MEX3.tren.every*.4;if(!drill){setupSF();setupAct2();setupConey();setupCracks();setupVents();setupSeeps();setupMex1();setupMex2();setupXochi();setupPar1();setupPar2();setupPar3();setupBalloons();setupBridge();setupSlopes();setCover(coverAt);}else{vents=[];seeps=[];drains=[];drainDive=null;cannonsLeft=0;galRuns=[];galOpen=new Set();combs=[];picados=[];campoWoke=false;campoLaunched=0;pitOut=true;balloons=[];slopes=[];setCover(()=>null);cracks=[];bigOne=null;setPlatforms([]);upperPlat=[];jetLaunch=[];pendingRunaways=[];pendingTumble=[];tumbleArmed=false;lions=[];kaiban=null;}
+ yardFall=new Map();yardDrops=0;yardBuildings=0;sinkOpen=new Set();sinkholeDrops=0;sinkholeKaiju=0;trenTimer=MEX3.tren.every*.4;if(!drill){setupSF();setupAct2();setupConey();setupCracks();setupVents();setupSeeps();setupMex1();setupMex2();setupXochi();setupPar1();setupPar2();setupPar3();setupPar4();setupBalloons();setupBridge();setupSlopes();setCover(coverAt);}else{vents=[];seeps=[];drains=[];drainDive=null;cannonsLeft=0;galRuns=[];galOpen=new Set();combs=[];mirrors=[];founts=[];glints=[];picados=[];campoWoke=false;campoLaunched=0;pitOut=true;balloons=[];slopes=[];setCover(()=>null);cracks=[];bigOne=null;setPlatforms([]);upperPlat=[];jetLaunch=[];pendingRunaways=[];pendingTumble=[];tumbleArmed=false;lions=[];kaiban=null;}
  loadKaijuArt(activeKaiju,combat.stage);
  mode='playing';overlay.innerHTML='';focus();
 }
@@ -2055,7 +2128,7 @@ function hit(b:typeof buildings[number],damage:number,fromUltimate=false,dir=pla
  // A hit on the Tour Eiffel works the current section and counts for at most `hitCap` (Kaiban's Stampede wrecks any building outright with its whole
  // health, and the tower's 1e7 at once would be the whole leg and the tower gone). Capped, its health can't run out: the breaks are the legs' business.
  if(eiffel&&damage>0&&isEiffelTower(b)){damage=Math.min(damage,EIFFEL.hitCap);legStrike(damage,at,quiet);}
- if(hives.length&&damage>0)hiveStruck(b);
+ if(hives.length&&damage>0)hiveStruck(b);if(mirrors.length&&damage>0)mirrorStruck(b,damage,at);
  if(b.prop&&b.hpNow>0&&damage>=b.hpNow){const c=({vending:'#d94f4f',trash:'#6d7a52',hotdog:'#e9b44c',taco:'#2f8f6a',morris:'#2f5a45',cafe:'#b9473b',stall:'#c2312b',workbench:'#7a6a4a',kiosk:'#2d5a3f',cab:'#f2c230',cart:'#c2312b',scaffold:'#2f5a45'} as Record<string,string>)[b.prop]??'#888';spawnChunks(b.x+b.w/2,b.base-b.h/2,dir,c,8,1.2);burst(b.x+b.w/2,b.base-b.h/2,c,8);}
  if(style()==='tyo'&&b.h>=TW.quakeHeight&&!quiet&&!fromUltimate&&b.kind!=='tiny'){b.sway=TW.swaySeconds;if(damage<TW.quakeBreak)damage*=TW.quakeKeep;}
  if(b.iron&&!acidNow&&damage>0){damage*=IRON.blunt;ironStats.blunted++;}
@@ -2242,7 +2315,10 @@ function tickJet(dt:number){const j=jet!,bel=isBelial();
  if(jetFuel<=0||(!keys.has('KeyL')&&j.on>=(bel?B.vomitMinBurst:B.jetMinBurst))){j.phase='end';j.t=0;j.len=0;spewState.pts=[];spewState.land=null;spewState.landOn=null;
   combat.rangedCooldown=Math.max(combat.rangedCooldown,bel?B.vomitCooldown:B.jetCooldown);}}
 // A point `d` along the flame: straight out of the jaws until it meets the street, then washing along the street, hugging it.
-function jetPoint(j:Jet,d:number,r:number):[number,number]{return d<j.bend?[j.ox+j.dx*d,j.oy+j.dy*d]:[j.bx+j.face*(d-j.bend),groundAt(j.bx)-r*.45];}
+// After a mirror (Versailles) the flame runs on in legs, each straight from where it left the glass; only the last leg can meet the street and wash along it.
+function jetPoint(j:Jet,d:number,r:number):[number,number]{const L=j.legs;
+ if(L&&L.length>1){let k=L.length-1;while(k>0&&d<L[k].d0)k--;if(k<L.length-1||d<j.bend){const l=L[k];return [l.x+l.dx*(d-l.d0),l.y+l.dy*(d-l.d0)];}}
+ return d<j.bend?[j.ox+j.dx*d,j.oy+j.dy*d]:[j.bx+j.face*(d-j.bend),groundAt(j.bx)-r*.45];}
 const JET_WASH=.6;
 // The cone: circles marched out from the jaws (mouth point from the strip), widening with distance. Where it meets the street it washes
 // along it (the rest of its reach cut to JET_WASH), so aiming down sweeps fire across the road. It stops at the first building it
@@ -2251,10 +2327,16 @@ function breathe(j:Jet){const s=scale(combat),g=Math.sqrt(s),w=bodyWidth(),h=bod
  const m=holdPoint(activeKaiju,anim,t,combat.stage,'mouth')??[58,-26],a=j.angle*Math.PI/180,[w0,w1]=B.jetWidth,R=B.jetRange*g;
  j.ox=player.x+w/2+player.face*m[0]*s;j.oy=player.y+h+C.spriteDrop+m[1]*s;j.dx=player.face*Math.cos(a);j.dy=-Math.sin(a);j.face=player.face;
  j.bend=j.dy>0?Math.max(0,(groundAt(j.ox)-4-j.oy)/j.dy):Infinity;j.bx=j.ox+j.dx*j.bend;
- let max=R*Math.min(1,j.on/.15);if(max>j.bend)max=j.bend+(max-j.bend)*JET_WASH;
- const circles:number[][]=[];let len=max,wall:typeof buildings[number]|null=null;j.stop=false;
+ const full=R*Math.min(1,j.on/.15);let max=full;if(max>j.bend)max=j.bend+(max-j.bend)*JET_WASH;
+ const circles:number[][]=[];let len=max,wall:typeof buildings[number]|null=null;j.stop=false;j.legs=undefined;const mirrored:Mirror[]=[];
  for(let d=0;d<=max;d+=8){const r=(w0+(w1-w0)*Math.min(1,d/R))*g,[x,y]=jetPoint(j,d,r);
   circles.push([x,y,r]);wall=buildings.find(b=>solid(b)&&b.hpNow>0&&circleHits(b,x,y,r*.5))??null;
+  // A mirror (Versailles) turns the cone instead of stopping it: where it touches a wall inside a live span, a new leg starts from the last point before the glass,
+  // reflected off the face it met; the wash rule follows the new leg.
+  if(wall&&mirrors.length&&d>=8&&d<j.bend&&(j.legs?.length??1)<=MIRROR.bounces){const p=nearestPart(wall,x,y),mx=Math.max(p.x,Math.min(x,p.x+p.w)),m=mirrors.find(q=>!q.shattered&&mx>=q.x0&&mx<=q.x1);if(m){
+   const legs=j.legs??=[{d0:0,x:j.ox,y:j.oy,dx:j.dx,dy:j.dy}],l=legs[legs.length-1],[qx,qy]=jetPoint(j,d-8,r),[ndx,ndy]=reflectOff(p,qx,qy,l.dx,l.dy);
+   legs.push({d0:d-8,x:qx,y:qy,dx:ndx,dy:ndy});j.bend=ndy>0?d-8+Math.max(0,(groundAt(qx)-4-qy)/ndy):Infinity;j.bx=qx+ndx*(j.bend-(d-8));j.face=Math.sign(ndx)||j.face;
+   max=full>j.bend?j.bend+(full-j.bend)*JET_WASH:full;len=max;wall=null;if(!mirrored.includes(m))mirrored.push(m);mirrorStats.reflections++;mirrorStats.flame++;glintAt(qx,qy);continue;}}
   if(wall){len=d;j.stop=true;break;}}
  // Point-blank against a wall the flame still shows as a short splash on it.
  j.len=j.stop?Math.max(len,12*g):len;
@@ -2262,6 +2344,7 @@ function breathe(j:Jet){const s=scale(combat),g=Math.sqrt(s),w=bodyWidth(),h=bod
  const inCone=(r:{x:number,y:number,w:number,h:number})=>circles.some(([x,y,rr])=>circleRect(x,y,rr,r));
  if(anyDrones())for(const [x,y,rr] of circles)killDrones(x,y,rr);
  const tick=(o:object,f:()=>void)=>{if(time-(j.hits.get(o)??-9)<B.jetTick)return;j.hits.set(o,time);f();};
+ for(const m of mirrored)tick(m,()=>wearMirror(m,dmg));
  if(wall){const b=wall,end=circles[circles.length-1];tick(b,()=>hit(b,dmg,false,dir,{x:end[0],y:end[1]},true));if(b.hpNow>0)ignite(b,b.base-end[1],end[0]);}
  if(j.bend<j.len)scorchStreet(j);
  for(const bl of balloons)if(balloonLive(bl)&&inCone(balloonBox(bl)))popBalloon(bl);
@@ -2286,21 +2369,27 @@ function spew(j:Jet,dt:number){const s=scale(combat),g=Math.sqrt(s),w=bodyWidth(
  const dmg=B.vomitDamage*damageMultiplier(combat),dir=player.face,through:object[]=[];
  const tick=(o:object,f:()=>void)=>{if(time-(j.hits.get(o)??-9)<B.vomitTick)return;j.hits.set(o,time);f();};
  let land:number[]|null=null,landOn:Spew['landOn']=null,wall:typeof buildings[number]|null=null,onIron=false,onBoat:Vehicle|null=null;
- for(let tt=step;tt<=flight;tt+=step){const x=j.ox+vx*tt,y=j.oy+vy0*tt+.5*G*tt*tt;
+ // The arc runs from (sx, sy) with velocity (svx, svy) since t0: one segment, unless a mirror (Versailles' `mirrors`) reflects it, which starts a new one from the
+ // last point before the glass with the velocity there reflected (angle in = angle out), at most MIRROR.bounces times.
+ let sx=j.ox,sy=j.oy,svx=vx,svy=vy0,t0=0,px=j.ox,py=j.oy,bounces=0;const mirrored:Mirror[]=[];
+ for(let tt=step;tt<=flight;tt+=step){const dt2=tt-t0,x=sx+svx*dt2,y=sy+svy*dt2+.5*G*dt2*dt2;
   if(x<0||x>worldWidth)break;
   if(y>=groundAt(x)-2){land=[x,groundAt(x)];landOn='street';pts.push([x,groundAt(x)-2]);break;}
+  if(mirrors.length&&bounces<MIRROR.bounces){const at=mirrorAt(x,y);if(at){const [rx,ry]=reflectOff(at.p,px,py,svx,svy+G*(dt2-step));sx=px;sy=py;svx=rx;svy=ry;t0=tt;bounces++;
+   if(!mirrored.includes(at.m))mirrored.push(at.m);mirrorStats.reflections++;mirrorStats.stream++;glintAt(px,py);continue;}}
   let part:HitPart|null=null;for(const b of buildings){part=solid(b)&&b.hpNow>0?partAt(b,x,y):null;if(part){wall=b;break;}}
   if(wall&&part){land=[x,y];landOn=part.solid&&y<=part.y+6?'roof':'building';pts.push([x,y]);break;}
   // A bateau-mouche's hull stops the stream (it would otherwise run on under the water) and the acid eats into it.
   if(block.bateaux){const bt=vehicles.find(v=>deckOk(v)&&x>=v.x&&x<=v.x+v.w&&y>=v.y&&y<=v.y+v.h);if(bt){land=[x,y];landOn='building';onBoat=bt;pts.push([x,y]);break;}}
   // An iron target (the Grand Palais) stops the stream like a wall and corrodes.
   if(objective?.iron&&!objective.shattered&&!objective.ship){const o=obox();if(x>=o.x&&x<=o.x+o.w&&y>=o.y){land=[x,y];landOn='building';onIron=true;pts.push([x,y]);break;}}
-  pts.push([x,y]);
+  pts.push([x,y]);px=x;py=y;
   const p={x:x-5*g,y:y-5*g,w:10*g,h:10*g};
   for(const u of military.units)if(u.hp>0&&!through.includes(u)&&overlaps(p,u))through.push(u);
   if(rival&&!rival.dead&&!through.includes(rival)&&overlaps(p,rival))through.push(rival);
   for(const pr of military.projectiles)if(!pr.dead&&WEAPONS[pr.weapon].interceptable&&overlaps(p,{x:pr.x-8,y:pr.y-8,w:16,h:16}))intercept(military,pr);}
  j.len=pts.length;spewState={pts,land,landOn};
+ for(const m of mirrored)tick(m,()=>wearMirror(m,dmg));
  if(anyDrones())for(let k=0;k<pts.length;k+=3)killDrones(pts[k][0],pts[k][1],12*g);
  for(const o of through){if(o===rival){corrode(o,dt);tick(o,()=>strikeRival(dmg,20,dir));continue;}
   const u=o as Unit;corrode(u,dt);tick(u,()=>hitUnit(military,u,UNITS[u.type].air?dmg*B.vomitAirMult:dmg,'player',20,dir,false,'ranged'));}
@@ -2426,7 +2515,7 @@ let kline:KelpLine|null=null;
 // Bladder Bomb (docs/SARGATHOTH_KIT.md): `bladderT` waits for the throw strip's impact frame, `bladders` are the lobbed gas bladders in flight; they pop into
 // `clouds`-style bloom (`bloom`) that damages and slows everything inside, aircraft included.
 type Bloom={x:number,y:number,r:number,life:number,max:number,tick:number};
-let bladderT:{t:number,dir:number}|null=null,bladders:{x:number,y:number,vx:number,vy:number,life:number}[]=[],blooms:Bloom[]=[];
+let bladderT:{t:number,dir:number}|null=null,bladders:{x:number,y:number,vx:number,vy:number,life:number,bounces?:number}[]=[],blooms:Bloom[]=[];
 function launchBladder(){if(!bladderT)return;const {dir}=bladderT;bladderT=null;if(combat.dead)return;
  const s=scale(combat),w=bodyWidth(),h=bodyHeight(),m=holdPoint(activeKaiju,'bladderThrow',animImpact(activeKaiju,'bladderThrow',combat.stage),combat.stage,'mouth')??[89,-100],
   a=(keys.has('KeyW')?SARG.bladderLobAngle:SARG.bladderAngle)*Math.PI/180;
@@ -2440,6 +2529,8 @@ function tickBladders(dt:number){
   let pop=b.life<=0||ny>=groundAt(nx)-6||nx<0||nx>worldWidth;
   if(!pop)for(const u of military.units)if(u.hp>0&&!NAVAL_UNITS.has(u.type)&&overlaps(box,u)){pop=true;break;}
   if(!pop&&rival&&!rival.dead&&overlaps(box,rival))pop=true;
+  // A mirror (Versailles) turns it back instead of popping it (tested at the leading edge of its box, which is what would pop it on the wall).
+  if(!pop&&mirrors.length){const q={x:nx+Math.sign(b.vx)*8,y:ny+Math.sign(b.vy)*8,vx:b.vx,vy:b.vy,bounces:b.bounces};if(bounceShot(q,b.x,b.y,SARG.bladderDamage)){b.vx=q.vx;b.vy=q.vy;b.bounces=q.bounces;continue;}}
   if(!pop)for(const bd of buildings)if(bd.hpNow>0&&partHit(bd,box)){pop=true;break;}
   b.x=nx;b.y=ny;if(pop){b.life=0;popBladder(nx,ny);}}
  bladders=bladders.filter(b=>b.life>0);
@@ -3396,22 +3487,22 @@ function update(dt:number){
   if(rand()<dt*30&&particles.length<C.particleCap)particles.push({x:b.x+rand()*b.w,y:b.base-b.h*rand(),vx:(rand()-.5)*30,vy:20,life:.6,color:'#cfc6a8',size:2});
   if(b.creak===0){b.topple=1;b.tilt=leanTilt(b);b.tiltV=F.toppleKick;}}
  for(const b of buildings)if(b.topple===1){b.tiltV+=F.toppleAccel*Math.sin(b.tilt+.2)*dt;b.tilt+=b.tiltV*dt;if(b.tilt>=Math.PI/2){b.tilt=Math.PI/2;b.topple=2;landTopple(b);}}
- for(const b of buildings){if(b.hpNow<=0&&b.collapse>0&&b.collapse<=dt&&!b.topple&&!b.creak)heapRubble(b);b.sway=Math.max(0,b.sway-dt);b.collapse=Math.max(0,b.collapse-dt);b.jolt=Math.max(0,b.jolt-dt);if(b.kind==='tiny'&&(!b.role||b.role==='hydrant')&&b.hpNow>0&&overlaps({x:player.x,y:player.y,w,h},{x:b.x,y:b.base-b.h,w:b.w,h:b.h})){if(Math.abs(kb)>.01){damageBuilding(b,b.hpNow,'impact');releaseOccupants(population,buildings.indexOf(b),b.x+b.w/2);}else hit(b,b.hpNow);}}
+ for(const b of buildings){if(b.hpNow<=0&&b.collapse>0&&b.collapse<=dt&&!b.topple&&!b.creak)heapRubble(b);b.sway=Math.max(0,b.sway-dt);b.collapse=Math.max(0,b.collapse-dt);b.jolt=Math.max(0,b.jolt-dt);if(b.kind==='tiny'&&(!b.role||b.role==='hydrant')&&b.deco!=='bassin'&&b.hpNow>0&&overlaps({x:player.x,y:player.y,w,h},{x:b.x,y:b.base-b.h,w:b.w,h:b.h})){if(Math.abs(kb)>.01){damageBuilding(b,b.hpNow,'impact');releaseOccupants(population,buildings.indexOf(b),b.x+b.w/2);}else hit(b,b.hpNow);}}
  for(const v of vehicles)if(loose(v)&&!(isBateau(v)&&combat.stage<=XOCHI.rideStage)&&overlaps({x:player.x+w*.18,y:player.y,w:w*.64,h},vehicleBox(v)))flattenVehicle(v,Math.abs(kb)<.01);
  echo=true;tickVehicles(dt);echo=false;
  award(tickPopulation(population,dt,{x:player.x,y:player.y,w,h},worldWidth,Math.abs(kb)<.01));
  for(const s of shots){const old=s.x;s.x+=s.vx*dt;s.life-=dt;
- if(projectileStrike(old,s.y,s.x,s.y,s.damage,s.knockback,Math.sign(s.vx)||1,s.y))s.life=0;}
+ if(!bounceShot(s,old,s.y,s.damage)&&projectileStrike(old,s.y,s.x,s.y,s.damage,s.knockback,Math.sign(s.vx)||1,s.y))s.life=0;}
  // Debris Shotgun rocks fly ballistic, stop on the first thing they hit and crumble on the street.
  echo=true;
  for(const r of rocks){const ox=r.x,oy=r.y;r.vy+=B.debrisGravity*dt;r.x+=r.vx*dt;r.y+=r.vy*dt;r.life-=dt;r.spin+=dt*14;
- if(projectileStrike(ox,oy,r.x,r.y,r.damage,r.knockback,Math.sign(r.vx)||1,r.y,!!r.ult))r.life=0;
+ if(!bounceShot(r,ox,oy,r.damage)&&projectileStrike(ox,oy,r.x,r.y,r.damage,r.knockback,Math.sign(r.vx)||1,r.y,!!r.ult))r.life=0;
  if(r.life>0&&r.meteor){const bl=vehicles.find(o=>o.kind==='bull'&&o.state!=='held'&&overlaps({x:r.x-r.size,y:r.y-r.size,w:r.size*2,h:r.size*2},vehicleBox(o)));if(bl){r.life=0;bullHurt(bl,BL.rock,Math.sign(r.vx)||1);}}
  if(r.life>0&&r.y>=groundAt(r.x)-2){r.life=0;burst(r.x,groundAt(r.x)-3,'#c9a77c',3);}}
  rocks=rocks.filter(r=>r.life>0&&r.x>0&&r.x<worldWidth);
  // Magma Dive globs: ballistic like the rocks; a glob that reaches the street splats into a small lava pool.
  for(const g of globs){const ox=g.x,oy=g.y;g.vy+=(g.grav??B.debrisGravity)*dt;g.x+=g.vx*dt;g.y+=g.vy*dt;g.life-=dt;
- if((!g.ult||g.vy>0)&&projectileStrike(ox,oy,g.x,g.y,g.damage,g.ult?90:g.venom?30:40,Math.sign(g.vx)||1,g.y,g.ult,g.ult?{x:g.x,y:g.y}:undefined)){g.life=0;if(g.venom)burstVenom(g.x,g.y,g.venom,Math.sign(g.vx)||1);
+ if((!g.ult||g.vy>0)&&!bounceShot(g,ox,oy,g.damage)&&projectileStrike(ox,oy,g.x,g.y,g.damage,g.ult?90:g.venom?30:40,Math.sign(g.vx)||1,g.y,g.ult,g.ult?{x:g.x,y:g.y}:undefined)){g.life=0;if(g.venom)burstVenom(g.x,g.y,g.venom,Math.sign(g.vx)||1);
   else{burst(g.x,g.y,'#ff8a1f',g.ult?8:4);lightBoatsNear(g.x-6,g.x+6);}if(g.ult&&!g.bomb)eruptLandings.push(g.x);}
  if(g.life>0&&g.y>=((g.vy>0&&!g.venom?floodSurfaceAt(g.x):null)??groundAt(g.x))-2){g.life=0;const grow=Math.sqrt(scale(combat)),dm=damageMultiplier(combat);
   if(g.bomb){addPool(g.x,VO.poolWidth*grow,VO.poolDamage*dm,true,VO.poolSeconds);burst(g.x,groundAt(g.x)-3,'#ffb13b',8);shake=Math.max(shake,3);}
@@ -3424,7 +3515,7 @@ function update(dt:number){
  if(combat.ultimateTime<=0){stampede=null;eruption=null;if(verdant)endVerdant();}
  if(vFlood){vFlood.t-=dt;if(vFlood.t<=0)vFlood=null;}
  if(deluge)tickDeluge(dt,w,h);
- if(swarm)tickSwarm(dt,w,h);tickHives(dt);tickCombs();tickGalleries(dt);tickCannons(dt);tickFlypast(dt);if(wasps.length)tickWasps(dt);tickSwarmFx(dt);
+ if(swarm)tickSwarm(dt,w,h);tickHives(dt);tickCombs();tickGalleries(dt);tickCannons(dt);tickFountains(dt);tickFlypast(dt);if(wasps.length)tickWasps(dt);tickSwarmFx(dt);
  if(combat.ultimateTime>0&&stampede)tickStampede(dt,w,h);
  else if(combat.ultimateTime>0&&eruption)tickEruption(dt,w,h);
  else if(combat.ultimateTime>0&&verdant)tickVerdant(dt,w,h);
@@ -3800,6 +3891,9 @@ function drawProp(b:typeof buildings[number],x:number,h:number){const y=b.base-h
    for(const k of [.2,.8]){ctx.fillStyle='#2b2b2b';ctx.beginPath();ctx.arc(x+w*k,base-3,3,0,Math.PI*2);ctx.fill();}break;}
   case 'trash':{rect(x+1,y+3,w-2,h-3,'#4a5a52');rect(x,y,w,4,'#5f7268');for(let k=x+3;k<x+w-2;k+=3)rect(k,y+6,1,h-8,'#3a4842');if(CITIES[cityIndex].style==='nyc')rect(x+2,y-3,4,3,'#d9d4c6');break;}
   case 'taco':{rect(x,y+h*.4,w,h*.6,'#c25b3c');rect(x+2,y+h*.45,w-4,4,'#e7c07a');poly([[x-3,y+h*.42],[x+w*.5,y],[x+w+3,y+h*.42]],'#2f8f6a');for(let k=0;k<5;k++)rect(x+k*w/5,y+h*.38,w/10,4,'#f2ead8');text('TACOS',x+w/2,y+h*.75,7,'#fff2c9','center');break;}
+  case 'topiary':{// Versailles' parterre: a clipped yew, a cone on a short trunk in a white tub.
+   rect(x+w*.25,base-h*.18,w*.5,h*.18,'#e8e2d0');rect(x+w*.45,base-h*.28,w*.1,h*.12,'#5a4632');poly([[x,base-h*.26],[x+w/2,y],[x+w,base-h*.26]],b.color);
+   poly([[x+w*.5,y],[x+w,base-h*.26],[x+w*.6,base-h*.26]],'#2f5a30');break;}
   case 'tomb':{// Montparnasse cemetery: a headstone or a little chapel tomb, weathered stone, a cross or an urn on top.
    if(w>sc0(30)){rect(x,y+h*.3,w,h*.7,b.color);poly([[x-1,y+h*.3],[x+w/2,y],[x+w+1,y+h*.3]],'#8a8478');rect(x+w/2-3,y+h*.5,6,h*.5,'#3a3632');}
    else{rect(x+2,y+h*.15,w-4,h*.85,b.color);ctx.fillStyle=b.color;ctx.beginPath();ctx.arc(x+w/2,y+h*.18,(w-4)/2,Math.PI,0);ctx.fill();rect(x+w/2-1,y-4,2,8,'#6a665c');rect(x+w/2-3,y-1,6,2,'#6a665c');}
@@ -4534,7 +4628,10 @@ function drawMilitary(layer:0|1){
  ctx.save();ctx.translate(Math.round(x+u.w/2),Math.round(y));ctx.scale(u.face,1);if(u.flash>0)ctx.filter='brightness(0) invert(1)';
  if(u.type==='police'||u.type==='soldier'){ctx.scale(u.w/7,u.h/14);
  if(u.spotter){rect(-3,-7,1,7,'#2b3d40');rect(-4,-9,3,3,(u.call>MF.spotterSeconds*.5?Math.sin(time*30)>0:Math.sin(time*6)>0)?'#ff5a4a':'#5a2a2a');}
- rect(-2,0,5,4,'#d7b08c');rect(-3,4,6,6,u.type==='police'?'#445b76':hazmat(u)?'#e3c32e':swat(u)?'#252d3a':'#647653');rect(-4,-1,7,2,u.type==='police'?'#36516d':hazmat(u)?'#c9a91f':swat(u)?'#1b212b':'#667354');if(hazmat(u)){rect(-2,0,5,3,'#2f4a52');rect(-1,1,2,1,'#9fd6e0');rect(-5,5,2,5,'#c9a91f');}rect(2,5,7,2,'#263d3d');rect(-3,10,2,4,'#2b3d40');rect(1,10,2,4,'#2b3d40');
+ if(block.garde){// Versailles: the mounted Garde Républicaine. A bay horse under a rider in the dark tunic with white cross-belts, the silver helmet's red plume streaming back.
+  rect(-8,6,2,4,'#3a2618');rect(-6,6,12,4,'#6b4a2f');rect(5,3,3,4,'#6b4a2f');rect(6,2,4,2,'#5a3d26');for(const lx of [-5,-2.5,2,4.5])rect(lx,10,1.5,4,'#3a2618');
+  rect(-2,1,4,5,'#1f2a44');rect(-2,2,4,1,'#f2ede0');rect(-1,1,1,5,'#f2ede0');rect(1,0,1.6,1.6,'#d7b08c');rect(-2,-2,4,3,'#c9ced2');rect(-3,-5,2,4,'#b81d24');rect(-5,-4,2,2,'#b81d24');rect(2,1,5,1,'#c9ced2');
+ }else{rect(-2,0,5,4,'#d7b08c');rect(-3,4,6,6,u.type==='police'?'#445b76':hazmat(u)?'#e3c32e':swat(u)?'#252d3a':'#647653');rect(-4,-1,7,2,u.type==='police'?'#36516d':hazmat(u)?'#c9a91f':swat(u)?'#1b212b':'#667354');if(hazmat(u)){rect(-2,0,5,3,'#2f4a52');rect(-1,1,2,1,'#9fd6e0');rect(-5,5,2,5,'#c9a91f');}rect(2,5,7,2,'#263d3d');rect(-3,10,2,4,'#2b3d40');rect(1,10,2,4,'#2b3d40');}
  }else if(u.type==='helicopter'){
  poly([[-23,6],[-9,1],[15,1],[25,10],[17,18],[-9,18],[-20,12]],swat(u)?'#3f5a7a':'#596e60');if(swat(u)){rect(-10,8,22,3,'#e8eef2');rect(-3,-8,7,3,Math.sin(time*9)>0?'#e8401a':'#3a7ae0');}rect(-32,7,20,3,'#566d60');rect(-34,0,4,12,'#627968');rect(-6,18,26,2,'#2d4141');rect(0,-5,3,7,'#394d49');rect(-32,-6,65,2,'#374b47');rect(13,4,10,7,'#b2c6a9');
  }else if(u.type==='jet'||u.type==='bomber'){
@@ -4627,6 +4724,37 @@ function drawSlab(b:typeof buildings[number]){
 function drawDeco(b:typeof buildings[number],x:number,y:number,h:number){const bw=b.w-7,base=b.base,mood=moodNow();
  const win=(wx:number,wy:number,ww:number,wh:number)=>{rect(wx,wy,ww,wh,'#2a3a42');rect(wx+1,wy+1,ww-2,wh*.45,block.moodRamp&&hexOk(mood.win)?mixHex('#8fb0bd',mood.win,thr(mood.lights,.5,.4)):mood.lights>.5?mood.win:'#8fb0bd');};
  switch(b.deco){
+  case 'gare':{// Versailles: the RER C station, a low pale stone booking hall with a slate mansard, a glazed canopy over the platform and the line's yellow roundel.
+   rect(x,y+h*.3,bw,h*.7,'#d8ccb0');poly([[x-3,y+h*.32],[x+8,y+h*.1],[x+bw-8,y+h*.1],[x+bw+3,y+h*.32]],'#5d6c78');for(let wx=x+10;wx<x+bw-16;wx+=22)win(wx,y+h*.45,12,h*.3);
+   rect(x+bw*.4,y+h*.62,bw*.2,h*.38,'#3a3f44');rect(x-14,y+h*.5,bw+28,4,'#8fa3ab');ctx.globalAlpha=.4;rect(x-14,y+h*.54,bw+28,6,'#cfe3ea');ctx.globalAlpha=1;
+   ctx.fillStyle='#e8c330';ctx.beginPath();ctx.arc(x+bw-14,y+h*.2,8,0,7);ctx.fill();text('C',x+bw-14,y+h*.2+4,9,'#1d3557','center');if(b.label)text(b.label,x+bw*.42,y+h*.4,7,'#3a3632','center');break;}
+  case 'chateau':{// Versailles: a wing of the palace: pale stone over a rusticated ground floor, tall arched windows, gilded balconies, a slate roof with dormers and gilt cresting.
+   rect(x,y+h*.22,bw,h*.78,b.color);rect(x,base-h*.3,bw,h*.3,'#cdbf9f');for(let yy=base-h*.3+8;yy<base;yy+=10)rect(x,yy,bw,1,'#b5a785');
+   ctx.fillStyle='#4f5d68';ctx.beginPath();ctx.moveTo(x-3,y+h*.24);ctx.lineTo(x+10,y+h*.06);ctx.lineTo(x+bw-10,y+h*.06);ctx.lineTo(x+bw+3,y+h*.24);ctx.closePath();ctx.fill();
+   for(let wx=x+12;wx<x+bw-18;wx+=20){rect(wx+2,y+h*.09,8,h*.1,'#e2d8c0');win(wx,y+h*.32,12,h*.22);ctx.fillStyle='#2a3a42';ctx.beginPath();ctx.arc(wx+6,y+h*.32,6,Math.PI,0);ctx.fill();win(wx,base-h*.26,12,h*.18);rect(wx-1,y+h*.55,14,2,'#c9a441');}
+   for(let cx=x+4;cx<x+bw-4;cx+=10)rect(cx,y+h*.04,3,4,'#d9b04a');rect(x,y+h*.22,bw,3,'#efe6d0');
+   if(b.label){const cw=bw*.22;rect(x+bw/2-cw/2,y+h*.12,cw,h*.88,'#efe6d0');poly([[x+bw/2-cw/2-4,y+h*.14],[x+bw/2,y+h*.02],[x+bw/2+cw/2+4,y+h*.14]],'#d9b04a');
+    ctx.fillStyle='#f4ecd8';ctx.beginPath();ctx.arc(x+bw/2,y+h*.24,7,0,7);ctx.fill();rect(x+bw/2-.5,y+h*.24-5,1,5,'#2a2622');rect(x+bw/2,y+h*.24-.5,4,1,'#2a2622');text(b.label,x+bw/2,y+h*.44,6,'#5a4a2a','center');}break;}
+  case 'glaces':{// Versailles: the Galerie des Glaces, a long low classical front: seventeen arches between gilt-capped pilasters (the mirrors in them are drawn by drawMirrors),
+   // a balustraded flat roof with gilded urns, a rusticated base. The roof's mirrored strip and the arches' glass go when the span shatters.
+   rect(x,y+h*.1,bw,h*.9,b.color);rect(x,base-h*.12,bw,h*.12,'#cdbf9f');rect(x-2,y+h*.06,bw+4,h*.07,'#efe6d0');for(let bx2=x+3;bx2<x+bw-3;bx2+=8)rect(bx2,y,3,h*.07,'#e2d8c0');
+   for(let ux=x+20;ux<x+bw-12;ux+=60){rect(ux,y-8,6,8,'#d9b04a');ctx.fillStyle='#d9b04a';ctx.beginPath();ctx.arc(ux+3,y-9,3,0,7);ctx.fill();}
+   const n=17,step=bw/n;for(let k=0;k<=n;k++){const px2=x+k*step-3;rect(px2,y+h*.16,6,h*.72,'#efe6d0');rect(px2-1,y+h*.16,8,3,'#c9a441');}
+   if(b.label)text(b.label,x+bw/2,y+h*.13+4,7,'#5a4a2a','center');break;}
+  case 'orangerie':{// Versailles: the Orangerie, a long low arcade of tall round-arched windows under a flat balustraded roof (the hives sit on it), orange trees in tubs before it.
+   rect(x,y+h*.12,bw,h*.88,b.color);rect(x-2,y+h*.08,bw+4,h*.08,'#efe6d0');for(let bx2=x+4;bx2<x+bw-4;bx2+=9)rect(bx2,y,3,h*.1,'#e2d8c0');rect(x,y,bw,2,'#e2d8c0');
+   for(let wx=x+10;wx<x+bw-20;wx+=24){win(wx,y+h*.36,14,h*.5);ctx.fillStyle='#2a3a42';ctx.beginPath();ctx.arc(wx+7,y+h*.36,7,Math.PI,0);ctx.fill();}
+   for(let tx=x+16;tx<x+bw-10;tx+=48){rect(tx-5,base-12,10,12,'#3f6a52');ctx.fillStyle='#4f8a46';ctx.beginPath();ctx.arc(tx,base-20,9,0,7);ctx.fill();rect(tx-3,base-24,2,2,'#f08a24');rect(tx+3,base-18,2,2,'#f08a24');}
+   if(b.label)text(b.label,x+bw/2,y+h*.28,7,'#5a4a2a','center');break;}
+  case 'bassin':{// Versailles: a fountain's basin, a low stone rim round the water; Apollo's (the big one) has his gilded chariot rising out of it, Latona's a tiered gilt pyramid.
+   const big=b.w>sc0(130);rect(x,base-h*.6,bw,h*.6,'#bdb6a0');rect(x,base-h*.6,bw,3,'#d6cfba');ctx.fillStyle='#7fb4cf';ctx.beginPath();ctx.ellipse(x+bw/2,base-h*.6,bw*.46,h*.18,0,0,7);ctx.fill();
+   if(big){const cx=x+bw/2;poly([[cx-bw*.22,base-h*.6],[cx-bw*.16,base-h*1.5],[cx+bw*.06,base-h*1.7],[cx+bw*.24,base-h*.6]],'#c9a441');poly([[cx-bw*.3,base-h*1.2],[cx-bw*.14,base-h*1.9],[cx-bw*.08,base-h*1.3]],'#d9b04a');
+    poly([[cx+bw*.12,base-h*1.6],[cx+bw*.2,base-h*2.3],[cx+bw*.26,base-h*1.6]],'#d9b04a');ctx.fillStyle='#c9a441';ctx.beginPath();ctx.arc(cx+bw*.18,base-h*.9,h*.3,0,7);ctx.fill();}
+   else for(let k=0;k<3;k++)rect(x+bw/2-bw*(.22-k*.06),base-h*(.9+k*.32),bw*(.44-k*.12),h*.32,k%2?'#c9a441':'#b3ad9c');
+   break;}
+  case 'grille':{// Versailles: the Grille Royale, a gilded wrought-iron gate between stone posts, a crown on top.
+   rect(x,y+h*.2,6,h*.8,'#d6cfba');rect(x+bw-6,y+h*.2,6,h*.8,'#d6cfba');for(let gx=x+9;gx<x+bw-8;gx+=5)rect(gx,y+h*.3,2,h*.7,'#2a2622');rect(x+6,y+h*.32,bw-12,2,'#c9a441');rect(x+6,y+h*.7,bw-12,2,'#c9a441');
+   ctx.fillStyle='#d9b04a';ctx.beginPath();ctx.arc(x+bw/2,y+h*.2,7,Math.PI,0);ctx.fill();rect(x+bw/2-1,y,2,h*.12,'#d9b04a');break;}
   case 'ruinwall':{// Templo Mayor: the temple's stone base, dressed courses with a carved band and a talud (a sloped lower course), a serpent's head in relief on the west face.
    rect(x,y,bw,h,'#8a8672');rect(x,y,bw,4,'#b4af98');for(let yy=y+16;yy<base-2;yy+=16)rect(x,yy,bw,1,'#6a6757');
    for(let yy=y+8,r=0;yy<base-2;yy+=16,r++)for(let xx=x+(r%2?14:4);xx<x+bw-3;xx+=28)rect(xx,yy,1,8,'#6a6757');
@@ -5391,7 +5519,7 @@ function render(){
  if(mode==='ending'){drawEnding(ctx,endingName);return;}
  if(['title','setup','selection','freeplay-select','gallery','settings','scores','confirm','progress','conquered'].includes(mode)){drawMenuBackdrop(ctx,time);if(mode==='selection')paintPreviews();return;}
  ctx.clearRect(0,0,960,540);rect(0,0,960,540,CITIES[cityIndex].sky);ctx.save();if(display.shake&&(shake>0||Math.abs(kickX)+Math.abs(kickY)>.3))ctx.translate(Math.round(Math.sin(time*63)*shake+kickX),Math.round(Math.cos(time*77)*shake*.5+kickY));
- rect(0,0,960,540,CITIES[cityIndex].sky);ctx.save();ctx.translate(0,C.ground);ctx.scale(zoom,zoom);ctx.translate(0,-C.ground+cameraY);background();drawKaiban();drawSubway();drawPits();drawPitRuins();drawRock();drawSoft();drawBowl();drawSinkholes();drawGalleries();drawCableLines();drawSubwayTrains();drawTren();drawBridge();drawCracks();for(const b of buildings)if(b.topple===2)drawFallen(b);for(const b of buildings)if(b.topple!==1)drawBuilding(b);for(const b of buildings)if(b.topple===1)drawBuilding(b);if(showHitboxes)drawHitboxes();drawMounds();drawTarps();drawBurns();drawVerdantWater();drawSnares();drawLine();drawDecals();drawPowerLines();drawLanterns();drawPicados();for(const c of chunks){const cx=c.x-camera;if(cx<-20||cx>viewW()+20)continue;ctx.globalAlpha=Math.min(1,c.life/.5);rect(cx,c.y,c.s,c.s,c.color);rect(cx,c.y+c.s-1,c.s,1,'#26343a');ctx.globalAlpha=1;}drawVehicles(0);drawPopulation();drawMilitary(0);drawSprays();drawTangles();drawCampaignObjective();
+ rect(0,0,960,540,CITIES[cityIndex].sky);ctx.save();ctx.translate(0,C.ground);ctx.scale(zoom,zoom);ctx.translate(0,-C.ground+cameraY);background();drawKaiban();drawSubway();drawPits();drawPitRuins();drawRock();drawSoft();drawBowl();drawSinkholes();drawGalleries();drawCableLines();drawSubwayTrains();drawTren();drawBridge();drawCracks();for(const b of buildings)if(b.topple===2)drawFallen(b);for(const b of buildings)if(b.topple!==1)drawBuilding(b);for(const b of buildings)if(b.topple===1)drawBuilding(b);if(showHitboxes)drawHitboxes();drawMounds();drawTarps();drawBurns();drawMirrors();drawVerdantWater();drawSnares();drawLine();drawDecals();drawPowerLines();drawLanterns();drawPicados();for(const c of chunks){const cx=c.x-camera;if(cx<-20||cx>viewW()+20)continue;ctx.globalAlpha=Math.min(1,c.life/.5);rect(cx,c.y,c.s,c.s,c.color);rect(cx,c.y+c.s-1,c.s,1,'#26343a');ctx.globalAlpha=1;}drawVehicles(0);drawPopulation();drawMilitary(0);drawSprays();drawTangles();drawCampaignObjective();
  const exitX=worldWidth-65-camera;
  rect(exitX,groundAt(worldWidth-65)-90,5,90,objectiveOpen()?'#c7ee83':'#6a7d75');
  if(objectiveOpen()){poly([[exitX-20,358],[exitX+6,358],[exitX+6,348],[exitX+27,365],[exitX+6,382],[exitX+6,372],[exitX-20,372]],'#c7ee83');text('EXIT',exitX,342,10,'#213d35','center');}
@@ -5427,7 +5555,7 @@ function render(){
   rect(x+d*6*z-3*z,groundAt(wave.x)-(62*z+j*2),6*z,6*z,'#c9a77c');rect(x-d*8*z-2*z,groundAt(wave.x)-(48*z-j*2),4*z,4*z,'#8d7a66');
   rect(Math.min(x,x+d*40*z),groundAt(wave.x),40*z,3,'#ffe0a8');}
  if(combat.superTime>0){const x=player.x-camera;rect(x-7,player.y-7,bodyWidth()+14,bodyHeight()+10,Math.sin(time*10)>0?'#c47cab':'#8d799e');}
- drawPar1Back();drawEruptionGlow();drawTornado(false);if(hurtFlash>0)ctx.filter=hurtRed&&hurtFlash<MF.hurtFlash*.55?'sepia(1) saturate(8) hue-rotate(-40deg) brightness(1.1)':'brightness(0) invert(1)';if(!drowningHidden()&&!drainHidden()&&!(combat.mercy>0&&drown?.phase!=='sink'&&Math.floor(time*14)%2===0))monster(player.x-camera+eruptionShudder()+hurtJolt,player.y,player.face,player.crouched,player.pose);ctx.filter='none';drawBodyMarks();drawEruptionHeat();drawJet();drawSpew();drawGeyser();drawEruption();drawVerdant();drawRails();drawSlopes();drawVehicles(1);drawMilitary(1);drawPar1Front();drawFlySmoke();drawGeysers();drawVents();drawSeeps();drawBalloons();drawBallFall();drawRiverFront();drawAxolotls();drawAshWater();drawSoftFront();drawCrusts();drawTelegraphs();drawCityFx();
+ drawPar1Back();drawEruptionGlow();drawTornado(false);if(hurtFlash>0)ctx.filter=hurtRed&&hurtFlash<MF.hurtFlash*.55?'sepia(1) saturate(8) hue-rotate(-40deg) brightness(1.1)':'brightness(0) invert(1)';if(!drowningHidden()&&!drainHidden()&&!(combat.mercy>0&&drown?.phase!=='sink'&&Math.floor(time*14)%2===0))monster(player.x-camera+eruptionShudder()+hurtJolt,player.y,player.face,player.crouched,player.pose);ctx.filter='none';drawBodyMarks();drawEruptionHeat();drawJet();drawSpew();drawGeyser();drawEruption();drawVerdant();drawRails();drawSlopes();drawVehicles(1);drawMilitary(1);drawPar1Front();drawFountains();drawFlySmoke();drawGeysers();drawVents();drawSeeps();drawBalloons();drawBallFall();drawRiverFront();drawAxolotls();drawAshWater();drawSoftFront();drawCrusts();drawTelegraphs();drawCityFx();
  if(combat.transform>0){const x=player.x-camera+bodyWidth()/2,y=player.y+bodyHeight()/2;const radius=bodyHeight()*.75;poly([[x,y-radius],[x+radius*.6,y],[x,y+radius],[x-radius*.6,y]],'#f4b0d8');poly([[x,y-radius*.85],[x+radius*.35,y],[x,y+radius*.8],[x-radius*.35,y]],'#ffe0f1');}
  if(combat.ultimateTime>0)text(ultimateLabel(),player.x-camera+bodyWidth()/2,player.y-24,10,'#fff1d8','center');
  // Launched tail quill: bone-white spike pointing along its flight, dark base, faint motion streak.
@@ -5532,9 +5660,15 @@ if((window as any).__kaijuTest)Object.defineProperty(window,'kaijuTest',{value:{
  throughLeg:()=>{const l=curLeg();if(!l)return false;l.wear=Math.max(l.wear,EIFFEL.legHP-l.chip);legCheck(l);return true;},
  eiffelBreakNow:()=>{const e=eiffel,f=finale;if(!e||!f||e.stage>=e.legs.length)return false;f.woke=true;rival!.dormant=false;f.nextBreak=e.stage+1;f.breaks++;eiffelBreak(e.stage);return true;},
  caveAt:(x:number)=>caveIn(x,R.pitMin),
+ // Versailles (PAR rework card 8): throw a shot of a kind straight from (x, y) at (vx, vy) px/s (a Debris Shotgun rock, a lava glob, a Venom Bomb, a basic shot: vy ignored),
+ // wear a mirror span by n, break fountain i's basin.
+ fireShot:(kind:'rock'|'glob'|'bomb'|'shot'|'bladder',x:number,y:number,vx:number,vy:number,damage=10,life=4)=>{if(kind==='rock')rocks.push({x,y,vx,vy,life,damage,knockback:40,spin:0,size:8});
+  else if(kind==='shot')shots.push({x,y,vx,life,damage,knockback:40});else if(kind==='bladder')bladders.push({x,y,vx,vy,life});
+  else globs.push({x,y,vx,vy,life,damage,size:6,...(kind==='bomb'?{grav:MV.bombGravity,venom:.5}:{})});},
+ wearMirror:(i:number,n:number)=>{const m=mirrors[i];if(m)wearMirror(m,n);},breakBasin:(i:number)=>{const b=founts[i]?.basin;if(b&&b.hpNow>0)hit(b,b.hpNow+1);},
  spawnWild:(x:number,y:number,n=1)=>{for(let i=0;i<n;i++)wasps.push({x:x+(Math.random()-.5)*10,y:y+(Math.random()-.5)*10,vx:0,vy:0,life:HIVE.life,sting:.5,target:null,seed:Math.random()*100,tr:[],wild:true,hx:x,hy:y});},
  setVolcano:(state:number,o?:{on?:boolean,ashLate?:number})=>setVolcano(state,o),volcanoPuff:()=>volcanoPuff(),smashSlope:(i:number)=>{const s=slopes[i];if(s&&s.alive)hitSlope(s,1e9);},
  shear:(i:number,frac:number)=>{const b=buildings[i];return !!b&&tryShear(b,1e6,{x:b.x+b.w/2,y:b.base-b.h*frac},false,1);},place:(px:number,py:number)=>{player.x=px;player.y=py-bodyHeight();player.vy=0;player.grounded=false;},
  demolish:(frac:number)=>{for(const b of [...buildings].sort((p,q)=>q.value-p.value)){if(destruction(buildings)>=frac)break;if(b.hpNow>0)hit(b,b.hpNow,false,1);}}}});
 function teleport(px:number){player.x=px;player.y=groundAt(px+bodyWidth()/2)-bodyHeight();player.vy=0;camera=Math.max(0,Math.min(worldWidth-viewW(),px-viewW()*.34));safeX=px;}
-Object.defineProperty(window,'kaijuDebug',{get:()=>({...swarmDebug(),...par1Debug(),...par2Debug(),...par3Debug(),...eiffelDebug(),swing:swingBox?{...swingBox.b,age:time-swingBox.t}:null,grabReachBox:grabBox(),...mex2Debug(),...mex3Debug(),...xochiDebug(),...floodDebug(),seepList:seeps.map(v=>({x:v.x,state:v.state,t:v.t,puddle:v.puddle,auto:v.auto})),seepBurned,seepWrecked,seepEaten,seepBursts,pole:{swung:poleSwung,thrown:poleThrown,stops:poleStops,cool:poleCool},pitOut,pitPuffs,tarpBridges,blazeCount:blazes.size,blazing:[...blazes.keys()].map(o=>buildings.indexOf(o as typeof buildings[number])),ventList:vents.map(v=>({x:v.x,state:v.state,t:v.t,auto:v.auto})),ventBlinded,ventScalded,balloons:balloons.map(b=>({x:b.x,y:b.y,alt:b.alt,shape:b.shape,state:b.state,hp:b.hp,tether:b.tether?{x:b.tether.x,y:b.tether.y,state:b.tether.state,w:b.tether.w,h:b.tether.h}:null,cover:b.cover?{...b.cover}:null})),balloonStats:{...balloonStats},sheltered:[...sheltered.entries()].map(([id,b])=>({id,x:b.x})),yard:{drops:yardDrops,buildings:yardBuildings,falling:yardFall.size,list:[...yardFall].map(([b,f])=>({x:b.x,w:b.w,h:b.h,base:b.base,sunk:f.sunk,depth:f.depth,lean:f.lean,dir:f.dir}))},bull:(()=>{const v=vehicles.find(o=>o.kind==='bull');return v?{x:v.x,y:v.y,w:v.w,h:v.h,state:v.state,vx:v.vx,vy:v.vy,hp:v.hp,freed:!!v.freed}:null;})(),bullBroken,bullBreaks,band:footBand(),drowning:drown?drown.phase:null,safeX,mercy:combat.mercy,floor:combat.floor,pitDepth:pitDepth(),blockName:block.name,pocketHP:pocketRoof?pocketRoof.hpNow:null,pocketMax:pocketRoof?pocketRoof.hp:null,shows:shows.length,lanterns:strings.map(q=>({x0:q.x0,x1:q.x1,n:q.n,lit:q.lit.filter(Boolean).length,burning:q.burn.filter(v=>v>0).length,fall:q.fall??null})),slopes:slopes.map(s=>({x0:s.x0,y0:s.y0,x1:s.x1,y1:s.y1,alive:s.alive})),trucks:[...trucks].map(([v,t])=>({x:v.x,mode:t.mode})),guardCalled,formationHP:growths.find(g=>g.big)?.hp??null,formationX:growths.find(g=>g.big)?.x??null,capNow:combat.cap,objective:objective?{x:objective.x,w:objective.w,h:objective.h,art:objective.art,hp:objective.hp,maxHP:objective.maxHP,shattered:objective.shattered}:null,depth:(x:number)=>depthAt(x),boats:military.units.filter(u=>u.type==='boat').map(u=>({id:u.id,x:u.x,y:u.y,hp:u.hp})),sinking:sinkers.length,rails:rails.map(r=>({x0:r.x0,x1:r.x1,y:r.y,alive:r.alive,hp:r.hp})),railTrains:railTrains.length,tunnels:tunnels.size,alert,geysers:geysers.length,bombs:bombQueue.length,militaryTier:military.tier,ground:(x:number)=>groundAt(x),street:(x:number)=>bedAt(x),blazeList:[...blazes.keys()].map(b=>buildings.indexOf(b as typeof buildings[number])),blazes:blazes.size,wind:windDir(),mounds:moundList().length,sunk:buildings.filter(b=>b.sink>0).length,swaying:buildings.filter(b=>b.sway>0).length,damageTaken:combat.damageTaken,spans:spans.map(s=>({x0:s.x0,x1:s.x1,hp:s.hp,alive:s.alive})),pits:pitList().map(p=>({...p})),trains:trains.filter(t=>!t.crashed).length,trainsWrecked:wrecked,trainWrecks:trains.filter(t=>t.crashed).length,trainList:trains.map(t=>({x:t.x,dir:t.dir,hp:t.hp,crashed:t.crashed})),cutOff:{...military.cutOff},inWater:submerged(player.x+bodyWidth()/2),rampage:{heat:rampage.heat,mult:rampageMult(rampage),level:rampageLevel(rampage)},power:[...power],roofs:roofs.map(p=>({kind:p.kind,hp:p.hp,dead:p.dead,call:p.call,x:roofBox(p).x,y:roofBox(p).y})),wires:wires.length,poles:poles.map(v=>({x:v.x,upright:upright(v),snapped:!!v.snapped})),creaking:buildings.filter(b=>b.creak>0).length,roles:buildings.filter(b=>b.role).map(b=>({role:b.role,x:b.x,hp:b.hpNow})),barges,cameraY,zoom,camera,mode,clinging:!!clingTo,running,diving:!!dive,rolling:!!roll,anim:currentAnim()[0],airJumps,brewing:brew?brew.t:null,swarmReleased:swarm?swarm.released:null,wasps:wasps.length,waspTargets:wasps.filter(w=>w.target&&w.target.hp!==undefined&&!w.target.base).length,face:player.face,grounded:player.grounded,vy:player.vy,cooldown:combat.cooldown,rangedCooldown:combat.rangedCooldown,canAct:canAct(combat),blockKind:block.kind,cityScore:Math.round(cityScore()),banked:run?.banked??0,buildings:buildings.map(b=>({iron:!!b.iron,comb:!!b.comb,lean:b.lean??0,tarp:b.tarp,sink:b.sink,tilt:b.tilt,role:b.role,prop:b.prop,deco:b.deco,explosive:!!b.explosive,floors:b.floors.length,base:b.base,x:b.x,y:b.base-b.h,w:b.w,h:b.h,parts:hitParts(b).map(p=>({x:p.x,y:p.y,w:p.w,h:p.h,solid:p.solid})),hp:b.hpNow,kind:b.kind,landmark:!!b.landmark,cache:!!b.cache,topple:b.topple,tiltDir:b.tiltDir,holes:b.holes.length,lifted:b.lifted})),hitstop,chunks:chunks.length,held:held?held.kind:null,vehicles:vehicles.map(v=>({id:v.id,kind:v.kind,label:v.label,hp:v.hp,state:v.state,x:v.x,y:v.y,w:v.w,h:v.h,angle:v.angle,traffic:v.traffic,dir:v.dir,panic:v.panic,burn:v.burn??0,thrown:!!v.thrown,vx:v.vx,vy:v.vy,plows:v.plows})),rival:rival?{x:rival.x,y:rival.y,w:rival.w,h:rival.h,hp:rival.hp,windup:rival.windup,attack:rival.attack}:null,militaryUnits:military.units.map(u=>({type:u.type,x:u.x,y:u.y,hp:u.hp,windup:u.windup,pending:u.pending,stun:u.stun,spotter:u.spotter})),fireballs:fireballs.length,banner:banner?.label??null,action:actionTime>0?action:null,hurtFlash,entityCounts:{units:military.units.length,enemyShots:military.projectiles.length,effects:military.effects.length,wrecks:military.wrecks.length,waves:waves.length,tremorWaves:waves.filter(w=>!w.ult).length,shards:shards.length,particles:particles.length,civilians:population.civilians.length,growths:growths.length,playerShots:shots.length,rocks:rocks.length,lavaGlobs:globs.length,lavaPools:pools.filter(p=>!p.fire&&!p.acid&&!p.venom).length,venomGlobs:globs.filter(g=>g.venom).length,venomGlobY:globs.filter(g=>g.venom).map(g=>g.y),venomGlobX:globs.filter(g=>g.venom).map(g=>g.x),venomPools:pools.filter(p=>p.venom).length,clouds:clouds.map(c=>({x:c.x,y:c.y,r:c.r})),venomPoolX:pools.filter(p=>p.venom).map(p=>p.x+p.w/2),poisoned:poison.size,acidPools:pools.filter(p=>p.acid).length,jetFires:pools.filter(p=>p.fire).length,burning:burns.length},stampeding:!!stampede?.charging,erupting:!!eruption?.blasted,delugeSpout:!!deluge?.spout&&deluge.spoutT<deluge.spoutLen,delugeActive:!!deluge,rainDrops:rain.length,delugeSpawned:deluge?.spawned??0,delugeLandings:[...delugeLandings],delugePools:pools.filter(p=>p.acid&&p.ult).length,eruptGlobs:globs.filter(g=>g.ult).length,eruptPools:pools.filter(p=>p.ult).length,eruptPoolX:pools.filter(p=>p.ult).map(p=>p.x+p.w/2),eruptSpat:eruption?.spat??0,eruptLandings:[...eruptLandings],jet:jet?jet.phase:null,jetFuel,jetLocked,jetAngle:jet?.angle??0,jetLen:jet?.len??0,spewLand:spewState.land,spewLandOn:spewState.landOn,spewPts:spewState.pts.length,corrosion:buildings.map(b=>corr.get(b)?.stacks??0),unitCorrosion:military.units.map(u=>corr.get(u)?.stacks??0),jetOrigin:jet?[jet.ox,jet.oy]:null,activeKaiju,selectedKaiju,introCount,introElapsed,gallery:[...permanent.gallery],freeChoice:{...freeChoice},score:netScore(),destruction:destruction(buildings),exitOpen:objectiveOpen(),x:player.x,y:player.y,crouched:player.crouched,buildingHP:buildings.map(b=>b.hpNow),particleCount:particles.length,shotCount:shots.length,shotY:shots.map(s=>s.y),stage:combat.stage,growthCap:combat.cap,growthFloor:combat.floor,cityCode:CITIES[cityIndex].code,level:{name:block.name,startStage:block.startStage,cap:block.cap,capLift:block.capLift,police:!!block.police},hp:combat.hp,ultimate:combat.ultimate,ultimateTime:combat.ultimateTime,superCharge:combat.superCharge,superTime:combat.superTime,transform:combat.transform,width:bodyWidth(),height:bodyHeight(),charging:combat.charging,charge:combat.charge,combo:combat.combo,shards:shards.length,growths:growths.length,session,cityIndex,blockIndex,worldWidth,objectiveHP:objective?.hp??null,bossHP:rival?.hp??null,bossName:rival?bossName():null,particleDrift:particles.length?particles.reduce((a,q)=>a+q.vx,0)/particles.length:0,checkpoint:checkpoint?{...checkpoint}:null,highScores:permanent.scores.map(r=>({...r})),military:military.units.map(u=>({type:u.type,x:u.x,y:u.y,w:u.w,h:u.h,hp:u.hp,stun:u.stun,cooldown:u.cooldown,burst:u.burst,windup:u.windup})),enemyShots:military.projectiles.length,damageTaken:combat.damageTaken,civilians:population.civilians.filter(c=>!c.squashed&&!c.escaped).length,cars:vehicles.filter(v=>v.state!=='flat').length,...act2Debug(),...act3Debug(),...sargDebug(),...nycDebug(),volcano:{state:volcano,ash:ashActive(),flare:volcanoFlare,flares:volcanoFlares,puffs:volcanoPuffs.length,queued:volcanoQueue.length,bombs:globs.filter(g=>g.bomb).length,dropped:volcanoDropped,blown:volcanoBlown,mood:{smog:!!moodNow().smog,sun:moodNow().sun,top:moodNow().top}}})});
+Object.defineProperty(window,'kaijuDebug',{get:()=>({...swarmDebug(),...par1Debug(),...par2Debug(),...par3Debug(),...par4Debug(),...eiffelDebug(),swing:swingBox?{...swingBox.b,age:time-swingBox.t}:null,grabReachBox:grabBox(),...mex2Debug(),...mex3Debug(),...xochiDebug(),...floodDebug(),seepList:seeps.map(v=>({x:v.x,state:v.state,t:v.t,puddle:v.puddle,auto:v.auto})),seepBurned,seepWrecked,seepEaten,seepBursts,pole:{swung:poleSwung,thrown:poleThrown,stops:poleStops,cool:poleCool},pitOut,pitPuffs,tarpBridges,blazeCount:blazes.size,blazing:[...blazes.keys()].map(o=>buildings.indexOf(o as typeof buildings[number])),ventList:vents.map(v=>({x:v.x,state:v.state,t:v.t,auto:v.auto})),ventBlinded,ventScalded,balloons:balloons.map(b=>({x:b.x,y:b.y,alt:b.alt,shape:b.shape,state:b.state,hp:b.hp,tether:b.tether?{x:b.tether.x,y:b.tether.y,state:b.tether.state,w:b.tether.w,h:b.tether.h}:null,cover:b.cover?{...b.cover}:null})),balloonStats:{...balloonStats},sheltered:[...sheltered.entries()].map(([id,b])=>({id,x:b.x})),yard:{drops:yardDrops,buildings:yardBuildings,falling:yardFall.size,list:[...yardFall].map(([b,f])=>({x:b.x,w:b.w,h:b.h,base:b.base,sunk:f.sunk,depth:f.depth,lean:f.lean,dir:f.dir}))},bull:(()=>{const v=vehicles.find(o=>o.kind==='bull');return v?{x:v.x,y:v.y,w:v.w,h:v.h,state:v.state,vx:v.vx,vy:v.vy,hp:v.hp,freed:!!v.freed}:null;})(),bullBroken,bullBreaks,band:footBand(),drowning:drown?drown.phase:null,safeX,mercy:combat.mercy,floor:combat.floor,pitDepth:pitDepth(),blockName:block.name,pocketHP:pocketRoof?pocketRoof.hpNow:null,pocketMax:pocketRoof?pocketRoof.hp:null,shows:shows.length,lanterns:strings.map(q=>({x0:q.x0,x1:q.x1,n:q.n,lit:q.lit.filter(Boolean).length,burning:q.burn.filter(v=>v>0).length,fall:q.fall??null})),slopes:slopes.map(s=>({x0:s.x0,y0:s.y0,x1:s.x1,y1:s.y1,alive:s.alive})),trucks:[...trucks].map(([v,t])=>({x:v.x,mode:t.mode})),guardCalled,formationHP:growths.find(g=>g.big)?.hp??null,formationX:growths.find(g=>g.big)?.x??null,capNow:combat.cap,objective:objective?{x:objective.x,w:objective.w,h:objective.h,art:objective.art,hp:objective.hp,maxHP:objective.maxHP,shattered:objective.shattered}:null,depth:(x:number)=>depthAt(x),boats:military.units.filter(u=>u.type==='boat').map(u=>({id:u.id,x:u.x,y:u.y,hp:u.hp})),sinking:sinkers.length,rails:rails.map(r=>({x0:r.x0,x1:r.x1,y:r.y,alive:r.alive,hp:r.hp})),railTrains:railTrains.length,tunnels:tunnels.size,alert,geysers:geysers.length,bombs:bombQueue.length,militaryTier:military.tier,ground:(x:number)=>groundAt(x),street:(x:number)=>bedAt(x),blazeList:[...blazes.keys()].map(b=>buildings.indexOf(b as typeof buildings[number])),blazes:blazes.size,wind:windDir(),mounds:moundList().length,sunk:buildings.filter(b=>b.sink>0).length,swaying:buildings.filter(b=>b.sway>0).length,damageTaken:combat.damageTaken,spans:spans.map(s=>({x0:s.x0,x1:s.x1,hp:s.hp,alive:s.alive})),pits:pitList().map(p=>({...p})),trains:trains.filter(t=>!t.crashed).length,trainsWrecked:wrecked,trainWrecks:trains.filter(t=>t.crashed).length,trainList:trains.map(t=>({x:t.x,dir:t.dir,hp:t.hp,crashed:t.crashed})),cutOff:{...military.cutOff},inWater:submerged(player.x+bodyWidth()/2),rampage:{heat:rampage.heat,mult:rampageMult(rampage),level:rampageLevel(rampage)},power:[...power],roofs:roofs.map(p=>({kind:p.kind,hp:p.hp,dead:p.dead,call:p.call,x:roofBox(p).x,y:roofBox(p).y})),wires:wires.length,poles:poles.map(v=>({x:v.x,upright:upright(v),snapped:!!v.snapped})),creaking:buildings.filter(b=>b.creak>0).length,roles:buildings.filter(b=>b.role).map(b=>({role:b.role,x:b.x,hp:b.hpNow})),barges,cameraY,zoom,camera,mode,clinging:!!clingTo,running,diving:!!dive,rolling:!!roll,anim:currentAnim()[0],airJumps,brewing:brew?brew.t:null,swarmReleased:swarm?swarm.released:null,wasps:wasps.length,waspTargets:wasps.filter(w=>w.target&&w.target.hp!==undefined&&!w.target.base).length,face:player.face,grounded:player.grounded,vy:player.vy,cooldown:combat.cooldown,rangedCooldown:combat.rangedCooldown,canAct:canAct(combat),blockKind:block.kind,cityScore:Math.round(cityScore()),banked:run?.banked??0,buildings:buildings.map(b=>({iron:!!b.iron,comb:!!b.comb,lean:b.lean??0,tarp:b.tarp,sink:b.sink,tilt:b.tilt,role:b.role,prop:b.prop,deco:b.deco,explosive:!!b.explosive,floors:b.floors.length,base:b.base,x:b.x,y:b.base-b.h,w:b.w,h:b.h,parts:hitParts(b).map(p=>({x:p.x,y:p.y,w:p.w,h:p.h,solid:p.solid})),hp:b.hpNow,kind:b.kind,landmark:!!b.landmark,cache:!!b.cache,topple:b.topple,tiltDir:b.tiltDir,holes:b.holes.length,lifted:b.lifted})),hitstop,chunks:chunks.length,held:held?held.kind:null,vehicles:vehicles.map(v=>({id:v.id,kind:v.kind,label:v.label,hp:v.hp,state:v.state,x:v.x,y:v.y,w:v.w,h:v.h,angle:v.angle,traffic:v.traffic,dir:v.dir,panic:v.panic,burn:v.burn??0,thrown:!!v.thrown,vx:v.vx,vy:v.vy,plows:v.plows})),rival:rival?{x:rival.x,y:rival.y,w:rival.w,h:rival.h,hp:rival.hp,windup:rival.windup,attack:rival.attack}:null,militaryUnits:military.units.map(u=>({type:u.type,x:u.x,y:u.y,hp:u.hp,windup:u.windup,pending:u.pending,stun:u.stun,spotter:u.spotter})),fireballs:fireballs.length,banner:banner?.label??null,action:actionTime>0?action:null,hurtFlash,entityCounts:{units:military.units.length,enemyShots:military.projectiles.length,effects:military.effects.length,wrecks:military.wrecks.length,waves:waves.length,tremorWaves:waves.filter(w=>!w.ult).length,shards:shards.length,particles:particles.length,civilians:population.civilians.length,growths:growths.length,playerShots:shots.length,rocks:rocks.length,lavaGlobs:globs.length,lavaPools:pools.filter(p=>!p.fire&&!p.acid&&!p.venom).length,venomGlobs:globs.filter(g=>g.venom).length,venomGlobY:globs.filter(g=>g.venom).map(g=>g.y),venomGlobX:globs.filter(g=>g.venom).map(g=>g.x),venomPools:pools.filter(p=>p.venom).length,clouds:clouds.map(c=>({x:c.x,y:c.y,r:c.r})),venomPoolX:pools.filter(p=>p.venom).map(p=>p.x+p.w/2),poisoned:poison.size,acidPools:pools.filter(p=>p.acid).length,jetFires:pools.filter(p=>p.fire).length,burning:burns.length},stampeding:!!stampede?.charging,erupting:!!eruption?.blasted,delugeSpout:!!deluge?.spout&&deluge.spoutT<deluge.spoutLen,delugeActive:!!deluge,rainDrops:rain.length,delugeSpawned:deluge?.spawned??0,delugeLandings:[...delugeLandings],delugePools:pools.filter(p=>p.acid&&p.ult).length,eruptGlobs:globs.filter(g=>g.ult).length,eruptPools:pools.filter(p=>p.ult).length,eruptPoolX:pools.filter(p=>p.ult).map(p=>p.x+p.w/2),eruptSpat:eruption?.spat??0,eruptLandings:[...eruptLandings],jet:jet?jet.phase:null,jetFuel,jetLocked,jetAngle:jet?.angle??0,jetLen:jet?.len??0,spewLand:spewState.land,spewLandOn:spewState.landOn,spewPts:spewState.pts.length,corrosion:buildings.map(b=>corr.get(b)?.stacks??0),unitCorrosion:military.units.map(u=>corr.get(u)?.stacks??0),jetOrigin:jet?[jet.ox,jet.oy]:null,activeKaiju,selectedKaiju,introCount,introElapsed,gallery:[...permanent.gallery],freeChoice:{...freeChoice},score:netScore(),destruction:destruction(buildings),exitOpen:objectiveOpen(),x:player.x,y:player.y,crouched:player.crouched,buildingHP:buildings.map(b=>b.hpNow),particleCount:particles.length,shotCount:shots.length,shotY:shots.map(s=>s.y),stage:combat.stage,growthCap:combat.cap,growthFloor:combat.floor,cityCode:CITIES[cityIndex].code,level:{name:block.name,startStage:block.startStage,cap:block.cap,capLift:block.capLift,police:!!block.police},hp:combat.hp,ultimate:combat.ultimate,ultimateTime:combat.ultimateTime,superCharge:combat.superCharge,superTime:combat.superTime,transform:combat.transform,width:bodyWidth(),height:bodyHeight(),charging:combat.charging,charge:combat.charge,combo:combat.combo,shards:shards.length,growths:growths.length,session,cityIndex,blockIndex,worldWidth,objectiveHP:objective?.hp??null,bossHP:rival?.hp??null,bossName:rival?bossName():null,particleDrift:particles.length?particles.reduce((a,q)=>a+q.vx,0)/particles.length:0,checkpoint:checkpoint?{...checkpoint}:null,highScores:permanent.scores.map(r=>({...r})),military:military.units.map(u=>({type:u.type,x:u.x,y:u.y,w:u.w,h:u.h,hp:u.hp,stun:u.stun,cooldown:u.cooldown,burst:u.burst,windup:u.windup})),enemyShots:military.projectiles.length,damageTaken:combat.damageTaken,civilians:population.civilians.filter(c=>!c.squashed&&!c.escaped).length,cars:vehicles.filter(v=>v.state!=='flat').length,...act2Debug(),...act3Debug(),...sargDebug(),...nycDebug(),volcano:{state:volcano,ash:ashActive(),flare:volcanoFlare,flares:volcanoFlares,puffs:volcanoPuffs.length,queued:volcanoQueue.length,bombs:globs.filter(g=>g.bomb).length,dropped:volcanoDropped,blown:volcanoBlown,mood:{smog:!!moodNow().smog,sun:moodNow().sun,top:moodNow().top}}})});
