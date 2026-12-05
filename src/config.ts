@@ -1088,6 +1088,9 @@ export const HIVE = {
  // Paris Act 2 (card 4): the level's `hiveBig` (an index into `hives`) is one huge nest on a landmark's roof (the Opéra Garnier): it sits on the building at its x,
  // whatever its height, is drawn `scale` x the size and bursts into `burst` drones (instead of burst[state-1]).
  big:{burst:13,scale:1.9},
+ // Paris Act 3 (card 6): a building marked `comb` (BuildingSpec) is packed with nest. When it breaks (destroyed, toppling, or sinking into a gallery) it releases
+ // `comb.perScreen` wild drones per screen (960 authored px) of its width, never fewer than `comb.min`, from all over its footprint; they live HIVE.life s like a burst hive's.
+ comb:{perScreen:48,min:5},
 };
 // ---- Paris Act 1 (PAR rework card 3; docs/PAR_REWORK.md): Île de la Cité, Le Marais and the Hôtel de Ville, Les Halles and Châtelet ----
 // PAR1: the levels' layout numbers (authored x, at the original scale like every level). `river`: Île de la Cité's Seine at the west end, x0..x1, with its
@@ -1150,3 +1153,22 @@ export const PAR2 = {
 // smoke in its colour (`colors`, blue-white-red) that hangs at roof height `smoke` s and thins the view (drawn only, no gameplay fog). A jet carrying any corrosion
 // (the Acid Vomit lobbed up into its path) trails black smoke and comes down `downAfter` s later where it is (a kill for the player).
 export const FLYPAST = {first:7,gap:84,rise:18,smoke:6,colors:['#2f55b4','#f4f1e6','#d23a3a'] as string[],downAfter:1.1,width:9};
+// ---- Paris Act 3 (PAR rework card 6; docs/PAR_REWORK.md): Montparnasse and the Catacombs, Les Invalides ----
+// PAR3: the levels' layout numbers (authored x, at the original scale like every level). `mont`: Montparnasse: the Tour Montparnasse (`tower`: x, w, h; the lone
+// skyscraper, dark glass, climbable like any building), the cemetery (`cemetery` x0..x1: low tombs and trees, no buildings), Denfert-Rochereau (`lion`: the Lion de
+// Belfort on its plinth; `pavilion`: the catacomb entrance pavilion, x, w, h) and the gallery lines under the street (`galleries`, [x0, x1] each). `inv`: Les Invalides:
+// the target x (`T`), the Esplanade's lawn (`esplanade` x0..x1, trees only), the École Militaire (`ecole`: x, w, h), the Champ de Mars at the exit end (`champ` x0..x1;
+// the level reads west to east, so the Champ de Mars, the story's west end, is the engine's east end, the way the Champs-Élysées put the Étoile east).
+// `invalidesW/H`: the target art (the Hôtel des Invalides' long classical front with the gilded dome behind it; the Military Governor's command post).
+export const PAR3 = {
+ mont:{tower:{x:1480,w:170,h:760},cemetery:[2300,3500] as [number,number],lion:3900,pavilion:{x:4120,w:120,h:96},
+  galleries:[[480,1380],[4400,5500],[5900,7050]] as [number,number][]},
+ inv:{T:4900,esplanade:[300,1900] as [number,number],ecole:{x:5900,w:520,h:150},champ:[6560,7560] as [number,number]},
+ invalidesW:Math.round(340*CITY_SCALE),invalidesH:Math.round(170*CITY_SCALE),
+};
+// GALLERY (a level's `galleries`, Montparnasse): the catacomb galleries under the street. A heavy landing (caveIn: a slam, a thrown car or building, a toppling
+// tower) within `reach` px of a gallery's line starts a cave-in there that runs along the gallery both ways at `speed` px/s to its two ends, opening a catacomb pit
+// (`depth` px, the catacombs' own depth: a Stage 2 or 3 kaiju walks out of it) as it goes. Whatever the front passes is dropped: troops fall (`damage` on top of the
+// river's fall damage), loose vehicles are thrown in, buildings sink and come down where they stand (Hudson Yards' sinkBuildings). Each gallery collapses once and scores
+// `points`, plus `heat`; the front shakes the view by `shake`. Drawn as a faint crack line in the pavement with small grates every `grate` px (`crack` its colour).
+export const GALLERY = {speed:Math.round(240*CITY_SCALE),reach:Math.round(70*CITY_SCALE),depth:Math.round(46*CITY_SCALE),damage:25,points:900,heat:10,shake:6,grate:Math.round(260*CITY_SCALE),crack:'#2a2622'};
