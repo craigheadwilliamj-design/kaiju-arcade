@@ -927,6 +927,11 @@ export const XOCHI = {
  dolls:{per:4,sway:3,color:'#c9b99a'},
  // Light military: the Guardia on boats (they sail on their own), a few helicopters, an emplacement on the dock. The level sets its own `fireCap` (fire runs a long way here).
  fireCap:12,
+ // Paris Act 2 (card 4): a `rideable` boat (the Louvre's bateaux-mouches; the trajinera code) carries a kaiju of Stage `rideStage` or smaller standing on its deck:
+ // the deck is a one-way floor and the boat moves the rider with it. A ridden boat motors `drift` px/s the way the rider faces, plus the band's current (so a
+ // Stage 2 kaiju can cross water over its head). A heavier kaiju standing on it swamps it. Corrosion (`sinkStacks` from the stream, puddles or a Deluge drop) or
+ // a heavy hit (a slam, a Pounce, a thrown car) sinks it over `sinkSeconds` s, dropping the rider in.
+ rideStage:2,ride:{drift:46,sinkStacks:2,sinkSeconds:1.4},
 };
 
 // Sargathoth (docs/SARGATHOTH_KIT.md). Frond Lash is his light combo: reach is the shared melee reach times lashReach[combo-1], and the
@@ -1043,6 +1048,9 @@ export const HIVE = {
   {k:.42,top:'#3f3846',bottom:'#837a76',far:'#5f5964',mid:'#4f4a55',near:'#3d3943',sun:'#b9ae9a'}],
  mass:220,
  rise:{banner:'THE SWARM RISES',bannerSeconds:2.6,shake:16},
+ // Paris Act 2 (card 4): the level's `hiveBig` (an index into `hives`) is one huge nest on a landmark's roof (the Opéra Garnier): it sits on the building at its x,
+ // whatever its height, is drawn `scale` x the size and bursts into `burst` drones (instead of burst[state-1]).
+ big:{burst:13,scale:1.9},
 };
 // ---- Paris Act 1 (PAR rework card 3; docs/PAR_REWORK.md): Île de la Cité, Le Marais and the Hôtel de Ville, Les Halles and Châtelet ----
 // PAR1: the levels' layout numbers (authored x, at the original scale like every level). `river`: Île de la Cité's Seine at the west end, x0..x1, with its
@@ -1080,3 +1088,28 @@ export const DRAIN = {
 // stack (Belial's acid), at most once every `rinseTick` s per target: a full-stacked target under steady spray drifts back down; a quick Acid Vomit tops it up again.
 // Nothing else rinses. Corrosion kills a truck like any unit.
 export const CANNON = {first:6,every:9,alive:2,reach:250,sweep:14,sweepSeconds:1.6,push:90,damage:1.1,hitTick:.5,rinseStacks:1,rinseTick:.9};
+
+// ---- Paris Act 2 (PAR rework card 4; docs/PAR_REWORK.md): Opéra and the Grands Boulevards, Champs-Élysées, the Louvre and the Tuileries ----
+// IRON (a building's or a target's `iron:true`): Paris's iron and glass (the Galeries Lafayette's dome, the covered passages, the Grand Palais, the Louvre's pyramid).
+// Corrosion builds `corrode` x faster on it (stream contact, puddles and seeps count `corrode` x the seconds), it gives way at full stacks once it is down to
+// `break` of its HP (higher than COMBAT.corrodeBreak, so earlier), and it takes `blunt` x damage from everything that is not acid (punches, slams, thrown cars,
+// fire, falling neighbours: iron is tough to smash). Acid is the stream, its splash and puddles, the corrosion tick itself, a Deluge drop and a seep. Drawn with
+// exposed girders and glass panes; it falls as a twisted frame (Tokyo's skeleton) instead of a rubble heap.
+export const IRON = {corrode:3,break:.5,blunt:.6,girder:'#4c5862',glass:'#a9cbd3',glassDark:'#6f8f99'};
+// PAR2: the levels' layout numbers (authored x, at the original scale like every level). `opera`: the Opéra Garnier (landmark dome, x, w, h) whose roof carries
+// the big hive. `galeries`: the Galeries Lafayette (its glass dome, iron). `passages`: covered passages [x, w] (low glass-roofed arcades, iron). `naveW/H`: the Grand
+// Palais' target art (a long glass barrel vault on an iron frame over a stone colonnade; the target is `iron`). `obelisk`, `arc`: Concorde's obelisk and the Arc de
+// Triomphe. `louvre`: the start on the Rue de Rivoli (`start`), the wings (x, w), the pyramid (`pyr`: x, w, h; the crystal is under it), the Tuileries' trees (x0..x1)
+// and the Seine at the west end (`seine`: water x0..x1 between quay walls `quay` px thick at the foot, `depth` px over the bed: over a Stage 2 head, wading at Stage 3;
+// `current` px/s, signed, + east). `exitAt`: the destruction that opens its exits (the west half is gardens and river).
+export const PAR2 = {
+ opera:{x:2860,w:250,h:280},galeries:{x:4160,w:300,h:230},passages:[[1640,150],[5540,150]] as [number,number][],
+ naveW:Math.round(380*CITY_SCALE),naveH:Math.round(150*CITY_SCALE),
+ obelisk:900,arc:7180,
+ louvre:{start:4300,wings:[[4700,330],[5560,330]] as [number,number][],pyr:{x:5130,w:150,h:64},trees:[1450,3500] as [number,number],seine:{x0:120,x1:1200,quay:14,depth:90,current:-14},exitAt:.5},
+};
+// FLYPAST (a level's `flypast:{every,size}`): the Patrouille de France down the avenue. Every `every` s (the first after `first` s) a formation of `size` jets (the
+// existing `jet` unit, its strafe and all) comes in from the Étoile end (the east, ahead of the kaiju) `gap` px apart and `rise` px stepped up, flying west. Each trails
+// smoke in its colour (`colors`, blue-white-red) that hangs at roof height `smoke` s and thins the view (drawn only, no gameplay fog). A jet carrying any corrosion
+// (the Acid Vomit lobbed up into its path) trails black smoke and comes down `downAfter` s later where it is (a kill for the player).
+export const FLYPAST = {first:7,gap:84,rise:18,smoke:6,colors:['#2f55b4','#f4f1e6','#d23a3a'] as string[],downAfter:1.1,width:9};

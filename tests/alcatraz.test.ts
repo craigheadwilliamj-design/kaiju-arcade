@@ -22,7 +22,7 @@ test('Alcatraz data: a secret 4-screen district at Stage 3, a high exit threshol
  // Existing systems only: the same optional fields the Wharf already uses.
  for(const k of ['pocket','garage','lanterns','cracks','gas','finale','warships','tumble','sealions','kaiban','fog'])assert.equal((ALC as any)[k],undefined,`no ${k}`);
  // Only Alcatraz carries the Phase 6 fields.
- for(const b of LEVELS.flat().filter(x=>x!==ALC&&x.name!=='Coney Island'&&x.name!=='Xochimilco'&&x.name!=='Versailles'))for(const k of ['exitAt','secretId','lore','hazmat'])assert.equal((b as any)[k],undefined,`${b.name} has no ${k}`);
+ for(const b of LEVELS.flat().filter(x=>x!==ALC&&x.name!=='Coney Island'&&x.name!=='Xochimilco'&&x.name!=='Versailles'&&x.name!=='The Louvre and the Tuileries'))for(const k of ['exitAt','secretId','lore','hazmat'])assert.equal((b as any)[k],undefined,`${b.name} has no ${k}`);
 });
 
 test('Alcatraz layout: west to east, everything inside the world and on flat ground, terraces and ramps walkable',()=>{
