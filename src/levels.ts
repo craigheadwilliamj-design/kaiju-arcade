@@ -29,7 +29,7 @@ const NEW_YORK_BLOCK_ONE_AUTHORED:BuildingSpec[]=[
  {x:3460,w:100,h:122,hp:90,value:100,kind:'medium',label:'SHOP',color:'#b2826f'},
 ];
 
-import {CONFIG,BUILDING_PRESETS,MAINS,SF,GAS,BRIDGE,GATE,EMPIRE,EIFFEL,CONEY,NYC2,NYC5,BULL,MEX1,MEX2,MEX3,LEAN,FLAG,TARP,ANGEL,STONE,AZTECA,XOCHI,PAR1,PAR2,PAR3,DRAIN} from './config.ts';
+import {CONFIG,BUILDING_PRESETS,MAINS,SF,GAS,BRIDGE,GATE,EMPIRE,EIFFEL,CONEY,NYC2,NYC5,BULL,MEX1,MEX2,MEX3,LEAN,FLAG,TARP,ANGEL,STONE,AZTECA,XOCHI,PAR1,PAR2,PAR3,PAR4,DRAIN} from './config.ts';
 import {shapeParts} from './hitbox.ts';
 import {VEHICLE_SPECS} from './vehicles.ts';
 import {profileFrom,profileY} from './terrain.ts';
@@ -134,6 +134,13 @@ export type BlockDef={name:string,screens:number,kind:'district'|'stronghold'|'b
  // `comb` on a building (BuildingSpec): an infested building, packed with nest (comb shows through its windows); when it breaks it releases HIVE.comb.perScreen wild drones per screen of
  // its width from its whole footprint (Les Invalides). Target art `invalides` is the Hôtel des Invalides: the long classical front, the gilded dome, the Military Governor's command post.
  galleries?:[number,number][],
+ // Paris secret level (card 8, Versailles), all opt-in. `mirrors` [x0, x1] world-x spans of mirrored wall (src/config.ts MIRROR; the Hall of Mirrors): a ranged shot (the Acid Vomit
+ // stream, Debris Shotgun rocks, Venom Bombs, lava globs, the basic shot, the Flame Jet) that meets a solid building surface inside a live span reflects off it, angle in = angle out,
+ // up to MIRROR.bounces times, instead of stopping; each reflection (and any hit on the building there) wears the span, and a shattered span stops reflecting. `fountains` [x0, x1]
+ // world-x spray zones (src/config.ts FOUNTAIN): a basin (deco `bassin`, not trampled) in the middle; while it stands, its jets rinse corrosion off everything in the zone at the
+ // water cannons' rate (CANNON.rinseStacks per CANNON.rinseTick, through the cannons' own rinse) and put out fires; break the basin and they stop. `garde`: the level's police and
+ // soldiers are drawn as the mounted Garde Républicaine (horses, plumed helmets; art only). Building decos `gare`, `chateau`, `glaces`, `orangerie`, `bassin`; prop `topiary`.
+ mirrors?:[number,number][],fountains?:[number,number][],garde?:true,
  // Mexico City rework (card 2), opt-in: `volcano` is Popocatépetl's state on this level (1 wisp, 2 plume, 3 ash, 4 erupting; absent = today's skyline, state 0;
  // src/game.ts, CONFIG VOLCANO). `volcanoOn:'target'` (a level that starts at 3) switches to 4 when its stronghold target dies, once. `ashLate:x` (state 2) starts ash
  // falling after the kaiju passes x. Only the Mexico City route levels set them; the other cities and `mex-classic` never do.
@@ -1481,6 +1488,36 @@ function parEiffel():BlockDef{
   // The last push across the Champ de Mars, ahead of the wake: armour, artillery, infantry, an emplacement, air cover.
   units:[['soldier',sc(500)],['apc',sc(800)],['tank',sc(1050)],['soldier',sc(1300)],['tank',sc(1600)],['artillery',sc(1850)],['emplacement',sc(1750)],['soldier',sc(2050)],['helicopter',sc(1500),520]],air:[sc(1400)]};
 }
+// ---- Paris secret level (PAR rework card 8): Versailles ----
+// Versailles: off the RER C at the west end, through the Grille Royale onto the palace front (the north wing, the Cour de Marbre and the corps de logis behind it, the
+// Garde Républicaine posted in the court), then the Hall of Mirrors: the Galerie des Glaces, a long low gallery mirrored along its whole span (`mirrors`), arcade and roof,
+// so a shot lobbed onto it skips along the roof and runs on down the gallery to the Garde at its far end (and one into its end wall comes back). Then the gardens: the parterre's clipped topiary round the
+// Bassin de Latone, the Orangerie with its hives (the swarm at 3), the Bassin d'Apollon by its east end, both fountains rinsing corrosion off whatever stands in their spray
+// (`fountains`: the troops posted in them, the Orangerie's end) until their basins are broken; then the Grand Canal (a water band, wading at Stage 2 and 3) and the RER stop to leave by. A short playground:
+// tier 5 but light (the mounted Garde, `garde`, and a couple of helicopters), no target.
+function parVersailles():BlockDef{
+ const V=PAR4,G=CONFIG.ground,SURF=G+6,D=SURF+V.canal.depth,W=5*960,{x0:C0,x1:C1,bank}=V.canal,GL=V.galerie;
+ let b=district('par','Versailles',5,[],[200,560,4620],[],'district');
+ const gare=(o:{x:number,w:number,h:number})=>hall(o.x,o.w,o.h,'GARE RER C','#d8ccb0','gare',240);
+ const grille=scaled({x:V.grille.x,w:V.grille.w,h:V.grille.h,hp:30,value:120,kind:'tiny' as const,label:'',color:'#c9a441',deco:'grille'});
+ const wing=hall(V.wingN.x,V.wingN.w,V.wingN.h,'','#e2d6bb','chateau',760),logis=hall(V.logis.x,V.logis.w,V.logis.h,'CHÂTEAU DE VERSAILLES','#e6dac0','chateau',900);
+ const galerie={...hall(GL.x,GL.w,GL.h,'GALERIE DES GLACES','#e8dcc0','glaces',900),kind:'large' as const};
+ const orangerie=hall(V.orangerie.x,V.orangerie.w,V.orangerie.h,'ORANGERIE','#e0d4b6','orangerie',520);
+ // The fountains' basins, in the middle of each spray zone; the second (Apollo's) is the big one.
+ const basins=V.fountains.map(([a,z],i)=>{const w=V.basin.w*(i?1.5:1);return scaled({x:Math.round((a+z)/2-w/2),w:Math.round(w),h:V.basin.h,hp:V.basin.hp,value:200,kind:'tiny' as const,label:i?"BASSIN D'APOLLON":'BASSIN DE LATONE',color:'#bdb6a0',deco:'bassin'});});
+ // The parterre and the walk to the canal: rows of clipped yews, clear of the basins and the Orangerie.
+ const yews:BuildingSpec[]=[],clear=[...V.fountains.map(([a,z],i)=>{const r=V.basin.w*(i?1.5:1)/2+24;return [(a+z)/2-r,(a+z)/2+r];}),[V.orangerie.x-30,V.orangerie.x+V.orangerie.w+30]];
+ for(const [a,z] of [V.parterre,[V.orangerie.x+V.orangerie.w+40,C0-40]] as [number,number][])for(let x=a,k=0;x<z-20;x+=40,k++)
+  if(!clear.some(([c0,c1])=>x+22>c0&&x<c1))yews.push(scaled({x,w:22,h:44+(k%3)*10,hp:10,value:15,kind:'tiny' as const,label:'',color:k%2?'#3f6a3c':'#4a7a44',prop:'topiary'}));
+ const ground:[number,number][]=[[0,G],[C0,G],[C0+bank,D],[C1-bank,D],[C1,G],[W,G]].map(([x,y])=>[sc(x),y] as [number,number]);
+ b={...b,buildings:[gare(V.gare),grille,wing,logis,galerie,orangerie,gare(V.gareOut),...basins,...yews],cars:[]};
+ return {...b,startStage:3,cap:3,tier:5,secret:true,ground,water:[[sc(C0),sc(C1),SURF]],bands:true,
+  mirrors:[[sc(GL.x),sc(GL.x+GL.w)]],fountains:V.fountains.map(([a,z])=>[sc(a),sc(z)] as [number,number]),garde:true,
+  swarm:3,hives:V.hives.map(sc),after:'Montparnasse and the Catacombs',secretId:'versailles',lore:'THE RER C RUNS WEST TO THE PALACE.',police:true,
+  // The Garde Républicaine: posted in the Cour de Marbre, at the far end of the gallery (where a shot banked down it lands), in the gardens; a couple of helicopters.
+  units:[['police',sc(1000)],['soldier',sc(1070)],['police',sc(1130)],['police',sc(2310)],['soldier',sc(2380)],['police',sc(2700)],['soldier',sc(3560)],['police',sc(4530)],
+   ['helicopter',sc(2000),520],['helicopter',sc(3300),540]]};
+}
 const PARIS:BlockDef[]=[
  // 1. Act 1 (Stage 1, cap 1). Île de la Cité: up out of a sewer outfall in the Seine.
  parCite(),
@@ -1501,9 +1538,8 @@ const PARIS:BlockDef[]=[
  parInvalides(),
  // 9. Tour Eiffel (boss): the Champ de Mars, then the tower. Myrmex on the platforms; each break needs a tower section corroded through (PAR rework card 7).
  parEiffel(),
- // Secret. Versailles, reached from the Louvre's west exit; rejoins the route at Montparnasse.
- {...cityLevel('par','Versailles',5,'district',parRep('s,r,s,_',5),[],{startStage:3,cap:3,tier:5,secret:true}),
-  swarm:3,hives:[sc(1200),sc(2600)],after:'Montparnasse and the Catacombs',secretId:'versailles',lore:'THE RER C RUNS WEST TO THE PALACE.',guard:true,police:true},
+ // Secret. Versailles, reached from the Louvre's west exit; rejoins the route at Montparnasse. The Hall of Mirrors and the fountains (PAR rework card 8).
+ parVersailles(),
 ];
 // The old five Paris blocks, kept verbatim as the off-route fixture city 'par-classic' (not in CAMPAIGN, never shown in Free Play,
 // the map or the records). Each has the catacombs (`catacombs`), as the whole city did before the rework.
