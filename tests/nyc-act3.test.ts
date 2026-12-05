@@ -287,8 +287,8 @@ test('Empire State data: six screens, boss, Stage 3, two screens of street then 
  // The last military push is on the street, nothing on the tower; no building overlaps it.
  assert.ok(EMP.units!.length>=6&&EMP.units!.every(u=>u[1]<TOWER.x));const kinds=new Set(EMP.units!.map(u=>u[0]));for(const k of ['soldier','apc','tank','artillery','helicopter','emplacement'])assert.ok(kinds.has(k as any),k);
  for(const b of EMP.buildings)if(b!==TOWER&&b.kind!=='tiny')assert.ok(b.x+b.w<=TOWER.x||b.x>=TOWER.x+TOWER.w,'street building clear of the tower');
- // Opt-in: the Golden Gate's finale has no perches, and no other level has any.
- for(const b of LEVELS.flat().filter(x=>x!==EMP&&x.finale))assert.equal(b.finale!.perches,undefined,b.name);assert.ok(LEVELS.flat().filter(x=>x.finale).length>=2);
+ // Opt-in: the Golden Gate's finale has no perches, and no other level has any but Tour Eiffel (Paris card 7, which builds on the climbing finale).
+ for(const b of LEVELS.flat().filter(x=>x!==EMP&&x.finale&&x.name!=='Tour Eiffel'))assert.equal(b.finale!.perches,undefined,b.name);assert.ok(LEVELS.flat().filter(x=>x.finale).length>=2);
  assert.ok(EM.press>0&&EM.leapRise<EM.tops[1]-EM.tops[0]&&EM.leapRise>=EM.tops[4]-EM.tops[3],'short rises leap, long ones climb');
 });
 

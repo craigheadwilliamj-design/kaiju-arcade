@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';import {writeFile} from 'node:fs/promises';
-import {bootGame} from './helpers/game-harness.ts';import {MILITARY as M,COMBAT as B,CONFIG as C} from '../src/config.ts';
+import {bootGame} from './helpers/game-harness.ts';import {MILITARY as M,COMBAT as B,CONFIG as C,EIFFEL as EF} from '../src/config.ts';
 import {CHECKPOINT_KEY,PERMANENT_KEY,CAMPAIGN,campaignCityIndex,routeLevels} from '../src/campaign.ts';import {cityIndexOf,LEVELS} from '../src/levels.ts';import {NAVAL_UNITS} from '../src/military.ts';
 const h=await bootGame(.75),rows:any[]=[],peaks:Record<string,number>={};let polls=0,landingProbe=false,cityStart=0,peakStage=1,evolutions:Record<string,number>={};
 const check=(s:any)=>{assert.ok(Number.isFinite(s.x)&&Number.isFinite(s.y)&&Number.isFinite(s.hp)&&Number.isFinite(s.score));assert.ok(s.x>=-.001&&s.x+s.width<=s.worldWidth+.001);assert.ok(s.hp>=0&&s.hp<=100);for(const [k,v] of Object.entries(s.entityCounts))peaks[k]=Math.max(peaks[k]||0,Number(v));// Police boats are stationed on the water and sit outside the squad cap (src/military.ts fielded()); everything else is under it.
@@ -54,6 +54,34 @@ function fightBlock(){
    if(Math.abs(s.x-over)>hull.w/4){goal=over;}
    else{h.up('KeyA');h.up('KeyD');h.down('KeyS');h.step();if(s.canAct&&s.cooldown<=0)h.tap('KeyJ');h.step(6);h.up('KeyS');continue;}
   }
+  // Tour Eiffel (Paris card 7, `finale.legs`): a break needs the current tower section corroded through as well as the rival's health, so while it stands the bot works
+  // it: up the ramp (once the first leg has gone) and along the first platform, up the core's wall for the hive mounting, to the section's west face, then Acid Vomit
+  // into it (Belial) or Heavies (anyone else). Every other level is unchanged.
+  const ef=s.eiffel,lg=ef&&s.finaleState?.woke&&!s.rivalState?.retreating&&ef.stage<ef.legs.length&&!ef.legs[ef.stage].through?ef.legs[ef.stage]:null;
+  if(lg){const q=lg.boxes[0],feet=s.y+s.height,cx=s.x+s.width/2,want=q.x0-s.width-6,G=C.ground,ramp=s.slopes.find((r:any)=>r.alive&&cx>=r.x0&&cx<=r.x1),onRamp=!!ramp&&Math.abs(feet-(ramp.y0+(ramp.y1-ramp.y0)*(cx-ramp.x0)/(ramp.x1-ramp.x0)))<14;
+   const up=feet<G-EF.p1+20||onRamp,foot=EF.x-EF.ramp;let to=want,climb=false;
+   if(ef.stage>=1&&!up)to=cx<foot+30?want:foot-s.width;
+   else if(ef.stage>=2&&feet>G-EF.coreTop+6){to=EF.x+EF.core[0]-s.width-2;climb=Math.abs(s.x-to)<10;}
+   const there=Math.abs(s.x-want)<14&&feet<=q.y1+30&&feet>=q.y0;
+   // An aircraft at the kaiju's height (up on the platform the helicopter flies level with it): swipe it out of the sky first.
+   const air=s.military.find((u:any)=>u.hp>0&&['helicopter','jet','bomber'].includes(u.type)&&Math.abs(u.x+u.w/2-cx)<s.width/2+200&&u.y+u.h>feet-s.height-120&&u.y<feet+20);
+   h.up('KeyA');h.up('KeyD');
+   // Drones on it (the legs hook sends them at whoever works the leg, and their stings stack poison): swat them first, facing the thicker side.
+   const near=(s.rivalState?.droneList??[]).filter((d:any)=>Math.abs(d.x-cx)<s.width*.5+60&&d.y>feet-s.height-40&&d.y<feet+10);
+   if(near.length>=2&&s.canAct&&s.cooldown<=0){const f=Math.sign(near.reduce((a:number,d:any)=>a+d.x-cx,0))||1;if(s.face!==f){h.down(f>0?'KeyD':'KeyA');h.step();h.up('KeyA');h.up('KeyD');}h.tap('KeyJ');h.step(10);continue;}
+   // Myrmex within reach at its height while his health still has to come down to the break: hit him instead (a break needs both).
+   const rv=s.rivalState,rdx=rv?rv.x+rv.w/2-cx:0,needHP=rv&&rv.hp>rv.maxHP*(EF.breaks[ef.stage]??0)+1;
+   if(rv&&needHP&&!rv.dormant&&Math.abs(rdx)<s.width/2+rv.w/2+50&&rv.y+rv.h>feet-s.height-30&&rv.y<feet+10&&s.canAct&&s.cooldown<=0){const f=Math.sign(rdx)||1;if(s.face!==f){h.down(f>0?'KeyD':'KeyA');h.step();h.up('KeyA');h.up('KeyD');}h.tap('KeyJ');h.step(10);continue;}
+   if(air&&s.canAct&&s.cooldown<=0){const f=Math.sign(air.x+air.w/2-cx)||1;if(s.face!==f){h.down(f>0?'KeyD':'KeyA');h.step();h.up('KeyA');h.up('KeyD');}h.tap('KeyJ');h.step(12);continue;}
+   if(climb){h.down('KeyW');h.down('KeyD');h.step(8);h.up('KeyW');h.up('KeyD');continue;}
+   if(!there){const d=to>s.x+2?1:to<s.x-2?-1:0;if(d)h.down(d>0?'KeyD':'KeyA');h.step(6);const a=h.state();if(Math.abs(a.x-lastX)<.1)stuck++;else stuck=0;lastX=a.x;if(stuck>40&&a.canAct){h.tap('Space');stuck=0;}continue;}
+   if(s.face!==1){h.down('KeyD');h.step();h.up('KeyD');}
+   // Belial's vomit until the gland runs dry (`jetLocked` until it refills), Heavies meanwhile and for everyone else.
+   if(s.activeKaiju==='Belial'&&!s.jetLocked&&s.jetFuel>.3){h.down('KeyL');h.step(40);h.up('KeyL');h.step(4);}else if(s.canAct&&s.cooldown<=0){h.tap('KeyK');h.step(6);}else h.step(6);
+   continue;}
+  // Up the Tour Eiffel with Myrmex well below (on a lower platform): walk straight at him, off the edge, instead of the usual stand-off spot level with him.
+  if(ef&&s.finaleState?.woke&&s.grounded&&s.rivalState&&!s.rivalState.retreating){const rv=s.rivalState,feet=s.y+s.height,dx=rv.x+rv.w/2-(s.x+s.width/2);
+   if(rv.y+rv.h>feet+150&&Math.abs(dx)>8){h.up('KeyA');h.up('KeyD');h.down(dx>0?'KeyD':'KeyA');h.step(6);continue;}}
   // Belial (forced in Paris) has no Heavy that reaches the sky, and at Stage 1 a helicopter overhead kills him. With one within reach he
   // jumps to its altitude and swipes it (a jumping light attack), instead of walking on under its rockets. Only Belial: every other
   // city's run is unchanged.

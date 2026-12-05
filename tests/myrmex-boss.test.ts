@@ -1,7 +1,7 @@
 import {test} from 'node:test';import assert from 'node:assert/strict';
 import {createRival,hitRival,tickRival,beginMyrmex,myrmexTelegraph,myrmexPosts,pickPost,setPost,killRivalDrones} from '../src/rival.ts';import type {Rival,RivalEnv,MPost} from '../src/rival.ts';
 import {createBuildings} from '../src/rules.ts';
-import {CONFIG as C,CAMPAIGN as P,MYRMEX_BOSS as MB,BELIAL_BOSS as BB} from '../src/config.ts';
+import {CONFIG as C,CAMPAIGN as P,MYRMEX_BOSS as MB,BELIAL_BOSS as BB,EIFFEL} from '../src/config.ts';
 import {LEVELS,cityIndexOf} from '../src/levels.ts';
 import {CAMPAIGN,KAIJU,PERMANENT_KEY,emptyPermanent} from '../src/campaign.ts';
 import {bootCampaign,bootGame} from './helpers/game-harness.ts';
@@ -147,7 +147,7 @@ test('the legs hook only with a leg: bombs aim at the leg the kaiju is corroding
   const none=myr();none.cooldown=1e6;run(none,12,p);assert.equal(none.drones!.length,0,'no leg: no drones');none.hopT=0;assert.equal(pick(none,p),'bomb');assert.ok(near(none.mark!,3050,1),'and bombs go at the kaiju');
   const r=myr();assert.equal(pick(r,p,[],{leg}),'bomb');assert.ok(near(r.mark!,3100,1),`at the leg, the point of it nearest the kaiju (${r.mark})`);
   const q=myr();q.cooldown=1e6;const env={leg};let packs=0,last=0;for(let t=0;t<MB.legEvery*2+.5;t+=1/60){tickRival(q,1/60,p,W,[],env);if(q.drones!.length>last)packs++;last=q.drones!.length;}
-  assert.equal(packs,3,'drones at once and every legEvery s');assert.ok(q.drones!.length>=MB.legDrones*2);
+  assert.equal(packs,3,'drones at once and every legEvery s');assert.ok(q.drones!.length>=MB.legDrones,'the latest pack is out (the first has died: droneLife < 2 x legEvery)');
   const a=myr();a.cooldown=1e6;run(a,MB.legEvery*2,player(3260+MB.legReach+200),[],env);assert.equal(a.drones!.length,0,'not at a kaiju away from the leg');
  }finally{Math.random=saved;}
 });
@@ -197,21 +197,21 @@ test('real loop: a kaiju under him is stung (the shadow first), and he hops on; 
  }finally{h.release();h.cleanup();}
 });
 
-test('real loop: the legs hook needs a leg (the stub stands in for card 7); Tour Eiffel has none of its own yet',async()=>{
- const h=await bootCampaign(.75,{city:'par',kaiju:'Belial'});
- try{assert.ok(LEVELS.flat().every(b=>!(b.finale as {legs?:unknown}|undefined)?.legs),'no level sets finale.legs yet (card 7 will, on Tour Eiffel only)');
-  h.test().goto(eiffel,0);h.step(2);h.test().growTo(3);h.step(60);const rx=h.state().rivalState.x;
-  // No finale.legs: a kaiju by the tower's foot gets no drones.
-  let drones=0;for(let n=0;n<60*8;n++){h.test().teleport(rx-500);h.step();drones=Math.max(drones,h.state().rivalState.drones);}assert.equal(drones,0,'no leg, no drones');
-  const px=h.state().x+h.state().width/2;h.test().setLeg({x0:px+20,x1:px+120});let aimed=false;
-  for(let n=0;n<60*10;n++){h.test().teleport(rx-500);h.step();const r=h.state().rivalState;drones=Math.max(drones,r.drones);if(r.attack==='bomb'&&r.windup>0&&r.mark!==null&&r.mark>=px+19&&r.mark<=px+121)aimed=true;}
+test('real loop: the legs hook: only Tour Eiffel sets finale.legs (card 7); a Myrmex arena without it sends no leg drones, and the stub drives the hook',async()=>{
+ assert.deepEqual(LEVELS.flat().filter(b=>(b.finale as {legs?:unknown}|undefined)?.legs).map(b=>b.name),['Tour Eiffel'],'only Tour Eiffel sets finale.legs');
+ // Sydney's arena: Myrmex with his kit, no finale.legs, so a kaiju close to him gets no leg drones (his Swarm needs him under half health).
+ const s=await bootCampaign(.75,{city:'syd',kaiju:'Mogurodon'});
+ try{s.test().gotoCity('syd',4);s.step(20);s.test().growTo(3);s.test().shield(1e9);const rx=s.state().rivalState.x;let drones=0;
+  for(let n=0;n<60*8;n++){s.test().teleport(rx-500);s.step();drones=Math.max(drones,s.state().rivalState.drones);}assert.equal(drones,0,'no leg, no drones');
+  const px=s.state().x+s.state().width/2;s.test().setLeg({x0:px+20,x1:px+120});let aimed=false;
+  for(let n=0;n<60*10;n++){s.test().teleport(rx-500);s.step();const r=s.state().rivalState;drones=Math.max(drones,r.drones);if(r.attack==='bomb'&&r.windup>0&&r.mark!==null&&r.mark>=px+19&&r.mark<=px+121)aimed=true;}
   assert.ok(drones>=MB.legDrones,`drones at the kaiju working the leg (${drones})`);assert.ok(aimed,'bombs aimed at the leg');
- }finally{h.release();h.cleanup();}
+ }finally{s.release();s.cleanup();}
 });
 
 test('real loop: the poison shows on the HUD state and wears off',async()=>{
  const h=await bootCampaign(.75,{city:'par',kaiju:'Belial'});
- try{h.test().goto(eiffel,0);h.step(2);h.test().growTo(3);h.test().setKaijuPoison(3);h.step(2);assert.equal(h.state().rivalState.kpois,3);const hp0=h.state().hp;h.test().teleport(0);
+ try{h.test().goto(eiffel,0);h.step(2);h.test().growTo(3);h.test().teleport(EIFFEL.wake+60);h.step(40);assert.ok(h.state().finaleState.woke,'he is awake (dormant on the tower until the wake: card 7)');h.test().setKaijuPoison(3);h.step(2);assert.equal(h.state().rivalState.kpois,3);const hp0=h.state().hp;h.test().teleport(0);
   let frames=0;for(;frames<60*10&&h.state().rivalState.kpois>0;frames++){h.test().teleport(0);h.step();}assert.equal(h.state().rivalState.kpois,0,'it wears off');assert.ok(h.state().hp<hp0,'after ticking');
  }finally{h.release();h.cleanup();}
 });

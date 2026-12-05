@@ -717,7 +717,7 @@ export const MYRMEX_BOSS = {hpScale:.85,
  poisonMax:3,poisonTick:.5,poisonDamage:.4,poisonSeconds:3,poisonStep:1,
  // LEGS HOOK (card 7's corrodable finale, only with `finale.legs`: RivalEnv `leg` is the tower section the kaiju is corroding): his bombs aim at the leg
  // (the point of it nearest the kaiju), and every `legEvery` s while the kaiju stands within `legReach` px of it he sends `legDrones` drones at it.
- legEvery:5,legDrones:4,legReach:140};
+ legEvery:8,legDrones:2,legReach:140};
 
 // New York's Empire State finale (NYC rework card 6; `finale.perches` in src/levels.ts, tickClimbFinale in src/game.ts, the `perch` fields in src/rival.ts).
 // The tower is a staircase of setbacks: each ledge is `ledge` px wide (room for the kaiju and Tlézcatl side by side), the tiers rise to `tops`
@@ -1172,3 +1172,35 @@ export const PAR3 = {
 // river's fall damage), loose vehicles are thrown in, buildings sink and come down where they stand (Hudson Yards' sinkBuildings). Each gallery collapses once and scores
 // `points`, plus `heat`; the front shakes the view by `shake`. Drawn as a faint crack line in the pavement with small grates every `grate` px (`crack` its colour).
 export const GALLERY = {speed:Math.round(240*CITY_SCALE),reach:Math.round(70*CITY_SCALE),depth:Math.round(46*CITY_SCALE),damage:25,points:900,heat:10,shake:6,grate:Math.round(260*CITY_SCALE),crack:'#2a2622'};
+// ---- Paris level 9 (PAR rework card 7; docs/PAR_REWORK.md): Tour Eiffel, the boss level ----
+// EIFFEL: the tower and its corrodable finale (`finale.legs`, src/levels.ts parEiffel; the "Paris level 9" block in src/game.ts). World px, not scaled (like EMPIRE).
+// The layout: `x` is the tower's west edge, `wake` where Myrmex comes off his hive (the kaiju passing it). Two screens of the Champ de Mars come before it.
+// The tower's parts, building-local x from its west edge (`w` wide in all), heights above the street: the two legs on their piers (`legW`, `legE`: x0, x1, up to
+// `p1`), the first platform (`deck1`, `deckT` thick, on the legs), the second-platform supports (`piers`: two, from the first platform to `p2`), the second platform
+// (`deck2`, flush with the piers' outer faces, so climbing a pier tops out on it), the central core (`core`: x0, x1, from the first platform up to `coreTop`, the lattice's spine; its top is a narrow third ledge), the hive's mounting
+// (`mount`: x0, x1, on the core up to `mountTop`; the hive hangs on it), the upper shaft (`shaft`: x0, x1, up to `summit`) and the mast (`mast` px, a spire).
+// Every section is iron: the tower itself never falls (hp 1e7); its SECTIONS wear out.
+// The corrodable finale: one section per break, in order (the first leg, the second-platform supports, the hive's mounting), then the last stretch on HP alone.
+// Each section has its own meter out of `legHP`: acid adds WEAR (`acid` x the acid's damage: the Acid Vomit stream's ticks, Deluge drops; an Acid Pounce landing on it
+// adds `pounce`), which decays at `legDecay` per second once no acid has touched it for `decayDelay` s; any other hit adds CHIP that stays (`bluntIron` x its damage:
+// heavy hits, slams, the Ultimate; Tlézcatl's fire too, and for `heatTime` s after his fire touches a section his blows chip it `heatBonus` more). A hit counts for a
+// section when it lands inside the section's box (padded `pad` px), or, a hit with no impact point, when the kaiju stands within `reach` px of it. Wear + chip at
+// `legHP` is CORRODED THROUGH and stays so. One hit on the tower counts for at most `hitCap` (so its 1e7 health never runs out). A break needs both the section corroded through and Myrmex's health at or under its fraction (`breaks`); whichever comes
+// second triggers it (after `warn` s of groaning iron). Until every section has gone his health stops at `floor` of its max (damage past a fraction is banked, so
+// he can't be driven off with the hive still mounted). The breaks: (1) the first leg fails, the tower lists, the first platform's west end drops to a ramp from the
+// street (`ramp`: its foot this far west of the tower; its last `landing` px run level, so a wide kaiju is on the deck's height
+// before its front edge meets the deck) and the fight goes up it; (2) the supports go: the piers and the second platform fall away, the core stands
+// on the first platform; (3) the mounting goes: the hive drops (`hiveBurst` wild drones) and the mounting is torn down to the shaft. `rubble` slabs fall at each, and each
+// gives the kaiju `breakHeal` HP back and clears Myrmex's poison on it (a stage won: a four-stage fight is long).
+// At 0 health he lifts off the summit with the swarm (`liftTime` s straight up `liftHeight` px) and flies off south-east (`flyTime` s, `flySpeed` px/s out and up,
+// fading), then the city is won.
+export const EIFFEL = {x:4400,w:1800,wake:3500,p1:440,deckT:50,legW:[0,320] as [number,number],legE:[1480,1800] as [number,number],
+ piers:[[360,540],[1260,1440]] as [number,number][],p2:880,deck2:[360,1440] as [number,number],core:[600,1200] as [number,number],coreTop:1000,
+ mount:[780,1020] as [number,number],mountTop:1160,shaft:[840,960] as [number,number],summit:1500,mast:170,
+ breaks:[.75,.5,.25] as number[],floor:.1,
+ legHP:900,hitCap:150,acid:5,pounce:220,bluntIron:.4,heatBonus:.5,heatTime:3,legDecay:30,decayDelay:1.5,pad:40,reach:200,
+ warn:1.2,ramp:760,landing:160,breakHeal:30,rubble:16,hiveBurst:14,
+ // `standDown`: once Myrmex wakes the army sends no more squads to the tower (the Champ de Mars was its last push; ground units already out keep fighting),
+ // and its aircraft peel off at `airLeave` px/s (away from the kaiju, climbing, holding fire) and despawn off screen: the sky up the tower is his.
+ standDown:true,airLeave:320,
+ liftTime:1.1,liftHeight:160,flyTime:2.8,flySpeed:560};
