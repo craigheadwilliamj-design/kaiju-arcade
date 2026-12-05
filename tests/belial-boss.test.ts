@@ -225,7 +225,7 @@ test('a retreat or a KO clears every move, puddle, drop and stack, and he attack
 test('shared behaviour is kept: turns before attacking, takes the shared hit and stagger rules, and a stray hit from the military does nothing',()=>{
  const r=bel(2500,-1);r.cooldown=9;run(r,P.bossTurnDelay*.5,player(2800));assert.equal(r.face,-1,'he turns after bossTurnDelay, not at once');run(r,P.bossTurnDelay,player(2800));assert.equal(r.face,1);
  const h=bel();hitRival(h,10,'player',200,1);assert.ok(h.stagger>0&&h.hp===h.maxHP-10,'ordinary stagger still works');assert.equal(hitRival(h,10,'military',200,1),0);
- const o=createRival(W,0,'Myrmex');o.x=2500;o.cooldown=0;const seen=new Set<string>();for(let n=0;n<40;n++){tickRival(o,.05,player(2900),W,[]);seen.add(o.attack);o.windup=0;o.cooldown=0;}assert.ok([...seen].every(a=>a==='melee'||a==='ranged'),'the shared moveset is unchanged');
+ const o=createRival(W,0,'Sargathoth');o.x=2500;o.cooldown=0;const seen=new Set<string>();for(let n=0;n<40;n++){tickRival(o,.05,player(2900),W,[]);seen.add(o.attack);o.windup=0;o.cooldown=0;}assert.ok([...seen].every(a=>a==='melee'||a==='ranged'),'the shared moveset is unchanged');
  const b=bel();assert.ok(TB.speed!==undefined&&BB.speed<P.bossSpeed+10);
 });
 
