@@ -2,7 +2,7 @@ import type {Part} from './hitbox.ts';
 // `landmark`: a named, high-value tower drawn with its own crown and always-visible name banner.
 // `cache`: an ordinary-looking building hiding a crystal vein; it glints faintly and pays out when destroyed.
 // `role`: a structure with a job in the city (src/city.ts). `roof`: a rooftop fixture on an ordinary building.
-export type BuildingSpec={x:number,w:number,h:number,hp:number,value:number,kind:'tiny'|'medium'|'large',upperDeck?:boolean,label:string,color:string,landmark?:boolean,cache?:boolean,role?:'substation'|'depot'|'armory'|'hydrant'|'powerhouse',roof?:'radar'|'tank'|'sign'|'crab'|'helipad'|'billboard'|'ball',shape?:string,prop?:string,parts?:Part[],deco?:string,explosive?:boolean,slab?:boolean,board?:boolean,lean?:number,tarp?:number};
+export type BuildingSpec={x:number,w:number,h:number,hp:number,value:number,kind:'tiny'|'medium'|'large',upperDeck?:boolean,label:string,color:string,landmark?:boolean,cache?:boolean,role?:'substation'|'depot'|'armory'|'hydrant'|'powerhouse',roof?:'radar'|'tank'|'sign'|'crab'|'helipad'|'billboard'|'ball',shape?:string,prop?:string,parts?:Part[],deco?:string,explosive?:boolean,slab?:boolean,board?:boolean,lean?:number,tarp?:number,iron?:boolean};
 // `parts`: the hitbox silhouette (src/hitbox.ts); omitted means one box, the whole footprint.
 // `prop`: street junk (a walk-through breakable: hot dog cart, trash can, taco stand, advertising column, café table, market stall,
 // vending machine), drawn per kind.
@@ -29,7 +29,7 @@ const NEW_YORK_BLOCK_ONE_AUTHORED:BuildingSpec[]=[
  {x:3460,w:100,h:122,hp:90,value:100,kind:'medium',label:'SHOP',color:'#b2826f'},
 ];
 
-import {CONFIG,BUILDING_PRESETS,MAINS,SF,GAS,BRIDGE,GATE,EMPIRE,CONEY,NYC2,NYC5,BULL,MEX1,MEX2,MEX3,LEAN,FLAG,TARP,ANGEL,STONE,AZTECA,XOCHI,PAR1,DRAIN} from './config.ts';
+import {CONFIG,BUILDING_PRESETS,MAINS,SF,GAS,BRIDGE,GATE,EMPIRE,CONEY,NYC2,NYC5,BULL,MEX1,MEX2,MEX3,LEAN,FLAG,TARP,ANGEL,STONE,AZTECA,XOCHI,PAR1,PAR2,DRAIN} from './config.ts';
 import {shapeParts} from './hitbox.ts';
 import {VEHICLE_SPECS} from './vehicles.ts';
 import {profileFrom,profileY} from './terrain.ts';
@@ -100,7 +100,7 @@ export const CITIES:City[]=[
 // street damage, destructible only by deliberate force; the street round it is cleared into a plaza). Target art `fort` is Castle Clinton, `exchange` the NYSE command post. `spawn` x the kaiju starts at (like `start` but
 // without making the level a there-and-back with a west exit): The Battery starts in the harbour, over a `bands` water span with a seabed `ground` profile.
 export type BlockDef={name:string,screens:number,kind:'district'|'stronghold'|'boss',startStage?:1|2|3,cap?:1|2|3,capLift?:2|3,tier?:number,secret?:boolean,buildings:BuildingSpec[],street:number[],cars:number[],start?:number,grids?:[number,number][],poles?:number[],ground?:[number,number][],water?:[number,number,number][],bridge?:{x0:number,x1:number,spans:number,rise?:number,more?:[number,number,number][]},subway?:[number,number][],elevated?:[number,number],bands?:boolean,tunnel?:'deep',boats?:number[],wind?:1|-1,
- target?:{x:number,label:string,art:'clock'|'command'|'pyramid'|'cutter'|'fort'|'exchange'|'arena'|'terminal'|'palace'|'campo'|'mairie',scale?:number,launch?:boolean},pocket?:{x0:number,x1:number,hp:number},garage?:[number,number][],police?:boolean,air?:number[],swat?:number[],
+ target?:{x:number,label:string,art:'clock'|'command'|'pyramid'|'cutter'|'fort'|'exchange'|'arena'|'terminal'|'palace'|'campo'|'mairie'|'nave',scale?:number,launch?:boolean,iron?:boolean},pocket?:{x0:number,x1:number,hp:number},garage?:[number,number][],police?:boolean,air?:number[],swat?:number[],
  guard?:boolean,lanterns?:[number,number,number][],crystal?:number,streetcars?:number[],cablecars?:number[],trolleys?:number[],firetrucks?:number[],pier?:{x0:number,x1:number},
  // Phase 4 (SF Act 2), all opt-in. See the notes below.
  units?:[('police'|'patrol'|'soldier'|'helicopter'|'apc'|'tank'|'emplacement'|'artillery'),number,number?][],garrison?:[('police'|'patrol'|'soldier'|'helicopter'|'apc'|'tank'|'emplacement'|'artillery'),number][],cableLines?:[number,number][],tumble?:[number,number],
@@ -119,10 +119,16 @@ export type BlockDef={name:string,screens:number,kind:'district'|'stronghold'|'b
  // Paris Act 1 (card 3), all opt-in. `drains`: storm-drain grates linked in pairs [x, x] (src/config.ts DRAIN): a kaiju in DRAIN.kaiju at Stage 1 or 2 standing on one presses S to
  // drop in, travels hidden and invulnerable under the street and comes up out of the partner grate in its own element; for anyone else a grate is just a grate. `cannons`: how many
  // CRS water-cannon trucks (military unit `cannon`, src/config.ts CANNON) join the police response; their jet pushes the kaiju and rinses corrosion off what it sprays, one stack per pass.
- // `bateaux`: [x, moored] bateaux-mouches on the water (floating props, the trajinera code with the `bateau` look; card 4 makes them rideable). Target art `mairie` is the Hôtel de Ville.
+ // `bateaux`: [x, moored] bateaux-mouches on the water (floating boats, the trajinera code with the `bateau` look; rideable since card 4, see below). Target art `mairie` is the Hôtel de Ville.
  // `response`: the highest city-response stage the level reaches (1 evacuation, 2 martial law, 3 air strike; src/config.ts RESPONSE). Paris Act 1 is the Police nationale's:
  // it stops at 1, so destruction never bumps the tier or calls bombing runs on a Stage 1 kaiju (the QA bot died to both in Le Marais).
  drains?:[number,number][],cannons?:number,bateaux?:[number,0|1][],response?:number,
+ // Paris Act 2 (card 4), all opt-in. `iron` on a building (BuildingSpec) or the target: iron and glass (src/config.ts IRON): corrosion builds IRON.corrode x faster, it gives way
+ // earlier at full stacks (IRON.break of its HP) and takes IRON.blunt x damage from anything that isn't acid; drawn with girders and glass, it falls as a twisted frame.
+ // `hiveBig`: an index into `hives`: that one is a huge nest on the roof of the building at its x (HIVE.big). `flypast:{every,size}`: every `every` s a formation of `size`
+ // jets (the `jet` unit) strafes down the avenue from the east trailing tricolour smoke; a corroded jet comes down (src/config.ts FLYPAST). Bateaux-mouches on a level
+ // with `bateaux` are rideable (XOCHI.rideStage, XOCHI.ride): a small enough kaiju standing on the deck is carried, and corrosion or a heavy hit sinks one. Target art `nave` is the Grand Palais.
+ hiveBig?:number,flypast?:{every:number,size:number},
  // Mexico City rework (card 2), opt-in: `volcano` is Popocatépetl's state on this level (1 wisp, 2 plume, 3 ash, 4 erupting; absent = today's skyline, state 0;
  // src/game.ts, CONFIG VOLCANO). `volcanoOn:'target'` (a level that starts at 3) switches to 4 when its stronghold target dies, once. `ashLate:x` (state 2) starts ash
  // falling after the kaiju passes x. Only the Mexico City route levels set them; the other cities and `mex-classic` never do.
@@ -1330,6 +1336,67 @@ function parHalles():BlockDef{
  return {...b,subway:[[portalGap(b,sc(1300)),portalGap(b,sc(5500))]],crystal:sc(CRYSTAL),hives,swarm:1,response:1,guard:true,police:true,swat:[sc(4400)],
   units:[['police',sc(POST+90)],['police',sc(POST+150)],['patrol',sc(POST+260)],['patrol',sc(3100)],['police',sc(4700)]]};
 }
+// ---- Paris Act 2 (PAR rework card 4): Opéra and the Grands Boulevards, Champs-Élysées, the Louvre and the Tuileries ----
+// Mark the ordinary buildings standing at the authored x spots as iron and glass (IRON in src/config.ts): the modern blocks among the stone.
+function ironAt(b:BlockDef,xs:number[]):BlockDef{const at=xs.map(sc);return {...b,buildings:b.buildings.map(o=>o.kind!=='tiny'&&!o.landmark&&!o.deco&&at.some(x=>x>=o.x&&x<o.x+o.w)?{...o,iron:true,color:'#8fa3ab'}:o)};}
+// Level 4. Opéra and the Grands Boulevards: long Haussmann rows at one even cornice height (rooftop runs for the Pounce), the Opéra Garnier in its square with one huge
+// hive on its roof (HIVE.big), the Galeries Lafayette under its glass dome, two covered passages and a few modern glass blocks: the iron the acid eats fastest.
+function parOpera():BlockDef{
+ const O=PAR2.opera,G=PAR2.galeries,[P1,P2]=PAR2.passages,theme=cityById('par');
+ let b=cityLevel('par','Opéra and the Grands Boulevards',7,'district',
+  `>400,m,m,m,_,m,m,h,_,>${P1[0]+P1[1]+50},m,m,m,m,_,>${O.x+O.w+60},m,m,m,_,h,m,_,>${G.x+G.w+50},m,m,m,m,_,h,m,_,>${P2[0]+P2[1]+50},m,m,_,m,s`,[],{startStage:2,cap:2,tier:2});
+ const os=scaled({...BUILDING_PRESETS.L,x:O.x,w:O.w,h:O.h,label:'OPÉRA GARNIER',color:'#cbb98e',landmark:true,shape:'dome'}),opera={...os,parts:shapeParts('dome',theme.style,os.w,os.h)};
+ const galeries={...hall(G.x,G.w,G.h,'GALERIES LAFAYETTE','#d8ccb0','galeries',560),iron:true};
+ const passages=[[P1,'PASSAGE DES PANORAMAS'],[P2,'PASSAGE JOUFFROY']].map(([[x,w],l])=>({...hall(x as number,w as number,96,l as string,'#cbbd98','passage',220),iron:true}));
+ b={...b,buildings:[...b.buildings,opera,galeries,...passages]};
+ b=clearClutter(b,[[O.x-60,O.x+O.w+40]]);
+ // The modern glass blocks: the lone tall block in each run.
+ b=ironAt(b,[1300,3800,5300]);
+ // The big hive first (on the Opéra's roof), then three ordinary ones down the boulevards.
+ return {...b,swarm:2,hives:[sc(O.x+O.w/2),sc(1200),sc(3700),sc(5250)],hiveBig:0,guard:true,police:true,air:[sc(2400),sc(4800)],
+  units:[['soldier',sc(1500)],['patrol',sc(2300)],['apc',sc(3400)],['soldier',sc(4000)],['soldier',sc(4900)],['apc',sc(5800)]]};
+}
+// Level 5. Champs-Élysées: west up the avenue (the level reads west to east, so Concorde is the west end and the Étoile the east): the obelisk on the Place de la Concorde,
+// the avenue's Haussmann fronts and chestnut trees, the army's tanks holding it, the Grand Palais as the target (its iron-and-glass nave turned into the army's field HQ:
+// art `nave`, iron), and the Arc de Triomphe at the top. The flypast comes in down the avenue from the Étoile every so often, trailing the tricolour.
+function parChamps():BlockDef{
+ const T=6000,OB=PAR2.obelisk;
+ let b=cityLevel('par','Champs-Élysées',8,'stronghold',`>1100,m,m,_,h,m,_,m,m,m,_,h,m,_,m,m,_,m,h,_,m,m,_,>${T+640},m,_,>${PAR2.arc-20},L,_,m`,['ARC DE TRIOMPHE|arch'],{startStage:2,cap:2,tier:3},{target:T,ring:[-860,-660,-480,-330,330,500]});
+ const obelisk=hall(OB,30,210,'','#c9a48a','obelisk',260);
+ // The chestnuts along the avenue (Central Park's tree rule) in the open stretches.
+ const solid=b.buildings.filter(o=>o.kind!=='tiny');
+ const trees=parkTrees(300,1050,[[OB-40,OB+70]],5).concat(parkTrees(T-900,T-300,[],9));
+ b={...b,buildings:[...b.buildings,obelisk,...trees.filter(t=>!solid.some(o=>t.x+t.w>o.x-4&&t.x<o.x+o.w+4))]};
+ b=clearClutter(b,[[OB-60,OB+90]]);
+ b=ironAt(b,[3300]);
+ return {...b,target:{x:sc(T),label:'GRAND PALAIS',art:'nave',iron:true},flypast:{every:18,size:3},swarm:2,hives:[sc(1500),sc(3000),sc(4600)],guard:true,police:true,air:[sc(2600)],
+  units:[['tank',sc(1600)],['soldier',sc(2100)],['apc',sc(2700)],['soldier',sc(3600)],['soldier',sc(4200)],['apc',sc(4700)],['soldier',sc(6900)]],
+  garrison:[['tank',-560],['soldier',-380],['emplacement',-260],['soldier',260],['soldier',340],['apc',480]]};
+}
+// Level 6. The Louvre and the Tuileries: there and back from the Rue de Rivoli in mid-map. East: the Carrousel with the inverted pyramid over the crystal (it lifts the cap to 3), the
+// Louvre's wings round the Cour Napoléon and its glass pyramid (iron), then the quays to the east exit (Montparnasse). West: the Tuileries' gardens and the Orangerie, then the Seine
+// (over a Stage 2 head, wading at Stage 3) with its bateaux-mouches drifting on the current: ride one across at Stage 2, or grow and wade, to the west exit (the RER C to Versailles).
+function parLouvre():BlockDef{
+ const L=PAR2.louvre,S=L.seine,START=L.start,CRYSTAL=4560,W=8*960,G=CONFIG.ground,SURF=G+6;
+ let b=cityLevel('par','The Louvre and the Tuileries',8,'district',`>${L.wings[1][0]+L.wings[1][1]+80},m,r,_,s,m,_,r,m,s,_,m,r`,[],{startStage:2,cap:2,capLift:3,tier:3});
+ const wings=L.wings.map(([x,w])=>hall(x,w,140,'MUSÉE DU LOUVRE','#ddd2b8','louvre',420));
+ const pyr={...hall(L.pyr.x,L.pyr.w,L.pyr.h,'','#a9cbd3','pyramide',200),iron:true};
+ const inv=scaled({x:CRYSTAL-40,w:80,h:8,hp:40,value:40,kind:'tiny' as const,label:'',color:'#a9cbd3',deco:'invpyr'});
+ const orangerie=hall(1420,170,96,"MUSÉE DE L'ORANGERIE",'#d8ccb0','',260);
+ // The Seine between its quay walls (a steep drop: terrain never blocks walking, but a Stage 2 kaiju is refused the step into water over its head unless a deck is there).
+ const ground:[number,number][]=[[0,G],[sc(S.x0),G],[sc(S.x0+S.quay),SURF+S.depth],[sc(S.x1-S.quay),SURF+S.depth],[sc(S.x1),G],[sc(W),G]];
+ const trees=parkTrees(L.trees[0],L.trees[1],[[1400,1610],[START-170,START+170]],13);
+ b=clearClutter(b,[[0,S.x1+80]],true);
+ b=clearClutter(b,[[CRYSTAL-140,CRYSTAL+140]]);
+ b={...b,buildings:[...b.buildings,...wings,pyr,inv,orangerie,...trees],street:b.street.filter(x=>x>sc(S.x1+60)),cars:b.cars.filter(x=>x>sc(S.x1+80))};
+ return {...b,ground,start:sc(START),water:[[sc(S.x0),sc(S.x1),SURF]],bands:true,current:[0,S.current],
+  // A bateau tied up against each quay (step aboard from the quay; the east one is where a Stage 2 kaiju coming from the gardens boards), one adrift that the current has carried down against the west one.
+  bateaux:[[sc(S.x1)-150,1],[sc(S.x0)+160,0],[sc(S.x0)-6,1]],
+  // The west half is gardens and river (a third of the level's value), so the exits open at half the destruction, not CONFIG.exitThreshold: one side's worth.
+  exitAt:PAR2.louvre.exitAt,crystal:sc(CRYSTAL),swarm:2,hives:[sc(L.wings[0][0]+120),sc(L.wings[1][0]+200),sc(6600),sc(1500)],guard:true,police:true,
+  units:[['soldier',sc(2600)],['apc',sc(3000)],['soldier',sc(5100)],['soldier',sc(6200)],['apc',sc(6900)],['soldier',sc(1700)]],
+  exits:{east:'Montparnasse and the Catacombs',west:'Versailles'}};
+}
 const PARIS:BlockDef[]=[
  // 1. Act 1 (Stage 1, cap 1). Île de la Cité: up out of a sewer outfall in the Seine.
  parCite(),
@@ -1337,15 +1404,13 @@ const PARIS:BlockDef[]=[
  parMarais(),
  // 3. Les Halles and Châtelet: the crystal under the Forum lifts the cap to 2, the Gendarmerie rolls in.
  parHalles(),
- // 4. Act 2 (Stage 2, cap 2). Opéra and the Grands Boulevards.
- {...cityLevel('par','Opéra and the Grands Boulevards',7,'district',parRep(PAR_TALL,5),[],{startStage:2,cap:2,tier:2}),swarm:2,hives:[sc(1200),sc(2500),sc(3800),sc(5300)],guard:true,police:true,air:[sc(2400),sc(4800)]},
- // 5. Champs-Élysées: the avenue and the Grand Palais.
- {...cityLevel('par','Champs-Élysées',8,'stronghold',parRep(PAR_ROW,5),[],{startStage:2,cap:2,tier:3},{target:6000}),
-  target:{x:sc(6000),label:'GRAND PALAIS',art:'command'},swarm:2,hives:[sc(1400),sc(3000),sc(4600)],guard:true,police:true,air:[sc(2600)]},
+ // 4. Act 2 (Stage 2, cap 2). Opéra and the Grands Boulevards: the Opéra's roof hive, iron and glass (PAR rework card 4).
+ parOpera(),
+ // 5. Champs-Élysées: the avenue, the flypast and the Grand Palais (iron, art `nave`).
+ parChamps(),
  // 6. The Louvre and the Tuileries: there and back from mid-map. The crystal under the inverted pyramid lifts the cap to 3. East exit leads on
- // to Montparnasse (the main route); the west exit, along the river, leads to the secret Versailles.
- {...cityLevel('par','The Louvre and the Tuileries',8,'district',`${parRep(PAR_LOW,3)},>2400,=,=,>4200,=,>5400,${parRep(PAR_LOW,2)}`,[],{startStage:2,cap:2,capLift:3,tier:3}),
-  start:sc(3840),crystal:sc(4400),swarm:2,hives:[sc(1000),sc(2000),sc(5800),sc(6800)],guard:true,exits:{east:'Montparnasse and the Catacombs',west:'Versailles'}},
+ // to Montparnasse (the main route); the west exit, across the Seine (ride a bateau-mouche, or wade at Stage 3), leads to the secret Versailles.
+ parLouvre(),
  // 7. Act 3 (Stage 3, cap 3). Montparnasse and the Catacombs: the one reworked level with the catacombs twist.
  {...cityLevel('par','Montparnasse and the Catacombs',8,'district',parRep(PAR_TALL,6),[],{startStage:3,cap:3,tier:4}),catacombs:true,swarm:3,hives:[sc(1300),sc(2600),sc(4100),sc(5600),sc(6900)],hivesAuto:true,guard:true,police:true,air:[sc(2600),sc(4400),sc(6400)]},
  // 8. Les Invalides: the Military Governor's command post.
