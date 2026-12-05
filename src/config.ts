@@ -682,6 +682,43 @@ export const BELIAL_BOSS = {hpScale:.8,speed:90,hold:300,kite:200,kiteSpeed:.8,f
  corrodeMax:3,corrodePerStack:.4,corrodeVuln:.15,corrodeFade:5,burnOff:4,
  diveEvery:4,diveTelegraph:.6,diveUnder:2.2,surfaceUnder:.6,surfaceRange:420,surfaceDamage:10,surfaceRadius:100,surfaceKnock:240,surfaceRecover:.8,crustEvery:3,swim:56};
 
+// Myrmex as a boss (PAR rework card 5; src/rival.ts, any boss level whose rival is Myrmex: Tour Eiffel, Free Play, Sydney's arena until the Sydney rework):
+// the player's own kit turned on the kaiju, played as THE AIR. He has `hpScale` x the shared boss health and keeps off the ground.
+export const MYRMEX_BOSS = {hpScale:.85,
+ // High points. He stands on a POST: one of the level's perches (RivalEnv `perches`, e.g. a climbing finale's ledges), else the top of a solid building
+ // between `roofMin` and `roofMax` px above the street and at least `roofWidth` px wide, else the AIR: he hangs `hoverHeight` px over the street (his feet),
+ // gliding down at `hoverSink` px/s and wing-beating back up (a `beatTime` s rise) whenever his feet drop to `hoverMin`. He picks the post (within
+ // `hopRange` px of him) that puts him nearest `prefer` px from the kaiju, never one within `crowd` px of it.
+ roofMin:120,roofMax:340,roofWidth:60,hoverHeight:250,hoverSink:40,hoverMin:170,beatTime:.35,hopRange:700,prefer:380,
+ // PERCH HOPPING: every `hopEvery` s on a post, or at once when the kaiju reaches him (within `crowd` px across and its feet within `crowdRise` px of his),
+ // a wing-buzz (`hopTelegraph` s) then a glide to the new post at `hopSpeed` px/s (at least `hopMin` s), arcing `hopArc` px up. A kaiju farther than
+ // `far` px away gets a hop toward it instead of a bomb. A roof post that falls, topples or is lifted under him sends him up to a new one at once.
+ hopEvery:6,hopTelegraph:.5,hopSpeed:560,hopMin:.45,hopArc:110,crowd:150,crowdRise:70,
+ // UP CLOSE, THE STING: with the kaiju within `stingRange` px across and below him, a `stingTelegraph` s wind-up (a shadow on the street where the kaiju
+ // stood, shrinking as he commits), then a `stingFlight` s dive onto that spot that cannot be staggered. A kaiju within `stingRadius` px of the landing
+ // (and not jumping clear) takes `stingDamage` (`stingKnock` shove) and `stingPoison` poison stacks. He lands on the street (his opening: `stingRecover` s)
+ // and wing-jumps back up to a post (`riseTime` s) after it. `stingCooldown` s before the next move.
+ stingRange:220,stingTelegraph:.7,stingFlight:.42,stingDamage:12,stingKnock:220,stingRadius:72,stingPoison:2,stingRecover:1.3,stingCooldown:.5,riseTime:.6,
+ // AT RANGE, VENOM BOMBS: from a post (up to `far` px from the kaiju) a `bombTelegraph` s wind-up (the stinger swells), then a bomb thrown from the stinger
+ // that lands on the kaiju's spot after `bombFlight` s under `bombGravity`. It bursts on the first thing it meets (the kaiju: `bombDamage`, `bombKnock`,
+ // `bombPoison` stacks; a building: `bombBuilding` damage; else the street or a roof) into a POISON CLOUD of radius `cloudRadius` that hangs `cloudSeconds` s,
+ // drifting `cloudDrift` px/s the way it was thrown and swelling by `cloudGrow` of its radius over its life (the player's cloud code). A kaiju in a cloud
+ // takes a poison stack at once and another every `cloudDose` s it stays in. At most `cloudMax` of his clouds at once (a new one replaces the oldest).
+ // Then `bombRecover` s winded and `bombCooldown` s before the next move.
+ far:900,bombTelegraph:.8,bombFlight:.9,bombGravity:900,bombDamage:10,bombKnock:80,bombPoison:1,bombBuilding:20,bombSize:10,
+ cloudRadius:90,cloudSeconds:5,cloudDrift:18,cloudGrow:.3,cloudMax:3,cloudDose:.8,bombRecover:.7,bombCooldown:1.2,
+ // ULTIMATE, THE SWARM: once per fight, below `swarmBelow` of his health, planted on his post for `swarmCharge` s (the abdomen swells), then `swarmCount`
+ // drones that go for the kaiju only: `droneSpeed` px/s, living `droneLife` s, each stinging at most every `droneSting` s for `droneDamage` and a poison
+ // stack. A hit of `swarmBreak` strength (a Heavy or an Ultimate) in the charge breaks it up (spent, `swarmStagger` s staggered). Either way it is spent;
+ // after the release he is winded `swarmRecover` s. At most `droneCap` of his drones at once. Acid (and Tlézcatl's flame) kills them as it kills wild drones.
+ swarmBelow:.5,swarmCharge:1.6,swarmBreak:220,swarmStagger:2.4,swarmCount:18,droneLife:7,droneSpeed:230,droneSting:1.2,droneDamage:.6,droneCap:30,swarmRecover:1.2,swarmCooldown:1,
+ // POISON on the kaiju (HUD pips): up to `poisonMax` stacks; every `poisonTick` s it takes `poisonDamage` per stack (damage over time, not vulnerability).
+ // A dose resets the clock: `poisonSeconds` s after the last dose a stack wears off, then another every `poisonStep` s.
+ poisonMax:3,poisonTick:.5,poisonDamage:.4,poisonSeconds:3,poisonStep:1,
+ // LEGS HOOK (card 7's corrodable finale, only with `finale.legs`: RivalEnv `leg` is the tower section the kaiju is corroding): his bombs aim at the leg
+ // (the point of it nearest the kaiju), and every `legEvery` s while the kaiju stands within `legReach` px of it he sends `legDrones` drones at it.
+ legEvery:5,legDrones:4,legReach:140};
+
 // New York's Empire State finale (NYC rework card 6; `finale.perches` in src/levels.ts, tickClimbFinale in src/game.ts, the `perch` fields in src/rival.ts).
 // The tower is a staircase of setbacks: each ledge is `ledge` px wide (room for the kaiju and Tlézcatl side by side), the tiers rise to `tops`
 // (px above the street), the mast stands on the summit. Tlézcatl climbs ahead of the kaiju and fights from the ledges (the perches). He stays put

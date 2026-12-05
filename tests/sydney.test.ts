@@ -103,5 +103,5 @@ test('the wind twist is on in Sydney only, in its authored direction per level',
 test('real loop: Myrmex Arena loads Myrmex as the rival, under Sydney skies',async()=>{
  const h=await bootCampaign(.75,{city:'syd'});
  try{h.test().gotoCity('syd',4);h.step(20);const s=h.state();assert.equal(s.cityCode,'SYD');assert.ok(s.rival,'a rival');assert.equal(s.bossName,'Myrmex');
-  const {CAMPAIGN:P}=await import('../src/config.ts');assert.equal(s.bossHP,P.bossHP*(1+2.5*.1),'difficulty 2.5');}finally{h.release();h.cleanup();}
+  const {CAMPAIGN:P,MYRMEX_BOSS:MB}=await import('../src/config.ts');assert.equal(s.bossHP,P.bossHP*(1+2.5*.1)*MB.hpScale,'difficulty 2.5 (and his kit\'s hpScale, PAR card 5)');}finally{h.release();h.cleanup();}
 });

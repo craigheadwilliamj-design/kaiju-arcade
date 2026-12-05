@@ -1,11 +1,11 @@
 // M4 conventional-HP rival: shared temporary moveset so the campaign is playable.
 // M5 replaces this with individual kaiju attacks, stages and Ultimate behavior.
 import {groundAt} from './terrain.ts';
-import {CAMPAIGN as P,CONFIG as C,KAIBAN_BOSS as KB,TLEZCATL_BOSS as TB,BELIAL_BOSS as BB,EMPIRE as EM} from './config.ts';
+import {CAMPAIGN as P,CONFIG as C,KAIBAN_BOSS as KB,TLEZCATL_BOSS as TB,BELIAL_BOSS as BB,MYRMEX_BOSS as MB,EMPIRE as EM} from './config.ts';
 import {partHit,solidParts} from './hitbox.ts';
 import {overlaps,solid,damageBuilding} from './rules.ts';import type {Building} from './rules.ts';
 import {segmentHits} from './military.ts';import type {Rect} from './military.ts';
-export type Rival=Rect&{hp:number,maxHP:number,dead:boolean,face:number,turn:number,cooldown:number,windup:number,attack:'melee'|'ranged'|'shotgun'|'stampede'|'jet'|'lob'|'dive'|'erupt'|'vomit'|'pounce'|'back'|'deluge'|'submerge',stagger:number,kb:number,shots:{x:number,y:number,vx:number,life:number}[],
+export type Rival=Rect&{hp:number,maxHP:number,dead:boolean,face:number,turn:number,cooldown:number,windup:number,attack:'melee'|'ranged'|'shotgun'|'stampede'|'jet'|'lob'|'dive'|'erupt'|'vomit'|'pounce'|'back'|'deluge'|'submerge'|'sting'|'bomb'|'hop'|'swarm',stagger:number,kb:number,shots:{x:number,y:number,vx:number,life:number}[],
  // The Golden Gate finale (src/game.ts): `dormant` = waiting in the fog, untouchable; `hidden` = vanished into the fog (untargetable);
  // `retreats` = at 0 health it retreats instead of falling (`retreating`, then `retreated` once gone, which also sets `dead`); `alpha` = how visible it is.
  dormant?:boolean,hidden?:boolean,retreats?:boolean,retreating?:boolean,retreated?:boolean,alpha?:number,
@@ -19,13 +19,25 @@ export type Rival=Rect&{hp:number,maxHP:number,dead:boolean,face:number,turn:num
  tlez?:boolean,flame?:Flame|null,globs?:Glob[],pools?:Pool[],dive?:{t:number,x0:number,x1:number,y0:number,y1:number}|null,mark?:number,ring?:{x:number,y:number,t:number}|null,erupted?:boolean,burn?:number,
  // The Empire State finale (src/game.ts tickClimbFinale): `perch` = the ledge he stands on (`y` the surface, `x0`..`x1` where he may stand); while set he owns his height (no snapping
  // to the street), never Magma Dives, flames steeply down the wall and his lava lands on the setback below the kaiju.
- perch?:{x0:number,x1:number,y:number}|null,
+ // Myrmex (MYRMEX_BOSS) stands on a perch too: a level perch, a roof (`roost` the building) or the AIR (`air`: he glides there, sinking and wing-beating back up).
+ perch?:{x0:number,x1:number,y:number,air?:boolean}|null,
  // Belial's boss moves (BELIAL_BOSS): `belial` switches them on; `spew` = an Acid Vomit stream under way (`t` s in, `mark` the x it was aimed at, `angle`, `pts`
  // the arc for drawing, `land` where it ends and `landOn` what it ended on); `leap` = a Pounce or back-pounce in the air; `puddles` = acid on the street; `drops`/`rain` =
  // the Deluge's rain in flight and its schedule; `deluged` = the one Deluge is spent; `kcorr` = corrosion on the KAIJU (`stacks`, `expo` seconds of exposure, `touched` this tick);
  // `press`/`struck` = how long the kaiju has crowded him / whether it landed a hit (they trigger the back-pounce); `backCool` = seconds until he may back-pounce again;
  // `under` = seconds left submerged (flood only, untargetable); `crust` = the crust he stands on (flood only); `ring` is the Pounce's landing ring for drawing.
- belial?:boolean,spew?:Spew|null,leap?:Leap|null,puddles?:Puddle[],drops?:Drop[],rain?:Rain|null,deluged?:boolean,kcorr?:{stacks:number,expo:number,touched:boolean},press?:number,struck?:boolean,backCool?:number,under?:number,crust?:Crust|null,acidTick?:number};
+ belial?:boolean,spew?:Spew|null,leap?:Leap|null,puddles?:Puddle[],drops?:Drop[],rain?:Rain|null,deluged?:boolean,kcorr?:{stacks:number,expo:number,touched:boolean},press?:number,struck?:boolean,backCool?:number,under?:number,crust?:Crust|null,acidTick?:number,
+ // Myrmex's boss moves (MYRMEX_BOSS): `myrmex` switches them on; `flight` = a hop, a sting dive or a rise under way; `bombs` = Venom Bombs in flight; `clouds` = his poison
+ // clouds; `drones` = his Swarm (and legs-hook) drones, which go for the kaiju only; `swarmed` = the one Swarm is spent; `kpois` = poison on the KAIJU (`stacks`, `t` s until a
+ // stack wears off, `tick` s to the next damage tick); `hopT` = seconds on this post; `hopTo` = the post a hop telegraph is aimed at; `roost` = the building whose roof he is on;
+ // `markY` = the surface a sting dives onto; `beat` = seconds left of a wing-beat back up (the air); `cloudT`/`legT` = the cloud dose and legs-hook drone timers; `clock` his own time.
+ myrmex?:boolean,flight?:Flight|null,bombs?:MBomb[],clouds?:Cloud[],drones?:Drone[],swarmed?:boolean,kpois?:{stacks:number,t:number,tick:number},hopT?:number,hopTo?:MPost|null,roost?:Building|null,markY?:number,beat?:number,cloudT?:number,legT?:number,clock?:number};
+// Myrmex: a post he can stand on (`air` = a spot in the sky; `b` = the building whose roof it is); a flight between posts or down onto the street; a bomb; a cloud; a drone.
+export type MPost={x0:number,x1:number,y:number,air?:boolean,b?:Building|null};
+export type Flight={kind:'hop'|'sting'|'rise',t:number,dur:number,x0:number,y0:number,x1:number,y1:number,arc:number,to:MPost|null};
+export type MBomb={x:number,y:number,vx:number,vy:number,floor:number,life:number};
+export type Cloud={x:number,y:number,r:number,life:number,max:number,vx:number};
+export type Drone={x:number,y:number,vx:number,vy:number,life:number,sting:number,seed:number};
 export type Spew={t:number,mark:number,angle:number,pts:[number,number][],land:[number,number]|null,landOn:'street'|'wall'|'kaiju'|'crust'|null,tick:number,hit:boolean};
 export type Leap={kind:'pounce'|'back',t:number,dur:number,x0:number,x1:number,y0:number,y1:number,height:number,crust:Crust|null};
 export type Puddle={x:number,w:number,y:number,life:number,max:number};
@@ -34,26 +46,31 @@ export type Rain={t:number,queue:{t:number,x:number}[],spawned:number};
 // A solid crust of cooled lava floating on the acid flood (card 7 owns them): `x`..`x+w` wide, its top at `y`; `dissolved` once Belial's vomit has eaten it.
 export type Crust={x:number,w:number,y:number,dissolved?:boolean};
 // What the world hands tickRival: `burnOff` = Tlezcatl's fire is on the kaiju right now (corrosion fades faster); `flood` = the acid flood's surface and crusts, only on a `finale.flood` level.
-export type RivalEnv={burnOff?:boolean,flood?:{surface:number,crusts:Crust[]}|null};
+// Myrmex: `perches` = the level's own high points (a finale's ledges; he hops between them instead of roofs); `leg` = the tower section the kaiju is corroding (card 7's
+// `finale.legs` only; null when the kaiju is not at one).
+export type RivalEnv={burnOff?:boolean,flood?:{surface:number,crusts:Crust[]}|null,perches?:{x0:number,x1:number,y:number}[]|null,leg?:{x0:number,x1:number}|null};
 export type Flame={t:number,tick:number,mx:number,my:number,angle:number,len:number,street:number|null,hit:boolean};
 export type Glob={x:number,y:number,vx:number,vy:number,grav:number,floor:number,damage:number,size:number,pool:number,poolSeconds:number,life:number};
 export type Pool={x:number,w:number,y:number,life:number,max:number,damage:number,fire?:boolean};
 export type Rock={x:number,y:number,vx:number,vy:number,life:number};
-export function createRival(worldWidth:number,city:number,boss=''):Rival{const hp=P.bossHP*(1+city*.1)*(boss==='Belial'?BB.hpScale:1);return {x:worldWidth-250,y:groundAt(worldWidth-250+P.bossWidth/2)-P.bossHeight,w:P.bossWidth,h:P.bossHeight,hp,maxHP:hp,dead:false,face:-1,turn:0,cooldown:1.5,windup:0,attack:'melee',stagger:0,kb:0,shots:[],...(boss==='Kaiban'?{kaiban:true,rocks:[],charge:null,combo:0,streak:0}:{}),...(boss==='Tlézcatl'?{tlez:true,flame:null,globs:[],pools:[],dive:null,ring:null,combo:0,erupted:false}:{}),...(boss==='Belial'?{belial:true,spew:null,leap:null,puddles:[],drops:[],rain:null,ring:null,combo:0,deluged:false,kcorr:{stacks:0,expo:0,touched:false},press:0,struck:false,backCool:0,under:0,crust:null,acidTick:0}:{})};}
-function clearKaiban(r:Rival){if(r.kaiban){r.rocks=[];r.charge=null;}if(r.tlez){r.flame=null;r.globs=[];r.pools=[];r.dive=null;r.ring=null;}if(r.belial){if(r.leap||r.under)r.y=groundAt(r.x+r.w/2)-r.h;r.spew=null;r.leap=null;r.puddles=[];r.drops=[];r.rain=null;r.ring=null;r.under=0;r.crust=null;r.press=0;r.struck=false;r.kcorr={stacks:0,expo:0,touched:false};}}
+export function createRival(worldWidth:number,city:number,boss=''):Rival{const hp=P.bossHP*(1+city*.1)*(boss==='Belial'?BB.hpScale:boss==='Myrmex'?MB.hpScale:1);return {x:worldWidth-250,y:groundAt(worldWidth-250+P.bossWidth/2)-P.bossHeight,w:P.bossWidth,h:P.bossHeight,hp,maxHP:hp,dead:false,face:-1,turn:0,cooldown:1.5,windup:0,attack:'melee',stagger:0,kb:0,shots:[],...(boss==='Kaiban'?{kaiban:true,rocks:[],charge:null,combo:0,streak:0}:{}),...(boss==='Tlézcatl'?{tlez:true,flame:null,globs:[],pools:[],dive:null,ring:null,combo:0,erupted:false}:{}),...(boss==='Belial'?{belial:true,spew:null,leap:null,puddles:[],drops:[],rain:null,ring:null,combo:0,deluged:false,kcorr:{stacks:0,expo:0,touched:false},press:0,struck:false,backCool:0,under:0,crust:null,acidTick:0}:{}),...(boss==='Myrmex'?{myrmex:true,perch:null,flight:null,bombs:[],clouds:[],drones:[],swarmed:false,kpois:{stacks:0,t:0,tick:0},hopT:0,hopTo:null,roost:null,beat:0,cloudT:0,legT:0,clock:0}:{})};}
+function clearKaiban(r:Rival){if(r.kaiban){r.rocks=[];r.charge=null;}if(r.tlez){r.flame=null;r.globs=[];r.pools=[];r.dive=null;r.ring=null;}if(r.belial){if(r.leap||r.under)r.y=groundAt(r.x+r.w/2)-r.h;r.spew=null;r.leap=null;r.puddles=[];r.drops=[];r.rain=null;r.ring=null;r.under=0;r.crust=null;r.press=0;r.struck=false;r.kcorr={stacks:0,expo:0,touched:false};}
+ if(r.myrmex){r.flight=null;r.bombs=[];r.clouds=[];r.drones=[];r.hopTo=null;r.beat=0;r.cloudT=0;r.kpois={stacks:0,t:0,tick:0};if(r.dead){r.perch=null;r.roost=null;r.y=groundAt(r.x+r.w/2)-r.h;}}}
 const erupting=(r:Rival)=>!!r.tlez&&r.attack==='erupt'&&r.windup>0;
 export function hitRival(r:Rival,damage:number,source='player',strength=0,direction=1){if(r.dead||r.retreating||r.dormant||r.hidden||(r.under??0)>0||source!=='player'||damage<=0)return 0;const actual=Math.min(r.hp,damage);r.hp-=actual;if(r.belial)r.struck=true;if(r.hp<=0&&r.retreats){r.hp=0;r.retreating=true;r.windup=0;r.shots=[];r.kb=0;clearKaiban(r);}else if(r.hp<=0){r.dead=true;r.windup=0;r.shots=[];r.kb=0;clearKaiban(r);}else if(erupting(r)){if(strength>=TB.eruptBreak){r.windup=0;r.stagger=Math.max(r.stagger,TB.eruptStagger);r.cooldown=TB.eruptStagger+TB.eruptCooldown;r.kb=direction*strength*.4;}}
  else if(r.belial&&r.attack==='deluge'&&r.windup>0){if(strength>=BB.delugeBreak){r.windup=0;r.stagger=Math.max(r.stagger,BB.delugeStagger);r.cooldown=BB.delugeStagger+BB.delugeCooldown;r.kb=direction*strength*.4;}}
- else if(strength>=150&&!r.charge&&!r.flame&&!r.dive&&!r.leap&&!r.spew){r.stagger=Math.max(r.stagger,.3);r.windup=0;r.kb=direction*strength*.4;}return actual;}
+ else if(r.myrmex&&r.attack==='swarm'&&r.windup>0){if(strength>=MB.swarmBreak){r.windup=0;r.stagger=Math.max(r.stagger,MB.swarmStagger);r.cooldown=MB.swarmStagger+MB.swarmCooldown;}}
+ else if(strength>=150&&!r.charge&&!r.flame&&!r.dive&&!r.leap&&!r.spew&&!r.flight){r.stagger=Math.max(r.stagger,.3);r.windup=0;r.kb=direction*strength*.4;}return actual;}
 export function tickRival(r:Rival,dt:number,player:Rect,worldWidth:number,buildings:Building[],env:RivalEnv={}){
  const hits:{damage:number,strength:number,direction:number}[]=[];if(r.dead||r.retreating)return hits;
  const desired=player.x+player.w/2>=r.x+r.w/2?1:-1;
  // Belial: how long the kaiju has crowded him (within claw range), reset once it backs off.
  if(r.belial){r.backCool=Math.max(0,(r.backCool??0)-dt);if(Math.abs(player.x+player.w/2-r.x-r.w/2)<P.bossRange+r.w){r.press=(r.press??0)+dt;}else{r.press=0;r.struck=false;}}
  // Kaiban locks his facing for a Stampede (the bellow shows the lane, the charge runs down it).
- if(r.charge||r.flame||r.dive||(r.attack==='stampede'&&r.windup>0)||(r.tlez&&r.attack!=='melee'&&r.windup>0)||r.spew||r.leap||(r.belial&&r.attack!=='melee'&&r.windup>0)){r.turn=0;}
+ if(r.charge||r.flame||r.dive||(r.attack==='stampede'&&r.windup>0)||(r.tlez&&r.attack!=='melee'&&r.windup>0)||r.spew||r.leap||r.flight||((r.belial||r.myrmex)&&r.attack!=='melee'&&r.windup>0)){r.turn=0;}
  else if(desired!==r.face){r.turn+=dt;if(r.turn>=P.bossTurnDelay){r.face=desired;r.turn=0;}}else r.turn=0;
  r.cooldown=Math.max(0,r.cooldown-dt);r.stagger=Math.max(0,r.stagger-dt);
+ if(r.myrmex){tickMyrmex(r,dt,player,worldWidth,buildings,env,hits);return hits;}
  if(r.belial&&!r.leap&&(r.under??0)<=0)r.y=standY(r,env);
  if(r.stagger<=0){
  if(r.windup>0){r.windup=Math.max(0,r.windup-dt);if(r.windup===0){
@@ -328,3 +345,108 @@ function tickAcid(r:Rival,dt:number,player:Rect,worldWidth:number,buildings:Buil
  r.puddles=r.puddles!.filter(p=>p.life>0);
  if(wet){touch(r,dt);if(r.acidTick===0){r.acidTick=BB.puddleTick;hits.push({damage:BB.puddleDamage,strength:0,direction:1});}}
  fade(r,dt,env);}
+
+// ---- Myrmex's kit (MYRMEX_BOSS). The air: he stands on a post (`r.perch`: a level perch, a roof, or a spot in the sky), hops between posts, and only
+// comes down to sting. Bombs, clouds, drones and the poison on the kaiju tick whatever he is doing.
+const clampN=(v:number,a:number,b:number)=>Math.max(a,Math.min(b,v));
+const samePost=(p:MPost,q:{x0:number,x1:number,y:number}|null|undefined)=>!!q&&Math.abs(p.x0-q.x0)<1&&Math.abs(p.x1-q.x1)<1&&Math.abs(p.y-q.y)<1;
+// Where on a post he stands: as near the kaiju as the post allows (the middle of one narrower than he is).
+const standOn=(p:MPost,r:Rival,pcx:number)=>p.x1-p.x0<=r.w?(p.x0+p.x1)/2-r.w/2:clampN(pcx-r.w/2,p.x0,p.x1-r.w);
+// Every post he could take: the level's perches when it hands any in, else every roof in the band roofMin..roofMax above the street.
+export function myrmexPosts(r:Rival,buildings:Building[],env:RivalEnv):MPost[]{void r;
+ if(env.perches?.length)return env.perches.map(p=>({x0:p.x0,x1:p.x1,y:p.y}));
+ const out:MPost[]=[];
+ for(const b of buildings){if(!solid(b)||b.hpNow<=0||b.topple||b.lifted)continue;const ps=solidParts(b);if(!ps.length)continue;
+  const top=ps.reduce((m,p)=>p.y<m.y?p:m),rise=groundAt(top.x+top.w/2)-top.y;
+  if(rise>=MB.roofMin&&rise<=MB.roofMax&&top.w>=MB.roofWidth)out.push({x0:top.x,x1:top.x+top.w,y:top.y,b});}
+ return out;}
+// The post to go to: within hopRange of him, not crowded by the kaiju, nearest `prefer` px from it; failing that, a spot in the air `prefer` px off
+// the kaiju on his side (the other side at the world's edge), as far as a hop takes him.
+export function pickPost(r:Rival,player:Rect,worldWidth:number,buildings:Building[],env:RivalEnv):MPost{
+ const pcx=player.x+player.w/2,rc=r.x+r.w/2;let best:MPost|null=null,score=1e9;
+ for(const p of myrmexPosts(r,buildings,env)){if(samePost(p,r.perch))continue;const sx=standOn(p,r,pcx)+r.w/2;if(Math.abs(sx-rc)>MB.hopRange)continue;
+  const d=Math.abs(sx-pcx);if(d<MB.crowd)continue;const s=Math.abs(d-MB.prefer);if(s<score){score=s;best=p;}}
+ if(best)return best;
+ const side=rc>=pcx?1:-1;let x=pcx+side*MB.prefer;if(x<r.w||x>worldWidth-r.w)x=pcx-side*MB.prefer;
+ x=clampN(clampN(x,rc-MB.hopRange,rc+MB.hopRange),r.w/2,worldWidth-r.w/2);
+ return {x0:x-r.w/2,x1:x+r.w/2,y:groundAt(x)-MB.hoverHeight,air:true};}
+// Time the telegraph of a move takes (for drawing and tests).
+export const myrmexTelegraph=(attack:Rival['attack'])=>attack==='sting'?MB.stingTelegraph:attack==='bomb'?MB.bombTelegraph:attack==='hop'?MB.hopTelegraph:attack==='swarm'?MB.swarmCharge:P.bossTelegraph;
+// Where a bomb is aimed: the kaiju's spot, or (the legs hook) the point of the leg it is corroding nearest to it.
+const bombAim=(player:Rect,env:RivalEnv)=>{const pcx=player.x+player.w/2,l=env.leg;return l?clampN(pcx,l.x0,l.x1):pcx;};
+// Starts a move's telegraph (also the debug hook's way in).
+export function beginMyrmex(r:Rival,move:Rival['attack'],player:Rect,buildings:Building[]=[],env:RivalEnv={},worldWidth=1e6){
+ const pcx=player.x+player.w/2;r.attack=move;
+ if(move==='swarm')r.swarmed=true;
+ if(move==='sting'){r.mark=pcx;r.markY=surfaceBelow(buildings,pcx,player.y+player.h-4);}
+ if(move==='bomb')r.mark=bombAim(player,env);
+ if(move==='hop')r.hopTo=pickPost(r,player,worldWidth,buildings,env);
+ r.windup=myrmexTelegraph(move);}
+// Puts him on a post at once (a level's start, the debug hook).
+export function setPost(r:Rival,p:MPost,pcx:number){r.flight=null;r.perch={x0:p.x0,x1:p.x1,y:p.y,...(p.air?{air:true}:{})};r.roost=p.b??null;r.x=standOn(p,r,pcx);r.y=p.y-r.h;r.hopT=0;r.beat=0;}
+function flyTo(r:Rival,p:MPost,kind:Flight['kind'],pcx:number){const x1=standOn(p,r,pcx),y1=p.y-r.h,d=Math.hypot(x1-r.x,y1-r.y);
+ r.flight={kind,t:0,dur:kind==='hop'?Math.max(MB.hopMin,d/MB.hopSpeed):MB.riseTime,x0:r.x,y0:r.y,x1,y1,arc:kind==='hop'?MB.hopArc:40,to:p};r.perch=null;r.roost=null;r.beat=0;}
+// Poison on the kaiju: a dose adds stacks (up to poisonMax) and restarts the clock.
+function dose(r:Rival,n:number){const p=r.kpois!;if(p.stacks<=0)p.tick=MB.poisonTick;p.stacks=Math.min(MB.poisonMax,p.stacks+n);p.t=MB.poisonSeconds;}
+function spawnDrones(r:Rival,n:number){const ds=r.drones!,cx=r.x+r.w/2-r.face*r.w*.25,cy=r.y+r.h*.55;
+ for(let i=0;i<n&&ds.length<MB.droneCap;i++){const a=-Math.PI*(.1+.8*Math.random()),v=MB.droneSpeed*(.8+Math.random()*.6);
+  ds.push({x:cx,y:cy,vx:Math.cos(a)*v,vy:Math.sin(a)*v,life:MB.droneLife*(.85+Math.random()*.3),sting:.4+Math.random()*.4,seed:Math.random()*100});}}
+function throwBomb(r:Rival,buildings:Building[]){const x0=r.x+r.w/2-r.face*r.w*.2,y0=r.y+r.h*.2,mark=r.mark??x0,floor=surfaceBelow(buildings,mark,y0),T=MB.bombFlight,g=MB.bombGravity;
+ r.bombs!.push({x:x0,y:y0,vx:(mark-x0)/T,vy:(floor-2-y0-.5*g*T*T)/T,floor,life:T+1});}
+function addCloud(r:Rival,x:number,y:number,dir:number){const cs=r.clouds!;if(cs.length>=MB.cloudMax)cs.splice(cs.indexOf(cs.reduce((m,q)=>q.life<m.life?q:m)),1);
+ cs.push({x,y:y-MB.cloudRadius*.35,r:MB.cloudRadius,life:MB.cloudSeconds,max:MB.cloudSeconds,vx:(dir||1)*MB.cloudDrift});}
+const inCloud=(c:Cloud,b:Rect)=>{const nx=clampN(c.x,b.x,b.x+b.w),ny=clampN(c.y,b.y,b.y+b.h);return (nx-c.x)**2+(ny-c.y)**2<=c.r*c.r;};
+function tickMyrmex(r:Rival,dt:number,player:Rect,worldWidth:number,buildings:Building[],env:RivalEnv,hits:Hit[]){
+ r.clock=(r.clock??0)+dt;const pcx=player.x+player.w/2,pf=player.y+player.h;
+ tickVenom(r,dt,player,worldWidth,buildings,hits);
+ if(r.flight){tickFlight(r,dt,player,hits);return;}
+ // A roof that goes from under him (down, toppling, lifted, or shorter than it was) sends him up to another post at once.
+ const rb=r.roost;if(r.perch&&rb&&(!solid(rb)||rb.hpNow<=0||rb.topple||rb.lifted||Math.abs(Math.min(...solidParts(rb).map(p=>p.y))-r.perch.y)>2)){r.windup=0;flyTo(r,pickPost(r,player,worldWidth,buildings,env),'rise',pcx);return;}
+ // In the air he glides down slowly and wing-beats back up to hoverHeight when he gets as low as hoverMin.
+ const pr=r.perch;if(pr?.air){const top=groundAt(r.x+r.w/2)-MB.hoverHeight;
+  if((r.beat??0)>0){r.beat=Math.max(0,r.beat!-dt);pr.y=Math.max(top,pr.y-(MB.hoverHeight-MB.hoverMin)/MB.beatTime*dt);}
+  else{pr.y+=MB.hoverSink*dt;if(groundAt(r.x+r.w/2)-pr.y<=MB.hoverMin)r.beat=MB.beatTime;}}
+ if(pr){r.x=pr.x1-pr.x0<=r.w?(pr.x0+pr.x1)/2-r.w/2:clampN(r.x,pr.x0,pr.x1-r.w);r.y=pr.y-r.h;r.hopT=(r.hopT??0)+dt;}
+ if(r.stagger>0)return;
+ // On the street (his first moment, or after a sting): a wing-jump back up.
+ if(!pr){r.windup=0;flyTo(r,pickPost(r,player,worldWidth,buildings,env),'rise',pcx);return;}
+ if(r.windup>0){r.windup=Math.max(0,r.windup-dt);if(r.windup>0)return;
+  if(r.attack==='hop'){flyTo(r,r.hopTo??pickPost(r,player,worldWidth,buildings,env),'hop',pcx);r.hopTo=null;}
+  else if(r.attack==='sting'){const m=r.mark??pcx,x1=clampN(m-r.w/2,0,worldWidth-r.w),y1=(r.markY??groundAt(m))-r.h;r.flight={kind:'sting',t:0,dur:MB.stingFlight,x0:r.x,y0:r.y,x1,y1,arc:-30,to:null};r.perch=null;r.roost=null;r.beat=0;}
+  else if(r.attack==='bomb'){throwBomb(r,buildings);r.stagger=MB.bombRecover;r.cooldown=MB.bombRecover+MB.bombCooldown;}
+  else if(r.attack==='swarm'){spawnDrones(r,MB.swarmCount);r.stagger=MB.swarmRecover;r.cooldown=MB.swarmRecover+MB.swarmCooldown;}
+  return;}
+ // The legs hook: a kaiju working the leg gets drones sent at it every legEvery s.
+ const leg=env.leg;if(leg&&pcx>=leg.x0-MB.legReach&&pcx<=leg.x1+MB.legReach){r.legT=(r.legT??0)-dt;if(r.legT<=0){spawnDrones(r,MB.legDrones);r.legT=MB.legEvery;}}else r.legT=0;
+ if(r.cooldown>0)return;
+ const rc=r.x+r.w/2,dx=Math.abs(pcx-rc),frac=r.hp/r.maxHP,crowded=dx<MB.crowd&&Math.abs(pf-feet(r))<MB.crowdRise,below=pf>feet(r)+20;
+ const move:Rival['attack']=!r.swarmed&&frac<MB.swarmBelow?'swarm':crowded?'hop':dx<=MB.stingRange&&below?'sting':(r.hopT??0)>=MB.hopEvery?'hop':dx<=MB.far?'bomb':'hop';
+ beginMyrmex(r,move,player,buildings,env,worldWidth);}
+function tickFlight(r:Rival,dt:number,player:Rect,hits:Hit[]){const f=r.flight!;f.t+=dt;const k=Math.min(1,f.t/f.dur);r.x=lerp(f.x0,f.x1,k);r.y=lerp(f.y0,f.y1,k)-4*f.arc*k*(1-k);if(k<1)return;
+ r.flight=null;r.x=f.x1;r.y=f.y1;r.face=desiredFace(r,player);
+ if(f.kind==='sting'){r.perch=null;r.roost=null;const cx=r.x+r.w/2,fy=feet(r),pcx=player.x+player.w/2;r.ring={x:cx,y:fy,t:0};
+  if(Math.abs(pcx-cx)<=MB.stingRadius+player.w/2&&player.y+player.h>fy-60){hits.push({damage:MB.stingDamage,strength:MB.stingKnock,direction:pcx>=cx?1:-1});dose(r,MB.stingPoison);}
+  r.stagger=MB.stingRecover;r.cooldown=MB.stingRecover+MB.stingCooldown;return;}
+ setPost(r,f.to!,player.x+player.w/2);r.x=f.x1;r.cooldown=Math.max(r.cooldown,f.kind==='hop'?.5:.3);}
+// Bombs in flight, his clouds, his drones and the poison on the kaiju.
+function tickVenom(r:Rival,dt:number,player:Rect,worldWidth:number,buildings:Building[],hits:Hit[]){
+ if(r.ring){r.ring.t+=dt;if(r.ring.t>.6)r.ring=null;}
+ const s=MB.bombSize;
+ for(const b of r.bombs!){b.vy+=MB.bombGravity*dt;b.x+=b.vx*dt;b.y+=b.vy*dt;b.life-=dt;const box={x:b.x-s/2,y:b.y-s/2,w:s,h:s},dir=Math.sign(b.vx)||1;
+  if(overlaps(box,player)){hits.push({damage:MB.bombDamage,strength:MB.bombKnock,direction:dir});dose(r,MB.bombPoison);addCloud(r,b.x,b.y+MB.cloudRadius*.35,dir);b.life=0;continue;}
+  if(b.vy>0){const wall=buildings.find(q=>solid(q)&&partHit(q,box,true));if(wall){const q=partHit(wall,box,true)!;if(Math.abs(q.y-b.floor)>8)damageBuilding(wall,MB.bombBuilding,'impact');addCloud(r,b.x,Math.abs(q.y-b.floor)<=8?b.floor:b.y,dir);b.life=0;continue;}}
+  if(b.y>=Math.min(b.floor,groundAt(b.x))-2){addCloud(r,b.x,Math.min(b.floor,groundAt(b.x)),dir);b.life=0;}}
+ r.bombs=r.bombs!.filter(b=>b.life>0&&b.x>=0&&b.x<worldWidth);
+ let wet=false;for(const c of r.clouds!){c.life-=dt;c.x+=c.vx*dt;c.r=MB.cloudRadius*(1+MB.cloudGrow*(1-Math.max(0,c.life)/c.max));if(c.life>0&&inCloud(c,player))wet=true;}
+ r.clouds=r.clouds!.filter(c=>c.life>0);
+ if(wet){r.cloudT=(r.cloudT??0)-dt;if(r.cloudT<=0){dose(r,1);r.cloudT=MB.cloudDose;}}else r.cloudT=0;
+ const tx=player.x+player.w/2,ty=player.y+player.h*.4,v=MB.droneSpeed;
+ for(const d of r.drones!){d.life-=dt;d.sting-=dt;const dx=tx-d.x,dy=ty-d.y,dist=Math.hypot(dx,dy)||1,wob=Math.sin((r.clock??0)*7+d.seed)*.7;
+  const ax=(dx/dist*Math.cos(wob)-dy/dist*Math.sin(wob))*v,ay=(dy/dist*Math.cos(wob)+dx/dist*Math.sin(wob))*v;
+  d.vx+=(ax-d.vx)*Math.min(1,dt*3);d.vy+=(ay-d.vy)*Math.min(1,dt*3);d.x+=d.vx*dt;d.y+=d.vy*dt;
+  if(d.sting<=0&&overlaps({x:d.x-6,y:d.y-6,w:12,h:12},player)){d.sting=MB.droneSting;hits.push({damage:MB.droneDamage,strength:0,direction:Math.sign(d.vx)||1});dose(r,1);d.vx=-d.vx*.8;d.vy=-Math.abs(d.vy)*.6-50;}}
+ r.drones=r.drones!.filter(d=>d.life>0&&d.x>-50&&d.x<worldWidth+50);
+ const p=r.kpois!;if(p.stacks>0){p.tick-=dt;if(p.tick<=0){p.tick+=MB.poisonTick;hits.push({damage:MB.poisonDamage*p.stacks,strength:0,direction:1});}
+  p.t-=dt;if(p.t<=0){p.stacks--;p.t=MB.poisonStep;if(p.stacks<=0){p.stacks=0;p.t=0;p.tick=0;}}}}
+// Acid (and Tlézcatl's flame) kills his drones the way it kills wild ones: every drone within `rad` of (x, y). Returns how many.
+export function killRivalDrones(r:Rival,x:number,y:number,rad:number){if(!r.drones?.length)return 0;const r2=rad*rad,n=r.drones.length;r.drones=r.drones.filter(d=>(d.x-x)**2+(d.y-y)**2>=r2);return n-r.drones.length;}
