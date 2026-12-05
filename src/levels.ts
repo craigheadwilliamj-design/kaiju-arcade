@@ -2,7 +2,7 @@ import type {Part} from './hitbox.ts';
 // `landmark`: a named, high-value tower drawn with its own crown and always-visible name banner.
 // `cache`: an ordinary-looking building hiding a crystal vein; it glints faintly and pays out when destroyed.
 // `role`: a structure with a job in the city (src/city.ts). `roof`: a rooftop fixture on an ordinary building.
-export type BuildingSpec={x:number,w:number,h:number,hp:number,value:number,kind:'tiny'|'medium'|'large',upperDeck?:boolean,label:string,color:string,landmark?:boolean,cache?:boolean,role?:'substation'|'depot'|'armory'|'hydrant'|'powerhouse',roof?:'radar'|'tank'|'sign'|'crab'|'helipad'|'billboard'|'ball',shape?:string,prop?:string,parts?:Part[],deco?:string,explosive?:boolean,slab?:boolean,board?:boolean,lean?:number,tarp?:number,iron?:boolean};
+export type BuildingSpec={x:number,w:number,h:number,hp:number,value:number,kind:'tiny'|'medium'|'large',upperDeck?:boolean,label:string,color:string,landmark?:boolean,cache?:boolean,role?:'substation'|'depot'|'armory'|'hydrant'|'powerhouse',roof?:'radar'|'tank'|'sign'|'crab'|'helipad'|'billboard'|'ball',shape?:string,prop?:string,parts?:Part[],deco?:string,explosive?:boolean,slab?:boolean,board?:boolean,lean?:number,tarp?:number,iron?:boolean,comb?:boolean};
 // `parts`: the hitbox silhouette (src/hitbox.ts); omitted means one box, the whole footprint.
 // `prop`: street junk (a walk-through breakable: hot dog cart, trash can, taco stand, advertising column, café table, market stall,
 // vending machine), drawn per kind.
@@ -29,7 +29,7 @@ const NEW_YORK_BLOCK_ONE_AUTHORED:BuildingSpec[]=[
  {x:3460,w:100,h:122,hp:90,value:100,kind:'medium',label:'SHOP',color:'#b2826f'},
 ];
 
-import {CONFIG,BUILDING_PRESETS,MAINS,SF,GAS,BRIDGE,GATE,EMPIRE,CONEY,NYC2,NYC5,BULL,MEX1,MEX2,MEX3,LEAN,FLAG,TARP,ANGEL,STONE,AZTECA,XOCHI,PAR1,PAR2,DRAIN} from './config.ts';
+import {CONFIG,BUILDING_PRESETS,MAINS,SF,GAS,BRIDGE,GATE,EMPIRE,CONEY,NYC2,NYC5,BULL,MEX1,MEX2,MEX3,LEAN,FLAG,TARP,ANGEL,STONE,AZTECA,XOCHI,PAR1,PAR2,PAR3,DRAIN} from './config.ts';
 import {shapeParts} from './hitbox.ts';
 import {VEHICLE_SPECS} from './vehicles.ts';
 import {profileFrom,profileY} from './terrain.ts';
@@ -100,7 +100,7 @@ export const CITIES:City[]=[
 // street damage, destructible only by deliberate force; the street round it is cleared into a plaza). Target art `fort` is Castle Clinton, `exchange` the NYSE command post. `spawn` x the kaiju starts at (like `start` but
 // without making the level a there-and-back with a west exit): The Battery starts in the harbour, over a `bands` water span with a seabed `ground` profile.
 export type BlockDef={name:string,screens:number,kind:'district'|'stronghold'|'boss',startStage?:1|2|3,cap?:1|2|3,capLift?:2|3,tier?:number,secret?:boolean,buildings:BuildingSpec[],street:number[],cars:number[],start?:number,grids?:[number,number][],poles?:number[],ground?:[number,number][],water?:[number,number,number][],bridge?:{x0:number,x1:number,spans:number,rise?:number,more?:[number,number,number][]},subway?:[number,number][],elevated?:[number,number],bands?:boolean,tunnel?:'deep',boats?:number[],wind?:1|-1,
- target?:{x:number,label:string,art:'clock'|'command'|'pyramid'|'cutter'|'fort'|'exchange'|'arena'|'terminal'|'palace'|'campo'|'mairie'|'nave',scale?:number,launch?:boolean,iron?:boolean},pocket?:{x0:number,x1:number,hp:number},garage?:[number,number][],police?:boolean,air?:number[],swat?:number[],
+ target?:{x:number,label:string,art:'clock'|'command'|'pyramid'|'cutter'|'fort'|'exchange'|'arena'|'terminal'|'palace'|'campo'|'mairie'|'nave'|'invalides',scale?:number,launch?:boolean,iron?:boolean},pocket?:{x0:number,x1:number,hp:number},garage?:[number,number][],police?:boolean,air?:number[],swat?:number[],
  guard?:boolean,lanterns?:[number,number,number][],crystal?:number,streetcars?:number[],cablecars?:number[],trolleys?:number[],firetrucks?:number[],pier?:{x0:number,x1:number},
  // Phase 4 (SF Act 2), all opt-in. See the notes below.
  units?:[('police'|'patrol'|'soldier'|'helicopter'|'apc'|'tank'|'emplacement'|'artillery'),number,number?][],garrison?:[('police'|'patrol'|'soldier'|'helicopter'|'apc'|'tank'|'emplacement'|'artillery'),number][],cableLines?:[number,number][],tumble?:[number,number],
@@ -129,6 +129,11 @@ export type BlockDef={name:string,screens:number,kind:'district'|'stronghold'|'b
  // jets (the `jet` unit) strafes down the avenue from the east trailing tricolour smoke; a corroded jet comes down (src/config.ts FLYPAST). Bateaux-mouches on a level
  // with `bateaux` are rideable (XOCHI.rideStage, XOCHI.ride): a small enough kaiju standing on the deck is carried, and corrosion or a heavy hit sinks one. Target art `nave` is the Grand Palais.
  hiveBig?:number,flypast?:{every:number,size:number},
+ // Paris Act 3 (card 6), all opt-in. `galleries` [x0, x1] world-x lines of catacomb gallery under the street (src/config.ts GALLERY; Montparnasse only): a heavy landing within
+ // GALLERY.reach of one starts a cave-in that runs along it both ways to its ends, opening a catacomb pit and dropping every troop, vehicle and building it passes; each collapses once.
+ // `comb` on a building (BuildingSpec): an infested building, packed with nest (comb shows through its windows); when it breaks it releases HIVE.comb.perScreen wild drones per screen of
+ // its width from its whole footprint (Les Invalides). Target art `invalides` is the Hôtel des Invalides: the long classical front, the gilded dome, the Military Governor's command post.
+ galleries?:[number,number][],
  // Mexico City rework (card 2), opt-in: `volcano` is Popocatépetl's state on this level (1 wisp, 2 plume, 3 ash, 4 erupting; absent = today's skyline, state 0;
  // src/game.ts, CONFIG VOLCANO). `volcanoOn:'target'` (a level that starts at 3) switches to 4 when its stronghold target dies, once. `ashLate:x` (state 2) starts ash
  // falling after the kaiju passes x. Only the Mexico City route levels set them; the other cities and `mex-classic` never do.
@@ -1397,6 +1402,52 @@ function parLouvre():BlockDef{
   units:[['soldier',sc(2600)],['apc',sc(3000)],['soldier',sc(5100)],['soldier',sc(6200)],['apc',sc(6900)],['soldier',sc(1700)]],
   exits:{east:'Montparnasse and the Catacombs',west:'Versailles'}};
 }
+// ---- Paris Act 3 (PAR rework card 6): Montparnasse and the Catacombs, Les Invalides ----
+// Mark the ordinary buildings standing at the authored x spots as infested (`comb`): packed with nest, they release a swarm when they break.
+function combAt(b:BlockDef,xs:number[]):BlockDef{const at=xs.map(sc);return {...b,buildings:b.buildings.map(o=>o.kind!=='tiny'&&!o.landmark&&!o.deco&&at.some(x=>x>=o.x&&x<o.x+o.w)?{...o,comb:true}:o)};}
+// Level 7. Montparnasse and the Catacombs: the Boulevard du Montparnasse's rows, the Tour Montparnasse (the lone skyscraper, dark glass, climbable), the cemetery (low tombs among
+// the trees, no buildings), then Denfert-Rochereau: the Lion de Belfort on its plinth and the catacomb entrance pavilion, and the Left Bank's rows to the exit. The catacombs are under
+// every street (`catacombs`); three gallery lines run under the boulevard's row, under Denfert's row and under the last stretch with its emplacements: slam one and the cave-in runs.
+// The swarm is at 3: the roof hives burst on their own, and the Eiffel Tower's hive stands in the far skyline.
+function parMontparnasse():BlockDef{
+ const M=PAR3.mont,T=M.tower,[C0,C1]=M.cemetery,P=M.pavilion,theme=cityById('par');
+ let b=cityLevel('par','Montparnasse and the Catacombs',8,'district',
+  `>400,m,h,m,_,s,m,_,>${T.x+T.w+60},m,h,_,s,m,_,>${C1+80},m,h,_,>${P.x+P.w+80},m,h,m,_,s,l,_,m,h,_,s,m,_,h,m,_,s,m,h`,[],{startStage:3,cap:3,tier:4});
+ const ts=scaled({...BUILDING_PRESETS.L,x:T.x,w:T.w,h:T.h,hp:1800,value:1400,label:'TOUR MONTPARNASSE',color:'#2c3339',landmark:true,shape:'tower'}),tower={...ts,parts:shapeParts('tower',theme.style,ts.w,ts.h)};
+ // The cemetery and Denfert's plaza are open ground: nothing solid, no street junk, no parked cars.
+ b=clearClutter(b,[[C0,C1],[M.lion-150,P.x-20]],true);
+ // The cemetery: a tree every 200 (Central Park's tree drawing) with three tombs between each pair: headstones and the odd chapel tomb.
+ const trees:BuildingSpec[]=[],tombs:BuildingSpec[]=[];
+ for(let x=C0+40,k=0;x<C1-60;x+=200,k++){trees.push(scaled({x,w:27,h:70+(k*13)%34,hp:10,value:15,kind:'tiny' as const,label:'',color:['#4f7d4a','#5c8a4e','#436f43'][k%3],prop:'tree'}));
+  for(let t=0;t<3&&x+60+t*46<C1-40;t++){const w=t===1&&k%2?40:24,h=t===1&&k%2?40:20+((k+t)*5)%12;tombs.push(scaled({x:x+52+t*46,w,h,hp:12,value:30,kind:'tiny' as const,label:'',color:(k+t)%2?'#9a968a':'#b3ad9c',prop:'tomb'}));}}
+ const lion=scaled({x:M.lion-45,w:90,h:72,hp:80,value:120,kind:'tiny' as const,label:'',color:'#5a5248',deco:'lion'});
+ const pavilion=hall(P.x,P.w,P.h,'CATACOMBES','#cfc3a6','catapav',260);
+ b={...b,buildings:[...b.buildings,tower,...trees,...tombs,lion,pavilion],cars:b.cars.filter(x=>!(x>sc(C0-120)&&x<sc(P.x+P.w+40)))};
+ const galleries=M.galleries.map(([a,z])=>[sc(a),sc(z)] as [number,number]);
+ return {...b,catacombs:true,galleries,swarm:3,hives:[sc(1100),sc(2000),sc(4500),sc(5600),sc(6900)],hivesAuto:true,guard:true,police:true,air:[sc(2600),sc(4400),sc(6400)],
+  // A convoy on each gallery's street (the cave-in takes it), emplacements and a battery over the last one.
+  units:[['tank',sc(900)],['apc',sc(1150)],['soldier',sc(2900)],['tank',sc(4700)],['apc',sc(5050)],['soldier',sc(5300)],['emplacement',sc(6250)],['artillery',sc(6650)],['soldier',sc(7200)]]};
+}
+// Level 8. Les Invalides: the army's last stand. The Esplanade's open lawn from the Seine (little cover), the rows of the 7th, then the Hôtel des Invalides: the target is the Military
+// Governor's command post under the gilded dome (art `invalides`), its garrison dug in among infested blocks (`comb`: crack one over the troops and the swarm does the work), then the
+// École Militaire and the Champ de Mars at the exit end (the level reads west to east, so the story's west end is the engine's east). When the target falls the swarm rises (`swarmOn`).
+function parInvalides():BlockDef{
+ const I=PAR3.inv,T=I.T,[E0,E1]=I.esplanade,E=I.ecole,[M0,M1]=I.champ;
+ let b=cityLevel('par','Les Invalides',8,'stronghold',`>${E1+60},m,m,h,_,m,s,m,_,h,m,_,m,m,_,h,m,_,>${T+580},m,h,_`,[],{startStage:3,cap:3,tier:4},{target:T,ring:[-860,-700,-560,400,500]});
+ // The flanks: an infested block just off each end of the front, the garrison under them.
+ const flank=[T-500,T+220].map(x=>scaled({...BUILDING_PRESETS.h,x,label:'',color:'#cfc2a3',comb:true}));
+ const ecole=hall(E.x,E.w,E.h,'ÉCOLE MILITAIRE','#d8ccb0','ecole',700);
+ b=clearClutter(b,[[0,E1+40],[M0-60,M1+200]],true);
+ b=clearClutter({...b,buildings:[...b.buildings.filter(o=>!(o.kind!=='tiny'&&o.x<sc(E.x+E.w)&&o.x+o.w>sc(E.x))),...flank,ecole]},[[T-420,T+420]]);
+ // The lawns: the Esplanade's and the Champ de Mars' rows of trees.
+ const trees=[...parkTrees(E0,E1,[],31),...parkTrees(M0,M1,[],37)];
+ b={...b,buildings:[...b.buildings,...trees],cars:b.cars.filter(x=>x>sc(E1+40)&&x<sc(M0-200))};
+ // The blocks along the approach nearest the garrison are infested too.
+ b=combAt(b,[3150,3700,3780,T+620]);
+ return {...b,target:{x:sc(T),label:'LES INVALIDES',art:'invalides'},swarm:3,swarmOn:'target',hives:[sc(2200),sc(3300),sc(5600)],guard:true,police:true,air:[sc(2600),sc(4000)],
+  units:[['tank',sc(2400)],['soldier',sc(2900)],['apc',sc(3400)],['soldier',sc(3760)],['soldier',sc(5700)],['apc',sc(6300)],['soldier',sc(6900)]],
+  garrison:[['tank',-860],['soldier',-610],['emplacement',-300],['soldier',-200],['artillery',400],['soldier',470]]};
+}
 const PARIS:BlockDef[]=[
  // 1. Act 1 (Stage 1, cap 1). Île de la Cité: up out of a sewer outfall in the Seine.
  parCite(),
@@ -1411,11 +1462,10 @@ const PARIS:BlockDef[]=[
  // 6. The Louvre and the Tuileries: there and back from mid-map. The crystal under the inverted pyramid lifts the cap to 3. East exit leads on
  // to Montparnasse (the main route); the west exit, across the Seine (ride a bateau-mouche, or wade at Stage 3), leads to the secret Versailles.
  parLouvre(),
- // 7. Act 3 (Stage 3, cap 3). Montparnasse and the Catacombs: the one reworked level with the catacombs twist.
- {...cityLevel('par','Montparnasse and the Catacombs',8,'district',parRep(PAR_TALL,6),[],{startStage:3,cap:3,tier:4}),catacombs:true,swarm:3,hives:[sc(1300),sc(2600),sc(4100),sc(5600),sc(6900)],hivesAuto:true,guard:true,police:true,air:[sc(2600),sc(4400),sc(6400)]},
- // 8. Les Invalides: the Military Governor's command post.
- {...cityLevel('par','Les Invalides',8,'stronghold',`${parRep(PAR_LOW,3)},${parRep(PAR_ROW,3)}`,[],{startStage:3,cap:3,tier:4},{target:5600}),
-  target:{x:sc(5600),label:'LES INVALIDES',art:'command'},swarm:3,swarmOn:'target',hives:[sc(1500),sc(3000),sc(4200)],guard:true,police:true,air:[sc(2600),sc(4000)]},
+ // 7. Act 3 (Stage 3, cap 3). Montparnasse and the Catacombs: the one reworked level with the catacombs twist; its galleries cave in along their length (PAR rework card 6).
+ parMontparnasse(),
+ // 8. Les Invalides: the Military Governor's command post (art `invalides`) among infested buildings; the swarm rises when it falls.
+ parInvalides(),
  // 9. Tour Eiffel (boss): the approach, then the arena. Myrmex is the rival (shared moveset until his kit).
  {...cityLevel('par','Tour Eiffel',6,'boss',`s,m,h,_,m,s,l,_,h,m`,[],{startStage:3,cap:3,tier:5}),swarm:4},
  // Secret. Versailles, reached from the Louvre's west exit; rejoins the route at Montparnasse.
