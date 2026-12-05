@@ -29,7 +29,7 @@ const NEW_YORK_BLOCK_ONE_AUTHORED:BuildingSpec[]=[
  {x:3460,w:100,h:122,hp:90,value:100,kind:'medium',label:'SHOP',color:'#b2826f'},
 ];
 
-import {CONFIG,BUILDING_PRESETS,MAINS,SF,GAS,BRIDGE,GATE,EMPIRE,CONEY,NYC2,NYC5,BULL,MEX1,MEX2,MEX3,LEAN,FLAG,TARP,ANGEL,STONE,AZTECA,XOCHI} from './config.ts';
+import {CONFIG,BUILDING_PRESETS,MAINS,SF,GAS,BRIDGE,GATE,EMPIRE,CONEY,NYC2,NYC5,BULL,MEX1,MEX2,MEX3,LEAN,FLAG,TARP,ANGEL,STONE,AZTECA,XOCHI,PAR1,DRAIN} from './config.ts';
 import {shapeParts} from './hitbox.ts';
 import {VEHICLE_SPECS} from './vehicles.ts';
 import {profileFrom,profileY} from './terrain.ts';
@@ -100,7 +100,7 @@ export const CITIES:City[]=[
 // street damage, destructible only by deliberate force; the street round it is cleared into a plaza). Target art `fort` is Castle Clinton, `exchange` the NYSE command post. `spawn` x the kaiju starts at (like `start` but
 // without making the level a there-and-back with a west exit): The Battery starts in the harbour, over a `bands` water span with a seabed `ground` profile.
 export type BlockDef={name:string,screens:number,kind:'district'|'stronghold'|'boss',startStage?:1|2|3,cap?:1|2|3,capLift?:2|3,tier?:number,secret?:boolean,buildings:BuildingSpec[],street:number[],cars:number[],start?:number,grids?:[number,number][],poles?:number[],ground?:[number,number][],water?:[number,number,number][],bridge?:{x0:number,x1:number,spans:number,rise?:number,more?:[number,number,number][]},subway?:[number,number][],elevated?:[number,number],bands?:boolean,tunnel?:'deep',boats?:number[],wind?:1|-1,
- target?:{x:number,label:string,art:'clock'|'command'|'pyramid'|'cutter'|'fort'|'exchange'|'arena'|'terminal'|'palace'|'campo',scale?:number,launch?:boolean},pocket?:{x0:number,x1:number,hp:number},garage?:[number,number][],police?:boolean,air?:number[],swat?:number[],
+ target?:{x:number,label:string,art:'clock'|'command'|'pyramid'|'cutter'|'fort'|'exchange'|'arena'|'terminal'|'palace'|'campo'|'mairie',scale?:number,launch?:boolean},pocket?:{x0:number,x1:number,hp:number},garage?:[number,number][],police?:boolean,air?:number[],swat?:number[],
  guard?:boolean,lanterns?:[number,number,number][],crystal?:number,streetcars?:number[],cablecars?:number[],trolleys?:number[],firetrucks?:number[],pier?:{x0:number,x1:number},
  // Phase 4 (SF Act 2), all opt-in. See the notes below.
  units?:[('police'|'patrol'|'soldier'|'helicopter'|'apc'|'tank'|'emplacement'|'artillery'),number,number?][],garrison?:[('police'|'patrol'|'soldier'|'helicopter'|'apc'|'tank'|'emplacement'|'artillery'),number][],cableLines?:[number,number][],tumble?:[number,number],
@@ -116,6 +116,13 @@ export type BlockDef={name:string,screens:number,kind:'district'|'stronghold'|'b
  // darkens, strays double). Absent = none. `hives`: x of a hive on the roof of the building standing there; a hit bursts it into wild drones, acid dissolves it.
  // `hivesAuto`: each hive bursts on its own (HIVE.autoFirst/autoStagger, after a throb). `swarmOn:'target'`: a level at 3 goes to 4 when its stronghold target falls.
  swarm?:1|2|3|4,hives?:number[],hivesAuto?:true,swarmOn?:'target',
+ // Paris Act 1 (card 3), all opt-in. `drains`: storm-drain grates linked in pairs [x, x] (src/config.ts DRAIN): a kaiju in DRAIN.kaiju at Stage 1 or 2 standing on one presses S to
+ // drop in, travels hidden and invulnerable under the street and comes up out of the partner grate in its own element; for anyone else a grate is just a grate. `cannons`: how many
+ // CRS water-cannon trucks (military unit `cannon`, src/config.ts CANNON) join the police response; their jet pushes the kaiju and rinses corrosion off what it sprays, one stack per pass.
+ // `bateaux`: [x, moored] bateaux-mouches on the water (floating props, the trajinera code with the `bateau` look; card 4 makes them rideable). Target art `mairie` is the Hôtel de Ville.
+ // `response`: the highest city-response stage the level reaches (1 evacuation, 2 martial law, 3 air strike; src/config.ts RESPONSE). Paris Act 1 is the Police nationale's:
+ // it stops at 1, so destruction never bumps the tier or calls bombing runs on a Stage 1 kaiju (the QA bot died to both in Le Marais).
+ drains?:[number,number][],cannons?:number,bateaux?:[number,0|1][],response?:number,
  // Mexico City rework (card 2), opt-in: `volcano` is Popocatépetl's state on this level (1 wisp, 2 plume, 3 ash, 4 erupting; absent = today's skyline, state 0;
  // src/game.ts, CONFIG VOLCANO). `volcanoOn:'target'` (a level that starts at 3) switches to 4 when its stronghold target dies, once. `ashLate:x` (state 2) starts ash
  // falling after the kaiju passes x. Only the Mexico City route levels set them; the other cities and `mex-classic` never do.
@@ -1263,14 +1270,73 @@ const MEX_CLASSIC:BlockDef[]=[
 // growth, exits and the rejoin are final; the layouts and each level's one new mechanic come in the later cards. Belial plays here.
 const PAR_ROW='s,m,m,_,h,m,s,_,m,h,_,l,m,_',PAR_TALL='h,l,m,_,x,h,_,l,s,_',PAR_LOW='r,s,m,s,_';
 const parRep=(unit:string,n:number)=>Array(n).fill(unit).join(',');
+
+// ---- Paris Act 1 (PAR rework card 3): Île de la Cité, Le Marais and the Hôtel de Ville, Les Halles and Châtelet ----
+// A storm-drain grate at x (world): left where it is on open pavement, moved to the middle of the nearest street gap if it would sit under a solid building.
+function grateAt(b:BlockDef,x:number):number{const s=b.buildings.filter(o=>o.kind!=='tiny');return s.some(o=>x+DRAIN.w>o.x-8&&x-DRAIN.w<o.x+o.w+8)?portalGap(b,x):x;}
+// Drop the street junk and hydrants standing on a grate (so it reads as a grate and nothing stands on it).
+function clearGrates(b:BlockDef,xs:number[]):BlockDef{return {...b,buildings:b.buildings.filter(o=>o.kind!=='tiny'||o.landmark||!(o.prop||o.role==='hydrant')||!xs.some(x=>o.x+o.w>x-DRAIN.w-10&&o.x<x+DRAIN.w+10))};}
+// Level 1. Île de la Cité: the kaiju starts waist-deep in the Seine at the foot of the embankment, in the mouth of a sewer outfall, police boats out on the river. Up the
+// bank onto the lower quay, up the quay wall to the street (the step is walkable; a hop or a climb works too), then east across the island: Notre-Dame (the rebuilt
+// spire between its towers), the Sainte-Chapelle and the Palais, then the Pont Neuf over the river's other arm to the Right Bank. Three pairs of drains: one from the quay
+// to behind Notre-Dame, one along the island, one under the Seine past the Pont Neuf.
+function parCite():BlockDef{
+ const R=PAR1.river,Q=PAR1.quay,P=PAR1.pont,G=CONFIG.ground,S=G+R.surface,CHAP=3660,START=950;
+ let b=cityLevel('par','Île de la Cité',7,'district',`>1600,r,s,m,_,>2200,L,_,m,s,r,_,s,m,_,>3800,s,r,m,_,s,m,r,_,>${P.bridge[1]+60},r,s,m,_,s,r`,['NOTRE-DAME|twin'],{startStage:1,cap:1,tier:1});
+ // The ground in world units: the river's bed (deep out west, wading at the outfall), the bank up to the lower quay, the quay wall's step to the street, then the Pont Neuf's arm of the river.
+ const ground:[number,number][]=[[0,S+R.deep],[sc(R.wadeFrom-80),S+R.deep],[sc(R.wadeFrom),S+R.wade],[sc(R.shore),S+R.wade],[sc(R.x1),G+sc(Q.drop)],[sc(Q.step),G+sc(Q.drop)],[sc(Q.step+20),G],
+  [sc(P.water[0]),G],[sc(P.water[0]+50),S+P.depth],[sc(P.water[1]-50),S+P.depth],[sc(P.water[1]),G],[sc(7*960),G]];
+ // Notre-Dame: the twin towers, the nave between them and the rebuilt spire rising over the nave (a hittable spire part, drawn by src/game.ts drawPar1).
+ const nd=b.buildings.find(x=>x.landmark)!,bw=nd.w-7,spire={x:Math.round(bw/2-3),w:6,top:Math.round(nd.h*1.08),base:Math.round(nd.h*.55)-2,spire:true};
+ const chapelle=hall(CHAP,100,250,'SAINTE-CHAPELLE','#c2b48f','chapelle',380);
+ b={...b,buildings:[...b.buildings.map(x=>x===nd?{...x,parts:[...x.parts!,spire]}:x),chapelle]};
+ // Nothing stands, parks or walks in the river, on the bank or on the quay wall's step; the Pont Neuf's water likewise.
+ b=clearClutter(b,[[0,Q.step+60],[P.water[0]-40,P.water[1]+40]]);
+ b={...b,street:b.street.filter(x=>x>sc(R.x1+40)&&!(x>sc(P.water[0]-60)&&x<sc(P.water[1]+60))),cars:b.cars.filter(x=>x>sc(Q.step+80)&&!(x>sc(P.water[0]-500)&&x<sc(P.water[1]+60)))};
+ const drains=([[1330,2720],[3320,4220],[4900,6536]] as [number,number][]).map(([a,z])=>[grateAt(b,sc(a)),grateAt(b,sc(z))] as [number,number]);
+ b=clearGrates(b,drains.flat());
+ return {...b,ground,spawn:sc(START),water:[[0,sc(R.x1),S],[sc(P.water[0]),sc(P.water[1]),S]],bands:true,boats:[sc(300),sc(5650)],
+  bridge:{x0:sc(P.bridge[0]),x1:sc(P.bridge[1]),spans:P.spans},bateaux:[[sc(420),1],[sc(5480),1]],drains,swarm:1,response:1,police:true,
+  // Act 1 has no gunships (tiers 1 and 2 field none; the placeholders' `air` rockets killed the Stage 1 bot on all three levels).
+  units:[['patrol',sc(2500)],['police',sc(3300)],['patrol',sc(5500)],['patrol',sc(5900)]]};
+}
+// Level 2. Le Marais and the Hôtel de Ville: the Marais' narrow medieval streets (low rooflines, alleys a body wide), then the Place de l'Hôtel de Ville: the target is the
+// Hôtel de Ville's long Renaissance-revival front, the police command post in the square, flanked by blocks tall enough to topple onto it. CRS water-cannon trucks join the police.
+function parMarais():BlockDef{
+ const T=4700,alley='r,~44,s,~44,r,_,s,~40,r,~44,s,~40,m,_';
+ const b0=cityLevel('par','Le Marais and the Hôtel de Ville',7,'stronghold',`>400,${alley},${alley},${alley},h,m,_,>5300,m,h,_,s,r,m,_,r,s`,[],{startStage:1,cap:1,tier:2},{target:T,ring:[-800,-660,-520,440,500]});
+ // The flanks: two tall blocks just off each end of the facade, tall enough to topple across it.
+ const flank=[T-210-130,T+210].map(x=>scaled({...BUILDING_PRESETS.h,x,label:'',color:'#c9b99a'}));
+ const b=clearClutter({...b0,buildings:[...b0.buildings,...flank]},[[T-420,T+420]],false);
+ const drains=([[1500,2900],[3000,5600]] as [number,number][]).map(([a,z])=>[grateAt(b,sc(a)),grateAt(b,sc(z))] as [number,number]);
+ return {...clearGrates(b,drains.flat()),drains,target:{x:sc(T),label:'HÔTEL DE VILLE',art:'mairie'},cannons:3,swarm:1,response:1,police:true,swat:[sc(2600)],
+  // The square's police post: officers and patrol cars round the facade (the CRS trucks come on their own, CANNON).
+  garrison:[['police',-460],['patrol',-330],['police',-160],['police',180],['patrol',320]],
+  units:[['patrol',sc(1500)],['police',sc(2300)],['patrol',sc(3300)]]};
+}
+// Level 3. Les Halles and Châtelet: the Forum des Halles under its long low wavy canopy (an open hall: the crystal is under it and lifts the cap to 2), Saint-Eustache, the
+// Châtelet fountain, the RER under the street, Morris columns and café tables; the first hives on the roofs (one over a police post: burst it and the drones go for the police).
+// The Gendarmerie rolls in at the exit.
+function parHalles():BlockDef{
+ const F=PAR1.forum,CRYSTAL=F.x+F.w/2,FOUNT=5160;
+ let b=cityLevel('par','Les Halles and Châtelet',7,'district',`>400,r,m,s,_,h,r,_,m,s,_,>2240,L,_,s,m,_,>${F.x+F.w+200},m,r,_,h,s,_,>${FOUNT+260},r,m,_,s,h,_,r,m`,['SAINT-EUSTACHE'],{startStage:1,cap:1,capLift:2,tier:2});
+ const forum=scaled({x:F.x,w:F.w,h:F.h,hp:700,value:400,kind:'large',label:'FORUM DES HALLES',color:'#9aa39a',deco:'canopee',parts:hallParts(F.w,F.h,36,5)});
+ // The Fontaine du Palmier: a column with a gilded Victory over a basin (deco `chatelet`, street junk to trample).
+ const chatelet=scaled({x:FOUNT,w:70,h:110,hp:60,value:80,kind:'tiny' as const,label:'',color:'#b8b19a',deco:'chatelet'});
+ b={...b,buildings:[...b.buildings,forum,chatelet]};
+ b=clearClutter(b,[[F.x-120,F.x+F.w+120]]);
+ // The hives: on the roofs along the way; the second one's roof stands over the police post.
+ const POST=1570,hives=[1122,POST,2714,4343,5468].map(sc);
+ return {...b,subway:[[portalGap(b,sc(1300)),portalGap(b,sc(5500))]],crystal:sc(CRYSTAL),hives,swarm:1,response:1,guard:true,police:true,swat:[sc(4400)],
+  units:[['police',sc(POST+90)],['police',sc(POST+150)],['patrol',sc(POST+260)],['patrol',sc(3100)],['police',sc(4700)]]};
+}
 const PARIS:BlockDef[]=[
  // 1. Act 1 (Stage 1, cap 1). Île de la Cité: up out of a sewer outfall in the Seine.
- {...cityLevel('par','Île de la Cité',7,'district',parRep(PAR_LOW,6),[],{startStage:1,cap:1,tier:1}),swarm:1,police:true,air:[sc(3600)]},
+ parCite(),
  // 2. Le Marais and the Hôtel de Ville.
- {...cityLevel('par','Le Marais and the Hôtel de Ville',7,'stronghold',parRep(PAR_ROW,4),[],{startStage:1,cap:1,tier:2},{target:4000}),
-  target:{x:sc(4000),label:'HÔTEL DE VILLE',art:'command'},swarm:1,police:true,air:[sc(3000)]},
+ parMarais(),
  // 3. Les Halles and Châtelet: the crystal under the Forum lifts the cap to 2, the Gendarmerie rolls in.
- {...cityLevel('par','Les Halles and Châtelet',7,'district',`${PAR_ROW},${parRep(PAR_LOW,4)}`,[],{startStage:1,cap:1,capLift:2,tier:2}),crystal:sc(3900),swarm:1,guard:true,police:true,air:[sc(3000)]},
+ parHalles(),
  // 4. Act 2 (Stage 2, cap 2). Opéra and the Grands Boulevards.
  {...cityLevel('par','Opéra and the Grands Boulevards',7,'district',parRep(PAR_TALL,5),[],{startStage:2,cap:2,tier:2}),swarm:2,hives:[sc(1200),sc(2500),sc(3800),sc(5300)],guard:true,police:true,air:[sc(2400),sc(4800)]},
  // 5. Champs-Élysées: the avenue and the Grand Palais.

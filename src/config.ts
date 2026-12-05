@@ -137,6 +137,8 @@ export const UNIT_CONFIG = {
  // Warships (Bay Bridge): naval units on the water. The gunboat plays like the tank (a telegraphed shell), the destroyer like the artillery (long-range lobbed shells).
  gunboat:{hp:120,w:92,h:30,speed:46,range:380,cooldown:4.6,points:380,air:false,mass:5},
  destroyer:{hp:300,w:210,h:50,speed:20,range:1000,cooldown:6.2,points:1000,air:false,mass:14},
+ // Paris Act 1: the CRS water-cannon truck (src/config.ts CANNON). A road unit that drives to `range`*.7, stops and hoses (no rounds: the game runs its jet).
+ cannon:{hp:80,w:60,h:32,speed:70,range:240,cooldown:1,points:240,air:false,mass:3},
 };
 
 export const WEAPON_CONFIG = {
@@ -1026,10 +1028,11 @@ export const HIVE = {
  unit:4,kaiju:.35,car:5,carHP:20,
  // Cars count as `carFar` x farther away than they are when a drone picks a target, so troops and the kaiju come first.
  carFar:2.2,
- // A hive (BlockDef `hives`: x on the roof of the building standing there) bursts into `burst` wild drones that live `life` s. Bursting one by a hit
+ // A hive (BlockDef `hives`: x on the roof of the building standing there) bursts into `burst[state-1]` wild drones (swarm states 1-4: Act 1's first hives are
+ // smaller, card 3: nine at Stage 1 killed the QA bot at Les Halles every run) that live `life` s. Bursting one by a hit
  // scores `points`. Acid dissolves it instead: any corrosion stack on its building (the Vomit stream, a Deluge drop, a seep), with no burst.
  // A Pounce is a slam first, so it bursts the hive before its acid lands.
- burst:9,life:8,points:180,
+ burst:[5,9,9,9] as number[],life:8,points:180,
  // `hivesAuto`: each hive bursts on its own `autoFirst` + i x `autoStagger` s into the level, after `throb` s of warning (it swells and pulses).
  autoFirst:6,autoStagger:5,throb:1.6,
  // How the hive is drawn on the roof: a lumpy comb `w` x `h` px. A hive goes on the lowest roof within `near` px of its x, so the camera can see it.
@@ -1041,3 +1044,39 @@ export const HIVE = {
  mass:220,
  rise:{banner:'THE SWARM RISES',bannerSeconds:2.6,shake:16},
 };
+// ---- Paris Act 1 (PAR rework card 3; docs/PAR_REWORK.md): Île de la Cité, Le Marais and the Hôtel de Ville, Les Halles and Châtelet ----
+// PAR1: the levels' layout numbers (authored x, at the original scale like every level). `river`: Île de la Cité's Seine at the west end, x0..x1, with its
+// surface `surface` px below the street and the bed `deep` px under the surface west of `wadeFrom` (police boats patrol there; over a Stage 1 head) and `wade` px from
+// there to the shore (wading at Stage 1, where the kaiju starts). `quay`: the lower quay runs `drop` px below the street from the shore to `step`, where the quay wall
+// steps up to the street (terrain is always walkable, so the step never traps; climbing or a hop works too). `outfall`: the sewer outfall arch the kaiju starts in,
+// drawn in the embankment just west of the shore (x0..x1). `pont`: the Pont Neuf's river (water x0..x1, `depth` px of water) and its deck (bridge x0..x1, `spans`).
+// `mairieW/H`: the Hôtel de Ville's target art (a long Renaissance-revival facade with a central clock pavilion). `forum`: Les Halles' canopy (an open hall: x, w, h).
+export const PAR1 = {
+ river:{x0:0,x1:1150,surface:46,deep:70,wadeFrom:640,wade:16,shore:1040},
+ quay:{drop:40,step:1480},
+ outfall:{x0:860,x1:1040},
+ pont:{water:[5280,6020] as [number,number],depth:96,bridge:[5220,6080] as [number,number],spans:3},
+ mairieW:Math.round(360*CITY_SCALE),mairieH:Math.round(120*CITY_SCALE),
+ forum:{x:3560,w:420,h:120},
+};
+// DRAIN (a level's `drains`, pairs of storm-drain grates [x, x] linked under the street): the drain dive. Only the kaiju in `kaiju` use it, and only at Stage
+// `maxStage` or smaller (a Stage 3 body stands on a grate like a manhole). Standing on a grate (feet within `reach` px of its centre, on the ground) and pressing S
+// drops in: `drop` s of splash-down, then hidden and invulnerable for `travel` s while carried to the partner grate (the camera follows), then up out of it in the
+// kaiju's own element. Troops lose aim while it is under (bursts, wind-ups and telegraphed shots are dropped; nothing new is aimed). The surfacing burst knocks back
+// and hurts troops within `burst` px (`damage`, `knock`) and punts loose cars there, and leaves: Belial an acid splash (`puddles` acid puddles across the burst, one
+// corrosion stack on every troop in it), Tlézcatl a lava burst (`lava` globs and a lava pool `pool` px wide), Mogurodon a spray of earth and paving (`rubble` chunks,
+// no hazard), Myrmex a small poison cloud (his Venom Bomb cloud at `cloud` charge). After a dive both grates rest for `cooldown` s. `mercy` s of invulnerability
+// after surfacing. `w` is the grate's drawn width.
+export const DRAIN = {
+ kaiju:['Mogurodon','Belial','Tlézcatl','Myrmex'] as string[],maxStage:2,
+ reach:34,drop:.35,travel:1.1,cooldown:4,mercy:.6,w:34,
+ burst:110,damage:16,knock:260,puddles:3,lava:4,pool:70,rubble:14,cloud:0,
+};
+// CANNON (a level's `cannons`: how many CRS water-cannon trucks join the police response; military unit `cannon`, UNIT_CONFIG.cannon). A truck rolls in from the
+// edge of the view on the kaiju's side `first` s into the level and then every `every` s until `cannons` have come (at most `alive` at once), drives to its range
+// (the unit's `range`), stops and hoses the kaiju. The jet is a stream `reach` px long out of the roof turret, sweeping up and down `sweep` degrees about its aim
+// every `sweepSeconds` s. On the kaiju it pushes (`push` px/s, held under MILITARY.collisionImpactMin so a wall behind is no hit) and stings (`damage` every `hitTick` s, environment damage); it puts out fires it crosses
+// (burning buildings, flame patches, wall burns). **Rinse:** each pass of the jet over a building, a unit, the rival or the kaiju takes off `rinseStacks` corrosion
+// stack (Belial's acid), at most once every `rinseTick` s per target: a full-stacked target under steady spray drifts back down; a quick Acid Vomit tops it up again.
+// Nothing else rinses. Corrosion kills a truck like any unit.
+export const CANNON = {first:6,every:9,alive:2,reach:250,sweep:14,sweepSeconds:1.6,push:90,damage:1.1,hitTick:.5,rinseStacks:1,rinseTick:.9};

@@ -13,9 +13,9 @@ async function free(kaiju:string,block:number){const p=emptyPermanent();p.conque
  h.click('#freeplay');h.node('#free-kaiju').value=kaiju;h.node('#free-city').value=String(PAR);h.node('#free-boss').value='Mogurodon';h.node('#free-block').value=String(block);h.click('#free-start');h.step(20);return h;}
 // Stand just west of building i, facing it.
 const face=(h:any,f:number)=>{if(h.state().face!==f){const k=f>0?'KeyD':'KeyA';h.down(k);h.step(4);h.up(k);h.step(2);}};
-// Move to a spot with 260 px of open street ahead (no solid building), so a flame or stream isn't stopped by a wall at the jaws.
+// Move to a spot with 260 px of open, dry street ahead (no solid building, not the Seine), so a flame or stream isn't stopped by a wall at the jaws.
 const open=(h:any)=>{const s=h.state(),w=s.width,solid=s.buildings.filter((b:any)=>b.hp>0&&b.kind!=='tiny');
- for(let x=300;x<s.worldWidth-600;x+=20)if(!solid.some((b:any)=>b.x<x+w+260&&b.x+b.w>x)){h.test().teleport(x);h.step(10);return;}
+ for(let x=300;x<s.worldWidth-600;x+=20)if(!solid.some((b:any)=>b.x<x+w+260&&b.x+b.w>x)&&!(s.depth(x+w/2)>0)&&!(s.depth(x+w+260)>0)){h.test().teleport(x);h.step(10);return;}
  assert.fail('no open street');};
 // A screen of wild drones in front of the kaiju, from its feet to above its head, out to 200 px.
 const grid=(h:any)=>{const m=h.state();for(let x=20;x<=200;x+=20)for(let y=-40;y<=m.height;y+=14)h.test().spawnWild(m.x+m.width+x,m.y+y,1);};
@@ -29,7 +29,7 @@ test('the schedule: Paris alone sets the swarm, a state per act, hives from Act 
  for(const [i,city] of LEVELS.entries())if(i!==PAR)for(const b of city)for(const k of SWARM_FIELDS)assert.equal((b as any)[k],undefined,`${b.name} has no ${k}`);
  assert.deepEqual(levels.map(b=>b.swarm),[1,1,1,2,2,2,3,3,4,3]);
  // Les Halles' first hives come with its real layout (card 3); the placeholder has strays only.
- assert.deepEqual(levels.map(b=>!!b.hives?.length),[false,false,false,true,true,true,true,true,false,true]);
+ assert.deepEqual(levels.map(b=>!!b.hives?.length),[false,false,true,true,true,true,true,true,false,true]);
  assert.deepEqual(levels.filter(b=>b.hivesAuto).map(b=>b.name),['Montparnasse and the Catacombs']);
  assert.deepEqual(levels.filter(b=>b.swarmOn).map(b=>b.name),['Les Invalides']);assert.equal(levels[INV].swarmOn,'target');assert.equal(levels[INV].swarm,3);
  assert.ok(LEVELS[cityIndexOf('par-classic')].every(b=>b.swarm===undefined&&b.hives===undefined),'par-classic has no swarm');
@@ -52,7 +52,7 @@ test('a hive bursts when its building is hit: wild drones pour out and go for th
  const h=await bootCampaign(.75,{city:'par',kaiju:'Belial'});
  try{h.test().goto(OPERA);h.step(20);const hv=h.state().hiveList[0];assert.equal(hv.state,'live');const w0=h.state().wild;
   beside(h,hv.building);for(let n=0;n<8&&h.state().hiveList[0].state==='live';n++){h.tap('KeyJ');h.step(20);}
-  let s=h.state();assert.equal(s.hiveList[0].state,'burst','a punch bursts it');assert.equal(s.hiveBursts,1);assert.ok(s.wild>=w0+HIVE.burst-1,`drones came out (${w0} -> ${s.wild})`);
+  let s=h.state();assert.equal(s.hiveList[0].state,'burst','a punch bursts it');assert.equal(s.hiveBursts,1);assert.ok(s.wild>=w0+HIVE.burst[1]-1,`drones came out (${w0} -> ${s.wild})`);
   const hp=s.hp;for(let n=0;n<60*6;n++)h.step();s=h.state();assert.ok(s.wildStung.kaiju+s.wildStung.units>0,`they stung something (${JSON.stringify(s.wildStung)})`);
   assert.ok(s.wildStung.kaiju===0||s.hp<hp+20,'the kaiju takes stings like any hit');
  }finally{h.cleanup();}

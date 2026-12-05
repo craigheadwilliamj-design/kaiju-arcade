@@ -2,7 +2,7 @@ import {groundAt,submerged,waterAt,depthAt,bedAt,platformFloor} from './terrain.
 import {CONFIG as C,SARG,MILITARY as M,MILITARY_FEEL as MF,UNIT_CONFIG,WEAPON_CONFIG,WATER as W} from './config.ts';
 import {overlaps} from './rules.ts';
 export type Rect={x:number,y:number,w:number,h:number};
-export type UnitType='police'|'patrol'|'soldier'|'apc'|'tank'|'helicopter'|'artillery'|'emplacement'|'jet'|'bomber'|'boat'|'gunboat'|'destroyer';
+export type UnitType='police'|'patrol'|'soldier'|'apc'|'tank'|'helicopter'|'artillery'|'emplacement'|'jet'|'bomber'|'boat'|'gunboat'|'destroyer'|'cannon';
 export type Weapon='bullet'|'shell'|'rocket'|'bomb'|'artillery';
 // What landed the blow, so the game can scale the death: thrown and ranged kills get the biggest explosion.
 export type Cause='melee'|'ranged'|'thrown'|'crush'|'ultimate'|'blast';
@@ -54,7 +54,8 @@ export function spawnUnit(s:MilitaryState,type:UnitType,x:number,side=1,spotter=
 }
 // Military vehicles drive in the traffic lanes like civilian cars (alternating by id); foot troops, emplacements and aircraft
 // have no lane. Like civilian traffic, the lane only changes where the unit is drawn; gameplay stays x/y.
-export const ROAD_UNITS=new Set<UnitType>(['patrol','apc','tank','artillery']);
+// Paris Act 1's CRS water cannon (`cannon`) is a road vehicle too; it is never in a roster (only a level's `cannons` field fields it).
+export const ROAD_UNITS=new Set<UnitType>(['patrol','apc','tank','artillery','cannon']);
 export function roadLane(u:{id:number,type:UnitType}):0|1|null{return ROAD_UNITS.has(u.type)?(u.id%2) as 0|1:null;}
 // Small arms barely scratch a grown kaiju: bullet damage scales down by stage (0 at Stage 3). Explosives are unaffected.
 export function smallArmsScale(weapon:Weapon,stage:number){return weapon==='bullet'?MF.bulletStage[Math.max(0,Math.min(2,stage-1))]:1;}
@@ -87,7 +88,7 @@ export function blast(s:MilitaryState,x:number,y:number,radius:number,damage:num
  for(const o of s.units)if(o!==skip&&o.hp>0&&withinBlast(x,y,radius,o))hitUnit(s,o,damage,source,200,o.x+o.w/2<x?-1:1,ultimate,'blast');
 }
 // The kaiju picks a ground vehicle up: it is out of the fight at once. Pays the kill points (no crystals, no wreck: it becomes a held prop).
-export const GRABBABLE_UNITS=new Set(['patrol','apc','tank','artillery','boat']);
+export const GRABBABLE_UNITS=new Set(['patrol','apc','tank','artillery','boat','cannon']);
 export function captureUnit(s:MilitaryState,u:Unit){
  if(u.hp<=0||!GRABBABLE_UNITS.has(u.type))return false;u.hp=0;
  s.events.push({kind:'reward',x:u.x+u.w/2,damage:0,points:UNITS[u.type].points,shards:0,ultimate:false});return true;
@@ -124,6 +125,8 @@ export function callStrike(s:MilitaryState,u:Unit,tx:number){
 // paints a strafing run. Light guns fire straight away.
 function startBurst(s:MilitaryState,u:Unit,target:Rect){
  const type=u.type,aim=()=>{u.aimX=target.x+target.w/2;u.aimY=target.y+target.h*.65;};
+ // The water cannon fires no rounds: src/game.ts runs its jet (CANNON).
+ if(type==='cannon')return;
  if(type==='tank'||type==='gunboat'){u.pending='shell';u.windup=u.windTotal=MF.tankWindup;aim();return;}
  if(type==='jet'){u.pending='strafe';u.windup=u.windTotal=MF.jetWindup;aim();return;}
  if(type==='artillery'||type==='destroyer'){launch(s,u,'artillery',target);return;}
