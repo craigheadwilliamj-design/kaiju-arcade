@@ -44,6 +44,9 @@ scorch marks that fade, or a light "irradiated" damage-over-time. Default until 
 
 ## Stage 1 art (in progress)
 
+- **Workflow rule (designer):** send preview GIFs of every new strip and wait for approval *before* registering it in
+  `SPRITES` or rigging it into the game. Nothing goes in unreviewed.
+
 - **Base:** the designer's art keyed with `tools/key_render.py` (grid 10.355 x 9.810, the non-square measurement: it keeps
   the art's 2:1 proportions better than `--square`). A 165x84 sprite at x=45, feet on row 191 of a 256x192 frame:
   `AT1_NATIVE={scale:165/256,anchor:45+128*165/256}`.
