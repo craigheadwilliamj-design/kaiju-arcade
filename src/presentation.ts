@@ -1097,10 +1097,12 @@ export const SPRITES:Record<string,Form&{stages?:Record<number,Form>}>={
   heavyRear:{src:'assets/sargathoth-s1-heavy-rear.png',frames:5,fps:20,once:true,...SG1_LEFT},heavyHold:{src:'assets/sargathoth-s1-heavy-hold.png',frames:4,fps:10,...SG1_LEFT},
   heavySlam:{src:'assets/sargathoth-s1-heavy-slam.png',frames:9,fps:18,once:true,impact:3,...SG1_LEFT}},
   stages:{2:SARGATHOTH_S2,3:SARGATHOTH_S3}},
- // Atomotitan (tokusatsu atomic dinosaur). Stage 1 so far: idle, walk and run. Everything else falls back to the idle until it is animated;
+ // Atomotitan (tokusatsu atomic dinosaur). Stage 1 so far: idle, walk, run and jump (a steep rear-up). Everything else falls back to the idle until it is animated;
  // see docs/ATOMOTITAN_KIT.md. Stages 2 and 3 draw this form too until their art lands.
  'Atomotitan':{width:120,anims:{idle:{src:'assets/atomotitan-s1-idle.png',frames:9,fps:8,...AT1_NATIVE},walk:{src:'assets/atomotitan-s1-walk.png',frames:24,fps:20,...AT1_NATIVE},
-  run:{src:'assets/atomotitan-s1-run.png',frames:24,fps:24,...AT1_NATIVE}}},
+  run:{src:'assets/atomotitan-s1-run.png',frames:24,fps:24,...AT1_NATIVE},
+  jumpRise:{src:'assets/atomotitan-s1-jump-rise.png',frames:9,fps:24,once:true,...AT1_NATIVE},jumpAir:{src:'assets/atomotitan-s1-jump-air.png',frames:4,fps:8,...AT1_NATIVE},
+  jumpLand:{src:'assets/atomotitan-s1-jump-land.png',frames:9,fps:24,once:true,...AT1_NATIVE}}},
 };
 // Resolves the form drawn for a kaiju at a stage (stage omitted = base form).
 function form(name:string,stage?:number):Form|undefined{const s=SPRITES[name];return s&&((stage&&s.stages?.[stage])||s);}

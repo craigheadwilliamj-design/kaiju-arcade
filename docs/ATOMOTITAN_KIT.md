@@ -70,7 +70,12 @@ also keeps him clearly his own monster rather than a blue-beam lookalike. No oth
   The run is a bound, not a sped-up walk (designer's note).
 - **Clean-up on both:** PixelLab turned the yellow eye red after frame 0. `tools/fix_eye.py --ref atomotitan-s1.png
   --region 120,138,190,206 --radius 6` restores it. Then `fill_pinholes.py` and `remove_specks.py`.
-- **Next strips:** jump (rise, air, land), crouch (down, loop, up),
+- **Jump (approved):** a steep rear-up (seed 5). Rise: 9 PixelLab frames at 24 fps (deep crouch, then he launches nearly
+  upright); air: a 4-frame hang loop at 8 fps generated from the rise's last frame (`--last` itself); land: 9 frames at 24 fps
+  from that same peak pose to the base (`--last` the base): feet slam, deep squash, stand back up. All bottom-aligned (physics
+  moves him). Eyes: `fix_eye.py --max-err 2500`, then `tools/atomotitan_eye.py --box 60,160,150,250` (snout check and
+  blob fallback for the upright head), then rise 6-7 and land 7 painted by hand (land 7's mouth had been stamped yellow).
+- **Next strips:** (rise, air, land), crouch (down, loop, up),
   light ×3, heavy (rear, hold, slam), breath (wind-up, loop, end, with a `mouth` point), climb (grab, loop, punch, mantle),
   grab, carry, throw, dive, slam-land, Ultimate. Attack strips need room in front of the snout, so they'll want a
   shifted or halved base like Sargathoth's `SG1_LEFT`.
