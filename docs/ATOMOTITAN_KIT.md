@@ -41,7 +41,7 @@ scorch marks that fade, or a light "irradiated" damage-over-time. Default until 
 | Ranged (hold) | **Fission Beam** | The signature move. Plates light rear to front during the wind-up, then a straight beam from the jaws. Holding longer widens and lengthens it; full plate charge turns it into a sweep. |
 | Ultimate | **Atom Rave** | Total overload: every plate, the tail and the jaws fire beams at once, raking in every direction (up into aircraft, down into the street, both ways along the block) for the whole Ultimate, then a final flare. The screen-clearing all-out version of Fission Beam. |
 | Crouch + light | Ground pound | The shared pound. (Undecided.) |
-| Dive | Tail drop | Air-to-ground slam with the tail. (Undecided.) |
+| Dive | **Butt slam** | A deliberately goofy, old-school-suit-movie move: in the air he sits back, curls the tail forward underneath him like a spring, and drops seat-first onto it. Big landing bounce and a street-wide shockwave. |
 | Grab / carry / throw | **Bite grab** | He picks props up in his jaws and carries them in his mouth (strips use the `bite` flag, like Mogurodon's bite-grab), then flings them with a head toss. |
 
 ## Stage 1 art (in progress)
