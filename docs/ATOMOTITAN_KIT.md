@@ -30,17 +30,19 @@ scorch marks that fade, or a light "irradiated" damage-over-time. Default until 
   wind-up (below).
 - **Spent by:** the breath beam (scales with charge) and the Ultimate.
 
-## Moveset (proposed; confirm before rigging)
+## Moveset (designer-approved names; numbers provisional)
 
 | Input | Move | Notes |
 |---|---|---|
-| Light ×3 | **Claw–claw–tail** | Two claw rakes, then a spinning tail swipe behind and in front. Hits hard (Damage 4). |
-| Heavy (hold) | **Stomp / body slam** | Rears up on the hind legs and slams down. Shockwave along the street; holding charges it (super armour while charging). |
-| Ranged (hold) | **Atomic breath** | The signature move. The plates light rear to front during the wind-up, then a straight beam fires from the jaws. Holding longer widens it and makes it last longer; a full plate charge turns it into a sweep. |
-| Crouch + light | **Ground pound** | The shared pound. |
-| Dive | **Tail drop** | Air-to-ground slam with the tail. |
-| Grab / carry / throw | Jaws or claws | Standard. |
-| Ultimate | **Atomic pulse** | Plates flare, a roar, and a radial blast ring from his whole body. Then a full-power beam sweep if he has the charge. |
+| Light 1 | **Double claw swipe** | Both claws rake forward together. |
+| Light 2 | **Chop** | One arm comes down overhead in a hard chop. |
+| Light 3 | **Tail swing** | He turns his hips and whips the tail through in front of him: the combo finisher, wider reach, knockback. |
+| Heavy (hold) | **Charged tail swing** | A held wind-up (coiling, super armour while charging) into a full tail spin. More charge = more damage, reach and knockback; full charge hits both sides. Distinct from Light 3 by the wind-up, the spin and the size of the hit. |
+| Ranged (hold) | **Fission Beam** | The signature move. Plates light rear to front during the wind-up, then a straight beam from the jaws. Holding longer widens and lengthens it; full plate charge turns it into a sweep. |
+| Ultimate | **Atom Rave** | Total overload: every plate, the tail and the jaws fire beams at once, raking in every direction (up into aircraft, down into the street, both ways along the block) for the whole Ultimate, then a final flare. The screen-clearing all-out version of Fission Beam. |
+| Crouch + light | Ground pound | The shared pound. (Undecided.) |
+| Dive | Tail drop | Air-to-ground slam with the tail. (Undecided.) |
+| Grab / carry / throw | Jaws or claws | Standard. (Undecided.) |
 
 ## Stage 1 art (in progress)
 
