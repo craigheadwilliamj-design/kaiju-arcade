@@ -99,7 +99,15 @@ also keeps him clearly his own monster rather than a blue-beam lookalike. No oth
   5 frames at 10 fps (the slow heave). Hold: a 4-frame PixelLab strain loop at 10 fps (its exact copy of the rig pose dropped).
   Slam: the last hold pose, a hard cut into light 3's impact pose held 4 frames (impact frame 1), then light 3's recovery: 13 frames at 16 fps.
   No in-betweens on the slam, so the tail never bends like a whip; the game's dust and shake sell the hit.
+- **Fission Beam (approved art; held-beam mechanic not built yet):** PixelLab painted its own yellow fire beam into the sprite whenever
+  the prompt said "beam", and stretched his neck like a sauropod when asked for a jaws-open pose. So the firing key is light 2's
+  jaws-wide frame with the head tipped level by an image edit (seed 4, same size), and no prompt mentions the beam; every frame is checked
+  for fire-coloured pixels. Start: 9 frames at 14 fps from the x=20 base, `--last` the key (seed 1): brace, head back, jaws open. Loop:
+  a 4-frame recoil shudder at 16 fps. End: 8 frames at 14 fps back to the base. `mouth` is (178,129) on the key; the loop's recoil moves
+  it to x 177/174/176. The art never carries the beam or the plate glow: the game draws both in crystal magenta.
+  Until the held beam is wired in (a straight-beam branch on the Flame Jet machinery, `beamStart`/`beamLoop`/`beamEnd`),
+  `rangedStand` is a 13-frame cut of the same art (impact 5) so the shared single shot plays the right pose.
 - **Next strips:**
-  breath (wind-up, loop, end, with a `mouth` point), climb (grab, loop, punch, mantle),
+  breath mechanic, (wind-up, loop, end, with a `mouth` point), climb (grab, loop, punch, mantle),
   grab, carry, throw, dive, slam-land, Ultimate. Attack strips need room in front of the snout, so they'll want a
   shifted or halved base like Sargathoth's `SG1_LEFT`.
