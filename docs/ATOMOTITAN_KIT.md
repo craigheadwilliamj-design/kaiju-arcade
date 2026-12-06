@@ -35,7 +35,7 @@ scorch marks that fade, or a light "irradiated" damage-over-time. Default until 
 | Input | Move | Notes |
 |---|---|---|
 | Light 1 | **Double claw swipe** | Both claws rake forward together. |
-| Light 2 | **Chop** | One arm comes down overhead in a hard chop. |
+| Light 2 | **Chomp** | He lunges with the head and snaps the jaws shut on whatever is in front of him. |
 | Light 3 | **Tail swing** | He turns his hips and whips the tail through in front of him: the combo finisher, wider reach, knockback. |
 | Heavy (hold) | **Charged tail swing** | A held wind-up (coiling, super armour while charging) into a full tail spin. More charge = more damage, reach and knockback; full charge hits both sides. Distinct from Light 3 by the wind-up, the spin and the size of the hit. |
 | Ranged (hold) | **Fission Beam** | The signature move. Plates light rear to front during the wind-up, then a straight beam from the jaws. Holding longer widens and lengthens it; full plate charge turns it into a sweep. |
