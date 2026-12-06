@@ -8,8 +8,8 @@ export const ROSTER=[
  {name:'Kaiban',color:'#b7a08b',ratings:[5,1,5,2],ending:'King of the Ruins'},
  {name:'Myrmex',color:'#ad9fbf',ratings:[3,4,2,5],ending:'The Swarm Ascendant'},
  {name:'Sargathoth',color:'#79ad91',ratings:[4,1,5,4],ending:'The World Reclaimed'},
- // Placeholder until the designer's concept lands (docs/ROUTE_SHUFFLE.md card 4): neutral colour, flat ratings, no ending title.
- {name:'Atomotitan',color:'#93a2b4',ratings:[3,3,3,3],ending:'TBD'},
+ // Kit in progress (docs/ATOMOTITAN_KIT.md): charge-and-release all-rounder. Colour and ending title still placeholders.
+ {name:'Atomotitan',color:'#93a2b4',ratings:[4,3,4,4],ending:'TBD'},
 ];
 // Original epilogues/illustrations have not been supplied. Do not invent final lore.
 export const ENDINGS=ROSTER.map(r=>({name:r.name,title:r.ending,epilogue:null as string|null}));
@@ -65,6 +65,9 @@ const TZ1_NATIVE={scale:128/256,anchor:64+128*128/256};
 // Tlézcatl Stage 1 attack strips: generated from the same base shifted 40px left (sprite at x=24) so lunges and the tail whip stay in the frame.
 // Sargathoth Stage 1 strips (tools/sargathoth_s1_anim.py): the sargathoth-s1 base still, a 236px-wide mound at x=10 in a 256x192 frame.
 const SG1_NATIVE={scale:236/256,anchor:10+128*236/256};
+// Atomotitan Stage 1 strips: the atomotitan-s1 base still, the user's art keyed with tools/key_render.py (a 165x84 low-slung dinosaur with
+// dorsal plates, tail to the left) at x=45 in a 256x192 frame. Idle and walk are PixelLab strips from that base (docs/ATOMOTITAN_KIT.md).
+const AT1_NATIVE={scale:165/256,anchor:45+128*165/256};
 // Sargathoth Stage 1 attack strips: generated from that base halved to 118px (PixelLab inputs cap at 256, so there is no room to shift
 // the full-size one for reach) and shifted to x=24. Scale is half the native one, so the mound draws at the same size as the idle.
 const SG1_LEFT={scale:118/256,anchor:24+128*118/256};
@@ -1094,6 +1097,9 @@ export const SPRITES:Record<string,Form&{stages?:Record<number,Form>}>={
   heavyRear:{src:'assets/sargathoth-s1-heavy-rear.png',frames:5,fps:20,once:true,...SG1_LEFT},heavyHold:{src:'assets/sargathoth-s1-heavy-hold.png',frames:4,fps:10,...SG1_LEFT},
   heavySlam:{src:'assets/sargathoth-s1-heavy-slam.png',frames:9,fps:18,once:true,impact:3,...SG1_LEFT}},
   stages:{2:SARGATHOTH_S2,3:SARGATHOTH_S3}},
+ // Atomotitan (tokusatsu atomic dinosaur). Stage 1 so far: idle and walk. Everything else falls back to the idle until it is animated;
+ // see docs/ATOMOTITAN_KIT.md. Stages 2 and 3 draw this form too until their art lands.
+ 'Atomotitan':{width:120,anims:{idle:{src:'assets/atomotitan-s1-idle.png',frames:9,fps:8,...AT1_NATIVE},walk:{src:'assets/atomotitan-s1-walk.png',frames:9,fps:10,...AT1_NATIVE}}},
 };
 // Resolves the form drawn for a kaiju at a stage (stage omitted = base form).
 function form(name:string,stage?:number):Form|undefined{const s=SPRITES[name];return s&&((stage&&s.stages?.[stage])||s);}
