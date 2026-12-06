@@ -108,7 +108,11 @@ also keeps him clearly his own monster rather than a blue-beam lookalike. No oth
   The held beam is wired in: `beamStart`'s impact frame (3, head drawn back) is the charge pose, held while L charges; release plays the
   rest of `beamStart`, then `beamLoop` while it fires, then `beamEnd`. `rangedStand` (a 13-frame cut, impact 5) is only used for the
   shared single shot he fires in the air or clinging.
+  Charge loop (approved): `beamCharge`, a 4-frame PixelLab strain loop at 10 fps from that charge frame (`--last` itself, seed 1).
+  Aim (approved): `beamAim`, 4 frames the game picks by angle (-35/0/+22/+38 degrees, each with its own `mouth`). Down is a plain image
+  edit of the firing key; the two up-tilts gave him a giraffe neck on a full canvas, so they are edits on a canvas cropped just above his
+  head (rows 88-191). Past +38 the head holds while the beam keeps tilting to `beamUp`.
 - **Next strips:**
-  the beam's charge loop and aim frames (in review), plate charge, climb (grab, loop, punch, mantle),
+  plate charge, climb (grab, loop, punch, mantle),
   grab, carry, throw, dive, slam-land, Ultimate. Attack strips need room in front of the snout, so they'll want a
   shifted or halved base like Sargathoth's `SG1_LEFT`.

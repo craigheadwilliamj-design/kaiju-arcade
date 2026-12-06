@@ -1115,6 +1115,8 @@ export const SPRITES:Record<string,Form&{stages?:Record<number,Form>}>={
    // while it fires, end back to standing. `mouth` is where the beam leaves.
    beamStart:{src:'assets/atomotitan-s1-beam-start.png',frames:9,fps:14,once:true,impact:3,...AT1_LEFT,mouth:[178,129]},beamLoop:{src:'assets/atomotitan-s1-beam-loop.png',frames:4,fps:16,...AT1_LEFT,mouth:[[178,129],[177,129],[174,129],[176,129]]},
    beamEnd:{src:'assets/atomotitan-s1-beam-end.png',frames:8,fps:14,once:true,...AT1_LEFT},
+   beamCharge:{src:'assets/atomotitan-s1-beam-charge.png',frames:4,fps:10,...AT1_LEFT},
+   beamAim:{src:'assets/atomotitan-s1-beam-aim.png',frames:4,fps:10,once:true,...AT1_LEFT,angles:[-35,0,22,38],mouth:[[170,136],[173,132],[175,112],[177,111]]},
    rangedStand:{src:'assets/atomotitan-s1-ranged-stand.png',frames:13,fps:18,once:true,impact:5,...AT1_LEFT}}},
 };
 // Resolves the form drawn for a kaiju at a stage (stage omitted = base form).
