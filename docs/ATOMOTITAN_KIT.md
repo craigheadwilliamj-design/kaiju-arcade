@@ -51,8 +51,12 @@ scorch marks that fade, or a light "irradiated" damage-over-time. Default until 
   the art's 2:1 proportions better than `--square`). A 165x84 sprite at x=45, feet on row 191 of a 256x192 frame:
   `AT1_NATIVE={scale:165/256,anchor:45+128*165/256}`.
 - **Idle:** a 9-frame PixelLab breathing loop (`tools/pixellab_animate.py`, seed 0) at 8 fps: chest swell, head bob, slight jaw, tail sway.
-- **Walk:** a 9-frame PixelLab stomping walk at 10 fps, bottom-aligned with `tools/bottom_align.py` (PixelLab lifted
-  the mid-stride frames 2px).
+- **Walk (approved):** a 24-frame PixelLab two-step cycle at 20 fps (seed 4, `--frames 24 --last` the base so it loops; the
+  first 9-frame roll only stepped one leg and snapped back). Bottom-aligned with `tools/bottom_align.py`, then
+  `tools/atomotitan_s1_bob.py --amp 2.5 --lift 0.5` adds the body bob the designer asked for: the body dips 3px just
+  after each footfall (frames 1 and 13) and rises 2px at mid-stride, the legs flex between hip (row 160) and ground,
+  and the head and tail trail by 1 and 2 frames.
+- **Idle (approved).**
 - **Clean-up on both:** PixelLab turned the yellow eye red after frame 0. `tools/fix_eye.py --ref atomotitan-s1.png
   --region 120,138,190,206 --radius 6` restores it. Then `fill_pinholes.py` and `remove_specks.py`.
 - **Next strips** (once the designer has reviewed idle and walk): run, jump (rise, air, land), crouch (down, loop, up),

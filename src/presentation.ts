@@ -1099,7 +1099,7 @@ export const SPRITES:Record<string,Form&{stages?:Record<number,Form>}>={
   stages:{2:SARGATHOTH_S2,3:SARGATHOTH_S3}},
  // Atomotitan (tokusatsu atomic dinosaur). Stage 1 so far: idle and walk. Everything else falls back to the idle until it is animated;
  // see docs/ATOMOTITAN_KIT.md. Stages 2 and 3 draw this form too until their art lands.
- 'Atomotitan':{width:120,anims:{idle:{src:'assets/atomotitan-s1-idle.png',frames:9,fps:8,...AT1_NATIVE},walk:{src:'assets/atomotitan-s1-walk.png',frames:9,fps:10,...AT1_NATIVE}}},
+ 'Atomotitan':{width:120,anims:{idle:{src:'assets/atomotitan-s1-idle.png',frames:9,fps:8,...AT1_NATIVE},walk:{src:'assets/atomotitan-s1-walk.png',frames:24,fps:20,...AT1_NATIVE}}},
 };
 // Resolves the form drawn for a kaiju at a stage (stage omitted = base form).
 function form(name:string,stage?:number):Form|undefined{const s=SPRITES[name];return s&&((stage&&s.stages?.[stage])||s);}
