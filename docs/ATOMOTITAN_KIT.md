@@ -79,6 +79,13 @@ also keeps him clearly his own monster rather than a blue-beam lookalike. No oth
   22 fps; hold: a 4-frame breathing loop at 6 fps generated from that low pose (`--last` itself); up: the down strip reversed.
   Bottom-aligned; eyes via `fix_eye.py` then `tools/atomotitan_eye.py --box 100,180,150,250`. The low pose is also the
   starting point for the Stomp.
+- **Light 3, tail smack (approved):** a hip swing, not a spin: he stays in profile facing right and the thick tail swings round his
+  near hip to the front of his legs. PixelLab spun him like a top on every plain prompt and stretched the tail into a whip whenever it
+  drew the swing's in-betweens, so: `tools/atomotitan_s1_tailswing.py` rigs the true-length tail into the impact pose, PixelLab's
+  image edit (`tools/pixellab_edit.py`) redraws that as one natural pose, and `pixellab_animate.py` gives the wind-up (from the base,
+  `--last` the impact pose; only its first in-between is kept) and the recovery (impact pose to base, 8 frames). Strip: rest, wind-up,
+  impact held 2 frames (impact frame 2), recovery: 12 frames at 20 fps on the x=20 base (`AT1_LEFT`). PixelLab drew the impact pose
+  a touch larger, so he settles back to size over the recovery (the designer's pick). No overshoot past the snout line.
 - **Next strips:**
   light ×3, heavy (rear, hold, slam), breath (wind-up, loop, end, with a `mouth` point), climb (grab, loop, punch, mantle),
   grab, carry, throw, dive, slam-land, Ultimate. Attack strips need room in front of the snout, so they'll want a
