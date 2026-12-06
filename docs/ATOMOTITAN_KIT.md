@@ -108,6 +108,6 @@ also keeps him clearly his own monster rather than a blue-beam lookalike. No oth
   Until the held beam is wired in (a straight-beam branch on the Flame Jet machinery, `beamStart`/`beamLoop`/`beamEnd`),
   `rangedStand` is a 13-frame cut of the same art (impact 5) so the shared single shot plays the right pose.
 - **Next strips:**
-  breath mechanic, (wind-up, loop, end, with a `mouth` point), climb (grab, loop, punch, mantle),
+  the held-beam mechanic, climb (grab, loop, punch, mantle),
   grab, carry, throw, dive, slam-land, Ultimate. Attack strips need room in front of the snout, so they'll want a
   shifted or halved base like Sargathoth's `SG1_LEFT`.
