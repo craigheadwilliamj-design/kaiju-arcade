@@ -75,7 +75,11 @@ also keeps him clearly his own monster rather than a blue-beam lookalike. No oth
   from that same peak pose to the base (`--last` the base): feet slam, deep squash, stand back up. All bottom-aligned (physics
   moves him). Eyes: `fix_eye.py --max-err 2500`, then `tools/atomotitan_eye.py --box 60,160,150,250` (snout check and
   blob fallback for the upright head), then rise 6-7 and land 7 painted by hand (land 7's mouth had been stamped yellow).
-- **Next strips:** (rise, air, land), crouch (down, loop, up),
+- **Crouch (approved):** braced, head up (seed 6). Down: the first 6 of 8 PixelLab frames (the rest only hold the low pose) at
+  22 fps; hold: a 4-frame breathing loop at 6 fps generated from that low pose (`--last` itself); up: the down strip reversed.
+  Bottom-aligned; eyes via `fix_eye.py` then `tools/atomotitan_eye.py --box 100,180,150,250`. The low pose is also the
+  starting point for the Stomp.
+- **Next strips:**
   light ×3, heavy (rear, hold, slam), breath (wind-up, loop, end, with a `mouth` point), climb (grab, loop, punch, mantle),
   grab, carry, throw, dive, slam-land, Ultimate. Attack strips need room in front of the snout, so they'll want a
   shifted or halved base like Sargathoth's `SG1_LEFT`.
