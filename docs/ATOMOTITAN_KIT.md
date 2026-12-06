@@ -10,17 +10,19 @@ The numbers below are provisional starting points in `src/config.ts` style; tune
   iconic giant monster: heavy melee plus a charged atomic breath beam. No trap or swarm gimmick.
 - **Look (Stage 1):** a low-slung green dinosaur with a long tail, rust-orange dorsal plates in two staggered rows, a tan
   ribbed belly, small clawed arms and a yellow eye (the designer's art, `public/assets/atomotitan-s1.png`).
-- **Roster card:** ratings Damage 4 / Speed 3 / Resistance 4 / Range 4 (`ROSTER` in `src/presentation.ts`). The colour
-  (`#93a2b4`) and the ending title (`'TBD'`) are still placeholders until the designer gives them.
+- **Roster card:** ratings Damage 4 / Speed 3 / Resistance 4 / Range 4 (`ROSTER` in `src/presentation.ts`). Colour `#a98bd8` (Fission purple);
+  the ending title (`'TBD'`) is still a placeholder.
 - **Campaign:** Tokyo final boss (`tyo`, *Atomotitan Arena*), the final city and the final unlock.
 - **Play pattern: charge and release.** Fighting builds charge in his dorsal plates (they light up from tail to head).
   He spends the charge on his big atomic moves. He's a final-boss all-rounder: no glaring weakness, nothing extreme.
 
 ## Status and hazard
 
-The brief is classic tokusatsu, so he skips a bespoke status and trap like the others have (burning, corrosion, poison,
-Tangled). **Open question for the designer:** should the beam leave anything behind? Options: nothing (pure damage), short
-scorch marks that fade, or a light "irradiated" damage-over-time. Default until answered: **nothing**, so it's pure damage.
+None, by design: classic tokusatsu, he hits hard and shoots a beam. The Fission Beam is pure damage and leaves nothing behind.
+
+## Colour
+
+**Fission purple.** The Fission Beam, the plate glow as charge builds and Atom Rave are violet-magenta. The roster accent is `#a98bd8` to match.
 
 ## Plate charge (core mechanic, proposed)
 
