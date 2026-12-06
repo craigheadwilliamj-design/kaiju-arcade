@@ -42,7 +42,7 @@ scorch marks that fade, or a light "irradiated" damage-over-time. Default until 
 | Ultimate | **Atom Rave** | Total overload: every plate, the tail and the jaws fire beams at once, raking in every direction (up into aircraft, down into the street, both ways along the block) for the whole Ultimate, then a final flare. The screen-clearing all-out version of Fission Beam. |
 | Crouch + light | Ground pound | The shared pound. (Undecided.) |
 | Dive | Tail drop | Air-to-ground slam with the tail. (Undecided.) |
-| Grab / carry / throw | Jaws or claws | Standard. (Undecided.) |
+| Grab / carry / throw | **Bite grab** | He picks props up in his jaws and carries them in his mouth (strips use the `bite` flag, like Mogurodon's bite-grab), then flings them with a head toss. |
 
 ## Stage 1 art (in progress)
 
