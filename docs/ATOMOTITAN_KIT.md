@@ -64,9 +64,13 @@ also keeps him clearly his own monster rather than a blue-beam lookalike. No oth
   after each footfall (frames 1 and 13) and rises 2px at mid-stride, the legs flex between hip (row 160) and ground,
   and the head and tail trail by 1 and 2 frames.
 - **Idle (approved).**
+- **Run (approved):** a 24-frame PixelLab bounding run at 24 fps (seed 7, `--frames 24 --last` the base): body pitched forward,
+  head low, tail straight out, two driving hops per cycle with ~8px of airtime each (frames 4 and 16). Not bottom-aligned, so the
+  airtime stays in. Eye restored with `fix_eye.py --radius 10 --max-err 4000` plus `tools/atomotitan_eye.py` for pitched heads.
+  The run is a bound, not a sped-up walk (designer's note).
 - **Clean-up on both:** PixelLab turned the yellow eye red after frame 0. `tools/fix_eye.py --ref atomotitan-s1.png
   --region 120,138,190,206 --radius 6` restores it. Then `fill_pinholes.py` and `remove_specks.py`.
-- **Next strips** (once the designer has reviewed idle and walk): run, jump (rise, air, land), crouch (down, loop, up),
+- **Next strips:** jump (rise, air, land), crouch (down, loop, up),
   light ×3, heavy (rear, hold, slam), breath (wind-up, loop, end, with a `mouth` point), climb (grab, loop, punch, mantle),
   grab, carry, throw, dive, slam-land, Ultimate. Attack strips need room in front of the snout, so they'll want a
   shifted or halved base like Sargathoth's `SG1_LEFT`.
