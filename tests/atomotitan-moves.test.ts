@@ -53,3 +53,14 @@ test('Atomotitan Fission Beam: hits the building ahead and stops at its wall; W/
   h.down('KeyS');h.step(60);assert.ok(Math.abs(h.state().jetAngle+B.beamDown)<.5,`S swings it down to -${B.beamDown}° (${h.state().jetAngle})`);h.up('KeyS');
  }finally{h.release();h.cleanup();}
 });
+
+test('Atomotitan Stomp: crouch + light lifts the foot first and lands the hit on the stomp strip\'s impact frame',async()=>{
+ const h=await atomoCity();
+ try{h.step(30);
+  h.down('KeyS');h.step(20);assert.equal(h.state().crouched,true);
+  h.tap('KeyJ');
+  const t0=h.state().stompT;assert.ok(t0>.4&&t0<.6,`the hit waits for the foot to come down (${t0})`);
+  assert.ok(until(h,()=>h.state().stompT===null,60),'and lands');
+  h.up('KeyS');
+ }finally{h.release();h.cleanup();}
+});

@@ -43,7 +43,7 @@ also keeps him clearly his own monster rather than a blue-beam lookalike. No oth
 | Light 2 | **Chomp** | He lunges with the head and snaps the jaws shut on whatever is in front of him. |
 | Light 3 | **Tail swing** | He turns his hips and whips the tail through in front of him: the combo finisher, wider reach, knockback. |
 | Heavy (hold) | **Charged tail swing** | He heaves the tail up behind him and holds it (super armour while charging), then brings it down in front of him like a club. More charge = more damage, reach and knockback. Distinct from Light 3 by the wind-up, the weight and the size of the hit. |
-| Ranged (hold, release) | **Fission Beam** | The signature move. Hold L to charge (head drawn back, crystal sparks off the plates, a FISSION bar fills over `beamChargeTime`); release whenever to fire. The charge sets how long it fires (`beamFire`), how hard each tick hits (`beamDamage`) and how thick it is. A straight beam from the jaws that pierces troops, aircraft and cars and stops at the first building or the street. W/S swing it up/down while it fires, and it stays where you leave it. Built: `tickBeam`/`fireBeam`/`drawBeam` in `src/game.ts` on the Flame Jet state machine, numbers in `src/config.ts`, tests in `tests/atomotitan-beam.test.ts`. |
+| Ranged (hold, release) | **Fission Beam** | The signature move. Hold L to charge (head drawn back, crystal sparks off the plates, a FISSION bar fills over `beamChargeTime`); release whenever to fire. The charge sets how long it fires (`beamFire`), how hard each tick hits (`beamDamage`) and how thick it is. A straight beam from the jaws that pierces troops, aircraft and cars and stops at the first building or the street. W/S swing it up/down while it fires, and it stays where you leave it. Built: `tickBeam`/`fireBeam`/`drawBeam` in `src/game.ts` on the Flame Jet state machine, numbers in `src/config.ts`, tests in `tests/atomotitan-moves.test.ts`. |
 | Ultimate | **Atom Rave** | Total overload: every plate, the tail and the jaws fire beams at once, raking in every direction (up into aircraft, down into the street, both ways along the block) for the whole Ultimate, then a final flare. The screen-clearing all-out version of Fission Beam. |
 | Crouch + light | **Stomp** | His pound: he raises the near foot high and stamps down, cracking the street and shaking troops and cars off their feet in front of him. |
 | Dive | **Butt slam** | A deliberately goofy, old-school-suit-movie move: in the air he sits back, curls the tail forward underneath him like a spring, and drops seat-first onto it. Big landing bounce and a street-wide shockwave. |
@@ -112,6 +112,12 @@ also keeps him clearly his own monster rather than a blue-beam lookalike. No oth
   Aim (approved): `beamAim`, 4 frames the game picks by angle (-35/0/+22/+38 degrees, each with its own `mouth`). Down is a plain image
   edit of the firing key; the two up-tilts gave him a giraffe neck on a full canvas, so they are edits on a canvas cropped just above his
   head (rows 88-191). Past +38 the head holds while the beam keeps tilting to `beamUp`.
+- **Stomp (approved):** `pound`, 13 PixelLab frames at 16 fps (seed 1) from the crouch hold's first frame to the x=45 base (`AT1_NATIVE`):
+  he rises, lifts the near hind foot high and stamps it down (impact frame 8), then settles. PixelLab painted dust and rock shards round
+  the foot from the impact on; `remove_specks.py` (max 60) took the loose ones and the two shards touching the foot on frame 8 were
+  erased by hand. The game draws its own cracks and dust.
+  The foot lands half a second in, so the hit waits for it: a `pound` strip with an `impact` frame delays the hit to that frame
+  (`poundDue` in `src/game.ts`); every other kaiju's pound still hits at once.
 - **Next strips:**
   plate charge, climb (grab, loop, punch, mantle),
   grab, carry, throw, dive, slam-land, Ultimate. Attack strips need room in front of the snout, so they'll want a

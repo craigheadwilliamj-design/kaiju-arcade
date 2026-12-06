@@ -1117,6 +1117,8 @@ export const SPRITES:Record<string,Form&{stages?:Record<number,Form>}>={
    beamEnd:{src:'assets/atomotitan-s1-beam-end.png',frames:8,fps:14,once:true,...AT1_LEFT},
    beamCharge:{src:'assets/atomotitan-s1-beam-charge.png',frames:4,fps:10,...AT1_LEFT},
    beamAim:{src:'assets/atomotitan-s1-beam-aim.png',frames:4,fps:10,once:true,...AT1_LEFT,angles:[-35,0,22,38],mouth:[[170,136],[173,132],[175,112],[177,111]]},
+   // Stomp (crouch + light): rises out of the crouch, lifts the near foot and stamps it down on frame 8.
+   pound:{src:'assets/atomotitan-s1-stomp.png',frames:13,fps:16,once:true,impact:8,...AT1_NATIVE},
    rangedStand:{src:'assets/atomotitan-s1-ranged-stand.png',frames:13,fps:18,once:true,impact:5,...AT1_LEFT}}},
 };
 // Resolves the form drawn for a kaiju at a stage (stage omitted = base form).
