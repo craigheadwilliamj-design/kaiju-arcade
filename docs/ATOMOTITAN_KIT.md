@@ -10,7 +10,7 @@ The numbers below are provisional starting points in `src/config.ts` style; tune
   iconic giant monster: heavy melee plus a charged atomic breath beam. No trap or swarm gimmick.
 - **Look (Stage 1):** a low-slung green dinosaur with a long tail, rust-orange dorsal plates in two staggered rows, a tan
   ribbed belly, small clawed arms and a yellow eye (the designer's art, `public/assets/atomotitan-s1.png`).
-- **Roster card:** ratings Damage 4 / Speed 3 / Resistance 4 / Range 4 (`ROSTER` in `src/presentation.ts`). Colour `#a98bd8` (Fission purple);
+- **Roster card:** ratings Damage 4 / Speed 3 / Resistance 4 / Range 4 (`ROSTER` in `src/presentation.ts`). Colour `#f291ca` (crystal magenta);
   the ending title (`'TBD'`) is still a placeholder.
 - **Campaign:** Tokyo final boss (`tyo`, *Atomotitan Arena*), the final city and the final unlock.
 - **Play pattern: charge and release.** Fighting builds charge in his dorsal plates (they light up from tail to head).
@@ -22,7 +22,10 @@ None, by design: classic tokusatsu, he hits hard and shoots a beam. The Fission 
 
 ## Colour
 
-**Fission purple.** The Fission Beam, the plate glow as charge builds and Atom Rave are violet-magenta. The roster accent is `#a98bd8` to match.
+**Crystal magenta.** His energy comes from the pink crystals that started the invasion (the intro's "PINK CRYSTALS EMERGE"), so
+the Fission Beam, the plate glow as charge builds and Atom Rave all use the in-game crystal palette: core `#f291ca`, shadow
+`#d46fae` / `#b25f9c`, hot highlight `#ffbedf` (white-pink at the beam's centre). The roster accent is `#f291ca`. This
+also keeps him clearly his own monster rather than a blue-beam lookalike. No other kaiju's attacks use the crystal colour.
 
 ## Plate charge (core mechanic, proposed)
 
