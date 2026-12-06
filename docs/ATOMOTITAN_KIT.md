@@ -118,7 +118,13 @@ also keeps him clearly his own monster rather than a blue-beam lookalike. No oth
   erased by hand. The game draws its own cracks and dust.
   The foot lands half a second in, so the hit waits for it: a `pound` strip with an `impact` frame delays the hit to that frame
   (`poundDue` in `src/game.ts`); every other kaiju's pound still hits at once.
+- **Butt slam (approved):** `dive` (4 frames at 24 fps) and `slamLand` (8 frames at 16 fps), both `AT1_NATIVE`. PixelLab drew him on
+  real chairs when asked to "sit back", so the pose is rigged: the jump's hang frame lifted 50px in the frame (room for the tail under him)
+  with the real tail bent 200 degrees down and forward under the rump (`atomotitan_s1_tailraise.py --angles 200 --split 111 --px 115
+  --py 116 --root 55`). The rig cut the rump flat and lost the tail's thick base, so the joint was redrawn by an image edit on a canvas
+  cropped round him (it also smoothed the plates away, so the original plates were put back over it). That pose is only the locked end:
+  the dive is PixelLab from the lifted hang frame to it (seed 1, frames 2/4/6/7), the landing PixelLab from it set on the ground to the
+  base (seed 1): seat-first onto the tail, bounce, onto his feet. The lifted dive art makes him pop up a little as the dive starts.
 - **Next strips:**
   plate charge, climb (grab, loop, punch, mantle),
-  grab, carry, throw, dive, slam-land, Ultimate. Attack strips need room in front of the snout, so they'll want a
-  shifted or halved base like Sargathoth's `SG1_LEFT`.
+  bite grab, carry, throw, Atom Rave Ultimate.
