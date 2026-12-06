@@ -79,6 +79,11 @@ also keeps him clearly his own monster rather than a blue-beam lookalike. No oth
   22 fps; hold: a 4-frame breathing loop at 6 fps generated from that low pose (`--last` itself); up: the down strip reversed.
   Bottom-aligned; eyes via `fix_eye.py` then `tools/atomotitan_eye.py --box 100,180,150,250`. The low pose is also the
   starting point for the Stomp.
+- **Light 1, double claw swipe (approved):** 8 PixelLab frames at 20 fps (seed 4) from the x=20 base (`AT1_LEFT`, `--last` itself):
+  both claws rake down and forward with a tan swoosh, impact frame 4.
+- **Light 2, chomp (approved):** 12 PixelLab frames at 24 fps (seed 2, a reroll asking for a bigger lunge: the first barely moved the
+  head). He rears back jaws wide, then lunges about 34px into the bite (impact frame 4) and settles back. Eyes: `fix_eye.py` with the
+  x=20 base then `tools/atomotitan_eye.py --box 95,160,140,250`; checked by hand since the open mouth is the eye's red.
 - **Light 3, tail smack (approved):** a hip swing, not a spin: he stays in profile facing right and the thick tail swings round his
   near hip to the front of his legs. PixelLab spun him like a top on every plain prompt and stretched the tail into a whip whenever it
   drew the swing's in-betweens, so: `tools/atomotitan_s1_tailswing.py` rigs the true-length tail into the impact pose, PixelLab's

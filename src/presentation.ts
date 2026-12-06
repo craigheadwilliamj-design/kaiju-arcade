@@ -1099,7 +1099,7 @@ export const SPRITES:Record<string,Form&{stages?:Record<number,Form>}>={
   heavyRear:{src:'assets/sargathoth-s1-heavy-rear.png',frames:5,fps:20,once:true,...SG1_LEFT},heavyHold:{src:'assets/sargathoth-s1-heavy-hold.png',frames:4,fps:10,...SG1_LEFT},
   heavySlam:{src:'assets/sargathoth-s1-heavy-slam.png',frames:9,fps:18,once:true,impact:3,...SG1_LEFT}},
   stages:{2:SARGATHOTH_S2,3:SARGATHOTH_S3}},
- // Atomotitan (tokusatsu atomic dinosaur). Stage 1 so far: idle, walk, run, jump (a steep rear-up) crouch (braced, head up) and light 3 (hip-swing tail smack). Everything else falls back to the idle until it is animated;
+ // Atomotitan (tokusatsu atomic dinosaur). Stage 1 so far: idle, walk, run, jump (a steep rear-up) crouch (braced, head up) and the light combo (double claw swipe, chomp, hip-swing tail smack). Everything else falls back to the idle until it is animated;
  // see docs/ATOMOTITAN_KIT.md. Stages 2 and 3 draw this form too until their art lands.
  'Atomotitan':{width:120,anims:{idle:{src:'assets/atomotitan-s1-idle.png',frames:9,fps:8,...AT1_NATIVE},walk:{src:'assets/atomotitan-s1-walk.png',frames:24,fps:20,...AT1_NATIVE},
   run:{src:'assets/atomotitan-s1-run.png',frames:24,fps:24,...AT1_NATIVE},
@@ -1107,6 +1107,7 @@ export const SPRITES:Record<string,Form&{stages?:Record<number,Form>}>={
   jumpLand:{src:'assets/atomotitan-s1-jump-land.png',frames:9,fps:24,once:true,...AT1_NATIVE},
   crouchDown:{src:'assets/atomotitan-s1-crouch-down.png',frames:6,fps:22,once:true,...AT1_NATIVE},crouch:{src:'assets/atomotitan-s1-crouch.png',frames:4,fps:6,...AT1_NATIVE},
   crouchUp:{src:'assets/atomotitan-s1-crouch-up.png',frames:6,fps:22,once:true,...AT1_NATIVE},
+  light1:{src:'assets/atomotitan-s1-light1.png',frames:8,fps:20,once:true,impact:4,...AT1_LEFT},light2:{src:'assets/atomotitan-s1-light2.png',frames:12,fps:24,once:true,impact:4,...AT1_LEFT},
   light3:{src:'assets/atomotitan-s1-light3.png',frames:12,fps:20,once:true,impact:2,...AT1_LEFT}}},
 };
 // Resolves the form drawn for a kaiju at a stage (stage omitted = base form).
