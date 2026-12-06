@@ -43,7 +43,7 @@ also keeps him clearly his own monster rather than a blue-beam lookalike. No oth
 | Light 2 | **Chomp** | He lunges with the head and snaps the jaws shut on whatever is in front of him. |
 | Light 3 | **Tail swing** | He turns his hips and whips the tail through in front of him: the combo finisher, wider reach, knockback. |
 | Heavy (hold) | **Charged tail swing** | He heaves the tail up behind him and holds it (super armour while charging), then brings it down in front of him like a club. More charge = more damage, reach and knockback. Distinct from Light 3 by the wind-up, the weight and the size of the hit. |
-| Ranged (hold) | **Fission Beam** | The signature move. Plates light rear to front during the wind-up, then a straight beam from the jaws. Holding longer widens and lengthens it; full plate charge turns it into a sweep. |
+| Ranged (hold, release) | **Fission Beam** | The signature move. Hold L to charge (head drawn back, crystal sparks off the plates, a FISSION bar fills over `beamChargeTime`); release whenever to fire. The charge sets how long it fires (`beamFire`), how hard each tick hits (`beamDamage`) and how thick it is. A straight beam from the jaws that pierces troops, aircraft and cars and stops at the first building or the street. W/S swing it up/down while it fires, and it stays where you leave it. Built: `tickBeam`/`fireBeam`/`drawBeam` in `src/game.ts` on the Flame Jet state machine, numbers in `src/config.ts`, tests in `tests/atomotitan-beam.test.ts`. |
 | Ultimate | **Atom Rave** | Total overload: every plate, the tail and the jaws fire beams at once, raking in every direction (up into aircraft, down into the street, both ways along the block) for the whole Ultimate, then a final flare. The screen-clearing all-out version of Fission Beam. |
 | Crouch + light | **Stomp** | His pound: he raises the near foot high and stamps down, cracking the street and shaking troops and cars off their feet in front of him. |
 | Dive | **Butt slam** | A deliberately goofy, old-school-suit-movie move: in the air he sits back, curls the tail forward underneath him like a spring, and drops seat-first onto it. Big landing bounce and a street-wide shockwave. |
@@ -105,9 +105,10 @@ also keeps him clearly his own monster rather than a blue-beam lookalike. No oth
   for fire-coloured pixels. Start: 9 frames at 14 fps from the x=20 base, `--last` the key (seed 1): brace, head back, jaws open. Loop:
   a 4-frame recoil shudder at 16 fps. End: 8 frames at 14 fps back to the base. `mouth` is (178,129) on the key; the loop's recoil moves
   it to x 177/174/176. The art never carries the beam or the plate glow: the game draws both in crystal magenta.
-  Until the held beam is wired in (a straight-beam branch on the Flame Jet machinery, `beamStart`/`beamLoop`/`beamEnd`),
-  `rangedStand` is a 13-frame cut of the same art (impact 5) so the shared single shot plays the right pose.
+  The held beam is wired in: `beamStart`'s impact frame (3, head drawn back) is the charge pose, held while L charges; release plays the
+  rest of `beamStart`, then `beamLoop` while it fires, then `beamEnd`. `rangedStand` (a 13-frame cut, impact 5) is only used for the
+  shared single shot he fires in the air or clinging.
 - **Next strips:**
-  the held-beam mechanic, climb (grab, loop, punch, mantle),
+  the beam's charge loop and aim frames (in review), plate charge, climb (grab, loop, punch, mantle),
   grab, carry, throw, dive, slam-land, Ultimate. Attack strips need room in front of the snout, so they'll want a
   shifted or halved base like Sargathoth's `SG1_LEFT`.

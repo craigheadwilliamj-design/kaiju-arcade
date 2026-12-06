@@ -1,0 +1,55 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';
+import {bootCampaign} from './helpers/game-harness.ts';import {emptyPermanent,KAIJU} from '../src/campaign.ts';import {COMBAT as B} from '../src/config.ts';
+
+async function atomoCity(){
+ const p=emptyPermanent();p.unlocked=[...KAIJU];const h=await bootCampaign(.75,{kaiju:'Atomotitan',permanent:p});
+ assert.equal(h.state().activeKaiju,'Atomotitan');
+ return h;
+}
+const until=(h:any,f:()=>boolean,max=300)=>{for(let n=0;n<max&&!f();n++)h.step();return f();};
+// Simulated firing time: hitstop (a car punted into a troop, a collapse) freezes the game, so only count frames that ran.
+const fireFrames=(h:any)=>{let f=0;for(let n=0;h.state().jet==='on'&&n<600;n++){if(h.state().hitstop===0)f++;h.step();}return f;};
+
+test('Atomotitan Fission Beam: a tap charges nothing, fires the shortest beam, winds down; no projectile',async()=>{
+ const h=await atomoCity();
+ try{h.step(30);
+  h.tap('KeyL');h.step();
+  assert.equal(h.state().entityCounts.playerShots,0,'no shared shot on the ground');
+  assert.ok(until(h,()=>h.state().jet==='start',10),'released at once: straight into the firing wind-up');
+  assert.ok(h.state().beamCharge<.05,`a tap holds almost no charge (${h.state().beamCharge})`);
+  assert.ok(until(h,()=>h.state().jet==='on',60),'the wind-up opens into the beam');
+  const s=fireFrames(h)/60;assert.ok(Math.abs(s-h.state().beamBurst)<.08&&h.state().beamBurst<B.beamFire[0]+.05,`a tap fires about ${B.beamFire[0]}s (${s.toFixed(2)}s)`);
+  assert.equal(h.state().jet,'end');assert.ok(until(h,()=>h.state().jet===null,60),'wind-down ends it');
+ }finally{h.release();h.cleanup();}
+});
+
+test('Atomotitan Fission Beam: holding fills the charge over beamChargeTime; a full charge fires for the longest time',async()=>{
+ const h=await atomoCity();
+ try{h.step(30);
+  h.down('KeyL');h.step(Math.round(B.beamChargeTime*60/2));
+  const half=h.state().beamCharge;assert.equal(h.state().jet,'charge','still charging while held');
+  assert.ok(Math.abs(half-.5)<.06,`half the charge time, half the charge (${half.toFixed(2)})`);
+  h.step(Math.round(B.beamChargeTime*60));assert.equal(h.state().beamCharge,1,'the charge caps at full');
+  h.up('KeyL');assert.ok(until(h,()=>h.state().jet==='on',60));
+  const s=fireFrames(h)/60;assert.ok(Math.abs(s-B.beamFire[1])<.1,`full charge fires about ${B.beamFire[1]}s (${s.toFixed(2)}s)`);
+ }finally{h.release();h.cleanup();}
+});
+
+test('Atomotitan Fission Beam: hits the building ahead and stops at its wall; W/S swing it and it stays put',async()=>{
+ const h=await atomoCity();
+ try{h.step(30);
+  const s0=h.state(),cx=s0.x+s0.width/2;
+  const ahead=s0.buildings.filter((b:any)=>b.hp>0&&b.x>cx).sort((a:any,b:any)=>a.x-b.x)[0];
+  assert.ok(ahead,'a building east of the spawn');
+  h.down('KeyD');until(h,()=>h.state().x+h.state().width>ahead.x-80,600);h.up('KeyD');h.step(5);
+  const i=h.state().buildings.findIndex((b:any)=>b.x===ahead.x),hp0=h.state().buildingHP[i];
+  h.down('KeyL');h.step(Math.round(B.beamChargeTime*60)+2);h.up('KeyL');until(h,()=>h.state().jet==='on',60);h.step(20);
+  const hp1=h.state().buildingHP[i];
+  assert.ok(hp1<hp0,`the beam damages the building (${hp0} → ${hp1})`);
+  assert.ok(h.state().jetLen>0&&h.state().jetLen<B.beamRange-1,`the beam stops at the wall (${Math.round(h.state().jetLen)})`);
+  h.down('KeyW');h.step(20);const up=h.state().jetAngle;h.up('KeyW');
+  assert.ok(up>10&&up<=B.beamUp,`W swings it up (${up.toFixed(1)}°)`);
+  h.step(10);assert.equal(h.state().jetAngle,up,'let go of W: the beam stays where it was left');
+  h.down('KeyS');h.step(60);assert.ok(Math.abs(h.state().jetAngle+B.beamDown)<.5,`S swings it down to -${B.beamDown}° (${h.state().jetAngle})`);h.up('KeyS');
+ }finally{h.release();h.cleanup();}
+});

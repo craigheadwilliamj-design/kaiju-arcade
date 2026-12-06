@@ -54,6 +54,14 @@ export const COMBAT = {
  jetAirMult:1.6,
  jetSeconds:2,jetRegen:.5,jetRelight:.35,jetMinBurst:.25,jetMinStart:.08,jetTick:.12,jetDamage:7,jetKnockback:30,jetCarPush:.3,
  jetRange:260,jetWidth:[6,34],jetUp:58,jetDown:25,jetTurn:140,jetSlow:.25,jetCooldown:.2,
+ // Atomotitan's grounded ranged (Fission Beam): hold L to charge (he draws his head back while the plates fill), release whenever to fire.
+ // The charge (0..1, full after beamChargeTime s) sets how long the beam fires (beamFire s, from a tap to full) and how hard each tick
+ // hits (beamDamage every beamTick, from a tap to full) and how thick it is (beamWidth). The beam is a straight line out of the jaws up
+ // to beamRange (x sqrt(stage scale)): it pierces troops, aircraft and cars, and stops at the first building it meets or the street.
+ // While it fires W/S swing it up to beamUp / down to beamDown degrees at beamTurn deg/s, and it stays where you leave it. It leaves
+ // nothing behind (no fire, no status). He shuffles at beamSlow walking speed while charging or firing.
+ beamChargeTime:1.4,beamFire:[.35,1.8],beamDamage:[5,13],beamTick:.1,beamWidth:[6,16],beamRange:520,beamUp:45,beamDown:35,beamTurn:80,
+ beamKnockback:[20,70],beamAirMult:1.3,beamCarPush:.3,beamSlow:.15,beamCooldown:.5,
  // Lingering fire, kept on a short leash so it never burns the block down on its own. Where the flame washes along the street it
  // leaves fire patches (one per jetFireCell px, at most jetFireCap; patch width, flame height and burn zone grow with sqrt(stage scale)) that burn for jetFireSeconds after the flame leaves, jetFireDamage
  // every jetFireTick. Walls the flame touches catch the same way, in jetWallCell rows (x sqrt(stage scale)), so tilting across a wall
