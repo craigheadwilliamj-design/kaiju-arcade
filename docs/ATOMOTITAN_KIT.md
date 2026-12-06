@@ -42,7 +42,7 @@ also keeps him clearly his own monster rather than a blue-beam lookalike. No oth
 | Light 1 | **Double claw swipe** | Both claws rake forward together. |
 | Light 2 | **Chomp** | He lunges with the head and snaps the jaws shut on whatever is in front of him. |
 | Light 3 | **Tail swing** | He turns his hips and whips the tail through in front of him: the combo finisher, wider reach, knockback. |
-| Heavy (hold) | **Charged tail swing** | A held wind-up (coiling, super armour while charging) into a full tail spin. More charge = more damage, reach and knockback; full charge hits both sides. Distinct from Light 3 by the wind-up, the spin and the size of the hit. |
+| Heavy (hold) | **Charged tail swing** | He heaves the tail up behind him and holds it (super armour while charging), then brings it down in front of him like a club. More charge = more damage, reach and knockback. Distinct from Light 3 by the wind-up, the weight and the size of the hit. |
 | Ranged (hold) | **Fission Beam** | The signature move. Plates light rear to front during the wind-up, then a straight beam from the jaws. Holding longer widens and lengthens it; full plate charge turns it into a sweep. |
 | Ultimate | **Atom Rave** | Total overload: every plate, the tail and the jaws fire beams at once, raking in every direction (up into aircraft, down into the street, both ways along the block) for the whole Ultimate, then a final flare. The screen-clearing all-out version of Fission Beam. |
 | Crouch + light | **Stomp** | His pound: he raises the near foot high and stamps down, cracking the street and shaking troops and cars off their feet in front of him. |
@@ -91,7 +91,15 @@ also keeps him clearly his own monster rather than a blue-beam lookalike. No oth
   `--last` the impact pose; only its first in-between is kept) and the recovery (impact pose to base, 8 frames). Strip: rest, wind-up,
   impact held 2 frames (impact frame 2), recovery: 12 frames at 20 fps on the x=20 base (`AT1_LEFT`). PixelLab drew the impact pose
   a touch larger, so he settles back to size over the recovery (the designer's pick). No overshoot past the snout line.
+- **Heavy, charged tail swing (approved):** a club, not a whip. PixelLab drew the raised tail about twice its real length on every
+  plain prompt and every image edit (even curled to fit a cropped canvas), so the raised pose is first rigged with
+  `tools/atomotitan_s1_tailraise.py` (the real tail bent up in a curve, `--angles=-50 --lean=-4 --root 75`: the bend is spread along
+  the tail so it arcs up rather than standing straight up like a pole) and used only as the locked end pose: `pixellab_animate.py`
+  from the x=20 base, `--last` that pose (seed 1), draws every frame, and with both ends pinned it keeps the tail's length. Rear:
+  5 frames at 10 fps (the slow heave). Hold: a 4-frame PixelLab strain loop at 10 fps (its exact copy of the rig pose dropped).
+  Slam: the last hold pose, a hard cut into light 3's impact pose held 4 frames (impact frame 1), then light 3's recovery: 13 frames at 16 fps.
+  No in-betweens on the slam, so the tail never bends like a whip; the game's dust and shake sell the hit.
 - **Next strips:**
-  light ×3, heavy (rear, hold, slam), breath (wind-up, loop, end, with a `mouth` point), climb (grab, loop, punch, mantle),
+  breath (wind-up, loop, end, with a `mouth` point), climb (grab, loop, punch, mantle),
   grab, carry, throw, dive, slam-land, Ultimate. Attack strips need room in front of the snout, so they'll want a
   shifted or halved base like Sargathoth's `SG1_LEFT`.

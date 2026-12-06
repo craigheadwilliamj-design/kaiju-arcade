@@ -1108,7 +1108,9 @@ export const SPRITES:Record<string,Form&{stages?:Record<number,Form>}>={
   crouchDown:{src:'assets/atomotitan-s1-crouch-down.png',frames:6,fps:22,once:true,...AT1_NATIVE},crouch:{src:'assets/atomotitan-s1-crouch.png',frames:4,fps:6,...AT1_NATIVE},
   crouchUp:{src:'assets/atomotitan-s1-crouch-up.png',frames:6,fps:22,once:true,...AT1_NATIVE},
   light1:{src:'assets/atomotitan-s1-light1.png',frames:8,fps:20,once:true,impact:4,...AT1_LEFT},light2:{src:'assets/atomotitan-s1-light2.png',frames:12,fps:24,once:true,impact:4,...AT1_LEFT},
-  light3:{src:'assets/atomotitan-s1-light3.png',frames:12,fps:20,once:true,impact:2,...AT1_LEFT}}},
+  light3:{src:'assets/atomotitan-s1-light3.png',frames:12,fps:20,once:true,impact:2,...AT1_LEFT},
+   heavyRear:{src:'assets/atomotitan-s1-heavy-rear.png',frames:5,fps:10,once:true,...AT1_LEFT},heavyHold:{src:'assets/atomotitan-s1-heavy-hold.png',frames:4,fps:10,...AT1_LEFT},
+   heavySlam:{src:'assets/atomotitan-s1-heavy-slam.png',frames:13,fps:16,once:true,impact:1,...AT1_LEFT}}},
 };
 // Resolves the form drawn for a kaiju at a stage (stage omitted = base form).
 function form(name:string,stage?:number):Form|undefined{const s=SPRITES[name];return s&&((stage&&s.stages?.[stage])||s);}
