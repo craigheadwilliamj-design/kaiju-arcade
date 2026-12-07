@@ -31,7 +31,7 @@ const NEW_YORK_BLOCK_ONE_AUTHORED:BuildingSpec[]=[
  {x:3460,w:100,h:122,hp:90,value:100,kind:'medium',label:'SHOP',color:'#b2826f'},
 ];
 
-import {CONFIG,BUILDING_PRESETS,MAINS,SF,GAS,BRIDGE,GATE,EMPIRE,EIFFEL,CONEY,NYC2,NYC5,BULL,MEX1,MEX2,MEX3,LEAN,FLAG,TARP,ANGEL,STONE,AZTECA,XOCHI,PAR1,PAR2,PAR3,PAR4,DRAIN,HANGER} from './config.ts';
+import {OPERA,CONFIG,BUILDING_PRESETS,MAINS,SF,GAS,BRIDGE,GATE,EMPIRE,EIFFEL,CONEY,NYC2,NYC5,BULL,MEX1,MEX2,MEX3,LEAN,FLAG,TARP,ANGEL,STONE,AZTECA,XOCHI,PAR1,PAR2,PAR3,PAR4,DRAIN,HANGER} from './config.ts';
 import {shapeParts} from './hitbox.ts';
 import {VEHICLE_SPECS} from './vehicles.ts';
 import {profileFrom,profileY} from './terrain.ts';
@@ -177,7 +177,7 @@ export type BlockDef={name:string,screens:number,kind:'district'|'stronghold'|'b
  volcano?:1|2|3|4,volcanoOn?:'target',ashLate?:number,
  // Phase 5 (SF Act 3), all opt-in. See the notes below.
  cracks?:number[],gas?:boolean,fireCap?:number,elevatedDecks?:2,approach?:number,deckApproach?:number,
- finale?:{x:number,wake:number,breaks:number[],perches?:{x0:number,x1:number,h:number}[],tower?:number,crack?:number,flood?:true,legs?:[number,number,number,number][][]},warships?:['gunboat'|'destroyer',number][],deckUnits?:[('tank'|'soldier'|'apc'|'artillery'|'emplacement'),number][],
+ finale?:{x:number,wake:number,breaks:number[],perches?:{x0:number,x1:number,h:number}[],tower?:number,crack?:number,flood?:true,legs?:[number,number,number,number][][],tide?:true,holdfast?:true},warships?:['gunboat'|'destroyer',number][],deckUnits?:[('tank'|'soldier'|'apc'|'artillery'|'emplacement'),number][],
  // Phase 6 (Alcatraz), all opt-in. `exitAt`: the destruction a district needs before its exits open (default CONFIG.exitThreshold).
  // `secretId`: clearing this secret level in the campaign unlocks it in Free Play and adds its gallery entry (src/campaign.ts).
  // `lore`: one results-screen line. `hazmat`: this level's soldiers are drawn in hazmat suits (a reskin, nothing else changes).
@@ -272,6 +272,8 @@ export type BlockDef={name:string,screens:number,kind:'district'|'stronghold'|'b
 // `finale`: a boss level's Kaiban finale (src/config.ts GATE): `x` where it waits, `wake` the x that wakes it, `breaks` the health fractions at which the deck gives way.
 // Opt-in climbing finale (NYC rework card 6, src/config.ts EMPIRE): `perches` the setback ledges up a tower, bottom first ([x0,x1] the standable x range, `h` the surface height
 // above the street); `tower` the x of the tower building (its west edge) whose setbacks give way at each break; `crack` the x the street splits at on the wake.
+// Opt-in tide finale (SYD rework card 7, src/config.ts OPERA; the Opera House only): `tide` raises the level's one water band a step (OPERA.tide) at each break,
+// seawater that never hurts the kaiju; `holdfast` makes the first OPERA.tears breaks also need a holdfast torn since the last break (src/game.ts tickTideFinale).
 // Opt-in corrodable finale (PAR rework card 7, src/config.ts EIFFEL; Tour Eiffel only): `legs` the tower's sections, one per break in order, each a list of boxes
 // [x0, x1, h0, h1] (world x, heights above the street) that make it up. Each section has its own wear meter (acid wears it, other hits chip it); a break needs both the
 // rival's health at or under its fraction (`breaks`) and its section corroded through. With `legs`, `perches` are the platforms (bottom first) and the rival starts on the
@@ -1703,6 +1705,23 @@ function sydGarden():BlockDef{
   warships:[['destroyer',sc(6900)],['destroyer',sc(7350)]],gunfire:true,bloom:3,bloomOn:'target',snares:[sc(1200),sc(3400)],snaresAuto:true,guard:true,police:true,air:[sc(2600),sc(4000)],
   garrison:[['tank',-640],['soldier',-460],['emplacement',-320],['soldier',300],['tank',420]],units:[['soldier',sc(1000)],['apc',sc(3200)],['tank',sc(3900)],['soldier',sc(4600)]]};
 }
+// Level 9. Sydney Opera House (boss): the Botanic Garden's terrace along Farm Cove (the last push, tier 5), the stairs down onto Bennelong Point, the forecourt, the
+// Monumental Steps up to the podium, the three sails (roofs at three heights, the tall one in the middle), the harbour off the end. Sargathoth heaves up out of the
+// harbour when the kaiju reaches the top of the stairs; the tide rises a step at each break (`finale.tide`), and the first two breaks need a torn holdfast as well
+// as the health (`finale.holdfast`).
+function sydOpera():BlockDef{
+ const O=OPERA,G=CONFIG.ground,W=6*960,[s0,s1,s2]=O.sails;
+ let b=cityLevel('syd','Sydney Opera House',6,'boss',`>300,s,m,_,m,s,_`,[],{startStage:3,cap:3,tier:5});
+ b=terrain(b,[[0,O.garden],[O.stairs[0],O.garden],[O.stairs[1],0],[O.steps[0],0],[O.steps[1],O.podium],[s0[0]-60,O.podium],[s0[0],s0[2]],[s0[1],s0[2]],[s1[0],s1[2]],[s1[1],s1[2]],
+  [s2[0],s2[2]],[s2[1],s2[2]],[O.quay[1],O.harbour],[W,O.harbour]]);
+ b=clearClutter(clearClutter(b,[[O.stairs[0]-60,W]]),[[O.stairs[0]-60,W]],true);
+ const trees=parkTrees(700,O.stairs[0]-80,[],53);
+ b={...b,buildings:[...b.buildings.filter(x=>x.x+x.w<sc(700)),...trees],street:b.street.filter(x=>x<sc(O.stairs[0]-100)),cars:b.cars.filter(x=>x<sc(700))};
+ return {...b,water:[[sc(O.waterFrom),sc(W),G+6]],bands:true,bloom:4,police:true,guard:true,
+  finale:{x:sc(O.x),wake:sc(O.wake),breaks:O.breaks,tide:true,holdfast:true},
+  // The last push through the Garden, ahead of the wake: armour, artillery, infantry, air cover.
+  units:[['soldier',sc(500)],['apc',sc(800)],['tank',sc(1050)],['soldier',sc(1300)],['tank',sc(1600)],['artillery',sc(1850)],['soldier',sc(2050)],['helicopter',sc(1500),520]],air:[sc(1400)]};
+}
 // Secret. Bondi: Campbell Parade (shops, the surf club) on the west, the beach sloping down to the surf, then the southern headland, where the
 // promenade runs past the Bondi Icebergs pool. Sets of waves wash up the sand and drag what they catch back out; a rip in the middle of the break
 // pulls anything in it out past the break. Breaking the pool's sea wall sends one sheet of water along the promenade. Light military: police,
@@ -1739,8 +1758,8 @@ const SYDNEY:BlockDef[]=[
  sydCross(),
  // 8. Garden Island: Fleet Base East, the military's last stand.
  sydGarden(),
- // 9. Sydney Opera House (boss): the approach, then Bennelong Point. Sargathoth is the rival (shared moveset until his kit).
- {...cityLevel('syd','Sydney Opera House',6,'boss',`s,m,h,_,m,s,l,_,h,m`,[],{startStage:3,cap:3,tier:5}),bloom:4},
+ // 9. Sydney Opera House (boss): the Botanic Garden, then Bennelong Point. Sargathoth comes up out of the harbour; the tide rises a step at each break.
+ sydOpera(),
  // Secret. Bondi, reached from Hyde Park's east exit; rejoins the route at Kings Cross on the Eastern Suburbs line.
  sydBondi(),
 ];

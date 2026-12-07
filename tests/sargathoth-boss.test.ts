@@ -107,7 +107,7 @@ async function free(kaiju:string,city:string,block:number){const p=emptyPermanen
  h.click('#freeplay');h.node('#free-kaiju').value=kaiju;h.node('#free-city').value=String(cityIndexOf(city));h.node('#free-boss').value='Sargathoth';h.node('#free-block').value=String(block);h.click('#free-start');h.step(20);h.test().shield(1e9);return h;}
 
 test('real loop: the Opera House\'s Sargathoth fights with the kit: snares laid, the line, Undertow, tangle on the HUD state',async()=>{
- const h=await bootCampaign(.75,{city:'syd'});try{const t=h.test();t.goto(OPERA);h.step(30);t.shield(1e9);const s=()=>h.state().rivalState;
+ const h=await bootCampaign(.75,{city:'syd'});try{const t=h.test();t.goto(OPERA);h.step(30);t.shield(1e9);const s=()=>h.state().rivalState;t.teleport(LEVELS[cityIndexOf('syd')][OPERA].finale!.wake+80);h.step(150);// card 7: up out of the harbour first
   assert.ok(s().sarg,'his kit');assert.equal(h.state().bossName,'Sargathoth');
   const rx=s().x;t.teleport(rx-500);h.step(5);assert.ok(t.rivalMove('line'));let caught=false;for(let k=0;k<120&&!caught;k++){h.step();caught=s().ktangle>0;}assert.ok(caught,'the line caught Myrmex and tangled him');
   h.step(60*SB.snareEvery*2);assert.ok(s().hostileSnares>0,'snares on the ground');
@@ -117,11 +117,12 @@ test('real loop: the Opera House\'s Sargathoth fights with the kit: snares laid,
 });
 
 test('real loop: the holdfast in water heals him, the tear staggers him; a KO clears his snares',async()=>{
- const h=await bootCampaign(.75,{city:'syd'});try{const t=h.test();t.goto(OPERA);h.step(30);t.shield(1e9);const s=()=>h.state().rivalState;
+ const h=await bootCampaign(.75,{city:'syd'});try{const t=h.test();t.goto(OPERA);h.step(30);t.shield(1e9);const s=()=>h.state().rivalState;t.teleport(LEVELS[cityIndexOf('syd')][OPERA].finale!.wake+80);h.step(150);// card 7: up out of the harbour first
   t.setRivalHP(.5);t.sargWet(true);h.step(10);assert.ok(s().anchor>0,'anchored in water');const hp=s().hp;h.step(60);assert.ok(s().hp>hp,'healing');
   t.tearHoldfast();h.step(2);assert.equal(s().torn,1);assert.equal(s().anchor,0);
   h.step(60*SB.snareEvery*2);t.setKaijuTangle(2);h.step(2);assert.equal(s().ktangle,2);
-  t.hurtRival(1e9);h.step(30);assert.equal(h.state().rivalState?.hostileSnares??0,0);
+  // The Opera House's finale (card 7) holds his health at the floor until two tears have broken it: tear, hit, twice, then the KO.
+  for(let k=0;k<3;k++){t.tearHoldfast();t.hurtRival(1e9);h.step(5);}h.step(30);assert.equal(h.state().rivalState?.hostileSnares??0,0);
  }finally{h.release();h.cleanup();}
 });
 

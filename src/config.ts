@@ -1360,3 +1360,31 @@ export const KELP = {vuln:.5,ring:4,pad:50,spread:.6};
 export const SHELL = {every:7,first:5,radius:120,delay:1.5,damage:12,knock:240,unit:60,building:90,points:150};
 // SYD3: Act 3's target art sizes. `fleetW/H`: Fleet Base East's headquarters on Garden Island.
 export const SYD3 = {fleetW:Math.round(240*CITY_SCALE),fleetH:Math.round(120*CITY_SCALE)};
+
+// Sydney rework card 7: the Opera House finale (src/levels.ts sydOpera; `finale.tide` and `finale.holdfast` in src/game.ts tickTideFinale). x positions and terrain rises
+// are unscaled (the builder scales them, as every `terrain()` call does); tide heights and everything else are final px / seconds.
+export const OPERA = {
+ // West to east: the Botanic Garden terrace (`garden` up), the stairs down onto the forecourt, the Monumental Steps up to the podium (`podium`), the three sails
+ // ([x0, x1, rise]: west, the tall one, east; their tops are the dry footing at the end; kept low enough that a Stage 3 kaiju on the tall one
+ // stays in view under the HUD: the camera does not follow terrain up), the quay dropping into the harbour (`harbour`, below the street).
+ garden:110,stairs:[2200,2700] as [number,number],steps:[3400,3700] as [number,number],podium:50,
+ sails:[[3820,4140,80],[4280,4600,120],[4740,5040,80]] as [number,number,number][],quay:[5040,5160] as [number,number],harbour:-60,
+ // The harbour's water starts at `waterFrom` (on the stairs, above the last tide step, so the tide never spills onto the garden).
+ waterFrom:2240,
+ // Sargathoth waits under the forecourt at `x`; crossing `wake` (the top of the stairs) heaves him up out of the harbour over `emerge` s.
+ x:3000,wake:2300,emerge:1.6,wakeShake:12,
+ // The breaks, as health fractions. With `finale.holdfast` the first `tears` of them also need a holdfast torn since the last break (either order: whichever comes
+ // second triggers it), and until those are done his health stops at `floor` of the max (damage past a fraction is kept). Each break gives the kaiju `breakHeal`
+ // HP and clears Tangled.
+ breaks:[.7,.45,.2] as number[],tears:2,floor:.1,breakHeal:15,
+ // The tide (`finale.tide`): the harbour's surface after each break, px over the street: over the forecourt, over the steps and podium, round the low sails (the
+ // tall sail stays dry). `warn` s of warning, then `rise` s to climb. Seawater: it never hurts the kaiju; Sargathoth's holdfast heals in it.
+ tide:[40,90,130] as number[],warn:1.6,rise:3,
+ // The army stands down at the wake: no more squads, and its aircraft peel off at `airLeave` px/s.
+ airLeave:260,
+ // The retreat: at 0 health he lets go of the point and slides east into the harbour at `retreatSpeed` px/s, sinking and fading over `retreatFade` s; his wake
+ // heads out north (drawn).
+ retreatSpeed:140,retreatFade:2.4,
+ // The sails' art: shell height over each sail's top, px.
+ shell:150,
+};

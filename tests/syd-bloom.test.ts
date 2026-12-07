@@ -46,7 +46,7 @@ test('a neutral snare catches a driving car, and the lane behind it jams',async(
 });
 
 test('a neutral snare catches the rival',async()=>{
- const h=await boot({block:at('Sydney Opera House')});try{
+ const h=await boot({block:at('Sydney Opera House')});try{h.test().teleport(L[at('Sydney Opera House')].finale!.wake+80);h.step(150);// card 7: wake him first
   const r=h.state().rivalState;assert.ok(r,'Sargathoth at the Opera House');h.test().placeSnare(r.x+r.w/2,'neutral');h.step(3);
   assert.equal(h.state().bloom.bloomCaught.rival,1);assert.ok(h.state().tangledRival);
  }finally{h.release();h.cleanup();}
