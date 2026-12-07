@@ -125,6 +125,14 @@ also keeps him clearly his own monster rather than a blue-beam lookalike. No oth
   cropped round him (it also smoothed the plates away, so the original plates were put back over it). That pose is only the locked end:
   the dive is PixelLab from the lifted hang frame to it (seed 1, frames 2/4/6/7), the landing PixelLab from it set on the ground to the
   base (seed 1): seat-first onto the tail, bounce, onto his feet. The lifted dive art makes him pop up a little as the dive starts.
+- **Climb (approved):** `climbGrab` (5 frames at 20 fps), `climb` (8 at 10), `climbPunch` (8 at 24, impact 4), `climbMantle` (9 at 20),
+  all `AT1_NATIVE`. Clinging, his wall side is frame x 161, the edge of the shared 48-wide box. Grab, punch and mantle are PixelLab
+  animations between hand-made Pixen keys (the clinging key, a near-arm-up key and a far-arm-up key); the mantle eases its anchor from
+  167.1 to 127.5 because `mantle()` moves the box 0.6 x w onto the roof at once.
+  The loop must read as climbing: arm up with the opposite knee up, then the other arm with the other knee. PixelLab's in-betweens
+  between the arm keys grew extra arms, and a rig of the real arms swung on a frozen body looked dead. What worked is
+  `/animate-with-skeleton-v3` (`tools/pixellab_skeleton.py`) from the near-arm-up key, with an 18-joint skeleton placed by hand
+  (the estimate was useless on him) and 8 scripted poses: the two beats on frames 0 and 4, the body hauling up between them (seed 3).
+  Its hands reach frame x 157, so the loop's anchor is 123.5 to put them on the wall. His tail sways with the climb.
 - **Next strips:**
-  plate charge, climb (grab, loop, punch, mantle),
-  bite grab, carry, throw, Atom Rave Ultimate.
+  plate charge, bite grab, carry, throw, Atom Rave Ultimate.

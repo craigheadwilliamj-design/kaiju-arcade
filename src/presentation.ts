@@ -1122,7 +1122,13 @@ export const SPRITES:Record<string,Form&{stages?:Record<number,Form>}>={
    dive:{src:'assets/atomotitan-s1-dive.png',frames:4,fps:24,once:true,...AT1_NATIVE},slamLand:{src:'assets/atomotitan-s1-slam-land.png',frames:8,fps:16,once:true,...AT1_NATIVE},
    // Stomp (crouch + light): rises out of the crouch, lifts the near foot and stamps it down on frame 8.
    pound:{src:'assets/atomotitan-s1-stomp.png',frames:13,fps:16,once:true,impact:8,...AT1_NATIVE},
-   rangedStand:{src:'assets/atomotitan-s1-ranged-stand.png',frames:13,fps:18,once:true,impact:5,...AT1_LEFT}}},
+   rangedStand:{src:'assets/atomotitan-s1-ranged-stand.png',frames:13,fps:18,once:true,impact:5,...AT1_LEFT},
+   // Climb: clinging, his wall side sits at frame x 161, the edge of the shared 48-wide box. The loop is PixelLab's /animate-with-skeleton
+   // from scripted poses (arm up with the opposite knee up, then swap); its hands reach frame x 157, so it sits 4px nearer the wall (anchor 123.5) to touch at 161 like the rest. climbGrab keeps the box where it is (it stops on the wall either
+   // way); mantle() moves the box 0.6 x w onto the roof at once, so climbMantle starts 28.8 world units (39.6 frame px) back and eases home.
+   climbGrab:{src:'assets/atomotitan-s1-climb-grab.png',frames:5,fps:20,once:true,...AT1_NATIVE},climb:{src:'assets/atomotitan-s1-climb.png',frames:8,fps:10,...AT1_NATIVE,anchor:123.5},
+   climbPunch:{src:'assets/atomotitan-s1-climb-punch.png',frames:8,fps:24,once:true,impact:4,...AT1_NATIVE},
+   climbMantle:{src:'assets/atomotitan-s1-climb-mantle.png',frames:9,fps:20,once:true,...AT1_NATIVE,anchor:[167.1,162.2,157.2,152.3,147.3,142.4,137.4,132.5,127.5]}}},
 };
 // Resolves the form drawn for a kaiju at a stage (stage omitted = base form).
 function form(name:string,stage?:number):Form|undefined{const s=SPRITES[name];return s&&((stage&&s.stages?.[stage])||s);}
