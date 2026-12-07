@@ -64,3 +64,22 @@ test('Atomotitan Stomp: crouch + light lifts the foot first and lands the hit on
   h.up('KeyS');
  }finally{h.release();h.cleanup();}
 });
+
+test('Atomotitan plate charge: landed melee fills the plates, capped at 1; the next Fission Beam spends all of it',async()=>{
+ const h=await atomoCity();
+ try{h.step(30);
+  assert.equal(h.state().plateCharge,0,'plates start dark');
+  h.tap('KeyJ');h.step(40);assert.equal(h.state().plateCharge,0,'a swing at nothing charges nothing');
+  const s0=h.state(),cx=s0.x+s0.width/2;
+  const ahead=s0.buildings.filter((b:any)=>b.hp>0&&b.x>cx).sort((a:any,b:any)=>a.x-b.x)[0];
+  h.down('KeyD');until(h,()=>h.state().x+h.state().width>=ahead.x-2,600);h.up('KeyD');h.step(5);
+  h.tap('KeyJ');assert.ok(until(h,()=>h.state().plateCharge>0,30),'a punch that lands on the wall lights the plates');
+  assert.ok(Math.abs(h.state().plateCharge-B.plateHit)<1e-9||h.state().plateCharge>=B.plateHit,`one hit is plateHit or more (${h.state().plateCharge})`);
+  for(let n=0;n<60;n++){h.tap('KeyJ');h.step(24);}
+  assert.ok(h.state().plateCharge<=1,'capped at full');
+  const p=h.state().plateCharge;assert.ok(p>.3,`plenty of landed hits fill it well up (${p.toFixed(2)})`);
+  h.tap('KeyL');assert.ok(until(h,()=>h.state().jet==='start',10));
+  assert.equal(h.state().beamPlate,p,'the beam takes the plates as they stood at release');
+  assert.equal(h.state().plateCharge,0,'and spends all of it');
+ }finally{h.release();h.cleanup();}
+});

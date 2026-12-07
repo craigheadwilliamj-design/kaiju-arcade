@@ -27,13 +27,16 @@ the Fission Beam, the plate glow as charge builds and Atom Rave all use the in-g
 `#d46fae` / `#b25f9c`, hot highlight `#ffbedf` (white-pink at the beam's centre). The roster accent is `#f291ca`. This
 also keeps him clearly his own monster rather than a blue-beam lookalike. No other kaiju's attacks use the crystal colour.
 
-## Plate charge (core mechanic, proposed)
+## Plate charge (built)
 
-- `plateCharge` 0..1, shown as the plates glowing in segments from tail to head (an overlay on every strip, drawn by
-  the game, so the art doesn't need lit variants).
-- **Gains:** melee hits that connect (`chargePerHit`), buildings toppled (`chargePerBuilding`), and holding the beam
-  wind-up (below).
-- **Spent by:** the breath beam (scales with charge) and the Ultimate.
+- `plateCharge` 0..1 (`src/game.ts`), shown as the plates lighting crystal magenta in 5 segments from tail to head. The game draws it
+  over whatever strip is playing (`plateLayer` in `src/presentation.ts`: plate pixels found by colour, ordered by frame x - y, so it
+  works standing and clinging), so no art has lit variants. No HUD bar: the plates are the gauge.
+- **Gains:** a melee hit that lands on anything, pound included (`plateHit` .06); a building he topples (`plateBuilding` .15). The
+  Ultimate gives nothing. It resets each block.
+- **Spent by:** the next Fission Beam takes all of it at release. At full the beam is `plateBeamWidth` 1.35x thicker and
+  `plateBeamDamage` 1.15x harder per tick, scaling linearly below that; how long it fires still comes only from the hold. A bigger
+  beam, not an excessive one (designer call).
 
 ## Moveset (designer-approved names; numbers provisional)
 
@@ -135,4 +138,4 @@ also keeps him clearly his own monster rather than a blue-beam lookalike. No oth
   (the estimate was useless on him) and 8 scripted poses: the two beats on frames 0 and 4, the body hauling up between them (seed 3).
   Its hands reach frame x 157, so the loop's anchor is 123.5 to put them on the wall. His tail sways with the climb.
 - **Next strips:**
-  plate charge, bite grab, carry, throw, Atom Rave Ultimate.
+  bite grab, carry, throw, Atom Rave Ultimate.

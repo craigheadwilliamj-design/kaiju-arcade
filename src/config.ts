@@ -62,6 +62,9 @@ export const COMBAT = {
  // nothing behind (no fire, no status). He shuffles at beamSlow walking speed while charging or firing.
  beamChargeTime:1.4,beamFire:[.35,1.8],beamDamage:[5,13],beamTick:.1,beamWidth:[6,16],beamRange:520,beamUp:45,beamDown:35,beamTurn:80,
  beamKnockback:[20,70],beamAirMult:1.3,beamCarPush:.3,beamSlow:.15,beamCooldown:.5,
+ // Plate charge (Atomotitan): landed melee hits and toppled buildings fill his plates (0..1, lit tail to head); the next Fission Beam
+ // spends all of it, firing up to plateBeamWidth thicker and plateBeamDamage harder at full. Modest on purpose.
+ plateHit:.06,plateBuilding:.15,plateBeamWidth:1.35,plateBeamDamage:1.15,
  // Lingering fire, kept on a short leash so it never burns the block down on its own. Where the flame washes along the street it
  // leaves fire patches (one per jetFireCell px, at most jetFireCap; patch width, flame height and burn zone grow with sqrt(stage scale)) that burn for jetFireSeconds after the flame leaves, jetFireDamage
  // every jetFireTick. Walls the flame touches catch the same way, in jetWallCell rows (x sqrt(stage scale)), so tilting across a wall
