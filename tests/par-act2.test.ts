@@ -60,7 +60,7 @@ test('opt-in: no other level has iron, a big hive, a flypast or the nave art; ba
  for(const [i,city] of LEVELS.entries())for(const [j,b] of city.entries()){const act2=i===PAR&&j>=3&&j<=5;
   // (Tour Eiffel, card 7, is the one other level with iron: the tower itself.)
   if(!act2){if(!(i===PAR&&b.name==='Tour Eiffel'))assert.ok(!b.buildings.some(x=>x.iron),`${b.name} has no iron`);else assert.deepEqual(b.buildings.filter(x=>x.iron).map(x=>x.label),['TOUR EIFFEL']);assert.equal(b.target?.iron,undefined,b.name);assert.equal(b.hiveBig,undefined,b.name);assert.equal(b.flypast,undefined,b.name);assert.notEqual(b.target?.art,'nave',b.name);}
-  if(b.bateaux)assert.ok(i===PAR&&(j===0||j===5),`${b.name} has no bateaux`);
+  if(b.bateaux)assert.ok(i===PAR&&(j===0||j===5)||b.name==='Circular Quay',`${b.name} has no bateaux`);
   if(b.current)assert.ok(b.name==='Xochimilco'||b.name==='The Louvre and the Tuileries',`${b.name} has no current`);}
  assert.equal(CHAMPS.hiveBig,undefined);assert.equal(OPERA.flypast,undefined);assert.equal(LOUVRE.flypast,undefined);
 });

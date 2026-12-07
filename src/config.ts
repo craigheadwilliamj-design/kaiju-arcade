@@ -1277,3 +1277,18 @@ export const BLOOM = {
  // The tide (state 3 -> 4, `bloomOn:'target'`, once): every water band rises `rise` px over `riseSeconds`, with a banner and a shake.
  rise:30,riseSeconds:3,turn:{banner:'THE TIDE TURNS',bannerSeconds:2.6,shake:14},
 };
+// Sydney Act 1 (docs/SYD_REWORK.md card 3), all opt-in per level (BlockDef `wharves`, `nests`, `hangers` in src/levels.ts).
+// WHARF: the ferry wharves, timber decking at street height over the cove (bridge spans drawn as the pier). A span takes `hp` damage before it goes;
+// a slam (the dive's landing or a pound) on it, or a plain landing at `landVy` px/s or faster, drops it at once. Walking never does. `points`/`heat` per span.
+export const WHARF = {hp:260,landVy:760,points:1500,heat:10,banner:'WHARF DOWN · INTO THE COVE'};
+// NEST: bull-ant mounds at street level (`w` x `h`). A hit, a slam within `crackReach` px or something heavy landing there cracks one: `ants` ants pour out
+// and crawl along the ground at `speed` px/s for `life` s after the nearest ground troop, civilian car or (any kaiju but Myrmex) the kaiju within `aggro` px.
+// A bite every `bite` s: `unit` damage to a troop, `car` wear on a car (a wreck at `carHP`), `kaiju` to a kaiju that isn't Myrmex. Ants drown in water;
+// acid and fire kill them only when the kaiju isn't Myrmex (they are his kind). `points` for a cracked nest.
+export const NEST = {w:46,h:20,ants:12,speed:110,life:14,aggro:520,bite:.7,unit:5,car:6,carHP:24,kaiju:.3,crackReach:70,points:500};
+// HANGER: the Harbour Bridge's hangers, one at each joint of the deck's spans (the level's `bridge`). Each takes `hp` damage (`w` px wide for hits);
+// a span drops once the hangers at both its ends are broken. The arch above them never falls: two ramps of `arch.segments` girder sections each,
+// from `arch.foot` px over the deck at the end hangers to `arch.rise` px over it at the crown, climbable from the end pylons.
+// SYD1: Act 1's target art sizes. `signalW/H`: the Fort Phillip signal station (a sandstone tower with a flagmast and signal yard) as the police command post.
+export const SYD1 = {signalW:Math.round(110*CITY_SCALE),signalH:Math.round(150*CITY_SCALE)};
+export const HANGER = {hp:180,w:10,points:600,arch:{rise:Math.round(260*CITY_SCALE),foot:Math.round(70*CITY_SCALE),segments:6}};
