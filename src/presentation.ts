@@ -8,8 +8,8 @@ export const ROSTER=[
  {name:'Kaiban',color:'#b7a08b',ratings:[5,1,5,2],ending:'King of the Ruins'},
  {name:'Myrmex',color:'#ad9fbf',ratings:[3,4,2,5],ending:'The Swarm Ascendant'},
  {name:'Sargathoth',color:'#79ad91',ratings:[4,1,5,4],ending:'The World Reclaimed'},
- // Kit in progress (docs/ATOMOTITAN_KIT.md): charge-and-release all-rounder; colour is the crystal magenta (his Fission energy comes from the crystals). Ending title still a placeholder.
- {name:'Atomotitan',color:'#f291ca',ratings:[4,3,4,4],ending:'TBD'},
+ // Kit in progress (docs/ATOMOTITAN_KIT.md): charge-and-release all-rounder; colour is the crystal magenta (his Fission energy comes from the crystals). Ending: King of All Kaiju.
+ {name:'Atomotitan',color:'#f291ca',ratings:[4,3,4,4],ending:'King of All Kaiju'},
 ];
 // Original epilogues/illustrations have not been supplied. Do not invent final lore.
 export const ENDINGS=ROSTER.map(r=>({name:r.name,title:r.ending,epilogue:null as string|null}));

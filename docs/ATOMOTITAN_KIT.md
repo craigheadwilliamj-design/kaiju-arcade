@@ -11,7 +11,7 @@ The numbers below are provisional starting points in `src/config.ts` style; tune
 - **Look (Stage 1):** a low-slung green dinosaur with a long tail, rust-orange dorsal plates in two staggered rows, a tan
   ribbed belly, small clawed arms and a yellow eye (the designer's art, `public/assets/atomotitan-s1.png`).
 - **Roster card:** ratings Damage 4 / Speed 3 / Resistance 4 / Range 4 (`ROSTER` in `src/presentation.ts`). Colour `#f291ca` (crystal magenta);
-  the ending title (`'TBD'`) is still a placeholder.
+  ending title *King of All Kaiju* (no epilogue text or illustration yet).
 - **Campaign:** Tokyo final boss (`tyo`, *Atomotitan Arena*), the final city and the final unlock.
 - **Play pattern: charge and release.** Fighting builds charge in his dorsal plates (they light up from tail to head).
   He spends the charge on his big atomic moves. He's a final-boss all-rounder: no glaring weakness, nothing extreme.
@@ -153,4 +153,3 @@ also keeps him clearly his own monster rather than a blue-beam lookalike. No oth
   own arc (`RAVE_BEAMS`), so between them they rake up, down, ahead and behind. Each is a Fission Beam line (stops at the first building or
   the street) hitting raveDamage every raveTick. As the settle starts they cut out in the final flare: raveFlareDamage once to everything
   within raveFlareRange of his chest. Like every Ultimate, its damage never refills the meter.
-- **Stage 1 left:** the ending title.
