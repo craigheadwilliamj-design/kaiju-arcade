@@ -1,6 +1,6 @@
 # Sydney rework plan (campaign redesign, city 5)
 
-**Status: card 1 (scaffold) done.** The user settled the three big questions (the Opera House arena, both break conditions, Bondi); the smaller ones take the defaults under "Open questions" unless the user says otherwise. The eight work cards are at the end of this file. In: the city entry (Myrmex forced, Sargathoth the boss), the nine placeholder route levels and Bondi, Hyde Park's two exits and the rejoin, the `syd-classic` fixture city, the wind made truly opt-in, `tests/syd-scaffold.test.ts`, the retargeted tests, 55 route levels. Cards 2, 3, 5 and 8 can start now.
+**Status: cards 1 (scaffold) and 2 (the bloom) done.** The user settled the three big questions (the Opera House arena, both break conditions, Bondi); the smaller ones take the defaults under "Open questions" unless the user says otherwise. The eight work cards are at the end of this file. In: the city entry (Myrmex forced, Sargathoth the boss), the nine placeholder route levels and Bondi, Hyde Park's two exits and the rejoin, the `syd-classic` fixture city, the wind made truly opt-in, `tests/syd-scaffold.test.ts`, the retargeted tests, 55 route levels. Card 2 adds `BLOOM`, the `bloom`/`snares`/`snaresAuto`/`bloomOn` fields and neutral snares. Cards 3, 4, 5 and 8 can start now; card 6 waits on card 3's `wharves`.
 
 Sydney gets the treatment San Francisco, New York, Mexico City and Paris got: nine route levels plus one secret level in three acts, its own playable kaiju and boss, per-level growth, and one new opt-in mechanic per level (a `BlockDef` field or config block). Today it is the five placeholder districts from route shuffle card 2 (The Rocks, George Street, Barangaroo Bastion, Harbour Bridge Assault, Myrmex Arena; 4/6/8/8/4 screens, `docs/ROUTE_SHUFFLE.md`).
 
@@ -229,6 +229,8 @@ Each card stands alone: start a session with the card's text. Read this whole fi
 
 ## Card 2: The bloom — the schedule and `BLOOM`
 
+**Done.** Notes for later cards are under "Done: notes for later cards".
+
 **Needs card 1.** Can run in parallel with cards 3, 5 and 8.
 
 **Goal.** Sargathoth's hazard: a per-level schedule, neutral kelp snares washed up from the harbour, Venom Bomb clouds that wither them, and the scripted turn of the tide.
@@ -436,3 +438,13 @@ Each card stands alone: start a session with the card's text. Read this whole fi
   - Bondi's `secretId` is `'bondi'` (in `secretIds()`, so it gets a Free Play and gallery entry once cleared); `tests/alcatraz.test.ts` lists it.
   - Sargathoth is the rival at the Opera House on the shared M4 moveset (938 HP at difficulty 2.5) until card 5.
   - **QA:** `npm run qa` plays all 55 with no Myrmex-only bot rule (unlike Belial in Paris). Closest call: The Rocks (stronghold, Stage 1) ends at 12 HP; Circular Quay and the bridge at about 30. Act 1's real levels add hazards, so card 3 should rerun QA and expect to need a rule there first. The full suite is 825 tests (the scaffold commit message's 826 is off by one).
+- **Card 2 (the bloom).**
+  - Fields on `BlockDef`: `bloom?:1|2|3|4`, `snares?:number[]` (x positions, `sc` units), `snaresAuto?:true`, `bloomOn?:'target'`. Only `syd` sets them (a test checks this). The schedule is in the "bloom schedule" section above; the placeholders carry it now, so the act cards keep the fields and only move the snare x's onto their real streets.
+  - **Neutral snares** are Sargathoth's snares with `neutral:true`: `placeSnare(x,'neutral',life?)` (the old `true`/`'hostile'` modes are unchanged). They lie there indefinitely (authored) or `BLOOM.autoLife` s (spread), keep their own cap `BLOOM.cap` apart from `SARG.snareCap`, and catch one thing: a troop, a car (the lane jams behind it), the rival, or a grounded kaiju (held as by his snare; a jump frees it). Myrmex in the air passes over. `kaijuDebug.bloom.bloomCaught` counts by kind.
+  - **Withering:** `witherSnares(x,y,r)` spends any neutral or hostile snare at rest in the circle: venom clouds, acid pools, fire pools and blazing buildings within `BLOOM.fireReach`, and anything that kills drones (`killDrones` calls it). The player's own snares (Sargathoth played) never wither. It also spends the boss's snares, so card 5 gets acid and venom counterplay for free; say so in his kit if it matters.
+  - **Spread** (`snaresAuto`): every `BLOOM.autoEvery` s (halved at state 4) a ripple shows at a `bloomSite()` for `BLOOM.ripple` s, then a snare washes up there, never under the kaiju or within `BLOOM.apart` of another. `bloomSite()` uses the ends of the water bands near the kaiju for now; card 6 adds `kelp` buildings as sources there.
+  - **The tide** (state 4, `bloomOn:'target'` or `bloom:4`): water bands rise `BLOOM.rise` px over `BLOOM.riseSeconds` (`raiseTide` mutates `waterSpans()`; a level reload restores the authored surface), the sky tints, a shake and `THE TIDE TURNS`. Card 7 drives the Opera House's tide steps; `setBloom(4)` already raises the water there.
+  - **Banners are a queue now** (`announce`, `announceLater`, `waveBanner` in `src/game.ts`): set-piece banners (the swarm rising, the tide, the volcano erupting) hold the screen, and wave calls and the National Guard's call wait behind them (at most three wait). Before, the guard's call or a wave call wiped the swarm's banner in Paris and would have wiped the tide's. Use `announce` for any new set-piece banner.
+  - Not done: boats drifting on fouled water (cosmetic; card 3 can add it with the wharves). The Sydney placeholders have no water yet, so `syd-2-fouled-water-preview.png` is an SF level with `setBloom(3)`.
+  - Test hooks: `kaijuTest.setBloom(state)`, `placeSnare(x,'neutral')`, `venomCloud(x,charge,y?)`, `acidPuddle(x)`; `kaijuDebug.bloom`. Hit-stop after a burst or a shatter means tests step about 20 frames, not 2 or 3.
+  - `tests/sydney.test.ts` pins `syd` at `bee8a9f2c4d9b1e5`.

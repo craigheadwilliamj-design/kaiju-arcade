@@ -1253,3 +1253,27 @@ export const MIRROR = {bounces:5,hp:420,shards:26,points:600,glass:'#cfe3ea',fra
 // stack per CANNON.rinseTick per target, through the same rinse(): nothing new about the rate) and put out the fires in it (burning buildings, flame patches, wall
 // burns); broken, the jets stop and the acid sticks. Drawn as `jets` arcing jets of `water` with spray drifting off them.
 export const FOUNTAIN = {height:Math.round(150*CITY_SCALE),jets:5,water:'#cfe8f2',points:400};
+
+// ---- Sydney rework, card 2: the bloom (docs/SYD_REWORK.md). Read in src/game.ts; every part is opt-in per level (BlockDef `bloom`, `snares`, `snaresAuto`, `bloomOn`).
+// Sargathoth's kelp fouling the harbour. The hazard snares are his Kelp Snares (SARG.snare*: width, wrap and spent timings, how long a caught kaiju is held, the mash)
+// placed in a third, neutral mode: they catch the first troop, driving car, rival or kaiju to step in, once.
+export const BLOOM = {
+ // Neutral snares: at most `cap` at once (their own cap: the player's SARG.snareCap only counts his own). A level's authored `snares` lie there until something
+ // steps in (no time limit); a spread one lies `autoLife` s.
+ cap:8,autoLife:30,
+ // `snaresAuto`: a new snare washes up every `autoEvery` s (twice as often at state 4), the first `autoFirst` s into the level, after `ripple` s of a green ripple
+ // on the spot. It lands `gap[0]`..`gap[1]` px past the dry end of the water band nearest the kaiju (a level with no water: somewhere in view, `edge` px in from
+ // either side), never within `clear` px of the kaiju's middle (no snare springs up underfoot) or `apart` px of another snare. Spread stops at the cap.
+ autoEvery:7,autoFirst:4,ripple:1,gap:[40,420] as [number,number],edge:120,clear:160,apart:90,
+ // Withering: a resting neutral (or hostile) snare touched by a poison cloud (the Venom Bomb's or the Sting Dive's), any pool on the street (acid, lava, fire,
+ // venom), anything that kills drones (acid stream and splash, Tlézcatl's flame, Atomotitan's beams) or within `fireReach` px of a burning building is spent
+ // without catching anything.
+ fireReach:40,
+ // State 3 and 4 tint the mood toward a sea-green haze (`tint[0]` at 3, `tint[1]` at 4; k is the mix). The water is drawn green from state 1 (`water[state-1]`
+ // is the alpha of the green over the band), with `mats` floating kelp mats per 1000 px of water and kelp hanging off each band's ends.
+ tint:[{k:.14,top:'#5f9a8e',bottom:'#c4dccb',far:'#7fa49a',mid:'#62857c',near:'#4a665e',sun:'#eef6dc'},
+  {k:.34,top:'#3f7c6a',bottom:'#9fc6a8',far:'#5f8a78',mid:'#4a7262',near:'#37574a',sun:'#d6ecc0'}],
+ water:[.22,.32,.42,.62] as number[],mats:3,green:'#4f9a3a',
+ // The tide (state 3 -> 4, `bloomOn:'target'`, once): every water band rises `rise` px over `riseSeconds`, with a banner and a shake.
+ rise:30,riseSeconds:3,turn:{banner:'THE TIDE TURNS',bannerSeconds:2.6,shake:14},
+};

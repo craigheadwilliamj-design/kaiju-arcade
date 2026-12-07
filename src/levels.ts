@@ -121,6 +121,11 @@ export type BlockDef={name:string,screens:number,kind:'district'|'stronghold'|'b
  // darkens, strays double). Absent = none. `hives`: x of a hive on the roof of the building standing there; a hit bursts it into wild drones, acid dissolves it.
  // `hivesAuto`: each hive bursts on its own (HIVE.autoFirst/autoStagger, after a throb). `swarmOn:'target'`: a level at 3 goes to 4 when its stronghold target falls.
  swarm?:1|2|3|4,hives?:number[],hivesAuto?:true,swarmOn?:'target',
+ // Sydney rework (card 2, src/config.ts BLOOM), opt-in: the bloom (Sargathoth's kelp fouling the harbour). `bloom` 1 fouling (green water, kelp on the band ends),
+ // 2 snares, 3 ashore (the sky hazes green), 4 the tide (the water rises, spread doubles). Absent = none. `snares`: x of a neutral Kelp Snare laid at load (state 2 and up):
+ // it catches the first troop, driving car, rival or kaiju to step in, once. `snaresAuto`: snares wash up on their own (BLOOM.autoEvery, up to BLOOM.cap).
+ // `bloomOn:'target'`: a level at 3 goes to 4 when its stronghold target falls. Only the reworked Sydney levels set them.
+ bloom?:1|2|3|4,snares?:number[],snaresAuto?:true,bloomOn?:'target',
  // Paris Act 1 (card 3), all opt-in. `drains`: storm-drain grates linked in pairs [x, x] (src/config.ts DRAIN): a kaiju in DRAIN.kaiju at Stage 1 or 2 standing on one presses S to
  // drop in, travels hidden and invulnerable under the street and comes up out of the partner grate in its own element; for anyone else a grate is just a grate. `cannons`: how many
  // CRS water-cannon trucks (military unit `cannon`, src/config.ts CANNON) join the police response; their jet pushes the kaiju and rinses corrosion off what it sprays, one stack per pass.
@@ -1563,31 +1568,31 @@ const SYD_ROW='s,m,m,_,h,m,s,_,m,h,_,l,m,_',SYD_TALL='h,l,m,_,x,h,_,l,s,_',SYD_L
 const sydRep=(unit:string,n:number)=>Array(n).fill(unit).join(',');
 const SYDNEY:BlockDef[]=[
  // 1. Act 1 (Stage 1, cap 1). Circular Quay: up out of the harbour onto the ferry wharves.
- {...cityLevel('syd','Circular Quay',7,'district',sydRep(SYD_LOW,6),[],{startStage:1,cap:1,tier:1}),police:true,air:[sc(3600)]},
+ {...cityLevel('syd','Circular Quay',7,'district',sydRep(SYD_LOW,6),[],{startStage:1,cap:1,tier:1}),bloom:1,police:true,air:[sc(3600)]},
  // 2. The Rocks and Observatory Hill: the signal station is the police command post.
  {...cityLevel('syd','The Rocks and Observatory Hill',7,'stronghold',sydRep(SYD_ROW,4),[],{startStage:1,cap:1,tier:2},{target:4000}),
-  target:{x:sc(4000),label:'SIGNAL STATION',art:'command'},police:true,air:[sc(3000)]},
+  target:{x:sc(4000),label:'SIGNAL STATION',art:'command'},bloom:1,police:true,air:[sc(3000)]},
  // 3. Sydney Harbour Bridge: the crystal at the top of the arch lifts the cap to 2, the tactical unit rolls in.
- {...cityLevel('syd','Sydney Harbour Bridge',7,'district',`${SYD_ROW},${sydRep(SYD_LOW,4)}`,[],{startStage:1,cap:1,capLift:2,tier:2}),crystal:sc(3900),guard:true,police:true,air:[sc(3000)]},
+ {...cityLevel('syd','Sydney Harbour Bridge',7,'district',`${SYD_ROW},${sydRep(SYD_LOW,4)}`,[],{startStage:1,cap:1,capLift:2,tier:2}),crystal:sc(3900),bloom:1,guard:true,police:true,air:[sc(3000)]},
  // 4. Act 2 (Stage 2, cap 2). Darling Harbour and Pyrmont.
- {...cityLevel('syd','Darling Harbour and Pyrmont',7,'district',sydRep(SYD_TALL,5),[],{startStage:2,cap:2,tier:2}),guard:true,police:true,air:[sc(2400),sc(4800)]},
+ {...cityLevel('syd','Darling Harbour and Pyrmont',7,'district',sydRep(SYD_TALL,5),[],{startStage:2,cap:2,tier:2}),bloom:2,snares:[sc(1500),sc(2900),sc(4300),sc(5600)],guard:true,police:true,air:[sc(2400),sc(4800)]},
  // 5. George Street and Town Hall: the army's field HQ.
  {...cityLevel('syd','George Street and Town Hall',8,'stronghold',sydRep(SYD_ROW,5),[],{startStage:2,cap:2,tier:3},{target:6000}),
-  target:{x:sc(6000),label:'TOWN HALL',art:'command'},guard:true,police:true,air:[sc(2600)]},
+  target:{x:sc(6000),label:'TOWN HALL',art:'command'},bloom:2,snares:[sc(1600),sc(3200),sc(4400)],guard:true,police:true,air:[sc(2600)]},
  // 6. Hyde Park and Oxford Street: there and back from mid-map. The crystal under the Anzac Memorial lifts the cap to 3. The west exit
  // leads on to Kings Cross (the main route); the east exit, along Oxford Street, leads to the secret Bondi.
  {...cityLevel('syd','Hyde Park and Oxford Street',8,'district',`${sydRep(SYD_LOW,3)},>2400,=,=,>4200,=,>5400,${sydRep(SYD_LOW,2)}`,[],{startStage:2,cap:2,capLift:3,tier:3}),
-  start:sc(3840),crystal:sc(4400),guard:true,exits:{west:'Kings Cross and Woolloomooloo',east:'Bondi'}},
+  start:sc(3840),crystal:sc(4400),bloom:2,snares:[sc(1200),sc(2400),sc(5400),sc(6600)],guard:true,exits:{west:'Kings Cross and Woolloomooloo',east:'Bondi'}},
  // 7. Act 3 (Stage 3, cap 3). Kings Cross and Woolloomooloo.
- {...cityLevel('syd','Kings Cross and Woolloomooloo',8,'district',sydRep(SYD_TALL,6),[],{startStage:3,cap:3,tier:4}),guard:true,police:true,air:[sc(2600),sc(4400),sc(6400)]},
+ {...cityLevel('syd','Kings Cross and Woolloomooloo',8,'district',sydRep(SYD_TALL,6),[],{startStage:3,cap:3,tier:4}),bloom:3,snares:[sc(1800),sc(4000)],snaresAuto:true,guard:true,police:true,air:[sc(2600),sc(4400),sc(6400)]},
  // 8. Garden Island: Fleet Base East, the military's last stand.
  {...cityLevel('syd','Garden Island',8,'stronghold',`${sydRep(SYD_LOW,3)},${sydRep(SYD_ROW,3)}`,[],{startStage:3,cap:3,tier:4},{target:5600}),
-  target:{x:sc(5600),label:'FLEET BASE EAST',art:'command'},guard:true,police:true,air:[sc(2600),sc(4000)]},
+  target:{x:sc(5600),label:'FLEET BASE EAST',art:'command'},bloom:3,bloomOn:'target',snares:[sc(1600),sc(3400)],snaresAuto:true,guard:true,police:true,air:[sc(2600),sc(4000)]},
  // 9. Sydney Opera House (boss): the approach, then Bennelong Point. Sargathoth is the rival (shared moveset until his kit).
- cityLevel('syd','Sydney Opera House',6,'boss',`s,m,h,_,m,s,l,_,h,m`,[],{startStage:3,cap:3,tier:5}),
+ {...cityLevel('syd','Sydney Opera House',6,'boss',`s,m,h,_,m,s,l,_,h,m`,[],{startStage:3,cap:3,tier:5}),bloom:4},
  // Secret. Bondi, reached from Hyde Park's east exit; rejoins the route at Kings Cross on the Eastern Suburbs line.
  {...cityLevel('syd','Bondi',5,'district',sydRep('s,r,s,_',5),[],{startStage:3,cap:3,tier:5,secret:true}),
-  after:'Kings Cross and Woolloomooloo',secretId:'bondi',lore:'OXFORD STREET RUNS EAST TO THE SURF.',guard:true,police:true},
+  bloom:3,snares:[sc(1400),sc(2800)],snaresAuto:true,after:'Kings Cross and Woolloomooloo',secretId:'bondi',lore:'OXFORD STREET RUNS EAST TO THE SURF.',guard:true,police:true},
 ];
 export const LEVELS:BlockDef[][]=[
  SAN_FRANCISCO,
