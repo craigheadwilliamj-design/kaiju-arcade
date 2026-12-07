@@ -1292,3 +1292,21 @@ export const NEST = {w:46,h:20,ants:12,speed:110,life:14,aggro:520,bite:.7,unit:
 // SYD1: Act 1's target art sizes. `signalW/H`: the Fort Phillip signal station (a sandstone tower with a flagmast and signal yard) as the police command post.
 export const SYD1 = {signalW:Math.round(110*CITY_SCALE),signalH:Math.round(150*CITY_SCALE)};
 export const HANGER = {hp:180,w:10,points:600,arch:{rise:Math.round(260*CITY_SCALE),foot:Math.round(70*CITY_SCALE),segments:6}};
+// Sydney Act 2 (docs/SYD_REWORK.md card 4), all opt-in per level (BlockDef `thermals`, `tram`, `bats` in src/levels.ts).
+// THERMAL: rising columns of hot air, [x, w] world x. Myrmex gliding inside one (Space held, coming down, or already riding it) rises at `lift` px/s
+// (x sqrt stage scale) up to `top` px over the street, where he hangs; the wind leans the column up to `lean` px downwind at the top. Any other kaiju
+// jumping from inside one gets `hop` px/s more launch (x sqrt stage scale) and nothing else.
+export const THERMAL = {lift:170,top:Math.round(300*CITY_SCALE),lean:Math.round(60*CITY_SCALE),hop:140};
+// TRAM: George Street's light rail (`tram:true`): `count` trams on a line along the street (the level's `tramLine`, else the whole width less the ends),
+// running at `speed` px/s and stopping `dwell` s at each stop (`stops` evenly along the line), where one inside the view (plus `reach` px) lets out
+// `troops` soldiers while the level is under `cap` live ground troops. A tram takes `hp` damage, or one hit of `heavy` or more, or a slam, and derails:
+// a rolling body sent on at `plough` px/s that ploughs through troops and cars and through `plows`-1 buildings (damaging each) before it crashes at the next, and lets out no more troops.
+export const TRAM = {count:2,speed:70,dwell:3,stops:5,reach:500,troops:2,cap:14,hp:90,heavy:40,plough:420,plows:3,points:2000};
+// BATS: grey-headed flying fox colonies in the fig trees, [x, w] world x. A hit, a landing among them or a venom cloud in them erupts a colony into a cloud `w` px
+// wide (the colony's own width, at least `minW`) `h` px tall, `lift` px over the trees, that drifts downwind at `drift` px/s (still air: no drift) for `seconds` s.
+// Any troop or aircraft inside is blinded (the steam vents' rule: wind-up and burst cancelled, stunned) for `blind` s more. At dusk (Hyde Park) each colony
+// flies out on its own at `dusk` s into the level (staggered by `stagger` s), once.
+export const BATS = {minW:Math.round(160*CITY_SCALE),h:Math.round(110*CITY_SCALE),lift:Math.round(40*CITY_SCALE),drift:45,seconds:9,blind:1.6,dusk:25,stagger:6,count:46,points:400};
+// SYD2: Act 2's target art sizes. `townhallW/H`: Sydney Town Hall (sandstone, a clock tower over the portico) as the army's field HQ.
+export const SYD2 = {townhallW:Math.round(220*CITY_SCALE),townhallH:Math.round(130*CITY_SCALE)};
+

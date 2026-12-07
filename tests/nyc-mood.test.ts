@@ -12,7 +12,7 @@ const nonDecreasing=(a:number[])=>a.every((v,i)=>i===0||v>=a[i-1]-1e-9),nonIncre
 
 test('only SoHo, Times Square and Grand Central have a moodRamp; every other level and city is untouched',()=>{
  const ramped=['SoHo and Canal Street','Times Square','Grand Central'];
- for(const [ci,city] of LEVELS.entries())for(const b of city){if(ci===NYC&&ramped.includes(b.name))assert.ok(b.moodRamp,b.name);else assert.equal(b.moodRamp,undefined,`${b.name} has no moodRamp`);}
+ for(const [ci,city] of LEVELS.entries())for(const b of city){if(ci===NYC&&ramped.includes(b.name))assert.ok(b.moodRamp,b.name);else if(b.name==='Hyde Park and Oxford Street')assert.deepEqual(b.moodRamp,[[0,'dusk']],'Hyde Park is at dusk throughout (Sydney card 4)');else assert.equal(b.moodRamp,undefined,`${b.name} has no moodRamp`);}
  assert.equal(L[at('Times Square')].night,true,'night:true still works');
  for(const b of L.flat().filter(b=>b.name!=='Times Square'))assert.equal(b.night,undefined);
  for(const b of LEVELS.flat())for(const [x] of b.moodRamp??[])assert.ok(x>=0&&x<=levelWidth(b));

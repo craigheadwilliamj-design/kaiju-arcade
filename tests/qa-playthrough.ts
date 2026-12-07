@@ -18,7 +18,9 @@ function fightBlock(){
   // The Embarcadero starts sealed in a tunnel pocket: jump into the roof until it breaks.
   if(s.pocketHP>0){h.release();if(s.grounded)h.tap('Space');h.step(20);continue;}
   // Chinatown's crystal formation lifts the cap to Stage 2: the bot detours to shatter it once it is within a screen or two of the way.
-  const formation=s.formationHP>0&&s.formationX!==null&&!s.exitOpen?{x:s.formationX-66,y:285,w:132,h:150,hp:s.formationHP}:null;
+  // The Harbour Bridge's crystal sits up on the arch, a climb the bot doesn't make: it leaves a crystal standing far over the street it walks on.
+  const overhead=(s.syd1?.crystalY?.[0]??Infinity)<s.ground(s.formationX??0)-200;
+  const formation=!overhead&&s.formationHP>0&&s.formationX!==null&&!s.exitOpen?{x:s.formationX-66,y:285,w:132,h:150,hp:s.formationHP}:null;
   let target:any=null,goal=s.worldWidth-s.width;
   // A level with two exits (Fisherman's Wharf, Central Park): the route leaves by the side whose level is not a secret one
   // (west to The Fault / Hudson Yards; east is the secret Alcatraz / Coney Island).

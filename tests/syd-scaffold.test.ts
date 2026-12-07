@@ -13,6 +13,7 @@ const PLAN:[string,number,string,number,number,number|undefined,number][]=[
  ['Kings Cross and Woolloomooloo',8,'district',3,3,undefined,4],['Garden Island',8,'stronghold',3,3,undefined,4],['Sydney Opera House',6,'boss',3,3,undefined,5]];
 const CROSS='Kings Cross and Woolloomooloo',HYDE='Hyde Park and Oxford Street';
 
+const WINDY=['Darling Harbour and Pyrmont','Hyde Park and Oxford Street'];
 test('Sydney route: nine levels in order, Bondi off the route as a secret',()=>{
  assert.deepEqual(routeLevels(SYD).map(i=>levels[i].name),PLAN.map(p=>p[0]));assert.equal(levels.length,10);assert.deepEqual(routeLevels(SYD),[0,1,2,3,4,5,6,7,8]);
  const v=levels[at('Bondi')];assert.equal(v.secret,true);assert.equal(v.after,CROSS);assert.equal(v.secretId,'bondi');assert.equal(levels.filter(b=>b.secret).length,1);assert.ok(secretIds().includes('bondi'));
@@ -44,8 +45,8 @@ test('Sydney forces Myrmex whatever the run picked; Sargathoth is the boss and t
  assert.ok(advanceCity(r));assert.equal(CAMPAIGN[r.city],'hkg','Hong Kong is next');
 });
 
-test('the wind is opt-in: no reworked Sydney placeholder sets it yet',()=>{
- assert.ok(levels.every(b=>b.wind===undefined));
+test('the wind is opt-in: only the Act 2 levels in the open (Darling Harbour, Hyde Park) set it so far',()=>{
+ assert.deepEqual(levels.filter(b=>b.wind!==undefined).map(b=>b.name),WINDY);
 });
 
 test('the old five districts are an off-route fixture city: verbatim, never on the campaign, in Free Play, saves or progress',()=>{
@@ -66,10 +67,10 @@ test('the Free Play screen lists only campaign cities, syd-classic not among the
  }finally{h.cleanup();}
 });
 
-test('a campaign boots into Sydney playing Myrmex, all ten levels load windless, and Sargathoth is the rival at the Opera House',async()=>{
+test('a campaign boots into Sydney playing Myrmex, all ten levels load (windless but for the windy ones), and Sargathoth is the rival at the Opera House',async()=>{
  const h=await bootCampaign(.75,{city:'syd',kaiju:'Mogurodon'});
  try{let s=h.state();assert.equal(s.cityCode,'SYD');assert.equal(s.activeKaiju,'Myrmex');assert.equal(s.level.name,'Circular Quay');assert.equal(s.stage,1);assert.equal(s.growthCap,1);
-  for(let i=0;i<levels.length;i++){assert.ok(h.test().goto(i));h.step(2);s=h.state();assert.equal(s.level.name,levels[i].name);assert.equal(s.activeKaiju,'Myrmex');assert.ok(s.worldWidth>0);assert.equal(s.wind,0,`${levels[i].name} has no wind`);
+  for(let i=0;i<levels.length;i++){assert.ok(h.test().goto(i));h.step(2);s=h.state();assert.equal(s.level.name,levels[i].name);assert.equal(s.activeKaiju,'Myrmex');assert.ok(s.worldWidth>0);assert.equal(s.wind,WINDY.includes(levels[i].name)?levels[i].wind:0,`${levels[i].name}'s wind`);
    if(levels[i].startStage&&!levels[i].secret)assert.equal(s.stage,levels[i].startStage,`${levels[i].name} starts at its stage`);assert.ok(Number.isFinite(s.x)&&Number.isFinite(s.hp));}
   assert.ok(h.test().goto(at('Sydney Opera House')));h.step(2);s=h.state();assert.ok(s.rival);assert.equal(s.bossName,'Sargathoth');
  }finally{h.cleanup();}

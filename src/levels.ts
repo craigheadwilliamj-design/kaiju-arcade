@@ -105,7 +105,7 @@ export const CITIES:City[]=[
 // street damage, destructible only by deliberate force; the street round it is cleared into a plaza). Target art `fort` is Castle Clinton, `exchange` the NYSE command post. `spawn` x the kaiju starts at (like `start` but
 // without making the level a there-and-back with a west exit): The Battery starts in the harbour, over a `bands` water span with a seabed `ground` profile.
 export type BlockDef={name:string,screens:number,kind:'district'|'stronghold'|'boss',startStage?:1|2|3,cap?:1|2|3,capLift?:2|3,tier?:number,secret?:boolean,buildings:BuildingSpec[],street:number[],cars:number[],start?:number,grids?:[number,number][],poles?:number[],ground?:[number,number][],water?:[number,number,number][],bridge?:{x0:number,x1:number,spans:number,rise?:number,more?:[number,number,number][]},subway?:[number,number][],elevated?:[number,number],bands?:boolean,tunnel?:'deep',boats?:number[],wind?:1|-1,
- target?:{x:number,label:string,art:'clock'|'command'|'pyramid'|'cutter'|'fort'|'exchange'|'arena'|'terminal'|'palace'|'campo'|'mairie'|'nave'|'invalides'|'signal',scale?:number,launch?:boolean,iron?:boolean},pocket?:{x0:number,x1:number,hp:number},garage?:[number,number][],police?:boolean,air?:number[],swat?:number[],
+ target?:{x:number,label:string,art:'clock'|'command'|'pyramid'|'cutter'|'fort'|'exchange'|'arena'|'terminal'|'palace'|'campo'|'mairie'|'nave'|'invalides'|'signal'|'townhall',scale?:number,launch?:boolean,iron?:boolean},pocket?:{x0:number,x1:number,hp:number},garage?:[number,number][],police?:boolean,air?:number[],swat?:number[],
  guard?:boolean,lanterns?:[number,number,number][],crystal?:number,streetcars?:number[],cablecars?:number[],trolleys?:number[],firetrucks?:number[],pier?:{x0:number,x1:number},
  // Phase 4 (SF Act 2), all opt-in. See the notes below.
  units?:[('police'|'patrol'|'soldier'|'helicopter'|'apc'|'tank'|'emplacement'|'artillery'),number,number?][],garrison?:[('police'|'patrol'|'soldier'|'helicopter'|'apc'|'tank'|'emplacement'|'artillery'),number][],cableLines?:[number,number][],tumble?:[number,number],
@@ -134,6 +134,11 @@ export type BlockDef={name:string,screens:number,kind:'district'|'stronghold'|'b
  // them (end to end, never falls) is climbable from the pylons, and the level's `crystal`, if over the arch, sits on top of it. Target art `signal` is the
  // Fort Phillip signal station.
  wharves?:[number,number][],nests?:number[],hangers?:number[],
+ // Sydney Act 2 (card 4), all opt-in (src/config.ts THERMAL, TRAM, BATS). `thermals` [x, w] world x: rising columns of hot air that lift a gliding Myrmex (a
+ // hop for anyone else). `tram`: George Street's light rail, TRAM.count trams on `tramLine` [x0, x1] (default: the whole street less the ends) stopping at
+ // TRAM.stops stops and letting soldiers out; derailed, one is a runaway. `bats` [x, w] world x: flying-fox colonies in the figs (a hit, a landing or a venom
+ // cloud erupts one into a blinding cloud that drifts downwind; with a dusk `moodRamp`, each flies out once on its own). Target art `townhall` is Sydney Town Hall.
+ thermals?:[number,number][],tram?:true,tramLine?:[number,number],bats?:[number,number][],
  // Paris Act 1 (card 3), all opt-in. `drains`: storm-drain grates linked in pairs [x, x] (src/config.ts DRAIN): a kaiju in DRAIN.kaiju at Stage 1 or 2 standing on one presses S to
  // drop in, travels hidden and invulnerable under the street and comes up out of the partner grate in its own element; for anyone else a grate is just a grate. `cannons`: how many
  // CRS water-cannon trucks (military unit `cannon`, src/config.ts CANNON) join the police response; their jet pushes the kaiju and rinses corrosion off what it sprays, one stack per pass.
@@ -1621,6 +1626,47 @@ function sydBridge():BlockDef{
   crystal:Math.round((x0+x1)/2),bloom:1,guard:true,police:true,boats:[sc(3000)],
   units:[['police',sc(800)],['patrol',sc(1200)],['police',sc(2300)],['patrol',sc(3500)],['police',sc(4700)],['police',sc(6300)]]};
 }
+// ---- Sydney Act 2 (SYD rework card 4): Darling Harbour and Pyrmont, George Street and Town Hall, Hyde Park and Oxford Street ----
+// Level 4. Darling Harbour and Pyrmont: the convention centre on the Pyrmont side, the old Pyrmont Bridge across Cockle Bay shore to shore (a kaiju walks
+// straight onto it), the Maritime Museum, then the promenade along the east side where the bloom's first snares have washed up. Hot air
+// rises off the concrete in thermals across the bay and the promenade: the level that teaches the wings. The buster blows from the south.
+function sydDarling():BlockDef{
+ const G=CONFIG.ground,BAY=[1900,4500],DECK=[BAY[0]-40,BAY[1]+40],W=7*960;
+ let b=cityLevel('syd','Darling Harbour and Pyrmont',7,'district',`>400,m,h,_,>1450,s,_,>${BAY[1]+120},m,s,_,r,h,_,m,s,_,h,m,_,s,r`,[],{startStage:2,cap:2,tier:2});
+ b=terrain(b,[[0,0],[BAY[0]-50,0],[BAY[0],-62],[BAY[1],-62],[BAY[1]+50,0],[W,0]]);
+ b=clearClutter(clearClutter(b,[BAY as [number,number]]),[[BAY[0]-60,BAY[1]+60]],true);
+ const centre=hall(560,700,140,'ICC SYDNEY','#c9cdd0','wall',520),museum=hall(4620,300,110,'MARITIME MUSEUM','#d7dcde','wall',300);
+ b={...b,buildings:[...b.buildings,centre,museum]};
+ return {...b,water:[[sc(BAY[0]),sc(BAY[1]),G+6]],bands:true,bridge:{x0:sc(DECK[0]),x1:sc(DECK[1]),spans:6},
+  thermals:([[1600,170],[2980,190],[4560,170],[5350,170],[6100,170]] as [number,number][]).map(([x,w])=>[sc(x),sc(w)] as [number,number]),
+  wind:1,bloom:2,snares:[sc(2500),sc(5000),sc(5700),sc(6400)],bateaux:[[sc(2200),1]],guard:true,police:true,air:[sc(2400),sc(4800)],
+  units:[['soldier',sc(1300)],['patrol',sc(1700)],['soldier',sc(2700)],['apc',sc(4900)],['soldier',sc(5400)],['soldier',sc(6000)],['apc',sc(6400)]]};
+}
+// Level 5. George Street and Town Hall: south down George Street past the Queen Victoria Building, Sydney Tower over the block (climbable), to Town Hall,
+// the army's field HQ, with St Andrew's Cathedral beside it. Light rail runs the street: the trams stop and let soldiers out; knock one off the rails and it
+// ploughs on down the street through the troops and into the buildings.
+function sydGeorge():BlockDef{
+ const T=6000,QVB=[2300,560];
+ let b=cityLevel('syd','George Street and Town Hall',8,'stronghold',`>400,h,m,_,>1300,L,_,m,h,_,>${QVB[0]+QVB[1]+60},m,s,_,h,m,_,x,h,_,>${T+640},h,_,s,m`,['SYDNEY TOWER|needle'],{startStage:2,cap:2,tier:3},{target:T,ring:[-860,-660,-480,-330,330,500]});
+ const qvb=hall(QVB[0],QVB[1],120,'QUEEN VICTORIA BUILDING','#cfa877','wall',600),standrews=hall(T+340,150,150,"ST ANDREW'S",'#d9c49a','wall',300);
+ b=clearClutter({...b,buildings:[...b.buildings,qvb,standrews]},[[QVB[0]-40,QVB[0]+QVB[1]+40]]);
+ return {...b,target:{x:sc(T),label:'TOWN HALL',art:'townhall'},tram:true,tramLine:[sc(300),sc(T-760)],bloom:2,snares:[sc(1100),sc(3300),sc(4500)],guard:true,police:true,air:[sc(2600)],
+  garrison:[['tank',-560],['soldier',-380],['emplacement',-260],['soldier',260],['soldier',340],['apc',480]],
+  units:[['soldier',sc(1200)],['apc',sc(2000)],['soldier',sc(3100)],['tank',sc(3900)],['soldier',sc(4600)]]};
+}
+// Level 6. Hyde Park and Oxford Street, at dusk: a there-and-back level from mid-map. The park's fig avenues (flying-fox colonies roost in them), the Archibald
+// Fountain, the Anzac Memorial with the crystal under it (lifts the cap to 3), St Mary's Cathedral. The west exit leads on to Kings Cross; the east exit runs
+// along Oxford Street to the secret Bondi. At dusk the flying foxes fly out on their own, once each. The buster blows from the south.
+function sydHyde():BlockDef{
+ const ANZAC=4400,FIG:[number,number][]=[[2440,380],[3240,300],[4760,360]];
+ let b=cityLevel('syd','Hyde Park and Oxford Street',8,'district',`r,s,m,s,_,r,s,m,s,_,>1500,s,m,_,>5560,L,_,>6200,r,s,m,s,_,r,s`,["ST MARY'S|twin"],{startStage:2,cap:2,capLift:3,tier:3});
+ const memorial=hall(ANZAC-80,160,120,'ANZAC MEMORIAL','#c9b48a','wall',400),fount=fountain(3600);
+ const trees=parkTrees(2200,ANZAC-140,[[3560,3720]],11).concat(parkTrees(ANZAC+120,5500,[],13));
+ b={...b,buildings:[...b.buildings,memorial,fount,...trees]};
+ return {...b,start:sc(3840),crystal:sc(ANZAC),bats:FIG.map(([x,w])=>[sc(x),sc(w)] as [number,number]),moodRamp:[[0,'dusk']],wind:1,
+  bloom:2,snares:[sc(1200),sc(2300),sc(5300),sc(6600)],guard:true,exits:{west:'Kings Cross and Woolloomooloo',east:'Bondi'},
+  units:[['soldier',sc(1000)],['apc',sc(2000)],['soldier',sc(2800)],['soldier',sc(5000)],['apc',sc(6000)],['soldier',sc(6900)]]};
+}
 // ---- Sydney (SYD rework scaffold, docs/SYD_REWORK.md) ----
 // Nine route levels plus the secret Bondi, as placeholders drawn with cityLevel() and the existing presets. Names, screens, kind,
 // growth, exits and the rejoin are final; the layouts and each level's one new mechanic come in the later cards. Myrmex plays here.
@@ -1634,15 +1680,10 @@ const SYDNEY:BlockDef[]=[
  sydRocks(),
  // 3. Sydney Harbour Bridge: the crystal at the top of the arch lifts the cap to 2, the tactical unit rolls in.
  sydBridge(),
- // 4. Act 2 (Stage 2, cap 2). Darling Harbour and Pyrmont.
- {...cityLevel('syd','Darling Harbour and Pyrmont',7,'district',sydRep(SYD_TALL,5),[],{startStage:2,cap:2,tier:2}),bloom:2,snares:[sc(1500),sc(2900),sc(4300),sc(5600)],guard:true,police:true,air:[sc(2400),sc(4800)]},
- // 5. George Street and Town Hall: the army's field HQ.
- {...cityLevel('syd','George Street and Town Hall',8,'stronghold',sydRep(SYD_ROW,5),[],{startStage:2,cap:2,tier:3},{target:6000}),
-  target:{x:sc(6000),label:'TOWN HALL',art:'command'},bloom:2,snares:[sc(1600),sc(3200),sc(4400)],guard:true,police:true,air:[sc(2600)]},
- // 6. Hyde Park and Oxford Street: there and back from mid-map. The crystal under the Anzac Memorial lifts the cap to 3. The west exit
- // leads on to Kings Cross (the main route); the east exit, along Oxford Street, leads to the secret Bondi.
- {...cityLevel('syd','Hyde Park and Oxford Street',8,'district',`${sydRep(SYD_LOW,3)},>2400,=,=,>4200,=,>5400,${sydRep(SYD_LOW,2)}`,[],{startStage:2,cap:2,capLift:3,tier:3}),
-  start:sc(3840),crystal:sc(4400),bloom:2,snares:[sc(1200),sc(2400),sc(5400),sc(6600)],guard:true,exits:{west:'Kings Cross and Woolloomooloo',east:'Bondi'}},
+ // 4–6. Act 2 (Stage 2, cap 2): Darling Harbour, George Street (stronghold), Hyde Park (there and back; exits west to Kings Cross, east to Bondi).
+ sydDarling(),
+ sydGeorge(),
+ sydHyde(),
  // 7. Act 3 (Stage 3, cap 3). Kings Cross and Woolloomooloo.
  {...cityLevel('syd','Kings Cross and Woolloomooloo',8,'district',sydRep(SYD_TALL,6),[],{startStage:3,cap:3,tier:4}),bloom:3,snares:[sc(1800),sc(4000)],snaresAuto:true,guard:true,police:true,air:[sc(2600),sc(4400),sc(6400)]},
  // 8. Garden Island: Fleet Base East, the military's last stand.
