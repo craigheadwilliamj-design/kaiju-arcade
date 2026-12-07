@@ -102,8 +102,6 @@ function fightBlock(){
    if(s.face!==facing){h.up('KeyA');h.up('KeyD');h.down(facing>0?'KeyD':'KeyA');h.step();h.up('KeyA');h.up('KeyD');}
    h.tap('KeyK');
   }
-  // Sydney's wharves (card 6's finger wharf): wading in a gap with a live span's end just ahead, jump up onto it (the bot never climbs otherwise).
-  const wf=s.inWater&&s.syd1?.wharves?.some((sp:any)=>sp.alive&&(direction>0?Math.abs(sp.x0-(s.x+s.width))<60:direction<0&&Math.abs(s.x-sp.x1)<60));if(wf&&s.canAct)h.tap('Space');
   h.step(6);
   const after=h.state();if(Math.abs(after.x-lastX)<.1)stuck++;else stuck=0;lastX=after.x;
   // Stuck against something: hop it. Belial (Paris) can't stand in the fire for ten seconds at Stage 1, so he tries much sooner.
