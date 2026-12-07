@@ -1132,6 +1132,9 @@ export const SPRITES:Record<string,Form&{stages?:Record<number,Form>}>={
    grab:{src:'assets/atomotitan-s1-grab.png',frames:9,fps:22,once:true,bite:true,...AT1_LEFT,hold:[[173,185],[173,185],[173,185],[173,185],[173,185],[178,182],[180,166],[183,143],[176,136]]},
    carry:{src:'assets/atomotitan-s1-idle.png',frames:9,fps:8,bite:true,...AT1_NATIVE,hold:[[201,136],[202,137],[202,138],[202,138],[202,138],[201,136],[201,135],[200,134],[200,134]]},
    carryWalk:{src:'assets/atomotitan-s1-walk.png',frames:24,fps:20,bite:true,...AT1_NATIVE,hold:[[201,138],[201,139],[201,138],[201,137],[201,136],[201,134],[201,132],[201,131],[201,132],[201,133],[201,135],[201,138],[201,138],[201,139],[201,138],[201,137],[201,135],[201,132],[201,130],[201,129],[201,130],[201,131],[201,133],[201,136]]},
+   // Throw: a head toss (dip, whip up with the jaws open, settle), PixelLab from the x=20 base to a head-up key edited on a canvas cropped
+   // to rows 96-191 (no room for a giraffe neck) and back. The prop leaves on the key press.
+   throw:{src:'assets/atomotitan-s1-throw.png',frames:8,fps:18,once:true,...AT1_LEFT},
    climbGrab:{src:'assets/atomotitan-s1-climb-grab.png',frames:5,fps:20,once:true,...AT1_NATIVE},climb:{src:'assets/atomotitan-s1-climb.png',frames:8,fps:10,...AT1_NATIVE,anchor:123.5},
    climbPunch:{src:'assets/atomotitan-s1-climb-punch.png',frames:8,fps:24,once:true,impact:4,...AT1_NATIVE},
    climbMantle:{src:'assets/atomotitan-s1-climb-mantle.png',frames:9,fps:20,once:true,...AT1_NATIVE,anchor:[167.1,162.2,157.2,152.3,147.3,142.4,137.4,132.5,127.5]}}},

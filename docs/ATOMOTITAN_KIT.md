@@ -141,5 +141,8 @@ also keeps him clearly his own monster rather than a blue-beam lookalike. No oth
   to rows 96-191 (no room for a giraffe neck): he tucks his head to the street just ahead of his front feet. PixelLab drew the dip from
   the x=20 base to it (seed 2) and the lift back to the base with the jaws shut (seed 1). The prop waits on the street until the jaws
   close on frame 4. `carry`/`carryWalk` reuse idle and walk; their `hold` is his eye + (2.7, 7.3) per frame (the jaws).
+- **Throw (approved):** `throw`, 8 frames at 18 fps (`AT1_LEFT`): dip, head whipped up with the jaws open, settle. The head-up key is an
+  image edit on a canvas cropped to rows 96-191 (rows 76+ gave him a giraffe neck); PixelLab drew base to key (seed 1, a painted
+  flying crescent removed by keeping the largest component) and key to base (seed 1). The prop leaves on the key press.
 - **Next strips:**
-  throw, Atom Rave Ultimate.
+  Atom Rave Ultimate.
