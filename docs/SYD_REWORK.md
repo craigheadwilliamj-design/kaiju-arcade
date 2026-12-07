@@ -435,4 +435,4 @@ Each card stands alone: start a session with the card's text. Read this whole fi
   - Tests that ran in the old districts now run in `syd-classic`: the content, wind, embers and arena tests in `tests/sydney.test.ts`, the arena tests in `tests/myrmex-boss.test.ts`, Sydney's terraces in `tests/terrain.test.ts`. `tests/sydney.test.ts` pins `syd` (`5e4c334b0ebffe0c`): every act card re-pins it.
   - Bondi's `secretId` is `'bondi'` (in `secretIds()`, so it gets a Free Play and gallery entry once cleared); `tests/alcatraz.test.ts` lists it.
   - Sargathoth is the rival at the Opera House on the shared M4 moveset (938 HP at difficulty 2.5) until card 5.
-
+  - **QA:** `npm run qa` plays all 55 with no Myrmex-only bot rule (unlike Belial in Paris). Closest call: The Rocks (stronghold, Stage 1) ends at 12 HP; Circular Quay and the bridge at about 30. Act 1's real levels add hazards, so card 3 should rerun QA and expect to need a rule there first. The full suite is 825 tests (the scaffold commit message's 826 is off by one).
