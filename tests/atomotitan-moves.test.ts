@@ -83,3 +83,29 @@ test('Atomotitan plate charge: landed melee fills the plates, capped at 1; the n
   assert.equal(h.state().plateCharge,0,'and spends all of it');
  }finally{h.release();h.cleanup();}
 });
+
+test('Atomotitan Atom Rave: charges (plates fill), then plates, jaws and tail all fire raking beams both ways, up and down; final flare; planted; no meter refill',async()=>{
+ const h=await atomoCity();
+ try{h.step(30);
+  for(let n=0;n<800&&h.state().ultimate<B.ultimateMax;n++){h.down('KeyD');h.step(6);h.up('KeyD');h.tap('KeyJ');h.step(20);}
+  assert.equal(h.state().ultimate,B.ultimateMax,'meter filled');
+  for(let n=0;n<300&&!(h.state().canAct&&h.state().jet===null);n++)h.step();
+  const x0=h.state().x,y0=h.state().y,hp0=h.state().buildingHP.reduce((a:number,b:number)=>a+b,0);
+  h.tap('KeyU');assert.ok(h.state().ultimateTime>0&&h.state().raveActive,'Atom Rave active');
+  h.step(Math.round(B.raveCharge*60*.6));
+  const s0=h.state();assert.equal(s0.raveFired,false,'still charging');assert.equal(s0.raveBeams.length,0);
+  assert.ok(s0.raveGlow>.4&&s0.raveGlow<.8,`the plates fill as it charges (${s0.raveGlow})`);
+  assert.ok(until(h,()=>h.state().raveFired&&h.state().raveBeams.length>0,60),'the beams erupt');
+  assert.equal(h.state().raveBeams.length,7,'five plates, the jaws and the tail');assert.equal(h.state().raveGlow,1);
+  let up=false,down=false,fwd=false,back=false,flared=false;
+  for(let n=0;n<240&&h.state().ultimateTime>0;n++){h.step();const s=h.state();
+   assert.ok(Math.abs(s.x-x0)<1&&Math.abs(s.y-y0)<1,'planted for the whole Ultimate');
+   for(const b of s.raveBeams){if(b.dy<-.7)up=true;if(b.dy>.3)down=true;if(b.dx*s.face>.7)fwd=true;if(b.dx*s.face<-.7)back=true;}
+   if(s.raveFlash){flared=true;assert.equal(s.raveBeams.length,0,'the beams cut out in the flare');}}
+  assert.ok(up&&down&&fwd&&back,`beams rake up ${up}, down ${down}, ahead ${fwd}, behind ${back}`);
+  assert.ok(flared,'final flare');
+  assert.equal(h.state().ultimate,0,'its own damage never refills the meter');
+  assert.ok(h.state().buildingHP.reduce((a:number,b:number)=>a+b,0)<hp0,'buildings took damage');
+  assert.equal(h.state().raveActive,false,'over with the Ultimate');
+ }finally{h.release();h.cleanup();}
+});

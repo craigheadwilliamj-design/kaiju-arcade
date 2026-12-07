@@ -65,6 +65,13 @@ export const COMBAT = {
  // Plate charge (Atomotitan): landed melee hits and toppled buildings fill his plates (0..1, lit tail to head); the next Fission Beam
  // spends all of it, firing up to plateBeamWidth thicker and plateBeamDamage harder at full. Modest on purpose.
  plateHit:.06,plateBuilding:.15,plateBeamWidth:1.35,plateBeamDamage:1.15,
+ // Atomotitan's Ultimate (Atom Rave): planted. He hunches for raveCharge s while the plates flood with light, rears up roaring (the roar
+ // strip) and on its impact frame every plate, the jaws and the tail fire beams at once, each sweeping its own arc (RAVE_BEAMS, game.ts)
+ // up into aircraft, down into the street and both ways along the block until the settle strip starts. Each beam is a Fission Beam line
+ // out to raveRange (x sqrt(stage scale)), raveWidth thick (the jaw beam raveJawWidth), stopping at the first building or the street, and
+ // hits raveDamage every raveTick (aircraft x beamAirMult). As the settle starts, the final flare: everything within raveFlareRange of
+ // his chest takes raveFlareDamage once.
+ raveCharge:.5,raveRange:560,raveWidth:9,raveJawWidth:15,raveDamage:7,raveTick:.1,raveSweep:8,raveFlareRange:240,raveFlareDamage:60,raveFlareKnockback:360,
  // Lingering fire, kept on a short leash so it never burns the block down on its own. Where the flame washes along the street it
  // leaves fire patches (one per jetFireCell px, at most jetFireCap; patch width, flame height and burn zone grow with sqrt(stage scale)) that burn for jetFireSeconds after the flame leaves, jetFireDamage
  // every jetFireTick. Walls the flame touches catch the same way, in jetWallCell rows (x sqrt(stage scale)), so tilting across a wall

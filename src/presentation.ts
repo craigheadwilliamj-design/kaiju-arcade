@@ -1137,7 +1137,15 @@ export const SPRITES:Record<string,Form&{stages?:Record<number,Form>}>={
    throw:{src:'assets/atomotitan-s1-throw.png',frames:8,fps:18,once:true,...AT1_LEFT},
    climbGrab:{src:'assets/atomotitan-s1-climb-grab.png',frames:5,fps:20,once:true,...AT1_NATIVE},climb:{src:'assets/atomotitan-s1-climb.png',frames:8,fps:10,...AT1_NATIVE,anchor:123.5},
    climbPunch:{src:'assets/atomotitan-s1-climb-punch.png',frames:8,fps:24,once:true,impact:4,...AT1_NATIVE},
-   climbMantle:{src:'assets/atomotitan-s1-climb-mantle.png',frames:9,fps:20,once:true,...AT1_NATIVE,anchor:[167.1,162.2,157.2,152.3,147.3,142.4,137.4,132.5,127.5]}}},
+   climbMantle:{src:'assets/atomotitan-s1-climb-mantle.png',frames:9,fps:20,once:true,...AT1_NATIVE,anchor:[167.1,162.2,157.2,152.3,147.3,142.4,137.4,132.5,127.5]},
+ // Atom Rave (tools/atomotitan_s1_ult.py, PixelLab art, AT1_LEFT): ultCharge hunches him low and braced while the plates flood with light
+ // (the plate glow, game.ts); ultRoar rears him up roaring at the sky, beams erupting on impact frame 3; ultPound trembles the roar
+ // while every plate, the jaws and the tail fire (the beams are drawn by the game from `mouth` and RAVE_SOURCES); ultSettle comes back
+ // down to the stance after the final flare. `mouth` tracks the open jaws (the eye + (10.3,-1.7)).
+ ultCharge:{src:'assets/atomotitan-s1-ult-charge.png',frames:9,fps:18,once:true,...AT1_LEFT},
+ ultRoar:{src:'assets/atomotitan-s1-ult-roar.png',frames:4,fps:16,once:true,impact:3,...AT1_LEFT,mouth:[[187.8,149.8],[183.8,127.3],[172.3,113.3],[168,110]]},
+ ultPound:{src:'assets/atomotitan-s1-ult-pound.png',frames:4,fps:12,...AT1_LEFT,mouth:[[168,110],[167.3,108.3],[166.3,107.3],[166.8,107.8]]},
+ ultSettle:{src:'assets/atomotitan-s1-ult-settle.png',frames:5,fps:12,once:true,...AT1_LEFT}}},
 };
 // Resolves the form drawn for a kaiju at a stage (stage omitted = base form).
 function form(name:string,stage?:number):Form|undefined{const s=SPRITES[name];return s&&((stage&&s.stages?.[stage])||s);}
@@ -1195,6 +1203,11 @@ export function holdPoint(name:string,anim:string,t:number,stage?:number,key:'ho
  const p0=pick(name,anim,stage),s=p0?.f,a=p0?.a;if(!s||!a?.[key]||a!==s.anims[anim])return null;
  const c=cell(a.src)!,fw=c.w/a.frames,k=s.width/(256*(a.scale??1)),f=spriteFrame(name,t,anim,stage);
  const p=(typeof a[key][0]==='number'?a[key]:(a[key] as number[][])[f]) as number[];
+ return [(p[0]-anchorAt(a,f,fw))*k,-(c.h-1-p[1])*k];}
+// Any point of a frame (frame px) as an offset from the feet, like holdPoint; for effects that come off fixed spots of the art.
+export function framePoint(name:string,anim:string,t:number,stage:number|undefined,p:[number,number]):[number,number]|null{
+ const p0=pick(name,anim,stage),s=p0?.f,a=p0?.a;if(!s||!a||a!==s.anims[anim])return null;
+ const c=cell(a.src);if(!c)return null;const fw=c.w/a.frames,k=s.width/(256*(a.scale??1)),f=spriteFrame(name,t,anim,stage);
  return [(p[0]-anchorAt(a,f,fw))*k,-(c.h-1-p[1])*k];}
 // Draws at the current origin (feet) in the caller's scaled space; flipping and Stage scale come from the caller's transform.
 export function drawSprite(ctx:CanvasRenderingContext2D,name:string,t=0,anim='idle',stage?:number,glow=0){if(!hasSprite(name,stage))return false;

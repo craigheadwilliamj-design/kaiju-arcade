@@ -144,5 +144,13 @@ also keeps him clearly his own monster rather than a blue-beam lookalike. No oth
 - **Throw (approved):** `throw`, 8 frames at 18 fps (`AT1_LEFT`): dip, head whipped up with the jaws open, settle. The head-up key is an
   image edit on a canvas cropped to rows 96-191 (rows 76+ gave him a giraffe neck); PixelLab drew base to key (seed 1, a painted
   flying crescent removed by keeping the largest component) and key to base (seed 1). The prop leaves on the key press.
-- **Next strips:**
-  Atom Rave Ultimate.
+- **Atom Rave (approved, built):** `ultCharge` (9 frames at 18 fps), `ultRoar` (4 at 16, impact 3), `ultPound` (4 at 12), `ultSettle`
+  (5 at 12), all `AT1_LEFT` (`tools/atomotitan_s1_ult.py`). All PixelLab, seed 2: the x=20 base down to a hunch key (crouch-down's last
+  frame shifted 25px left), the hunch up to the throw's head-up key, a tremble loop on that key; the settle is the throw's key-to-base
+  strip. The charge lost the eye on frames 1-5 (restored with `fix_eye.py`).
+  The mechanic (`tickRave`, `B.rave*`): planted. raveCharge s of charge with the plate glow filling and a shudder. On the roar's impact
+  frame seven beams fire at once: five plates, the jaws (`mouth`, per frame) and the tail tip, each from its spot on the art and sweeping its
+  own arc (`RAVE_BEAMS`), so between them they rake up, down, ahead and behind. Each is a Fission Beam line (stops at the first building or
+  the street) hitting raveDamage every raveTick. As the settle starts they cut out in the final flare: raveFlareDamage once to everything
+  within raveFlareRange of his chest. Like every Ultimate, its damage never refills the meter.
+- **Stage 1 left:** the ending title.
