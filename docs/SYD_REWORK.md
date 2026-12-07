@@ -448,3 +448,4 @@ Each card stands alone: start a session with the card's text. Read this whole fi
   - Not done: boats drifting on fouled water (cosmetic; card 3 can add it with the wharves). The Sydney placeholders have no water yet, so `syd-2-fouled-water-preview.png` is an SF level with `setBloom(3)`.
   - Test hooks: `kaijuTest.setBloom(state)`, `placeSnare(x,'neutral')`, `venomCloud(x,charge,y?)`, `acidPuddle(x)`; `kaijuDebug.bloom`. Hit-stop after a burst or a shatter means tests step about 20 frames, not 2 or 3.
   - `tests/sydney.test.ts` pins `syd` at `bee8a9f2c4d9b1e5`.
+  - **QA:** `npm run qa` plays all 55 with the snares in, still no Myrmex-only bot rule. Sydney: The Rocks still the closest (12 HP); Darling Harbour, the first level with snares, ends at 58 HP (Act 2's lowest). The Opera House beats Sargathoth at 95 HP.
