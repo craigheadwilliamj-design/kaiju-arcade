@@ -57,10 +57,10 @@ export const COMBAT = {
  // Atomotitan's grounded ranged (Fission Beam): hold L to charge (he draws his head back while the plates fill), release whenever to fire.
  // The charge (0..1, full after beamChargeTime s) sets how long the beam fires (beamFire s, from a tap to full) and how hard each tick
  // hits (beamDamage every beamTick, from a tap to full) and how thick it is (beamWidth). The beam is a straight line out of the jaws up
- // to beamRange (x sqrt(stage scale)): it pierces troops, aircraft and cars, and stops at the first building it meets or the street.
+ // across the whole screen: it pierces troops, aircraft and cars, and stops at the first building it meets, the street or the edge of the view.
  // While it fires W/S swing it up to beamUp / down to beamDown degrees at beamTurn deg/s, and it stays where you leave it. It leaves
  // nothing behind (no fire, no status). He shuffles at beamSlow walking speed while charging or firing.
- beamChargeTime:1.4,beamFire:[.35,1.8],beamDamage:[5,13],beamTick:.1,beamWidth:[6,16],beamRange:520,beamUp:45,beamDown:35,beamTurn:80,
+ beamChargeTime:1.4,beamFire:[.35,1.8],beamDamage:[5,13],beamTick:.1,beamWidth:[6,16],beamUp:45,beamDown:35,beamTurn:80,
  beamKnockback:[20,70],beamAirMult:1.3,beamCarPush:.3,beamSlow:.15,beamCooldown:.5,
  // Plate charge (Atomotitan): landed melee hits and toppled buildings fill his plates (0..1, lit tail to head); the next Fission Beam
  // spends all of it, firing up to plateBeamWidth thicker and plateBeamDamage harder at full. Modest on purpose.

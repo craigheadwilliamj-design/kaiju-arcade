@@ -46,11 +46,25 @@ test('Atomotitan Fission Beam: hits the building ahead and stops at its wall; W/
   h.down('KeyL');h.step(Math.round(B.beamChargeTime*60)+2);h.up('KeyL');until(h,()=>h.state().jet==='on',60);h.step(20);
   const hp1=h.state().buildingHP[i];
   assert.ok(hp1<hp0,`the beam damages the building (${hp0} → ${hp1})`);
-  assert.ok(h.state().jetLen>0&&h.state().jetLen<B.beamRange-1,`the beam stops at the wall (${Math.round(h.state().jetLen)})`);
+  assert.ok(h.state().jetStop&&h.state().jetLen>0&&h.state().jetLen<h.state().beamReach-1,`the beam stops at the wall (${Math.round(h.state().jetLen)})`);
   h.down('KeyW');h.step(20);const up=h.state().jetAngle;h.up('KeyW');
   assert.ok(up>10&&up<=B.beamUp,`W swings it up (${up.toFixed(1)}°)`);
   h.step(10);assert.equal(h.state().jetAngle,up,'let go of W: the beam stays where it was left');
   h.down('KeyS');h.step(60);assert.ok(Math.abs(h.state().jetAngle+B.beamDown)<.5,`S swings it down to -${B.beamDown}° (${h.state().jetAngle})`);h.up('KeyS');
+ }finally{h.release();h.cleanup();}
+});
+
+test('Atomotitan Fission Beam: with nothing in the way it crosses the whole screen to the edge of the view',async()=>{
+ const h=await atomoCity();
+ try{h.step(30);
+  // Walk the block firing straight up until a shot finds open sky (the street has tall buildings in places).
+  let clear:any=null;
+  for(let n=0;n<12&&!clear;n++){h.down('KeyD');h.step(40);h.up('KeyD');for(let k=0;k<200&&!(h.state().canAct&&h.state().jet===null&&h.state().rangedCooldown<=0);k++)h.step();
+   h.down('KeyL');h.step(70);h.up('KeyL');until(h,()=>h.state().jet==='on',60);h.down('KeyW');h.step(40);h.up('KeyW');
+   const s=h.state();if(s.jet==='on'&&s.jetAngle>=B.beamUp-.5&&!s.jetStop)clear={...s};until(h,()=>h.state().jet===null,200);}
+  assert.ok(clear,'found open sky');
+  assert.ok(Math.abs(clear.jetLen-clear.beamReach)<1,`it runs out to the edge of the view (${Math.round(clear.jetLen)} of ${Math.round(clear.beamReach)})`);
+
  }finally{h.release();h.cleanup();}
 });
 
