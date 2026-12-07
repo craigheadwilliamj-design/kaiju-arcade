@@ -1851,7 +1851,8 @@ function tickFloodRetreat(dt:number){const f=finale!,fl=f.flood!,r=rival!,F=FLOO
 // ---- Phase 5: fire, rubble, city twists ----
 const style=()=>CITIES[cityIndex].style;
 // Sydney's southerly buster: the wind's direction along x on this level (+1 east, -1 west), 0 in every other city.
-const windDir=():number=>style()==='syd'?(block.wind??1):0;
+// The southerly buster: opt-in per level (BlockDef.wind), Sydney style only. A Sydney level without the field has no wind (SYD rework card 1: was a default of 1).
+const windDir=():number=>style()==='syd'?(block.wind??0):0;
 // Burning buildings: heat 0..1 climbs while it burns; the next tick of damage / spread is due at `tick` / `spread`.
 let blazes=new Map<object,{heat:number,tick:number,spread:number}>(),mounded=new Set<object>(),exposure=new Map<object,number>();
 // Exposure: fire next to a building builds up; at 1 it catches (deterministic, so fire spreads predictably).

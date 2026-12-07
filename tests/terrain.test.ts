@@ -25,8 +25,8 @@ test('Midtown has a sunken start plaza and a raised terrace; buildings stay on f
  // Street junk may sit on a gentle slope.
  for(const hk of LEVELS[cityIndexOf('hkg')].filter(x=>x.ground)){setTerrain(hk.ground!);const bs=createBuildings(hk.buildings);assert.ok(Math.min(...bs.map(x=>x.base))<C.ground-100,`${hk.name} climbs`);
   for(const x of bs.filter(x=>!x.prop))assert.equal(groundAt(x.x+1),groundAt(x.x+x.w-1),`${hk.name} ${x.x}: flat footprint`);}
- // Sydney's terraces are gentle (half Hong Kong's rises), with every footprint still flat.
- for(const sy of LEVELS[cityIndexOf('syd')].filter(x=>x.ground)){setTerrain(sy.ground!);const bs=createBuildings(sy.buildings);const top=Math.min(...bs.map(x=>x.base));assert.ok(top<C.ground-40&&top>C.ground-100,`${sy.name} climbs gently`);
+ // The old Sydney districts' terraces (syd-classic) are gentle (half Hong Kong's rises), with every footprint still flat.
+ for(const sy of LEVELS[cityIndexOf('syd-classic')].filter(x=>x.ground)){setTerrain(sy.ground!);const bs=createBuildings(sy.buildings);const top=Math.min(...bs.map(x=>x.base));assert.ok(top<C.ground-40&&top>C.ground-100,`${sy.name} climbs gently`);
   for(const x of bs.filter(x=>!x.prop))assert.equal(groundAt(x.x+1),groundAt(x.x+x.w-1),`${sy.name} ${x.x}: flat footprint`);}
  setTerrain(b.ground!);assert.ok(!DRILL_BLOCK.ground,'drills stay flat');
  setTerrain(null);

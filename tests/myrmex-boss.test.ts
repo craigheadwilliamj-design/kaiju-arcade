@@ -8,7 +8,7 @@ import {bootCampaign,bootGame} from './helpers/game-harness.ts';
 // Myrmex as a boss (PAR rework card 5): the air. He stands on posts (a level's perches, else roofs, else the sky), hops between them, stings down onto the
 // kaiju up close, throws Venom Bombs that leave poison clouds at range, and once per fight plants for The Swarm. Poison on the kaiju is damage over time.
 // Pure checks first (tickRival is a function of the rival, the kaiju's box, the buildings and the world's `env`), then the real loop at Tour Eiffel,
-// in Free Play (on the Empire State's ledges too) and in Sydney's arena.
+// in Free Play (on the Empire State's ledges too) and in the old Sydney arena (syd-classic).
 const W=5000,pw=48,ph=69,player=(cx:number,lift=0)=>({x:cx-pw/2,y:C.ground-ph-lift,w:pw,h:ph});
 type Hit={damage:number,strength:number,direction:number};
 const air=(cx:number):MPost=>({x0:cx-39,x1:cx+39,y:C.ground-MB.hoverHeight,air:true});
@@ -199,9 +199,9 @@ test('real loop: a kaiju under him is stung (the shadow first), and he hops on; 
 
 test('real loop: the legs hook: only Tour Eiffel sets finale.legs (card 7); a Myrmex arena without it sends no leg drones, and the stub drives the hook',async()=>{
  assert.deepEqual(LEVELS.flat().filter(b=>(b.finale as {legs?:unknown}|undefined)?.legs).map(b=>b.name),['Tour Eiffel'],'only Tour Eiffel sets finale.legs');
- // Sydney's arena: Myrmex with his kit, no finale.legs, so a kaiju close to him gets no leg drones (his Swarm needs him under half health).
- const s=await bootCampaign(.75,{city:'syd',kaiju:'Mogurodon'});
- try{s.test().gotoCity('syd',4);s.step(20);s.test().growTo(3);s.test().shield(1e9);const rx=s.state().rivalState.x;let drones=0;
+ // the old Sydney arena (syd-classic): Myrmex with his kit, no finale.legs, so a kaiju close to him gets no leg drones (his Swarm needs him under half health).
+ const s=await bootCampaign(.75,{city:'syd-classic',kaiju:'Mogurodon'});
+ try{s.test().gotoCity('syd-classic',4);s.step(20);s.test().growTo(3);s.test().shield(1e9);const rx=s.state().rivalState.x;let drones=0;
   for(let n=0;n<60*8;n++){s.test().teleport(rx-500);s.step();drones=Math.max(drones,s.state().rivalState.drones);}assert.equal(drones,0,'no leg, no drones');
   const px=s.state().x+s.state().width/2;s.test().setLeg({x0:px+20,x1:px+120});let aimed=false;
   for(let n=0;n<60*10;n++){s.test().teleport(rx-500);s.step();const r=s.state().rivalState;drones=Math.max(drones,r.drones);if(r.attack==='bomb'&&r.windup>0&&r.mark!==null&&r.mark>=px+19&&r.mark<=px+121)aimed=true;}
@@ -228,8 +228,8 @@ test('the kit runs wherever Myrmex is the rival: Free Play (and on the Empire St
   const perchYs=e.state().climbState?.perches?.map((q:any)=>Math.round(q.y))??[];assert.ok(ys.size>=2,`he hops between ledges (${[...ys]})`);
   if(perchYs.length)assert.ok([...ys].every(y=>perchYs.some((q:number)=>Math.abs(q-y)<=1)),`only the tower's ledges (${[...ys]} of ${perchYs})`);
  }finally{e.release();e.cleanup();}
- const s=await bootCampaign(.75,{city:'syd',kaiju:'Mogurodon'});
- try{s.test().gotoCity('syd',4);s.step(20);assert.equal(s.state().bossName,'Myrmex');assert.ok(s.state().rivalState.myrmex,'Sydney\'s arena rival is Myrmex with the kit');}finally{s.release();s.cleanup();}
+ const s=await bootCampaign(.75,{city:'syd-classic',kaiju:'Mogurodon'});
+ try{s.test().gotoCity('syd-classic',4);s.step(20);assert.equal(s.state().bossName,'Myrmex');assert.ok(s.state().rivalState.myrmex,'Sydney\'s arena rival is Myrmex with the kit');}finally{s.release();s.cleanup();}
 });
 
 test('Belial\'s arena (par-classic) and the shared rivals carry no venom state',async()=>{

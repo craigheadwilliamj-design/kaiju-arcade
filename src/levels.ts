@@ -71,8 +71,8 @@ export const CITIES:City[]=[
   mood:{top:'#86aac2',bottom:'#e8d5a9',far:'#9aa9ab',mid:'#7b8d8f',near:'#566a6e',win:'#e9cf86',lights:.15,sun:'#ffe4a6'},style:'nyc',
   material:{debris:['#8a4e3e','#6f3a2e','#b9a58c'],slab:1},taxi:'#f2c230',cars:['#3c4a5c','#8e9aa3','#7d2f2f','#2e3d36','#b7b2a6'],ink:'#2f4740'},
  // Sydney (route shuffle card 2; on the route after Paris since card 3). Appended after nyc-classic so no city index moved.
- // Placeholder parity with Hong Kong under bright, hard harbour daylight: sandstone low-rise and pale-glass CBD towers; Myrmex is its boss.
- {id:'syd',name:'Sydney',code:'SYD',boss:'Myrmex',difficulty:2.5,sky:'#7fb6dc',haze:'#d6e6ea',colors:['#d9b98a','#cfa877','#b8cdd6','#c9d8dc','#e2c99c'],signs:['CAFE','PUB','SURF','BOTTLE-O'],
+ // Bright, hard harbour daylight: sandstone low-rise and pale-glass CBD towers. SYD rework: Myrmex plays here, the final boss is Sargathoth (the next city's kaiju).
+ {id:'syd',name:'Sydney',code:'SYD',kaiju:'Myrmex',boss:'Sargathoth',difficulty:2.5,sky:'#7fb6dc',haze:'#d6e6ea',colors:['#d9b98a','#cfa877','#b8cdd6','#c9d8dc','#e2c99c'],signs:['CAFE','PUB','SURF','BOTTLE-O'],
   mood:{top:'#4f97d0',bottom:'#cfe7ef',far:'#8fb3c4',mid:'#6f93a3',near:'#4f6f7c',win:'#fff1c4',lights:.15,sun:'#fffbe6'},style:'syd',
   material:{debris:['#d9b98a','#b8cdd6','#e8dcc0'],slab:1,glass:true},taxi:'#f2c230',cars:['#f3f3ef','#2d5f8a','#b8bcc0','#c0392b','#2e3d36'],ink:'#1f3340'},
  // The old Mexico City districts, off the route: a test fixture city (tests boot it through kaijuTest.gotoCity). Not in CAMPAIGN, so it
@@ -85,6 +85,11 @@ export const CITIES:City[]=[
  {id:'par-classic',name:'Paris (classic)',code:'PAR',boss:'Belial',difficulty:2,sky:'#a5bbca',haze:'#d7d6c0',colors:['#d8ccae','#cfc2a3','#e0d6bd','#c8bc9e'],signs:['CAFE','CINEMA','HOTEL','LIBRAIRIE'],
   mood:{top:'#9fb0bd',bottom:'#dcdbcf',far:'#a3acb2',mid:'#8b969c',near:'#6e7a80',win:'#efd9a0',lights:.25,sun:'#f4efe0'},style:'par',
   material:{debris:['#d8ccae','#bfb293','#e6dcc4'],slab:1.45},taxi:'#2b2f33',cars:['#7a8c99','#b9473b','#d6cdb5','#4b5d4f','#9aa0a6'],ink:'#33404a'},
+ // The old Sydney districts, off the route: a test fixture city (tests boot it through kaijuTest.gotoCity). Not in CAMPAIGN, so it
+ // never reaches Free Play, the campaign map, records or progress. Appended after par-classic so no city index moved.
+ {id:'syd-classic',name:'Sydney (classic)',code:'SYD',boss:'Myrmex',difficulty:2.5,sky:'#7fb6dc',haze:'#d6e6ea',colors:['#d9b98a','#cfa877','#b8cdd6','#c9d8dc','#e2c99c'],signs:['CAFE','PUB','SURF','BOTTLE-O'],
+  mood:{top:'#4f97d0',bottom:'#cfe7ef',far:'#8fb3c4',mid:'#6f93a3',near:'#4f6f7c',win:'#fff1c4',lights:.15,sun:'#fffbe6'},style:'syd',
+  material:{debris:['#d9b98a','#b8cdd6','#e8dcc0'],slab:1,glass:true},taxi:'#f2c230',cars:['#f3f3ef','#2d5f8a','#b8bcc0','#c0392b','#2e3d36'],ink:'#1f3340'},
 ];
 // `start`: open layouts set a mid-map spawn x; the player can roam both ways and leave by either end once the quota is met.
 // Blocks without it keep the classic west spawn and single eastern exit.
@@ -251,7 +256,7 @@ export type BlockDef={name:string,screens:number,kind:'district'|'stronghold'|'b
 // `approach`: the length of the ramp at each end of an elevated deck (SF: the roof park and the freeway), climbing from the street to the deck
 // and walkable; `deckApproach`: the same for an upper bridge deck, a ramp climbing to it from the west. World units.
 // `elevated`: an elevated railway over [x0, x1] (Tokyo); world units.
-// `wind`: Sydney's southerly buster blows this way along x (+1 east, -1 west) on the level; read only in the 'syd' style (TWISTS).
+// `wind`: Sydney's southerly buster blows this way along x (+1 east, -1 west) on the level; read only in the 'syd' style (TWISTS). Absent means no wind (the five syd-classic blocks set it; the reworked Sydney levels set it where their act card says).
 // `water`: river spans [from, to, surfaceY]; `bridge`: a deck at street level over [x0, x1] in `spans` breakable spans; `subway`: x ranges
 // with a subway line under the street (slams cave it in). All world units.
 // `ground`: the street profile as world [x, y] points (src/terrain.ts); absent = flat.
@@ -995,10 +1000,10 @@ const NYC_CLASSIC:BlockDef[]=[
  riverworks(district('nyc','East River Offensive',8,[[220,'h'],[350,'m'],[462,'s'],[548,'K'],[700,'x'],[808,'L','UN HQ'],[998,'l'],[1260,'t'],[1380,'m'],[1492,'s'],[1572,'h'],[1702,'m','cache'],[2000,'n'],[2064,'l'],[2214,'m'],[2440,'t'],[2560,'h'],[2690,'L','CITICORP'],[2880,'x'],[2988,'s'],[3260,'m'],[3372,'h'],[4140,'s'],[4220,'m'],[4332,'n'],[4396,'h','cache'],[4720,'t'],[4840,'l'],[4990,'x'],[5098,'L','MET LIFE'],[5288,'m'],[6060,'n'],[6290,'t'],[6400,'m'],[6512,'h'],[6642,'L','SEAPORT'],[6832,'s'],[6930,'K'],[7110,'m'],[7222,'h']],[150,640,1230,1330,1940,2380,2500,3200,3560,3720,4000,4080,4700,4780,5500,5700,6250,6360,7040,7520],[170,650,1240,1340,1960,2400,2510,3540,3700,4010,4740,4790,5520,5720,6270,6370,7060,7540],'district',3840),{ground:[[0,0],[5410,0],[5470,-40],[5990,-40],[6050,0],[7680,0]],water:[5420,6040,-10],bridge:[5400,6060,3],subway:[400,3700]}),
  district('nyc','Kaiban Arena',4,[[500,'m'],[890,'l'],[1300,'s'],[1720,'t'],[2130,'h'],[2550,'l'],[2980,'m'],[3370,'s']],[340,780,1210,1650,2400,3190],[350,1150,1580,2350,3200],'boss'),
 ];
-// Sydney (route shuffle card 2; on the route since card 3): Hong Kong's five districts mirrored one for one (4/6/8/8/4, same kinds, same
+// The old Sydney districts (route shuffle card 2), kept verbatim as the off-route fixture city 'syd-classic' since the SYD rework: Hong Kong's five districts mirrored one for one (4/6/8/8/4, same kinds, same
 // slots), every spot nudged east so no layout repeats. The Rocks and the Milsons Point side climb gentle sandstone terraces (half
 // Hong Kong's rises); George Street, the CBD spine, is flat. `wind`: the southerly buster's direction on each level (TWISTS in src/config.ts).
-const SYDNEY:BlockDef[]=[
+const SYD_CLASSIC:BlockDef[]=[
  terrain(district('syd','The Rocks',4,[[408,'s','tank'],[494,'n'],[561,'m','tank'],[676,'L','SYDNEY OPERA HOUSE|sails'],[1034,'h'],[1168,'s'],[1251,'x'],[1366,'m'],[2099,'h','radar'],[2232,'L','CUSTOMS HOUSE|dome'],[2433,'m','tank'],[2784,'m','tank'],[2903,'m','cache'],[3018,'m'],[3134,'L','AMP BUILDING|tower'],[3469,'n'],[3541,'s'],[3626,'s']],[218,838,1508,2008,2688,3308],[538,1138,1718,2318,2998,3628],'district',1920),[[0,0],[388,0],[880,0],[1020,11],[1492,11],[2085,22],[2559,22],[2770,33],[3338,33],[3455,44],[3840,44]]),
  district('syd','George Street',6,[[408,'m','cache'],[524,'m','tank'],[641,'l'],[797,'L','QUEEN VICTORIA BUILDING|dome'],[1188,'s','tank'],[1271,'m'],[1389,'n'],[1459,'m'],[1867,'m'],[1987,'h','cache'],[2124,'h'],[2258,'h'],[3054,'m','tank'],[3173,'L','GPO SYDNEY|tower'],[3462,'m','tank'],[3893,'m'],[4009,'h'],[4143,'x','radar'],[4256,'s'],[4632,'m'],[4748,'L','SYDNEY TOWER|needle'],[5003,'m'],[5358,'l'],[5511,'x'],[5622,'n']],[218,938,1578,2258,2938,3608,4348,5058,5668],[548,1248,1938,2568,3288,3998,4668,5368],'district',2880),
  district('syd','Barangaroo Bastion',8,[[408,'m'],[528,'l'],[685,'s'],[773,'n'],[844,'l'],[1000,'h'],[1138,'h'],[1272,'l'],[1427,'s'],[1512,'h'],[1649,'l'],[1805,'m'],[1923,'l'],[2079,'h'],[2214,'m'],[2333,'x'],[2444,'h'],[2577,'s'],[2662,'m'],[2782,'l'],[2936,'m'],[3051,'s'],[3338,'b'],[3598,'b'],[3768,'b'],[4028,'b'],[4318,'b'],[4448,'h'],[4582,'s'],[4668,'l'],[4824,'n'],[4891,'x'],[5006,'m'],[5126,'l'],[5282,'h'],[5415,'h'],[5552,'x'],[5664,'s'],[5749,'s'],[5834,'m'],[5950,'x'],[6065,'s'],[6151,'h'],[6285,'m'],[6405,'s'],[6491,'m'],[6610,'h'],[6744,'x'],[6855,'m'],[6975,'l'],[7130,'l'],[7284,'m'],[7400,'m'],[7518,'n']],[208,1088,1958,2788,4558,5408,6278,7158],[648,1508,2388,3188,4538,5388,6248,7108],'stronghold'),
@@ -1550,6 +1555,40 @@ const PAR_CLASSIC:BlockDef[]=[
  {...district('par','Seine Offensive',8,[[400,'s','tank'],[483,'l'],[638,'s','tank'],[725,'s'],[1054,'L','TOUR EIFFEL|lattice'],[1276,'h'],[1412,'s'],[1506,'S'],[1792,'h'],[1930,'s'],[2015,'m','cache'],[2131,'h'],[2275,'F'],[2464,'x'],[2577,'x'],[2693,'x'],[2804,'L','SACRÉ-CŒUR|dome'],[3147,'s'],[3230,'h'],[3366,'m'],[3484,'h','cache'],[3977,'n'],[4045,'m','tank'],[4165,'m','tank'],[4282,'l'],[4675,'h'],[4808,'L','LES INVALIDES|dome'],[5100,'l'],[5264,'F'],[5530,'l'],[5687,'m'],[5805,'m'],[5922,'s'],[6016,'S'],[6248,'s'],[6335,'x','radar'],[6447,'l'],[6600,'L','GRANDE ARCHE|arch'],[7006,'s'],[7091,'n'],[7162,'n'],[7234,'x']],[210,870,1540,2150,2860,3470,4140,4840,5750,6470,7140],[530,1180,1810,2470,3170,3760,4510,5400,6100,6780,7430],'district',3840),catacombs:true as const},
  {...district('par','Belial Arena',4,[[480,'s'],[870,'h'],[1300,'m'],[1720,'l'],[2150,'t'],[2540,'h'],[2980,'s'],[3380,'m']],[340,760,1180,2010,2850,3260],[360,1150,1980,2810,3590],'boss'),catacombs:true as const},
 ];
+// ---- Sydney (SYD rework scaffold, docs/SYD_REWORK.md) ----
+// Nine route levels plus the secret Bondi, as placeholders drawn with cityLevel() and the existing presets. Names, screens, kind,
+// growth, exits and the rejoin are final; the layouts and each level's one new mechanic come in the later cards. Myrmex plays here.
+// No placeholder sets `wind` (the act cards add it on Darling Harbour, Hyde Park and Bondi).
+const SYD_ROW='s,m,m,_,h,m,s,_,m,h,_,l,m,_',SYD_TALL='h,l,m,_,x,h,_,l,s,_',SYD_LOW='r,s,m,s,_';
+const sydRep=(unit:string,n:number)=>Array(n).fill(unit).join(',');
+const SYDNEY:BlockDef[]=[
+ // 1. Act 1 (Stage 1, cap 1). Circular Quay: up out of the harbour onto the ferry wharves.
+ {...cityLevel('syd','Circular Quay',7,'district',sydRep(SYD_LOW,6),[],{startStage:1,cap:1,tier:1}),police:true,air:[sc(3600)]},
+ // 2. The Rocks and Observatory Hill: the signal station is the police command post.
+ {...cityLevel('syd','The Rocks and Observatory Hill',7,'stronghold',sydRep(SYD_ROW,4),[],{startStage:1,cap:1,tier:2},{target:4000}),
+  target:{x:sc(4000),label:'SIGNAL STATION',art:'command'},police:true,air:[sc(3000)]},
+ // 3. Sydney Harbour Bridge: the crystal at the top of the arch lifts the cap to 2, the tactical unit rolls in.
+ {...cityLevel('syd','Sydney Harbour Bridge',7,'district',`${SYD_ROW},${sydRep(SYD_LOW,4)}`,[],{startStage:1,cap:1,capLift:2,tier:2}),crystal:sc(3900),guard:true,police:true,air:[sc(3000)]},
+ // 4. Act 2 (Stage 2, cap 2). Darling Harbour and Pyrmont.
+ {...cityLevel('syd','Darling Harbour and Pyrmont',7,'district',sydRep(SYD_TALL,5),[],{startStage:2,cap:2,tier:2}),guard:true,police:true,air:[sc(2400),sc(4800)]},
+ // 5. George Street and Town Hall: the army's field HQ.
+ {...cityLevel('syd','George Street and Town Hall',8,'stronghold',sydRep(SYD_ROW,5),[],{startStage:2,cap:2,tier:3},{target:6000}),
+  target:{x:sc(6000),label:'TOWN HALL',art:'command'},guard:true,police:true,air:[sc(2600)]},
+ // 6. Hyde Park and Oxford Street: there and back from mid-map. The crystal under the Anzac Memorial lifts the cap to 3. The west exit
+ // leads on to Kings Cross (the main route); the east exit, along Oxford Street, leads to the secret Bondi.
+ {...cityLevel('syd','Hyde Park and Oxford Street',8,'district',`${sydRep(SYD_LOW,3)},>2400,=,=,>4200,=,>5400,${sydRep(SYD_LOW,2)}`,[],{startStage:2,cap:2,capLift:3,tier:3}),
+  start:sc(3840),crystal:sc(4400),guard:true,exits:{west:'Kings Cross and Woolloomooloo',east:'Bondi'}},
+ // 7. Act 3 (Stage 3, cap 3). Kings Cross and Woolloomooloo.
+ {...cityLevel('syd','Kings Cross and Woolloomooloo',8,'district',sydRep(SYD_TALL,6),[],{startStage:3,cap:3,tier:4}),guard:true,police:true,air:[sc(2600),sc(4400),sc(6400)]},
+ // 8. Garden Island: Fleet Base East, the military's last stand.
+ {...cityLevel('syd','Garden Island',8,'stronghold',`${sydRep(SYD_LOW,3)},${sydRep(SYD_ROW,3)}`,[],{startStage:3,cap:3,tier:4},{target:5600}),
+  target:{x:sc(5600),label:'FLEET BASE EAST',art:'command'},guard:true,police:true,air:[sc(2600),sc(4000)]},
+ // 9. Sydney Opera House (boss): the approach, then Bennelong Point. Sargathoth is the rival (shared moveset until his kit).
+ cityLevel('syd','Sydney Opera House',6,'boss',`s,m,h,_,m,s,l,_,h,m`,[],{startStage:3,cap:3,tier:5}),
+ // Secret. Bondi, reached from Hyde Park's east exit; rejoins the route at Kings Cross on the Eastern Suburbs line.
+ {...cityLevel('syd','Bondi',5,'district',sydRep('s,r,s,_',5),[],{startStage:3,cap:3,tier:5,secret:true}),
+  after:'Kings Cross and Woolloomooloo',secretId:'bondi',lore:'OXFORD STREET RUNS EAST TO THE SURF.',guard:true,police:true},
+];
 export const LEVELS:BlockDef[][]=[
  SAN_FRANCISCO,
  NEW_YORK,
@@ -1573,6 +1612,7 @@ export const LEVELS:BlockDef[][]=[
  SYDNEY,
  MEX_CLASSIC,
  PAR_CLASSIC,
+ SYD_CLASSIC,
 ];
 // City systems for every city's open blocks (and Midtown): a west and an east grid and, outside Paris (cables run underground there),
 // a line of power poles down the street. Their substations, fuel stations, radars and rooftop tanks are in the entries above.

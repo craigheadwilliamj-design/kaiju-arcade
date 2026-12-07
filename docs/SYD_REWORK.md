@@ -1,6 +1,6 @@
 # Sydney rework plan (campaign redesign, city 5)
 
-**Status: plan settled, cards written, nothing implemented yet.** The user settled the three big questions (the Opera House arena, both break conditions, Bondi); the smaller ones take the defaults under "Open questions" unless the user says otherwise. The eight work cards are at the end of this file. Card 1 (scaffold) can start now.
+**Status: card 1 (scaffold) done.** The user settled the three big questions (the Opera House arena, both break conditions, Bondi); the smaller ones take the defaults under "Open questions" unless the user says otherwise. The eight work cards are at the end of this file. In: the city entry (Myrmex forced, Sargathoth the boss), the nine placeholder route levels and Bondi, Hyde Park's two exits and the rejoin, the `syd-classic` fixture city, the wind made truly opt-in, `tests/syd-scaffold.test.ts`, the retargeted tests, 55 route levels. Cards 2, 3, 5 and 8 can start now.
 
 Sydney gets the treatment San Francisco, New York, Mexico City and Paris got: nine route levels plus one secret level in three acts, its own playable kaiju and boss, per-level growth, and one new opt-in mechanic per level (a `BlockDef` field or config block). Today it is the five placeholder districts from route shuffle card 2 (The Rocks, George Street, Barangaroo Bastion, Harbour Bridge Assault, Myrmex Arena; 4/6/8/8/4 screens, `docs/ROUTE_SHUFFLE.md`).
 
@@ -183,6 +183,8 @@ Each card stands alone: start a session with the card's text. Read this whole fi
 ---
 
 ## Card 1: Scaffold — the city entry, the route and the `syd-classic` fixture
+
+**Done.** Notes for later cards are under "Done: notes for later cards".
 
 **Goal.** Sydney is laid out the redesign way: nine route levels and one secret level, as placeholders with the right names, sizes, kinds, growth, tiers, exits and rejoin. Myrmex is forced, Sargathoth is the boss, and the old five districts survive as an off-route fixture city. *Blocks every other card.*
 
@@ -421,3 +423,16 @@ Each card stands alone: start a session with the card's text. Read this whole fi
 - No other level picks up `surf` or `icebergs`.
 
 **Done when** the tests are green and screenshots show a set washing over a squad and the pool breaking (`syd-8-*.png`).
+
+---
+
+## Done: notes for later cards
+
+- **Card 1 (scaffold).**
+  - `SYDNEY` (the nine placeholders and Bondi) sits just before `LEVELS` in `src/levels.ts`, beside `PARIS`; the old array is `SYD_CLASSIC`, still where `SYDNEY` used to be, appended to `LEVELS` after `PAR_CLASSIC`. City order: ... `nyc-classic`, `syd`, `mex-classic`, `par-classic`, `syd-classic` (last).
+  - Placeholder targets use `art:'command'` with labels `SIGNAL STATION`, `TOWN HALL`, `FLEET BASE EAST`; the act cards swap in `art:'signal'`, `'townhall'`, `'fleetbase'`. Crystals: the bridge at `sc(3900)`, Hyde Park at `sc(4400)`. Hyde Park starts at `sc(3840)`.
+  - **Wind:** `windDir` in `src/game.ts` used to default a Sydney-style level with no `wind` to 1. It now defaults to 0, so wind is per level only. Every `syd-classic` block sets it explicitly, so the fixture is byte-identical (its hash with `id:'syd'`, `name:'Sydney'` put back is the old pin `c48377034c91970d`). Cards 4 and 8 set `wind` on Darling Harbour, Hyde Park and Bondi and re-pin `syd`.
+  - Tests that ran in the old districts now run in `syd-classic`: the content, wind, embers and arena tests in `tests/sydney.test.ts`, the arena tests in `tests/myrmex-boss.test.ts`, Sydney's terraces in `tests/terrain.test.ts`. `tests/sydney.test.ts` pins `syd` (`5e4c334b0ebffe0c`): every act card re-pins it.
+  - Bondi's `secretId` is `'bondi'` (in `secretIds()`, so it gets a Free Play and gallery entry once cleared); `tests/alcatraz.test.ts` lists it.
+  - Sargathoth is the rival at the Opera House on the shared M4 moveset (938 HP at difficulty 2.5) until card 5.
+
