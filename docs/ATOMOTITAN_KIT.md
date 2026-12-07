@@ -1,0 +1,155 @@
+# Atomotitan — kit design
+
+Status: **Stage 1 art started; kit not implemented.** Stage 1 has a base still, idle and walk in the game (`SPRITES.Atomotitan`
+in `src/presentation.ts`). Every other move still plays the shared M4 moveset and shows the idle frame until its strip lands.
+The numbers below are provisional starting points in `src/config.ts` style; tune them in play.
+
+## Identity (from the designer)
+
+- **The brief:** "the classic tokusatsu experience. He hits hard and shoots a laser beam." He's the straightforward,
+  iconic giant monster: heavy melee plus a charged atomic breath beam. No trap or swarm gimmick.
+- **Look (Stage 1):** a low-slung green dinosaur with a long tail, rust-orange dorsal plates in two staggered rows, a tan
+  ribbed belly, small clawed arms and a yellow eye (the designer's art, `public/assets/atomotitan-s1.png`).
+- **Roster card:** ratings Damage 4 / Speed 3 / Resistance 4 / Range 4 (`ROSTER` in `src/presentation.ts`). Colour `#f291ca` (crystal magenta);
+  ending title *King of All Kaiju* (no epilogue text or illustration yet).
+- **Campaign:** Tokyo final boss (`tyo`, *Atomotitan Arena*), the final city and the final unlock.
+- **Play pattern: charge and release.** Fighting builds charge in his dorsal plates (they light up from tail to head).
+  He spends the charge on his big atomic moves. He's a final-boss all-rounder: no glaring weakness, nothing extreme.
+
+## Status and hazard
+
+None, by design: classic tokusatsu, he hits hard and shoots a beam. The Fission Beam is pure damage and leaves nothing behind.
+
+## Colour
+
+**Crystal magenta.** His energy comes from the pink crystals that started the invasion (the intro's "PINK CRYSTALS EMERGE"), so
+the Fission Beam, the plate glow as charge builds and Atom Rave all use the in-game crystal palette: core `#f291ca`, shadow
+`#d46fae` / `#b25f9c`, hot highlight `#ffbedf` (white-pink at the beam's centre). The roster accent is `#f291ca`. This
+also keeps him clearly his own monster rather than a blue-beam lookalike. No other kaiju's attacks use the crystal colour.
+
+## Plate charge (built)
+
+- `plateCharge` 0..1 (`src/game.ts`), shown as the plates lighting crystal magenta in 5 segments from tail to head. The game draws it
+  over whatever strip is playing (`plateLayer` in `src/presentation.ts`: plate pixels found by colour, ordered by frame x - y, so it
+  works standing and clinging), so no art has lit variants. No HUD bar: the plates are the gauge.
+- **Gains:** a melee hit that lands on anything, pound included (`plateHit` .06); a building he topples (`plateBuilding` .15). The
+  Ultimate gives nothing. It resets each block.
+- **Spent by:** the next Fission Beam takes all of it at release. At full the beam is `plateBeamWidth` 1.35x thicker and
+  `plateBeamDamage` 1.15x harder per tick, scaling linearly below that; how long it fires still comes only from the hold. A bigger
+  beam, not an excessive one (designer call).
+
+## Moveset (designer-approved names; numbers provisional)
+
+| Input | Move | Notes |
+|---|---|---|
+| Light 1 | **Double claw swipe** | Both claws rake forward together. |
+| Light 2 | **Chomp** | He lunges with the head and snaps the jaws shut on whatever is in front of him. |
+| Light 3 | **Tail swing** | He turns his hips and whips the tail through in front of him: the combo finisher, wider reach, knockback. |
+| Heavy (hold) | **Charged tail swing** | He heaves the tail up behind him and holds it (super armour while charging), then brings it down in front of him like a club. More charge = more damage, reach and knockback. Distinct from Light 3 by the wind-up, the weight and the size of the hit. |
+| Ranged (hold, release) | **Fission Beam** | The signature move. Hold L to charge (head drawn back, crystal sparks off the plates, a FISSION bar fills over `beamChargeTime`); release whenever to fire. The charge sets how long it fires (`beamFire`), how hard each tick hits (`beamDamage`) and how thick it is. A straight beam from the jaws that pierces troops, aircraft and cars and stops at the first building or the street. W/S swing it up/down while it fires, and it stays where you leave it. Built: `tickBeam`/`fireBeam`/`drawBeam` in `src/game.ts` on the Flame Jet state machine, numbers in `src/config.ts`, tests in `tests/atomotitan-moves.test.ts`. |
+| Ultimate | **Atom Rave** | Total overload: every plate, the tail and the jaws fire beams at once, raking in every direction (up into aircraft, down into the street, both ways along the block) for the whole Ultimate, then a final flare. The screen-clearing all-out version of Fission Beam. |
+| Crouch + light | **Stomp** | His pound: he raises the near foot high and stamps down, cracking the street and shaking troops and cars off their feet in front of him. |
+| Dive | **Butt slam** | A deliberately goofy, old-school-suit-movie move: in the air he sits back, curls the tail forward underneath him like a spring, and drops seat-first onto it. Big landing bounce and a street-wide shockwave. |
+| Grab / carry / throw | **Bite grab** | He picks props up in his jaws and carries them in his mouth (strips use the `bite` flag, like Mogurodon's bite-grab), then flings them with a head toss. |
+
+## Stage 1 art (in progress)
+
+- **Workflow rule (designer):** send preview GIFs of every new strip and wait for approval *before* registering it in
+  `SPRITES` or rigging it into the game. Nothing goes in unreviewed.
+
+- **Base:** the designer's art keyed with `tools/key_render.py` (grid 10.355 x 9.810, the non-square measurement: it keeps
+  the art's 2:1 proportions better than `--square`). A 165x84 sprite at x=45, feet on row 191 of a 256x192 frame:
+  `AT1_NATIVE={scale:165/256,anchor:45+128*165/256}`.
+- **Idle:** a 9-frame PixelLab breathing loop (`tools/pixellab_animate.py`, seed 0) at 8 fps: chest swell, head bob, slight jaw, tail sway.
+- **Walk (approved):** a 24-frame PixelLab two-step cycle at 20 fps (seed 4, `--frames 24 --last` the base so it loops; the
+  first 9-frame roll only stepped one leg and snapped back). Bottom-aligned with `tools/bottom_align.py`, then
+  `tools/atomotitan_s1_bob.py --amp 2.5 --lift 0.5` adds the body bob the designer asked for: the body dips 3px just
+  after each footfall (frames 1 and 13) and rises 2px at mid-stride, the legs flex between hip (row 160) and ground,
+  and the head and tail trail by 1 and 2 frames.
+- **Idle (approved).**
+- **Run (approved):** a 24-frame PixelLab bounding run at 24 fps (seed 7, `--frames 24 --last` the base): body pitched forward,
+  head low, tail straight out, two driving hops per cycle with ~8px of airtime each (frames 4 and 16). Not bottom-aligned, so the
+  airtime stays in. Eye restored with `fix_eye.py --radius 10 --max-err 4000` plus `tools/atomotitan_eye.py` for pitched heads.
+  The run is a bound, not a sped-up walk (designer's note).
+- **Clean-up on both:** PixelLab turned the yellow eye red after frame 0. `tools/fix_eye.py --ref atomotitan-s1.png
+  --region 120,138,190,206 --radius 6` restores it. Then `fill_pinholes.py` and `remove_specks.py`.
+- **Jump (approved):** a steep rear-up (seed 5). Rise: 9 PixelLab frames at 24 fps (deep crouch, then he launches nearly
+  upright); air: a 4-frame hang loop at 8 fps generated from the rise's last frame (`--last` itself); land: 9 frames at 24 fps
+  from that same peak pose to the base (`--last` the base): feet slam, deep squash, stand back up. All bottom-aligned (physics
+  moves him). Eyes: `fix_eye.py --max-err 2500`, then `tools/atomotitan_eye.py --box 60,160,150,250` (snout check and
+  blob fallback for the upright head), then rise 6-7 and land 7 painted by hand (land 7's mouth had been stamped yellow).
+- **Crouch (approved):** braced, head up (seed 6). Down: the first 6 of 8 PixelLab frames (the rest only hold the low pose) at
+  22 fps; hold: a 4-frame breathing loop at 6 fps generated from that low pose (`--last` itself); up: the down strip reversed.
+  Bottom-aligned; eyes via `fix_eye.py` then `tools/atomotitan_eye.py --box 100,180,150,250`. The low pose is also the
+  starting point for the Stomp.
+- **Light 1, double claw swipe (approved):** 8 PixelLab frames at 20 fps (seed 4) from the x=20 base (`AT1_LEFT`, `--last` itself):
+  both claws rake down and forward with a tan swoosh, impact frame 4.
+- **Light 2, chomp (approved):** 12 PixelLab frames at 24 fps (seed 2, a reroll asking for a bigger lunge: the first barely moved the
+  head). He rears back jaws wide, then lunges about 34px into the bite (impact frame 4) and settles back. Eyes: `fix_eye.py` with the
+  x=20 base then `tools/atomotitan_eye.py --box 95,160,140,250`; checked by hand since the open mouth is the eye's red.
+- **Light 3, tail smack (approved):** a hip swing, not a spin: he stays in profile facing right and the thick tail swings round his
+  near hip to the front of his legs. PixelLab spun him like a top on every plain prompt and stretched the tail into a whip whenever it
+  drew the swing's in-betweens, so: `tools/atomotitan_s1_tailswing.py` rigs the true-length tail into the impact pose, PixelLab's
+  image edit (`tools/pixellab_edit.py`) redraws that as one natural pose, and `pixellab_animate.py` gives the wind-up (from the base,
+  `--last` the impact pose; only its first in-between is kept) and the recovery (impact pose to base, 8 frames). Strip: rest, wind-up,
+  impact held 2 frames (impact frame 2), recovery: 12 frames at 20 fps on the x=20 base (`AT1_LEFT`). PixelLab drew the impact pose
+  a touch larger, so he settles back to size over the recovery (the designer's pick). No overshoot past the snout line.
+- **Heavy, charged tail swing (approved):** a club, not a whip. PixelLab drew the raised tail about twice its real length on every
+  plain prompt and every image edit (even curled to fit a cropped canvas), so the raised pose is first rigged with
+  `tools/atomotitan_s1_tailraise.py` (the real tail bent up in a curve, `--angles=-50 --lean=-4 --root 75`: the bend is spread along
+  the tail so it arcs up rather than standing straight up like a pole) and used only as the locked end pose: `pixellab_animate.py`
+  from the x=20 base, `--last` that pose (seed 1), draws every frame, and with both ends pinned it keeps the tail's length. Rear:
+  5 frames at 10 fps (the slow heave). Hold: a 4-frame PixelLab strain loop at 10 fps (its exact copy of the rig pose dropped).
+  Slam: the last hold pose, a hard cut into light 3's impact pose held 4 frames (impact frame 1), then light 3's recovery: 13 frames at 16 fps.
+  No in-betweens on the slam, so the tail never bends like a whip; the game's dust and shake sell the hit.
+- **Fission Beam (approved art; held-beam mechanic not built yet):** PixelLab painted its own yellow fire beam into the sprite whenever
+  the prompt said "beam", and stretched his neck like a sauropod when asked for a jaws-open pose. So the firing key is light 2's
+  jaws-wide frame with the head tipped level by an image edit (seed 4, same size), and no prompt mentions the beam; every frame is checked
+  for fire-coloured pixels. Start: 9 frames at 14 fps from the x=20 base, `--last` the key (seed 1): brace, head back, jaws open. Loop:
+  a 4-frame recoil shudder at 16 fps. End: 8 frames at 14 fps back to the base. `mouth` is (178,129) on the key; the loop's recoil moves
+  it to x 177/174/176. The art never carries the beam or the plate glow: the game draws both in crystal magenta.
+  The held beam is wired in: `beamStart`'s impact frame (3, head drawn back) is the charge pose, held while L charges; release plays the
+  rest of `beamStart`, then `beamLoop` while it fires, then `beamEnd`. `rangedStand` (a 13-frame cut, impact 5) is only used for the
+  shared single shot he fires in the air or clinging.
+  Charge loop (approved): `beamCharge`, a 4-frame PixelLab strain loop at 10 fps from that charge frame (`--last` itself, seed 1).
+  Aim (approved): `beamAim`, 4 frames the game picks by angle (-35/0/+22/+38 degrees, each with its own `mouth`). Down is a plain image
+  edit of the firing key; the two up-tilts gave him a giraffe neck on a full canvas, so they are edits on a canvas cropped just above his
+  head (rows 88-191). Past +38 the head holds while the beam keeps tilting to `beamUp`.
+- **Stomp (approved):** `pound`, 13 PixelLab frames at 16 fps (seed 1) from the crouch hold's first frame to the x=45 base (`AT1_NATIVE`):
+  he rises, lifts the near hind foot high and stamps it down (impact frame 8), then settles. PixelLab painted dust and rock shards round
+  the foot from the impact on; `remove_specks.py` (max 60) took the loose ones and the two shards touching the foot on frame 8 were
+  erased by hand. The game draws its own cracks and dust.
+  The foot lands half a second in, so the hit waits for it: a `pound` strip with an `impact` frame delays the hit to that frame
+  (`poundDue` in `src/game.ts`); every other kaiju's pound still hits at once.
+- **Butt slam (approved):** `dive` (4 frames at 24 fps) and `slamLand` (8 frames at 16 fps), both `AT1_NATIVE`. PixelLab drew him on
+  real chairs when asked to "sit back", so the pose is rigged: the jump's hang frame lifted 50px in the frame (room for the tail under him)
+  with the real tail bent 200 degrees down and forward under the rump (`atomotitan_s1_tailraise.py --angles 200 --split 111 --px 115
+  --py 116 --root 55`). The rig cut the rump flat and lost the tail's thick base, so the joint was redrawn by an image edit on a canvas
+  cropped round him (it also smoothed the plates away, so the original plates were put back over it). That pose is only the locked end:
+  the dive is PixelLab from the lifted hang frame to it (seed 1, frames 2/4/6/7), the landing PixelLab from it set on the ground to the
+  base (seed 1): seat-first onto the tail, bounce, onto his feet. The lifted dive art makes him pop up a little as the dive starts.
+- **Climb (approved):** `climbGrab` (5 frames at 20 fps), `climb` (8 at 10), `climbPunch` (8 at 24, impact 4), `climbMantle` (9 at 20),
+  all `AT1_NATIVE`. Clinging, his wall side is frame x 161, the edge of the shared 48-wide box. Grab, punch and mantle are PixelLab
+  animations between hand-made Pixen keys (the clinging key, a near-arm-up key and a far-arm-up key); the mantle eases its anchor from
+  167.1 to 127.5 because `mantle()` moves the box 0.6 x w onto the roof at once.
+  The loop must read as climbing: arm up with the opposite knee up, then the other arm with the other knee. PixelLab's in-betweens
+  between the arm keys grew extra arms, and a rig of the real arms swung on a frozen body looked dead. What worked is
+  `/animate-with-skeleton-v3` (`tools/pixellab_skeleton.py`) from the near-arm-up key, with an 18-joint skeleton placed by hand
+  (the estimate was useless on him) and 8 scripted poses: the two beats on frames 0 and 4, the body hauling up between them (seed 3).
+  Its hands reach frame x 157, so the loop's anchor is 123.5 to put them on the wall. His tail sways with the climb.
+- **Bite grab (approved):** `grab`, 9 frames at 22 fps (`AT1_LEFT`, `bite`). A head-down key was made by an image edit on a canvas cropped
+  to rows 96-191 (no room for a giraffe neck): he tucks his head to the street just ahead of his front feet. PixelLab drew the dip from
+  the x=20 base to it (seed 2) and the lift back to the base with the jaws shut (seed 1). The prop waits on the street until the jaws
+  close on frame 4. `carry`/`carryWalk` reuse idle and walk; their `hold` is his eye + (2.7, 7.3) per frame (the jaws).
+- **Throw (approved):** `throw`, 8 frames at 18 fps (`AT1_LEFT`): dip, head whipped up with the jaws open, settle. The head-up key is an
+  image edit on a canvas cropped to rows 96-191 (rows 76+ gave him a giraffe neck); PixelLab drew base to key (seed 1, a painted
+  flying crescent removed by keeping the largest component) and key to base (seed 1). The prop leaves on the key press.
+- **Atom Rave (approved, built):** `ultCharge` (9 frames at 18 fps), `ultRoar` (4 at 16, impact 3), `ultPound` (4 at 12), `ultSettle`
+  (5 at 12), all `AT1_LEFT` (`tools/atomotitan_s1_ult.py`). All PixelLab, seed 2: the x=20 base down to a hunch key (crouch-down's last
+  frame shifted 25px left), the hunch up to the throw's head-up key, a tremble loop on that key; the settle is the throw's key-to-base
+  strip. The charge lost the eye on frames 1-5 (restored with `fix_eye.py`).
+  The mechanic (`tickRave`, `B.rave*`): planted. raveCharge s of charge with the plate glow filling and a shudder. On the roar's impact
+  frame seven beams fire at once: five plates, the jaws (`mouth`, per frame) and the tail tip, each from its spot on the art and sweeping its
+  own arc (`RAVE_BEAMS`), so between them they rake up, down, ahead and behind. Each is a Fission Beam line (stops at the first building or
+  the street) hitting raveDamage every raveTick. As the settle starts they cut out in the final flare: raveFlareDamage once to everything
+  within raveFlareRange of his chest. Like every Ultimate, its damage never refills the meter.

@@ -8,8 +8,8 @@ export const ROSTER=[
  {name:'Kaiban',color:'#b7a08b',ratings:[5,1,5,2],ending:'King of the Ruins'},
  {name:'Myrmex',color:'#ad9fbf',ratings:[3,4,2,5],ending:'The Swarm Ascendant'},
  {name:'Sargathoth',color:'#79ad91',ratings:[4,1,5,4],ending:'The World Reclaimed'},
- // Placeholder until the designer's concept lands (docs/ROUTE_SHUFFLE.md card 4): neutral colour, flat ratings, no ending title.
- {name:'Atomotitan',color:'#93a2b4',ratings:[3,3,3,3],ending:'TBD'},
+ // Kit in progress (docs/ATOMOTITAN_KIT.md): charge-and-release all-rounder; colour is the crystal magenta (his Fission energy comes from the crystals). Ending: King of All Kaiju.
+ {name:'Atomotitan',color:'#f291ca',ratings:[4,3,4,4],ending:'King of All Kaiju'},
 ];
 // Original epilogues/illustrations have not been supplied. Do not invent final lore.
 export const ENDINGS=ROSTER.map(r=>({name:r.name,title:r.ending,epilogue:null as string|null}));
@@ -65,6 +65,11 @@ const TZ1_NATIVE={scale:128/256,anchor:64+128*128/256};
 // Tlézcatl Stage 1 attack strips: generated from the same base shifted 40px left (sprite at x=24) so lunges and the tail whip stay in the frame.
 // Sargathoth Stage 1 strips (tools/sargathoth_s1_anim.py): the sargathoth-s1 base still, a 236px-wide mound at x=10 in a 256x192 frame.
 const SG1_NATIVE={scale:236/256,anchor:10+128*236/256};
+// Atomotitan Stage 1 strips: the atomotitan-s1 base still, the user's art keyed with tools/key_render.py (a 165x84 low-slung dinosaur with
+// dorsal plates, tail to the left) at x=45 in a 256x192 frame. Idle and walk are PixelLab strips from that base (docs/ATOMOTITAN_KIT.md).
+const AT1_NATIVE={scale:165/256,anchor:45+128*165/256};
+// Atomotitan Stage 1 attack strips: the same base shifted to x=20, leaving 71px in front of the snout for lunges and the tail smack.
+const AT1_LEFT={scale:165/256,anchor:20+128*165/256};
 // Sargathoth Stage 1 attack strips: generated from that base halved to 118px (PixelLab inputs cap at 256, so there is no room to shift
 // the full-size one for reach) and shifted to x=24. Scale is half the native one, so the mound draws at the same size as the idle.
 const SG1_LEFT={scale:118/256,anchor:24+128*118/256};
@@ -1094,6 +1099,53 @@ export const SPRITES:Record<string,Form&{stages?:Record<number,Form>}>={
   heavyRear:{src:'assets/sargathoth-s1-heavy-rear.png',frames:5,fps:20,once:true,...SG1_LEFT},heavyHold:{src:'assets/sargathoth-s1-heavy-hold.png',frames:4,fps:10,...SG1_LEFT},
   heavySlam:{src:'assets/sargathoth-s1-heavy-slam.png',frames:9,fps:18,once:true,impact:3,...SG1_LEFT}},
   stages:{2:SARGATHOTH_S2,3:SARGATHOTH_S3}},
+ // Atomotitan (tokusatsu atomic dinosaur). Stage 1 so far: idle, walk, run, jump (a steep rear-up) crouch (braced, head up) and the light combo (double claw swipe, chomp, hip-swing tail smack). Everything else falls back to the idle until it is animated;
+ // see docs/ATOMOTITAN_KIT.md. Stages 2 and 3 draw this form too until their art lands.
+ 'Atomotitan':{width:120,anims:{idle:{src:'assets/atomotitan-s1-idle.png',frames:9,fps:8,...AT1_NATIVE},walk:{src:'assets/atomotitan-s1-walk.png',frames:24,fps:20,...AT1_NATIVE},
+  run:{src:'assets/atomotitan-s1-run.png',frames:24,fps:24,...AT1_NATIVE},
+  jumpRise:{src:'assets/atomotitan-s1-jump-rise.png',frames:9,fps:24,once:true,...AT1_NATIVE},jumpAir:{src:'assets/atomotitan-s1-jump-air.png',frames:4,fps:8,...AT1_NATIVE},
+  jumpLand:{src:'assets/atomotitan-s1-jump-land.png',frames:9,fps:24,once:true,...AT1_NATIVE},
+  crouchDown:{src:'assets/atomotitan-s1-crouch-down.png',frames:6,fps:22,once:true,...AT1_NATIVE},crouch:{src:'assets/atomotitan-s1-crouch.png',frames:4,fps:6,...AT1_NATIVE},
+  crouchUp:{src:'assets/atomotitan-s1-crouch-up.png',frames:6,fps:22,once:true,...AT1_NATIVE},
+  light1:{src:'assets/atomotitan-s1-light1.png',frames:8,fps:20,once:true,impact:4,...AT1_LEFT},light2:{src:'assets/atomotitan-s1-light2.png',frames:12,fps:24,once:true,impact:4,...AT1_LEFT},
+  light3:{src:'assets/atomotitan-s1-light3.png',frames:12,fps:20,once:true,impact:2,...AT1_LEFT},
+   heavyRear:{src:'assets/atomotitan-s1-heavy-rear.png',frames:5,fps:10,once:true,...AT1_LEFT},heavyHold:{src:'assets/atomotitan-s1-heavy-hold.png',frames:4,fps:10,...AT1_LEFT},
+   heavySlam:{src:'assets/atomotitan-s1-heavy-slam.png',frames:13,fps:16,once:true,impact:1,...AT1_LEFT},
+   // Fission Beam: start into the jaws-wide firing pose (impact = the charge frame: head drawn back, held while L charges), a recoil loop
+   // while it fires, end back to standing. `mouth` is where the beam leaves.
+   beamStart:{src:'assets/atomotitan-s1-beam-start.png',frames:9,fps:14,once:true,impact:3,...AT1_LEFT,mouth:[178,129]},beamLoop:{src:'assets/atomotitan-s1-beam-loop.png',frames:4,fps:16,...AT1_LEFT,mouth:[[178,129],[177,129],[174,129],[176,129]]},
+   beamEnd:{src:'assets/atomotitan-s1-beam-end.png',frames:8,fps:14,once:true,...AT1_LEFT},
+   beamCharge:{src:'assets/atomotitan-s1-beam-charge.png',frames:4,fps:10,...AT1_LEFT},
+   beamAim:{src:'assets/atomotitan-s1-beam-aim.png',frames:4,fps:10,once:true,...AT1_LEFT,angles:[-35,0,22,38],mouth:[[170,136],[173,132],[175,112],[177,111]]},
+   // Butt slam: in the air he sits back and curls the tail under his rump (drawn 50px up in the frame so the tail hangs below his feet),
+   // then lands seat-first on it, bounces and comes down onto his feet.
+   dive:{src:'assets/atomotitan-s1-dive.png',frames:4,fps:24,once:true,...AT1_NATIVE},slamLand:{src:'assets/atomotitan-s1-slam-land.png',frames:8,fps:16,once:true,...AT1_NATIVE},
+   // Stomp (crouch + light): rises out of the crouch, lifts the near foot and stamps it down on frame 8.
+   pound:{src:'assets/atomotitan-s1-stomp.png',frames:13,fps:16,once:true,impact:8,...AT1_NATIVE},
+   rangedStand:{src:'assets/atomotitan-s1-ranged-stand.png',frames:13,fps:18,once:true,impact:5,...AT1_LEFT},
+   // Climb: clinging, his wall side sits at frame x 161, the edge of the shared 48-wide box. The loop is PixelLab's /animate-with-skeleton
+   // from scripted poses (arm up with the opposite knee up, then swap); its hands reach frame x 157, so it sits 4px nearer the wall (anchor 123.5) to touch at 161 like the rest. climbGrab keeps the box where it is (it stops on the wall either
+   // way); mantle() moves the box 0.6 x w onto the roof at once, so climbMantle starts 28.8 world units (39.6 frame px) back and eases home.
+   // Bite grab (bite: the prop rides in the jaws, gripped by its near end): grab is PixelLab from the x=20 base to a head-down key (an
+   // edit on a canvas cropped round him) and back up with the jaws shut; the prop waits at the bite spot until the jaws close on frame 4.
+   // carry and carryWalk reuse idle and walk; `hold` is the jaws, his eye + (2.7, 7.3) per frame.
+   grab:{src:'assets/atomotitan-s1-grab.png',frames:9,fps:22,once:true,bite:true,...AT1_LEFT,hold:[[173,185],[173,185],[173,185],[173,185],[173,185],[178,182],[180,166],[183,143],[176,136]]},
+   carry:{src:'assets/atomotitan-s1-idle.png',frames:9,fps:8,bite:true,...AT1_NATIVE,hold:[[201,136],[202,137],[202,138],[202,138],[202,138],[201,136],[201,135],[200,134],[200,134]]},
+   carryWalk:{src:'assets/atomotitan-s1-walk.png',frames:24,fps:20,bite:true,...AT1_NATIVE,hold:[[201,138],[201,139],[201,138],[201,137],[201,136],[201,134],[201,132],[201,131],[201,132],[201,133],[201,135],[201,138],[201,138],[201,139],[201,138],[201,137],[201,135],[201,132],[201,130],[201,129],[201,130],[201,131],[201,133],[201,136]]},
+   // Throw: a head toss (dip, whip up with the jaws open, settle), PixelLab from the x=20 base to a head-up key edited on a canvas cropped
+   // to rows 96-191 (no room for a giraffe neck) and back. The prop leaves on the key press.
+   throw:{src:'assets/atomotitan-s1-throw.png',frames:8,fps:18,once:true,...AT1_LEFT},
+   climbGrab:{src:'assets/atomotitan-s1-climb-grab.png',frames:5,fps:20,once:true,...AT1_NATIVE},climb:{src:'assets/atomotitan-s1-climb.png',frames:8,fps:10,...AT1_NATIVE,anchor:123.5},
+   climbPunch:{src:'assets/atomotitan-s1-climb-punch.png',frames:8,fps:24,once:true,impact:4,...AT1_NATIVE},
+   climbMantle:{src:'assets/atomotitan-s1-climb-mantle.png',frames:9,fps:20,once:true,...AT1_NATIVE,anchor:[167.1,162.2,157.2,152.3,147.3,142.4,137.4,132.5,127.5]},
+ // Atom Rave (tools/atomotitan_s1_ult.py, PixelLab art, AT1_LEFT): ultCharge hunches him low and braced while the plates flood with light
+ // (the plate glow, game.ts); ultRoar rears him up roaring at the sky, beams erupting on impact frame 3; ultPound trembles the roar
+ // while every plate, the jaws and the tail fire (the beams are drawn by the game from `mouth` and RAVE_SOURCES); ultSettle comes back
+ // down to the stance after the final flare. `mouth` tracks the open jaws (the eye + (10.3,-1.7)).
+ ultCharge:{src:'assets/atomotitan-s1-ult-charge.png',frames:9,fps:18,once:true,...AT1_LEFT},
+ ultRoar:{src:'assets/atomotitan-s1-ult-roar.png',frames:4,fps:16,once:true,impact:3,...AT1_LEFT,mouth:[[187.8,149.8],[183.8,127.3],[172.3,113.3],[168,110]]},
+ ultPound:{src:'assets/atomotitan-s1-ult-pound.png',frames:4,fps:12,...AT1_LEFT,mouth:[[168,110],[167.3,108.3],[166.3,107.3],[166.8,107.8]]},
+ ultSettle:{src:'assets/atomotitan-s1-ult-settle.png',frames:5,fps:12,once:true,...AT1_LEFT}}},
 };
 // Resolves the form drawn for a kaiju at a stage (stage omitted = base form).
 function form(name:string,stage?:number):Form|undefined{const s=SPRITES[name];return s&&((stage&&s.stages?.[stage])||s);}
@@ -1152,8 +1204,13 @@ export function holdPoint(name:string,anim:string,t:number,stage?:number,key:'ho
  const c=cell(a.src)!,fw=c.w/a.frames,k=s.width/(256*(a.scale??1)),f=spriteFrame(name,t,anim,stage);
  const p=(typeof a[key][0]==='number'?a[key]:(a[key] as number[][])[f]) as number[];
  return [(p[0]-anchorAt(a,f,fw))*k,-(c.h-1-p[1])*k];}
+// Any point of a frame (frame px) as an offset from the feet, like holdPoint; for effects that come off fixed spots of the art.
+export function framePoint(name:string,anim:string,t:number,stage:number|undefined,p:[number,number]):[number,number]|null{
+ const p0=pick(name,anim,stage),s=p0?.f,a=p0?.a;if(!s||!a||a!==s.anims[anim])return null;
+ const c=cell(a.src);if(!c)return null;const fw=c.w/a.frames,k=s.width/(256*(a.scale??1)),f=spriteFrame(name,t,anim,stage);
+ return [(p[0]-anchorAt(a,f,fw))*k,-(c.h-1-p[1])*k];}
 // Draws at the current origin (feet) in the caller's scaled space; flipping and Stage scale come from the caller's transform.
-export function drawSprite(ctx:CanvasRenderingContext2D,name:string,t=0,anim='idle',stage?:number){if(!hasSprite(name,stage))return false;
+export function drawSprite(ctx:CanvasRenderingContext2D,name:string,t=0,anim='idle',stage?:number,glow=0){if(!hasSprite(name,stage))return false;
  const {f:s,a}=pick(name,anim,stage)!,c=cell(a.src)!,img=c.img,fw=c.w/a.frames,k=s.width/(256*(a.scale??1)),w=fw*k,h=c.h*k;
  const smooth=ctx.imageSmoothingEnabled,fi=spriteFrame(name,t,anim,stage),sx=c.x+fi*fw,sy=c.y,fh=c.h,dx=-anchorAt(a,fi,fw)*k;
  // Enlarged sprites (Stage 3, title art): nearest-neighbour at a non-integer zoom doubles some source pixels and not others, so
@@ -1161,7 +1218,23 @@ export function drawSprite(ctx:CanvasRenderingContext2D,name:string,t=0,anim='id
  const m=ctx.getTransform?.(),zoom=m?Math.hypot(m.a,m.b)*k:0,even=zoom>1.01?evenPixels(img,sx,sy,fw,fh,Math.ceil(zoom)):null;
  if(even){ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';ctx.drawImage(even,0,0,even.width,even.height,dx,-h,w,h);}
  else{ctx.imageSmoothingEnabled=false;ctx.drawImage(img,sx,sy,fw,fh,dx,-h,w,h);}
+ if(glow>0){const g=plateLayer(a.src,img,sx,sy,fw,fh,Math.min(PLATE_SEGMENTS,Math.ceil(glow*PLATE_SEGMENTS)));if(g){ctx.imageSmoothingEnabled=false;ctx.drawImage(g,0,0,fw,fh,dx,-h,w,h);}}
  ctx.imageSmoothingEnabled=smooth;return true;}
+// Atomotitan's plate charge: his rust-orange dorsal plates light up crystal magenta in PLATE_SEGMENTS steps from tail to head. The game
+// draws it over whatever strip is playing, so no art needs lit variants. Plate pixels are found by colour; "tail to head" is the frame's
+// x - y (tail low-left, head high-right, standing or clinging), spread over that frame's plates. Each lit layer is built once and cached.
+const PLATE_SEGMENTS=5,PLATE_RAMP=[[0xb2,0x5f,0x9c],[0xd4,0x6f,0xae],[0xf2,0x91,0xca],[0xff,0xbe,0xdf]],plateCache=new Map<string,HTMLCanvasElement|null>();
+function plateLayer(src:string,img:HTMLImageElement,sx:number,sy:number,fw:number,fh:number,lit:number){
+ const key=`${src}|${sx}|${sy}|${lit}`;if(plateCache.has(key))return plateCache.get(key)!;
+ if(typeof document==='undefined'){plateCache.set(key,null);return null;}
+ const c=document.createElement('canvas');c.width=Math.round(fw);c.height=fh;const g=c.getContext('2d',{willReadFrequently:true});if(!g){plateCache.set(key,null);return null;}
+ g.drawImage(img,sx,sy,fw,fh,0,0,fw,fh);const d=g.getImageData(0,0,c.width,fh),p=d.data,on:number[]=[];let lo=1e9,hi=-1e9;
+ for(let i=0;i<p.length;i+=4){const r=p[i],gg=p[i+1],b=p[i+2];if(p[i+3]>0&&r>120&&r-gg>45&&gg<130&&b<100){const q=i>>2,v=(q%c.width)-Math.floor(q/c.width);on.push(i,v);lo=Math.min(lo,v);hi=Math.max(hi,v);}}
+ const keep=new Uint8Array(p.length>>2);
+ for(let n=0;n<on.length;n+=2){const i=on[n],u=hi>lo?(on[n+1]-lo)/(hi-lo):0;if(u<=lit/PLATE_SEGMENTS+1e-6){const lum=(p[i]+p[i+1]+p[i+2])/3,k=Math.max(0,Math.min(3,Math.floor((lum-50)/45)));
+  [p[i],p[i+1],p[i+2]]=PLATE_RAMP[k];keep[i>>2]=1;}}
+ for(let q=0;q<keep.length;q++)if(!keep[q])p[q*4+3]=0;
+ g.putImageData(d,0,0);plateCache.set(key,c);return c;}
 let scratch:HTMLCanvasElement|null=null;
 // One frame of a strip, enlarged n times with hard pixel edges, on a reused scratch canvas. Null where there is no DOM (headless tests).
 function evenPixels(img:HTMLImageElement,sx:number,sy:number,fw:number,fh:number,n:number){
@@ -1174,9 +1247,9 @@ function art(ctx:CanvasRenderingContext2D,src:string|null){const c=src?cell(src)
 function box(ctx:CanvasRenderingContext2D,x:number,y:number,w:number,h:number,color:string){ctx.fillStyle=color;ctx.fillRect(Math.round(x),Math.round(y),Math.round(w),Math.round(h));}
 function polygon(ctx:CanvasRenderingContext2D,points:number[][],color:string){ctx.fillStyle=color;ctx.beginPath();points.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.closePath();ctx.fill();}
 // Deliberately simple replaceable geometric stand-ins, not final sprite designs.
-export function drawSilhouette(ctx:CanvasRenderingContext2D,name:string,x:number,y:number,size:number,t:number,locked=false,anim='idle',stage?:number){
+export function drawSilhouette(ctx:CanvasRenderingContext2D,name:string,x:number,y:number,size:number,t:number,locked=false,anim='idle',stage?:number,glow=0){
  const index=Math.max(0,KAIJU.indexOf(name)),color=locked?'#172022':ROSTER[index].color;
- if(!locked&&hasSprite(name,stage)){ctx.save();ctx.translate(Math.round(x),Math.round(y));ctx.scale(size,size);drawSprite(ctx,name,t,anim,stage);ctx.restore();return;}
+ if(!locked&&hasSprite(name,stage)){ctx.save();ctx.translate(Math.round(x),Math.round(y));ctx.scale(size,size);drawSprite(ctx,name,t,anim,stage,glow);ctx.restore();return;}
  ctx.save();ctx.translate(Math.round(x),Math.round(y+(locked?0:Math.sin(t*2)*1.5)));ctx.scale(size,size);
  if(index===0){polygon(ctx,[[-27,-12],[-38,-24],[-29,-25],[-34,-42],[-23,-38],[-22,-59],[-10,-48],[0,-65],[12,-48],[25,-38],[37,-25],[26,-12]],color);box(ctx,16,-35,29,13,color);box(ctx,36,-32,10,9,color);}
  if(index===1){polygon(ctx,[[-44,-8],[-23,-30],[-17,-57],[2,-67],[13,-50],[14,-33],[39,-43],[43,-27],[23,-16],[18,-3]],color);polygon(ctx,[[-17,-44],[-32,-65],[-7,-51]],color);box(ctx,9,-60,27,13,color);polygon(ctx,[[21,-60],[24,-74],[29,-60]],color);}
