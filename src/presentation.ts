@@ -1126,6 +1126,12 @@ export const SPRITES:Record<string,Form&{stages?:Record<number,Form>}>={
    // Climb: clinging, his wall side sits at frame x 161, the edge of the shared 48-wide box. The loop is PixelLab's /animate-with-skeleton
    // from scripted poses (arm up with the opposite knee up, then swap); its hands reach frame x 157, so it sits 4px nearer the wall (anchor 123.5) to touch at 161 like the rest. climbGrab keeps the box where it is (it stops on the wall either
    // way); mantle() moves the box 0.6 x w onto the roof at once, so climbMantle starts 28.8 world units (39.6 frame px) back and eases home.
+   // Bite grab (bite: the prop rides in the jaws, gripped by its near end): grab is PixelLab from the x=20 base to a head-down key (an
+   // edit on a canvas cropped round him) and back up with the jaws shut; the prop waits at the bite spot until the jaws close on frame 4.
+   // carry and carryWalk reuse idle and walk; `hold` is the jaws, his eye + (2.7, 7.3) per frame.
+   grab:{src:'assets/atomotitan-s1-grab.png',frames:9,fps:22,once:true,bite:true,...AT1_LEFT,hold:[[173,185],[173,185],[173,185],[173,185],[173,185],[178,182],[180,166],[183,143],[176,136]]},
+   carry:{src:'assets/atomotitan-s1-idle.png',frames:9,fps:8,bite:true,...AT1_NATIVE,hold:[[201,136],[202,137],[202,138],[202,138],[202,138],[201,136],[201,135],[200,134],[200,134]]},
+   carryWalk:{src:'assets/atomotitan-s1-walk.png',frames:24,fps:20,bite:true,...AT1_NATIVE,hold:[[201,138],[201,139],[201,138],[201,137],[201,136],[201,134],[201,132],[201,131],[201,132],[201,133],[201,135],[201,138],[201,138],[201,139],[201,138],[201,137],[201,135],[201,132],[201,130],[201,129],[201,130],[201,131],[201,133],[201,136]]},
    climbGrab:{src:'assets/atomotitan-s1-climb-grab.png',frames:5,fps:20,once:true,...AT1_NATIVE},climb:{src:'assets/atomotitan-s1-climb.png',frames:8,fps:10,...AT1_NATIVE,anchor:123.5},
    climbPunch:{src:'assets/atomotitan-s1-climb-punch.png',frames:8,fps:24,once:true,impact:4,...AT1_NATIVE},
    climbMantle:{src:'assets/atomotitan-s1-climb-mantle.png',frames:9,fps:20,once:true,...AT1_NATIVE,anchor:[167.1,162.2,157.2,152.3,147.3,142.4,137.4,132.5,127.5]}}},

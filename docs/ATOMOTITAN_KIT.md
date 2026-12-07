@@ -137,5 +137,9 @@ also keeps him clearly his own monster rather than a blue-beam lookalike. No oth
   `/animate-with-skeleton-v3` (`tools/pixellab_skeleton.py`) from the near-arm-up key, with an 18-joint skeleton placed by hand
   (the estimate was useless on him) and 8 scripted poses: the two beats on frames 0 and 4, the body hauling up between them (seed 3).
   Its hands reach frame x 157, so the loop's anchor is 123.5 to put them on the wall. His tail sways with the climb.
+- **Bite grab (approved):** `grab`, 9 frames at 22 fps (`AT1_LEFT`, `bite`). A head-down key was made by an image edit on a canvas cropped
+  to rows 96-191 (no room for a giraffe neck): he tucks his head to the street just ahead of his front feet. PixelLab drew the dip from
+  the x=20 base to it (seed 2) and the lift back to the base with the jaws shut (seed 1). The prop waits on the street until the jaws
+  close on frame 4. `carry`/`carryWalk` reuse idle and walk; their `hold` is his eye + (2.7, 7.3) per frame (the jaws).
 - **Next strips:**
-  bite grab, carry, throw, Atom Rave Ultimate.
+  throw, Atom Rave Ultimate.
