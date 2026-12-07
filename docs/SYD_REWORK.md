@@ -508,4 +508,5 @@ Each card stands alone: start a session with the card's text. Read this whole fi
   - **QA:** no new bot rule. Kings Cross's first QA run stalled in the bay: the drowning above. (A wharf-jump rule tried then also fired at Circular Quay, shifted the whole run and lost the Harbour Bridge, the bot's closest call, so it was taken out.)
   - Test hooks: `kaijuTest.navalStrike(x)`, `hitBuilding(i, n)` (kelp-aware); `kaijuDebug.syd3` (`kelp`, `kelpRings`, `strikes`, `shellT`, `shellsLanded`, `shellHits`, `destroyers`).
   - Other cities' opt-in tests now also allow these two levels by name: `hitbox` (the HAMMERHEAD CRANE's two parts), `mex-act2` (the fountain at Kings Cross), `sf-act3` (Garden Island's `warships`), `syd-act1` (their `wharves`), `water`, `terrain`.
-  - Cards 8 and 6 landed in one commit with one QA run. `tests/sydney.test.ts` pins `syd` at `4b7e2c882362a745`.
+  - **QA** (`qa/playthrough.json`): all 55 levels. Sydney: the Harbour Bridge still the closest call (19 HP); Kings Cross ends at 39 HP and Garden Island at 73, both at Stage 2 (Myrmex hurt); Bondi is a secret, off the bot's route.
+  - Cards 8 and 6 landed in one commit. `tests/sydney.test.ts` pins `syd` at `4b7e2c882362a745`.
