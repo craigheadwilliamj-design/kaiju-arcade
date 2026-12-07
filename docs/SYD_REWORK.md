@@ -149,7 +149,7 @@ Columns: screens / kind / growth `startStage-cap(capLift)` / military `tier`.
 7. **Act 1 stronghold target.** Default: the Observatory Hill signal station.
 8. **Military flavour.** Default: NSW Police and its tactical unit in Act 1, the army from Act 2, the navy as Act 3's set piece (the existing warships). Existing units, recoloured; no new unit art.
 9. **Myrmex Stage 2 art.** Settled: done long ago. The README heading saying "just started" was stale and is fixed.
-10. **Sargathoth's Stage 3 art.** Open, but it blocks nothing: card 5 uses whatever Stage 3 strips exist and borrows Stage 2's for the rest.
+10. **Sargathoth's Stage 3 art.** Settled: done. The kit doc's "in progress" heading was stale and is fixed.
 
 ## Shared notes (every card)
 
@@ -328,7 +328,7 @@ Each card stands alone: start a session with the card's text. Read this whole fi
 - **Holdfast.** Every `holdfastEvery` s, and whenever he's standing in water, he anchors: no knockback or stagger, `holdfastResistance` less damage, and he heals `holdfastRegen` HP/s in water only. Dealing `holdfastBreak` damage during one anchoring **tears the holdfast**: he's staggered `holdfastStagger` s and can't re-anchor for `holdfastCooldown` s. Expose a "torn" event for card 7's break rule.
 - **Ultimate: Verdant Eruption.** Once per fight below `eruptBelow`: the long charge (a big tell), the kelp forest outward, everything Tangled dragged to his feet. A Heavy or Ultimate on him in the charge (`eruptBreak`) breaks it.
 - **Tangled on the kaiju:** HUD pips like poison and corrosion; Tangled slows movement and attacks, not damage over time.
-- **Art:** his Stage 3 strips where they exist, Stage 2 borrowed for the rest (`borrow`), drawn through `loadBossArt` the way Myrmex's is.
+- **Art:** his Stage 3 form (the `sargathoth-s3` strips are in `public/assets/`), drawn through `loadBossArt` the way Myrmex's is.
 - **Debug hooks** like Myrmex's (force a move, set health, `tearHoldfast()`).
 
 **Tests** (`tests/sargathoth-boss.test.ts`):
