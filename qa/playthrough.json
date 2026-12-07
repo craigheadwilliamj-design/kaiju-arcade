@@ -8,12 +8,12 @@
       "block": 1,
       "kind": "stronghold",
       "stage": 1,
-      "seconds": 53,
+      "seconds": 54,
       "mode": "results",
-      "hp": 49,
+      "hp": 48,
       "damage": 13,
       "destruction": 100,
-      "score": 253515,
+      "score": 253681,
       "x": 10704,
       "objectiveHP": 0,
       "bossHP": null
@@ -24,12 +24,12 @@
       "block": 2,
       "kind": "stronghold",
       "stage": 1,
-      "seconds": 63,
+      "seconds": 60,
       "mode": "results",
-      "hp": 45,
-      "damage": 65,
+      "hp": 49,
+      "damage": 60,
       "destruction": 100,
-      "score": 628094,
+      "score": 627960,
       "x": 9360,
       "objectiveHP": 0,
       "bossHP": null
@@ -40,12 +40,12 @@
       "block": 3,
       "kind": "district",
       "stage": 2,
-      "seconds": 98,
+      "seconds": 102,
       "mode": "results",
       "hp": 91,
-      "damage": 186,
+      "damage": 218,
       "destruction": 100,
-      "score": 1060267,
+      "score": 1056615,
       "x": 9341,
       "objectiveHP": null,
       "bossHP": null
@@ -59,9 +59,9 @@
       "seconds": 42,
       "mode": "results",
       "hp": 91,
-      "damage": 200,
+      "damage": 232,
       "destruction": 100,
-      "score": 1388286,
+      "score": 1384635,
       "x": 9341,
       "objectiveHP": null,
       "bossHP": null
@@ -72,12 +72,12 @@
       "block": 5,
       "kind": "stronghold",
       "stage": 2,
-      "seconds": 49,
+      "seconds": 48,
       "mode": "results",
-      "hp": 66,
-      "damage": 251,
+      "hp": 53,
+      "damage": 297,
       "destruction": 100,
-      "score": 1889920,
+      "score": 1886207,
       "x": 9341,
       "objectiveHP": 0,
       "bossHP": null
@@ -91,9 +91,9 @@
       "seconds": 60,
       "mode": "results",
       "hp": 100,
-      "damage": 277,
+      "damage": 323,
       "destruction": 100,
-      "score": 2056679,
+      "score": 2052967,
       "x": 0,
       "objectiveHP": 0,
       "bossHP": null
@@ -107,9 +107,9 @@
       "seconds": 36,
       "mode": "results",
       "hp": 100,
-      "damage": 277,
+      "damage": 323,
       "destruction": 100,
-      "score": 2423512,
+      "score": 2419800,
       "x": 10618,
       "objectiveHP": null,
       "bossHP": null
@@ -123,9 +123,9 @@
       "seconds": 64,
       "mode": "results",
       "hp": 100,
-      "damage": 292,
+      "damage": 338,
       "destruction": 100,
-      "score": 2707459,
+      "score": 2703747,
       "x": 10616,
       "objectiveHP": 0,
       "bossHP": null
@@ -137,15 +137,15 @@
       "kind": "boss",
       "stage": 3,
       "evolutionSeconds": {
-        "stage2": 179,
-        "stage3": 326
+        "stage2": 178,
+        "stage3": 327
       },
       "seconds": 22,
       "mode": "conquered",
       "hp": 100,
-      "damage": 292,
+      "damage": 338,
       "destruction": 70,
-      "score": 2950881,
+      "score": 2947169,
       "x": 4516,
       "objectiveHP": null,
       "bossHP": 0
@@ -161,7 +161,7 @@
       "hp": 49,
       "damage": 35,
       "destruction": 99,
-      "score": 3232233,
+      "score": 3228521,
       "x": 10702,
       "objectiveHP": 0,
       "bossHP": null
@@ -177,7 +177,7 @@
       "hp": 49,
       "damage": 61,
       "destruction": 100,
-      "score": 3874068,
+      "score": 3870356,
       "x": 9360,
       "objectiveHP": 0,
       "bossHP": null
@@ -193,7 +193,7 @@
       "hp": 91,
       "damage": 72,
       "destruction": 100,
-      "score": 4090953,
+      "score": 4087241,
       "x": 9341,
       "objectiveHP": null,
       "bossHP": null
@@ -209,7 +209,7 @@
       "hp": 91,
       "damage": 92,
       "destruction": 100,
-      "score": 4563225,
+      "score": 4559513,
       "x": 9341,
       "objectiveHP": null,
       "bossHP": null
@@ -225,7 +225,7 @@
       "hp": 91,
       "damage": 137,
       "destruction": 100,
-      "score": 4900333,
+      "score": 4896620,
       "x": 9341,
       "objectiveHP": 0,
       "bossHP": null
@@ -241,7 +241,7 @@
       "hp": 100,
       "damage": 161,
       "destruction": 100,
-      "score": 5052077,
+      "score": 5048365,
       "x": 3,
       "objectiveHP": null,
       "bossHP": null
@@ -257,7 +257,7 @@
       "hp": 100,
       "damage": 165,
       "destruction": 100,
-      "score": 5596090,
+      "score": 5592378,
       "x": 10618,
       "objectiveHP": null,
       "bossHP": null
@@ -273,7 +273,7 @@
       "hp": 100,
       "damage": 183,
       "destruction": 100,
-      "score": 6060368,
+      "score": 6056656,
       "x": 10618,
       "objectiveHP": 0,
       "bossHP": null
@@ -293,7 +293,7 @@
       "hp": 98,
       "damage": 191,
       "destruction": 87,
-      "score": 6150857,
+      "score": 6147145,
       "x": 2982,
       "objectiveHP": null,
       "bossHP": 0
@@ -309,7 +309,7 @@
       "hp": 49,
       "damage": 35,
       "destruction": 100,
-      "score": 6457622,
+      "score": 6453910,
       "x": 9360,
       "objectiveHP": null,
       "bossHP": null
@@ -320,12 +320,12 @@
       "block": 2,
       "kind": "stronghold",
       "stage": 1,
-      "seconds": 80,
+      "seconds": 78,
       "mode": "results",
       "hp": 49,
-      "damage": 98,
+      "damage": 87,
       "destruction": 100,
-      "score": 6841668,
+      "score": 6836862,
       "x": 9359,
       "objectiveHP": 0,
       "bossHP": null
@@ -339,9 +339,9 @@
       "seconds": 50,
       "mode": "results",
       "hp": 91,
-      "damage": 133,
+      "damage": 122,
       "destruction": 100,
-      "score": 7054366,
+      "score": 7049560,
       "x": 9341,
       "objectiveHP": null,
       "bossHP": null
@@ -355,9 +355,9 @@
       "seconds": 61,
       "mode": "results",
       "hp": 91,
-      "damage": 151,
+      "damage": 140,
       "destruction": 100,
-      "score": 7404550,
+      "score": 7399743,
       "x": 9339,
       "objectiveHP": null,
       "bossHP": null
@@ -371,9 +371,9 @@
       "seconds": 85,
       "mode": "results",
       "hp": 91,
-      "damage": 340,
+      "damage": 329,
       "destruction": 100,
-      "score": 8017889,
+      "score": 8013083,
       "x": 10685,
       "objectiveHP": 0,
       "bossHP": null
@@ -387,9 +387,9 @@
       "seconds": 52,
       "mode": "results",
       "hp": 100,
-      "damage": 375,
+      "damage": 364,
       "destruction": 100,
-      "score": 8309123,
+      "score": 8304317,
       "x": 0,
       "objectiveHP": null,
       "bossHP": null
@@ -403,9 +403,9 @@
       "seconds": 45,
       "mode": "results",
       "hp": 100,
-      "damage": 387,
+      "damage": 376,
       "destruction": 100,
-      "score": 8855087,
+      "score": 8850281,
       "x": 10616,
       "objectiveHP": null,
       "bossHP": null
@@ -419,9 +419,9 @@
       "seconds": 47,
       "mode": "results",
       "hp": 100,
-      "damage": 432,
+      "damage": 422,
       "destruction": 100,
-      "score": 9197433,
+      "score": 9192627,
       "x": 10618,
       "objectiveHP": 0,
       "bossHP": null
@@ -433,15 +433,15 @@
       "kind": "boss",
       "stage": 3,
       "evolutionSeconds": {
-        "stage2": 182,
-        "stage3": 369
+        "stage2": 179,
+        "stage3": 367
       },
       "seconds": 21,
       "mode": "conquered",
       "hp": 100,
-      "damage": 434,
+      "damage": 423,
       "destruction": 100,
-      "score": 9303296,
+      "score": 9298490,
       "x": 4815,
       "objectiveHP": null,
       "bossHP": 0
@@ -457,7 +457,7 @@
       "hp": 49,
       "damage": 20,
       "destruction": 100,
-      "score": 9530875,
+      "score": 9526068,
       "x": 9359,
       "objectiveHP": null,
       "bossHP": null
@@ -473,7 +473,7 @@
       "hp": 49,
       "damage": 67,
       "destruction": 83,
-      "score": 9773404,
+      "score": 9768597,
       "x": 9360,
       "objectiveHP": 0,
       "bossHP": null
@@ -489,7 +489,7 @@
       "hp": 91,
       "damage": 110,
       "destruction": 100,
-      "score": 10075775,
+      "score": 10070968,
       "x": 9340,
       "objectiveHP": null,
       "bossHP": null
@@ -505,7 +505,7 @@
       "hp": 91,
       "damage": 198,
       "destruction": 92,
-      "score": 10465261,
+      "score": 10460454,
       "x": 9339,
       "objectiveHP": null,
       "bossHP": null
@@ -521,7 +521,7 @@
       "hp": 65,
       "damage": 359,
       "destruction": 94,
-      "score": 10836082,
+      "score": 10831275,
       "x": 10685,
       "objectiveHP": 0,
       "bossHP": null
@@ -537,7 +537,7 @@
       "hp": 100,
       "damage": 359,
       "destruction": 62,
-      "score": 10969686,
+      "score": 10964879,
       "x": 10618,
       "objectiveHP": null,
       "bossHP": null
@@ -553,7 +553,7 @@
       "hp": 91,
       "damage": 403,
       "destruction": 97,
-      "score": 11400797,
+      "score": 11395991,
       "x": 10685,
       "objectiveHP": null,
       "bossHP": null
@@ -564,12 +564,12 @@
       "block": 8,
       "kind": "stronghold",
       "stage": 3,
-      "seconds": 76,
+      "seconds": 80,
       "mode": "results",
       "hp": 100,
       "damage": 505,
       "destruction": 96,
-      "score": 11740445,
+      "score": 11736039,
       "x": 10618,
       "objectiveHP": 0,
       "bossHP": null
@@ -584,13 +584,13 @@
         "stage2": 210,
         "stage3": 481
       },
-      "seconds": 98,
+      "seconds": 116,
       "mode": "conquered",
-      "hp": 58,
-      "damage": 676,
-      "destruction": 61,
-      "score": 11816361,
-      "x": 5262,
+      "hp": 40,
+      "damage": 672,
+      "destruction": 60,
+      "score": 11808737,
+      "x": 5282,
       "objectiveHP": null,
       "bossHP": 0
     },
@@ -605,7 +605,7 @@
       "hp": 49,
       "damage": 42,
       "destruction": 100,
-      "score": 12062599,
+      "score": 12054975,
       "x": 9360,
       "objectiveHP": null,
       "bossHP": null
@@ -621,7 +621,7 @@
       "hp": 49,
       "damage": 104,
       "destruction": 100,
-      "score": 12308110,
+      "score": 12300486,
       "x": 9360,
       "objectiveHP": 0,
       "bossHP": null
@@ -637,7 +637,7 @@
       "hp": 19,
       "damage": 200,
       "destruction": 99,
-      "score": 12478890,
+      "score": 12471266,
       "x": 9358,
       "objectiveHP": null,
       "bossHP": null
@@ -653,7 +653,7 @@
       "hp": 91,
       "damage": 241,
       "destruction": 100,
-      "score": 12663812,
+      "score": 12656188,
       "x": 9341,
       "objectiveHP": null,
       "bossHP": null
@@ -669,7 +669,7 @@
       "hp": 91,
       "damage": 397,
       "destruction": 100,
-      "score": 12997307,
+      "score": 12989683,
       "x": 10685,
       "objectiveHP": 0,
       "bossHP": null
@@ -685,7 +685,7 @@
       "hp": 100,
       "damage": 402,
       "destruction": 100,
-      "score": 13317426,
+      "score": 13309802,
       "x": 0,
       "objectiveHP": null,
       "bossHP": null
@@ -701,7 +701,7 @@
       "hp": 39,
       "damage": 531,
       "destruction": 100,
-      "score": 13588575,
+      "score": 13580951,
       "x": 10685,
       "objectiveHP": null,
       "bossHP": null
@@ -717,7 +717,7 @@
       "hp": 73,
       "damage": 604,
       "destruction": 93,
-      "score": 13772829,
+      "score": 13765205,
       "x": 10683,
       "objectiveHP": 0,
       "bossHP": null
@@ -732,13 +732,13 @@
         "stage2": 190,
         "stage3": 319
       },
-      "seconds": 28,
+      "seconds": 40,
       "mode": "conquered",
       "hp": 100,
-      "damage": 609,
-      "destruction": 100,
-      "score": 13863086,
-      "x": 7227,
+      "damage": 636,
+      "destruction": 83,
+      "score": 13835805,
+      "x": 4285,
       "objectiveHP": null,
       "bossHP": 0
     },
@@ -753,7 +753,7 @@
       "hp": 94,
       "damage": 6,
       "destruction": 77,
-      "score": 14136724,
+      "score": 14109444,
       "x": 5241,
       "objectiveHP": null,
       "bossHP": null
@@ -769,7 +769,7 @@
       "hp": 100,
       "damage": 26,
       "destruction": 80,
-      "score": 14517785,
+      "score": 14490505,
       "x": 7930,
       "objectiveHP": null,
       "bossHP": null
@@ -785,7 +785,7 @@
       "hp": 100,
       "damage": 26,
       "destruction": 100,
-      "score": 15271402,
+      "score": 15244122,
       "x": 10618,
       "objectiveHP": 0,
       "bossHP": null
@@ -801,7 +801,7 @@
       "hp": 100,
       "damage": 45,
       "destruction": 100,
-      "score": 16043025,
+      "score": 16015745,
       "x": 10616,
       "objectiveHP": null,
       "bossHP": null
@@ -821,7 +821,7 @@
       "hp": 100,
       "damage": 45,
       "destruction": 100,
-      "score": 16145273,
+      "score": 16117992,
       "x": 4713,
       "objectiveHP": null,
       "bossHP": 0
@@ -837,7 +837,7 @@
       "hp": 100,
       "damage": 5,
       "destruction": 78,
-      "score": 16610017,
+      "score": 16582736,
       "x": 5242,
       "objectiveHP": null,
       "bossHP": null
@@ -853,7 +853,7 @@
       "hp": 100,
       "damage": 5,
       "destruction": 79,
-      "score": 17280672,
+      "score": 17253391,
       "x": 7930,
       "objectiveHP": null,
       "bossHP": null
@@ -869,7 +869,7 @@
       "hp": 100,
       "damage": 29,
       "destruction": 100,
-      "score": 18081655,
+      "score": 18054375,
       "x": 10615,
       "objectiveHP": 0,
       "bossHP": null
@@ -885,7 +885,7 @@
       "hp": 100,
       "damage": 29,
       "destruction": 80,
-      "score": 19022748,
+      "score": 18995468,
       "x": 10616,
       "objectiveHP": null,
       "bossHP": null
@@ -905,7 +905,7 @@
       "hp": 100,
       "damage": 33,
       "destruction": 93,
-      "score": 19116643,
+      "score": 19089363,
       "x": 4349,
       "objectiveHP": null,
       "bossHP": 0
@@ -937,5 +937,5 @@
     "jetFires": 1,
     "burning": 0
   },
-  "polls": 30893
+  "polls": 31106
 }
