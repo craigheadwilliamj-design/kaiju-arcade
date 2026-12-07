@@ -64,7 +64,7 @@ test('Les Halles data: the Forum\'s canopy over the crystal, Saint-Eustache, the
 
 // Card 4 gave the Louvre (PAR 5) bateaux too (rideable ones on the Seine); every other Act 1 field stays in Act 1.
 test('opt-in: no other level has drains, cannons, bateaux (bar the Louvre, card 4), a response cap or the mairie art, and Les Halles is the only Act 1 level with hives',()=>{
- for(const [i,city] of LEVELS.entries())for(const [j,b] of city.entries()){if(i===PAR&&j<3)continue;
+ for(const [i,city] of LEVELS.entries())for(const [j,b] of city.entries()){if(i===PAR&&j<3)continue;if(i===cityIndexOf('syd')&&b.name==='Darling Harbour and Pyrmont'){assert.deepEqual(Object.keys(b).filter(k=>(ACT1_FIELDS as readonly string[]).includes(k)),['bateaux'],'Darling Harbour reuses the boats (Sydney card 4)');continue;}if(i===cityIndexOf('syd')&&j===0&&b.name==='Circular Quay'){assert.deepEqual(Object.keys(b).filter(k=>(ACT1_FIELDS as readonly string[]).includes(k)).sort(),['bateaux','drains'],'Circular Quay reuses the drains and the boats (Sydney card 3)');continue;}
   for(const k of ACT1_FIELDS){if(k==='bateaux'&&i===PAR&&j===5)continue;assert.equal((b as any)[k],undefined,`${b.name} has no ${k}`);}assert.notEqual(b.target?.art,'mairie',b.name);}
  assert.deepEqual(LEVELS[PAR].slice(0,3).map(b=>!!b.hives?.length),[false,false,true]);
  assert.equal(LEVELS[PAR][3].air?.length,2,'Act 2 keeps its gunships');

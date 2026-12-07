@@ -1253,3 +1253,138 @@ export const MIRROR = {bounces:5,hp:420,shards:26,points:600,glass:'#cfe3ea',fra
 // stack per CANNON.rinseTick per target, through the same rinse(): nothing new about the rate) and put out the fires in it (burning buildings, flame patches, wall
 // burns); broken, the jets stop and the acid sticks. Drawn as `jets` arcing jets of `water` with spray drifting off them.
 export const FOUNTAIN = {height:Math.round(150*CITY_SCALE),jets:5,water:'#cfe8f2',points:400};
+
+// ---- Sydney rework, card 2: the bloom (docs/SYD_REWORK.md). Read in src/game.ts; every part is opt-in per level (BlockDef `bloom`, `snares`, `snaresAuto`, `bloomOn`).
+// Sargathoth's kelp fouling the harbour. The hazard snares are his Kelp Snares (SARG.snare*: width, wrap and spent timings, how long a caught kaiju is held, the mash)
+// placed in a third, neutral mode: they catch the first troop, driving car, rival or kaiju to step in, once.
+export const BLOOM = {
+ // Neutral snares: at most `cap` at once (their own cap: the player's SARG.snareCap only counts his own). A level's authored `snares` lie there until something
+ // steps in (no time limit); a spread one lies `autoLife` s.
+ cap:8,autoLife:30,
+ // `snaresAuto`: a new snare washes up every `autoEvery` s (twice as often at state 4), the first `autoFirst` s into the level, after `ripple` s of a green ripple
+ // on the spot. It lands `gap[0]`..`gap[1]` px past the dry end of the water band nearest the kaiju (a level with no water: somewhere in view, `edge` px in from
+ // either side), never within `clear` px of the kaiju's middle (no snare springs up underfoot) or `apart` px of another snare. Spread stops at the cap.
+ autoEvery:7,autoFirst:4,ripple:1,gap:[40,420] as [number,number],edge:120,clear:160,apart:90,
+ // Withering: a resting neutral (or hostile) snare touched by a poison cloud (the Venom Bomb's or the Sting Dive's), any pool on the street (acid, lava, fire,
+ // venom), anything that kills drones (acid stream and splash, Tlézcatl's flame, Atomotitan's beams) or within `fireReach` px of a burning building is spent
+ // without catching anything.
+ fireReach:40,
+ // State 3 and 4 tint the mood toward a sea-green haze (`tint[0]` at 3, `tint[1]` at 4; k is the mix). The water is drawn green from state 1 (`water[state-1]`
+ // is the alpha of the green over the band), with `mats` floating kelp mats per 1000 px of water and kelp hanging off each band's ends.
+ tint:[{k:.14,top:'#5f9a8e',bottom:'#c4dccb',far:'#7fa49a',mid:'#62857c',near:'#4a665e',sun:'#eef6dc'},
+  {k:.34,top:'#3f7c6a',bottom:'#9fc6a8',far:'#5f8a78',mid:'#4a7262',near:'#37574a',sun:'#d6ecc0'}],
+ water:[.22,.32,.42,.62] as number[],mats:3,green:'#4f9a3a',
+ // The tide (state 3 -> 4, `bloomOn:'target'`, once): every water band rises `rise` px over `riseSeconds`, with a banner and a shake.
+ rise:30,riseSeconds:3,turn:{banner:'THE TIDE TURNS',bannerSeconds:2.6,shake:14},
+};
+// Sydney Act 1 (docs/SYD_REWORK.md card 3), all opt-in per level (BlockDef `wharves`, `nests`, `hangers` in src/levels.ts).
+// WHARF: the ferry wharves, timber decking at street height over the cove (bridge spans drawn as the pier). A span takes `hp` damage before it goes;
+// a slam (the dive's landing or a pound) on it, or a plain landing at `landVy` px/s or faster, drops it at once. Walking never does. `points`/`heat` per span.
+export const WHARF = {hp:260,landVy:760,points:1500,heat:10,banner:'WHARF DOWN · INTO THE COVE'};
+// NEST: bull-ant mounds at street level (`w` x `h`). A hit, a slam within `crackReach` px or something heavy landing there cracks one: `ants` ants pour out
+// and crawl along the ground at `speed` px/s for `life` s after the nearest ground troop, civilian car or (any kaiju but Myrmex) the kaiju within `aggro` px.
+// A bite every `bite` s: `unit` damage to a troop, `car` wear on a car (a wreck at `carHP`), `kaiju` to a kaiju that isn't Myrmex. Ants drown in water;
+// acid and fire kill them only when the kaiju isn't Myrmex (they are his kind). `points` for a cracked nest.
+export const NEST = {w:46,h:20,ants:12,speed:110,life:14,aggro:520,bite:.7,unit:5,car:6,carHP:24,kaiju:.3,crackReach:70,points:500};
+// HANGER: the Harbour Bridge's hangers, one at each joint of the deck's spans (the level's `bridge`). Each takes `hp` damage (`w` px wide for hits);
+// a span drops once the hangers at both its ends are broken. The arch above them never falls: two ramps of `arch.segments` girder sections each,
+// from `arch.foot` px over the deck at the end hangers to `arch.rise` px over it at the crown, climbable from the end pylons.
+// SYD1: Act 1's target art sizes. `signalW/H`: the Fort Phillip signal station (a sandstone tower with a flagmast and signal yard) as the police command post.
+export const SYD1 = {signalW:Math.round(110*CITY_SCALE),signalH:Math.round(150*CITY_SCALE)};
+export const HANGER = {hp:180,w:10,points:600,arch:{rise:Math.round(260*CITY_SCALE),foot:Math.round(70*CITY_SCALE),segments:6}};
+// Sydney Act 2 (docs/SYD_REWORK.md card 4), all opt-in per level (BlockDef `thermals`, `tram`, `bats` in src/levels.ts).
+// THERMAL: rising columns of hot air, [x, w] world x. Myrmex gliding inside one (Space held, coming down, or already riding it) rises at `lift` px/s
+// (x sqrt stage scale) up to `top` px over the street, where he hangs; the wind leans the column up to `lean` px downwind at the top. Any other kaiju
+// jumping from inside one gets `hop` px/s more launch (x sqrt stage scale) and nothing else.
+export const THERMAL = {lift:170,top:Math.round(300*CITY_SCALE),lean:Math.round(60*CITY_SCALE),hop:140};
+// TRAM: George Street's light rail (`tram:true`): `count` trams on a line along the street (the level's `tramLine`, else the whole width less the ends),
+// running at `speed` px/s and stopping `dwell` s at each stop (`stops` evenly along the line), where one inside the view (plus `reach` px) lets out
+// `troops` soldiers while the level is under `cap` live ground troops. A tram takes `hp` damage, or one hit of `heavy` or more, or a slam, and derails:
+// a rolling body sent on at `plough` px/s that ploughs through troops and cars and through `plows`-1 buildings (damaging each) before it crashes at the next, and lets out no more troops.
+export const TRAM = {count:2,speed:70,dwell:3,stops:5,reach:500,troops:2,cap:14,hp:90,heavy:40,plough:420,plows:3,points:2000};
+// BATS: grey-headed flying fox colonies in the fig trees, [x, w] world x. A hit, a landing among them or a venom cloud in them erupts a colony into a cloud `w` px
+// wide (the colony's own width, at least `minW`) `h` px tall, `lift` px over the trees, that drifts downwind at `drift` px/s (still air: no drift) for `seconds` s.
+// Any troop or aircraft inside is blinded (the steam vents' rule: wind-up and burst cancelled, stunned) for `blind` s more. At dusk (Hyde Park) each colony
+// flies out on its own at `dusk` s into the level (staggered by `stagger` s), once.
+export const BATS = {minW:Math.round(160*CITY_SCALE),h:Math.round(110*CITY_SCALE),lift:Math.round(40*CITY_SCALE),drift:45,seconds:9,blind:1.6,dusk:25,stagger:6,count:46,points:400};
+// SYD2: Act 2's target art sizes. `townhallW/H`: Sydney Town Hall (sandstone, a clock tower over the portico) as the army's field HQ.
+export const SYD2 = {townhallW:Math.round(220*CITY_SCALE),townhallH:Math.round(130*CITY_SCALE)};
+
+// Sargathoth's boss kit (SYD rework card 5; the `sarg` branch in src/rival.ts, tests in tests/sargathoth-boss.test.ts). The tide: slow, heavy and hard to move.
+// He barely chases (he walks at `walk` px/s toward a kaiju farther than `holdGround` px) and makes the kaiju come to him: his snares fill the ground, his line
+// drags it in, and his holdfast makes standing off pointless. `hpScale` of the shared boss HP.
+export const SARGATHOTH_BOSS = {hpScale:1.15,walk:28,holdGround:420,
+ // SNARES: every `snareEvery` s (with no move under way) he lays one hostile snare by his feet, `snareNear` px toward the kaiju, and one `snareAhead` px in
+ // front of the kaiju (the side facing him), never more than `snareCap` of his on the ground (the game's `placeSnare(x,'hostile')`; the kaiju stepping on one
+ // is held as by the player's snares).
+ snareEvery:4.5,snareNear:110,snareAhead:120,snareCap:5,
+ // AT RANGE, THE KELP LINE: with the kaiju `lineMin` to `lineRange` px off (and, in the air, no more than `lineAirReach` px above his head), a `lineTelegraph` s
+ // wind-up (the strand coils back), then the strand shoots at `lineSpeed` px/s along the line to where the kaiju was at the release (aimed at its lower body on
+ // the ground, its middle in the air), out to `lineRange`. The first touch of its tip (`lineTip` px) on the kaiju: `lineDamage`, Tangled (`lineTangle` stacks) and
+ // reeled toward him (a `lineReel` shove his way). A jump (or a wing-beat) as it comes takes the kaiju off its path. Then `lineRecover` s and `lineCooldown` s.
+ lineMin:240,lineRange:760,lineAirReach:420,lineTelegraph:.75,lineSpeed:1300,lineTip:26,lineDamage:6,lineTangle:1,lineReel:420,lineRecover:.5,lineCooldown:1.4,
+ // UP CLOSE, UNDERTOW: with the kaiju within `undertowRange` px, the heavy slam: `undertowTelegraph` s (the arm swells; every `fullEvery`-th one is a full
+ // charge, `undertowFull` s) then a slam on the `undertowReach` px in front of him: `undertowDamage` (x `fullDamage` on a full charge) and a `undertowKnock`
+ // shove away. A full charge also throws `fullSnares` snares out, `fullSpread` px apart past the slam. Then `undertowRecover` s (his opening) and `undertowCooldown` s.
+ undertowRange:150,undertowTelegraph:.9,undertowFull:1.5,fullEvery:3,undertowReach:170,undertowDamage:11,fullDamage:1.5,undertowKnock:320,fullSnares:2,fullSpread:130,
+ undertowRecover:1,undertowCooldown:1,
+ // HOLDFAST: every `holdfastEvery` s, and whenever he stands in water, he anchors for `holdfastSeconds` s (in water: as long as he stays in it): no knockback or
+ // stagger, `holdfastResistance` less damage taken, and `holdfastRegen` HP/s back, in water only. `holdfastBreak` damage (after the resistance) dealt during one
+ // anchoring TEARS it: `holdfastStagger` s staggered (his opening) and no anchoring again for `holdfastCooldown` s. The tear is counted (`torn`) for card 7.
+ holdfastEvery:9,holdfastSeconds:4,holdfastResistance:.4,holdfastRegen:6,holdfastBreak:60,holdfastStagger:2.2,holdfastCooldown:8,
+ // ULTIMATE, VERDANT ERUPTION: once per fight, below `eruptBelow` of his health, a `eruptCharge` s charge (the kelp swelling round him, the big tell). A hit of
+ // `eruptBreak` strength (a Heavy or an Ultimate) in the charge breaks it (spent, `eruptStagger` s staggered). Else the kelp forest bursts out `eruptReach` px each
+ // way: a kaiju in it takes `eruptDamage`, `eruptTangle` Tangled stacks and a `eruptPull` shove to his feet, and `eruptSnares` snares are flung over the forest.
+ // Then `eruptRecover` s winded.
+ eruptBelow:.4,eruptCharge:2.4,eruptBreak:220,eruptStagger:2.6,eruptReach:520,eruptDamage:14,eruptTangle:3,eruptPull:520,eruptSnares:4,eruptRecover:1.6,
+ // TANGLED on the kaiju (HUD pips): up to `tangleMax` stacks; each slows its walk by `tangleSlow` and its attacks (their cooldown runs `tangleSlow` slower). Not damage.
+ // `tangleSeconds` s after the last dose a stack wears off, then another every `tangleStep` s.
+ tangleMax:3,tangleSlow:.18,tangleSeconds:2.5,tangleStep:.8};
+
+// Bondi's surf (SYD rework card 8; BlockDef `surf`, `icebergs`). Every `every` s a SET of `waves` waves rolls in, `gap` s apart. Each starts at the far edge
+// of the level's water band (the break) and runs west up the beach at `speed` px/s until it is `reach` px past the band's west end (the shoreline), then
+// drains back at `back` px/s. Whatever stands in its lip (`lip` px behind the front) rides with it: ground troops, cars, parked boats and loose props, up the
+// sand and back out (a carried troop is stunned `stun` s). The kaiju is not carried: at Stage 3 the lip pushes it `push` px/s, less below. The first set
+// comes `first` s in. THE RIP: `rip` [x0, x1] px from the band's west end (on the wet sand) pulls anything in it east at `ripSpeed` px/s, and keeps pulling it
+// once caught; at `lostAt` px from the band's west end (the water's edge) it goes under, lost at sea (`ripPoints` each). THE ICEBERGS POOL: its sea wall broken, one sheet of water runs east `sheetReach` px from it at
+// `sheetSpeed` px/s, carrying what is in its lip (`lip`) the same way, `sheetPoints` for the break.
+export const SURF = {waves:3,every:11,gap:2.2,first:4,speed:260,back:170,reach:900,lip:120,stun:1.4,push:70,rip:[-420,-150] as [number,number],ripSpeed:150,lostAt:-40,ripPoints:300,
+ sheetSpeed:340,sheetReach:1100,sheetPoints:2500};
+
+// Sydney Act 3 (SYD rework card 6; BuildingSpec `kelp`, BlockDef `gunfire`). KELP: a building overgrown from the harbour takes `vuln` more damage from the
+// kaiju's blows (the `hit` path), is where the spreading snares wash up first, and when it falls drops `ring` neutral snares round its footprint, `pad` px out.
+export const KELP = {vuln:.5,ring:4,pad:50,spread:.6};
+// SHELL: naval gunfire. While a destroyer lives on the level, every `every` s (the first `first` s in) it calls a strike on the kaiju's spot: a circle of
+// `radius` px marked on the ground, then after `delay` s the shell lands there. A kaiju whose feet are on the ground in it takes `damage` (`knock` shove);
+// one in the air takes nothing. Troops in it take `unit`, buildings `building` (the garrison can be shelled). `points` for each troop the navy kills.
+export const SHELL = {every:7,first:5,radius:120,delay:1.5,damage:12,knock:240,unit:60,building:90,points:150};
+// SYD3: Act 3's target art sizes. `fleetW/H`: Fleet Base East's headquarters on Garden Island.
+export const SYD3 = {fleetW:Math.round(240*CITY_SCALE),fleetH:Math.round(120*CITY_SCALE)};
+
+// Sydney rework card 7: the Opera House finale (src/levels.ts sydOpera; `finale.tide` and `finale.holdfast` in src/game.ts tickTideFinale). x positions and terrain rises
+// are unscaled (the builder scales them, as every `terrain()` call does); tide heights and everything else are final px / seconds.
+export const OPERA = {
+ // West to east: the Botanic Garden terrace (`garden` up), the stairs down onto the forecourt, the Monumental Steps up to the podium (`podium`), the three sails
+ // ([x0, x1, rise]: west, the tall one, east; their tops are the dry footing at the end; kept low enough that a Stage 3 kaiju on the tall one
+ // stays in view under the HUD: the camera does not follow terrain up), the quay dropping into the harbour (`harbour`, below the street).
+ garden:110,stairs:[2200,2700] as [number,number],steps:[3400,3700] as [number,number],podium:50,
+ sails:[[3820,4140,80],[4280,4600,120],[4740,5040,80]] as [number,number,number][],quay:[5040,5160] as [number,number],harbour:-60,
+ // The harbour's water starts at `waterFrom` (on the stairs, above the last tide step, so the tide never spills onto the garden).
+ waterFrom:2240,
+ // Sargathoth waits under the forecourt at `x`; crossing `wake` (the top of the stairs) heaves him up out of the harbour over `emerge` s.
+ x:3000,wake:2300,emerge:1.6,wakeShake:12,
+ // The breaks, as health fractions. With `finale.holdfast` the first `tears` of them also need a holdfast torn since the last break (either order: whichever comes
+ // second triggers it), and until those are done his health stops at `floor` of the max (damage past a fraction is kept). Each break gives the kaiju `breakHeal`
+ // HP and clears Tangled.
+ breaks:[.7,.45,.2] as number[],tears:2,floor:.1,breakHeal:15,
+ // The tide (`finale.tide`): the harbour's surface after each break, px over the street: over the forecourt, over the steps and podium, round the low sails (the
+ // tall sail stays dry). `warn` s of warning, then `rise` s to climb. Seawater: it never hurts the kaiju; Sargathoth's holdfast heals in it.
+ tide:[40,90,130] as number[],warn:1.6,rise:3,
+ // The army stands down at the wake: no more squads, and its aircraft peel off at `airLeave` px/s.
+ airLeave:260,
+ // The retreat: at 0 health he lets go of the point and slides east into the harbour at `retreatSpeed` px/s, sinking and fading over `retreatFade` s; his wake
+ // heads out north (drawn).
+ retreatSpeed:140,retreatFade:2.4,
+ // The sails' art: shell height over each sail's top, px.
+ shell:150,
+};

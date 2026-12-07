@@ -48,7 +48,7 @@ test('the old five districts are an off-route fixture city: verbatim, never on t
  const id='par-classic',ci=cityIndexOf(id),c=CITIES[ci];assert.ok(ci>=0);assert.equal(c.style,'par');assert.equal(c.kaiju,undefined);assert.equal(c.boss,'Belial');assert.equal(c.difficulty,2);
  assert.ok(!CAMPAIGN.includes(id));assert.deepEqual(LEVELS[ci].map(b=>b.name),['Left Bank','Grand Boulevards','Crystal Citadel','Seine Offensive','Belial Arena']);
  assert.deepEqual(LEVELS[ci].map(b=>b.screens),[4,6,8,8,4]);assert.deepEqual(LEVELS[ci].map(b=>b.kind),['district','district','stronghold','district','boss']);assert.equal(LEVELS.length,CITIES.length);
- assert.equal(CITIES.at(-1)!.id,id,'appended last, so no city index moved');
+ assert.equal(ci,cityIndexOf('mex-classic')+1,'appended after mex-classic, so no city index moved');
  const p={...emptyPermanent(),unlocked:[...KAIJU],conquered:['sfo',id]};
  assert.equal(validFreePlay(p,{kaiju:'Mogurodon',boss:'Mogurodon',city:ci}),false);
  const m=new Map<string,string>([[PERMANENT_KEY,JSON.stringify(p)]]);const loaded=readSaves({getItem:k=>m.get(k)??null,setItem:()=>{},removeItem:()=>{}});assert.deepEqual(loaded.permanent.conquered,['sfo']);

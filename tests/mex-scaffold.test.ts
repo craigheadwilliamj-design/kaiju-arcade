@@ -47,7 +47,7 @@ test('Mexico City forces Tlézcatl whatever the run picked; Belial is the boss a
 test('sinking ground is opt-in: Templo Mayor alone among the reworked levels; every mex-classic block keeps it',()=>{
  assert.deepEqual(levels.filter(b=>b.sinking).map(b=>b.name),['Templo Mayor']);
  const classic=LEVELS[cityIndexOf('mex-classic')];assert.equal(classic.length,5);assert.ok(classic.every(b=>b.sinking===true));
- for(const id of ['sfo','nyc','par','hkg','tyo','syd','nyc-classic'])assert.ok(LEVELS[cityIndexOf(id)].every(b=>!b.sinking),`${id} does not sink`);
+ for(const id of ['sfo','nyc','par','hkg','tyo','syd','nyc-classic','syd-classic'])assert.ok(LEVELS[cityIndexOf(id)].every(b=>!b.sinking),`${id} does not sink`);
 });
 
 test('the old five districts are an off-route fixture city: verbatim, never on the campaign, in Free Play, saves or progress',()=>{

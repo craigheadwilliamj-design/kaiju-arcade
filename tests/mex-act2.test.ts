@@ -93,7 +93,7 @@ test('exit routing: Chapultepec\'s west exit leads on to Ciudad Universitaria, i
 test('opt-in: no other level sets banners, domeSeep, angel, stone, catrinas or lakeGreen; the new decos, the campo art and the stone are Mexico City Act 2 only',()=>{
  const mine=ACT2;
  for(const b of LEVELS.flat().filter(x=>!mine.includes(x))){for(const k of ['banners','domeSeep','angel','stone','catrinas','lakeGreen'])assert.equal((b as any)[k],undefined,`${b.name} has no ${k}`);
-  assert.ok(!b.buildings.some(x=>x.deco==='mfloat'||x.deco==='fountain'||x.deco==='museo'),`${b.name} has none of the Act 2 decos`);assert.notEqual(b.target?.art,'campo');}
+  assert.ok(!b.buildings.some(x=>x.deco==='mfloat'||(x.deco==='fountain'&&b.name!=='Hyde Park and Oxford Street'&&b.name!=='Kings Cross and Woolloomooloo')||x.deco==='museo'),`${b.name} has none of the Act 2 decos (Hyde Park and Kings Cross, Sydney cards 4 and 6, reuse the fountain)`);assert.notEqual(b.target?.art,'campo');}
  for(const b of LEVELS.flat().filter(x=>!mine.includes(x)&&x.volcano!==undefined))assert.ok(b.volcano!==2||b.name==='Alameda and Bellas Artes','state 2 is Act 2 only');
  assert.deepEqual(mine.map(b=>[b.banners!==undefined,b.domeSeep!==undefined,b.angel!==undefined,b.stone!==undefined,b.catrinas!==undefined,b.lakeGreen!==undefined,b.seeps!==undefined]),
   [[true,true,false,false,false,false,true],[false,false,true,false,true,false,true],[false,false,false,true,false,true,false]]);

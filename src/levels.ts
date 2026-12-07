@@ -2,7 +2,9 @@ import type {Part} from './hitbox.ts';
 // `landmark`: a named, high-value tower drawn with its own crown and always-visible name banner.
 // `cache`: an ordinary-looking building hiding a crystal vein; it glints faintly and pays out when destroyed.
 // `role`: a structure with a job in the city (src/city.ts). `roof`: a rooftop fixture on an ordinary building.
-export type BuildingSpec={x:number,w:number,h:number,hp:number,value:number,kind:'tiny'|'medium'|'large',upperDeck?:boolean,label:string,color:string,landmark?:boolean,cache?:boolean,role?:'substation'|'depot'|'armory'|'hydrant'|'powerhouse',roof?:'radar'|'tank'|'sign'|'crab'|'helipad'|'billboard'|'ball',shape?:string,prop?:string,parts?:Part[],deco?:string,explosive?:boolean,slab?:boolean,board?:boolean,lean?:number,tarp?:number,iron?:boolean,comb?:boolean};
+export type BuildingSpec={x:number,w:number,h:number,hp:number,value:number,kind:'tiny'|'medium'|'large',upperDeck?:boolean,label:string,color:string,landmark?:boolean,cache?:boolean,role?:'substation'|'depot'|'armory'|'hydrant'|'powerhouse',roof?:'radar'|'tank'|'sign'|'crab'|'helipad'|'billboard'|'ball',shape?:string,prop?:string,parts?:Part[],deco?:string,explosive?:boolean,slab?:boolean,board?:boolean,lean?:number,tarp?:number,iron?:boolean,
+ // Sydney card 6 (src/config.ts KELP): overgrown from the harbour (more damage taken, snares wash up by it, a ring of snares when it falls).
+ kelp?:true,comb?:boolean};
 // `parts`: the hitbox silhouette (src/hitbox.ts); omitted means one box, the whole footprint.
 // `prop`: street junk (a walk-through breakable: hot dog cart, trash can, taco stand, advertising column, café table, market stall,
 // vending machine), drawn per kind.
@@ -29,7 +31,7 @@ const NEW_YORK_BLOCK_ONE_AUTHORED:BuildingSpec[]=[
  {x:3460,w:100,h:122,hp:90,value:100,kind:'medium',label:'SHOP',color:'#b2826f'},
 ];
 
-import {CONFIG,BUILDING_PRESETS,MAINS,SF,GAS,BRIDGE,GATE,EMPIRE,EIFFEL,CONEY,NYC2,NYC5,BULL,MEX1,MEX2,MEX3,LEAN,FLAG,TARP,ANGEL,STONE,AZTECA,XOCHI,PAR1,PAR2,PAR3,PAR4,DRAIN} from './config.ts';
+import {OPERA,CONFIG,BUILDING_PRESETS,MAINS,SF,GAS,BRIDGE,GATE,EMPIRE,EIFFEL,CONEY,NYC2,NYC5,BULL,MEX1,MEX2,MEX3,LEAN,FLAG,TARP,ANGEL,STONE,AZTECA,XOCHI,PAR1,PAR2,PAR3,PAR4,DRAIN,HANGER} from './config.ts';
 import {shapeParts} from './hitbox.ts';
 import {VEHICLE_SPECS} from './vehicles.ts';
 import {profileFrom,profileY} from './terrain.ts';
@@ -71,8 +73,8 @@ export const CITIES:City[]=[
   mood:{top:'#86aac2',bottom:'#e8d5a9',far:'#9aa9ab',mid:'#7b8d8f',near:'#566a6e',win:'#e9cf86',lights:.15,sun:'#ffe4a6'},style:'nyc',
   material:{debris:['#8a4e3e','#6f3a2e','#b9a58c'],slab:1},taxi:'#f2c230',cars:['#3c4a5c','#8e9aa3','#7d2f2f','#2e3d36','#b7b2a6'],ink:'#2f4740'},
  // Sydney (route shuffle card 2; on the route after Paris since card 3). Appended after nyc-classic so no city index moved.
- // Placeholder parity with Hong Kong under bright, hard harbour daylight: sandstone low-rise and pale-glass CBD towers; Myrmex is its boss.
- {id:'syd',name:'Sydney',code:'SYD',boss:'Myrmex',difficulty:2.5,sky:'#7fb6dc',haze:'#d6e6ea',colors:['#d9b98a','#cfa877','#b8cdd6','#c9d8dc','#e2c99c'],signs:['CAFE','PUB','SURF','BOTTLE-O'],
+ // Bright, hard harbour daylight: sandstone low-rise and pale-glass CBD towers. SYD rework: Myrmex plays here, the final boss is Sargathoth (the next city's kaiju).
+ {id:'syd',name:'Sydney',code:'SYD',kaiju:'Myrmex',boss:'Sargathoth',difficulty:2.5,sky:'#7fb6dc',haze:'#d6e6ea',colors:['#d9b98a','#cfa877','#b8cdd6','#c9d8dc','#e2c99c'],signs:['CAFE','PUB','SURF','BOTTLE-O'],
   mood:{top:'#4f97d0',bottom:'#cfe7ef',far:'#8fb3c4',mid:'#6f93a3',near:'#4f6f7c',win:'#fff1c4',lights:.15,sun:'#fffbe6'},style:'syd',
   material:{debris:['#d9b98a','#b8cdd6','#e8dcc0'],slab:1,glass:true},taxi:'#f2c230',cars:['#f3f3ef','#2d5f8a','#b8bcc0','#c0392b','#2e3d36'],ink:'#1f3340'},
  // The old Mexico City districts, off the route: a test fixture city (tests boot it through kaijuTest.gotoCity). Not in CAMPAIGN, so it
@@ -85,6 +87,11 @@ export const CITIES:City[]=[
  {id:'par-classic',name:'Paris (classic)',code:'PAR',boss:'Belial',difficulty:2,sky:'#a5bbca',haze:'#d7d6c0',colors:['#d8ccae','#cfc2a3','#e0d6bd','#c8bc9e'],signs:['CAFE','CINEMA','HOTEL','LIBRAIRIE'],
   mood:{top:'#9fb0bd',bottom:'#dcdbcf',far:'#a3acb2',mid:'#8b969c',near:'#6e7a80',win:'#efd9a0',lights:.25,sun:'#f4efe0'},style:'par',
   material:{debris:['#d8ccae','#bfb293','#e6dcc4'],slab:1.45},taxi:'#2b2f33',cars:['#7a8c99','#b9473b','#d6cdb5','#4b5d4f','#9aa0a6'],ink:'#33404a'},
+ // The old Sydney districts, off the route: a test fixture city (tests boot it through kaijuTest.gotoCity). Not in CAMPAIGN, so it
+ // never reaches Free Play, the campaign map, records or progress. Appended after par-classic so no city index moved.
+ {id:'syd-classic',name:'Sydney (classic)',code:'SYD',boss:'Myrmex',difficulty:2.5,sky:'#7fb6dc',haze:'#d6e6ea',colors:['#d9b98a','#cfa877','#b8cdd6','#c9d8dc','#e2c99c'],signs:['CAFE','PUB','SURF','BOTTLE-O'],
+  mood:{top:'#4f97d0',bottom:'#cfe7ef',far:'#8fb3c4',mid:'#6f93a3',near:'#4f6f7c',win:'#fff1c4',lights:.15,sun:'#fffbe6'},style:'syd',
+  material:{debris:['#d9b98a','#b8cdd6','#e8dcc0'],slab:1,glass:true},taxi:'#f2c230',cars:['#f3f3ef','#2d5f8a','#b8bcc0','#c0392b','#2e3d36'],ink:'#1f3340'},
 ];
 // `start`: open layouts set a mid-map spawn x; the player can roam both ways and leave by either end once the quota is met.
 // Blocks without it keep the classic west spawn and single eastern exit.
@@ -100,7 +107,7 @@ export const CITIES:City[]=[
 // street damage, destructible only by deliberate force; the street round it is cleared into a plaza). Target art `fort` is Castle Clinton, `exchange` the NYSE command post. `spawn` x the kaiju starts at (like `start` but
 // without making the level a there-and-back with a west exit): The Battery starts in the harbour, over a `bands` water span with a seabed `ground` profile.
 export type BlockDef={name:string,screens:number,kind:'district'|'stronghold'|'boss',startStage?:1|2|3,cap?:1|2|3,capLift?:2|3,tier?:number,secret?:boolean,buildings:BuildingSpec[],street:number[],cars:number[],start?:number,grids?:[number,number][],poles?:number[],ground?:[number,number][],water?:[number,number,number][],bridge?:{x0:number,x1:number,spans:number,rise?:number,more?:[number,number,number][]},subway?:[number,number][],elevated?:[number,number],bands?:boolean,tunnel?:'deep',boats?:number[],wind?:1|-1,
- target?:{x:number,label:string,art:'clock'|'command'|'pyramid'|'cutter'|'fort'|'exchange'|'arena'|'terminal'|'palace'|'campo'|'mairie'|'nave'|'invalides',scale?:number,launch?:boolean,iron?:boolean},pocket?:{x0:number,x1:number,hp:number},garage?:[number,number][],police?:boolean,air?:number[],swat?:number[],
+ target?:{x:number,label:string,art:'clock'|'command'|'pyramid'|'cutter'|'fort'|'exchange'|'arena'|'terminal'|'palace'|'campo'|'mairie'|'nave'|'invalides'|'signal'|'townhall'|'fleetbase',scale?:number,launch?:boolean,iron?:boolean},pocket?:{x0:number,x1:number,hp:number},garage?:[number,number][],police?:boolean,air?:number[],swat?:number[],
  guard?:boolean,lanterns?:[number,number,number][],crystal?:number,streetcars?:number[],cablecars?:number[],trolleys?:number[],firetrucks?:number[],pier?:{x0:number,x1:number},
  // Phase 4 (SF Act 2), all opt-in. See the notes below.
  units?:[('police'|'patrol'|'soldier'|'helicopter'|'apc'|'tank'|'emplacement'|'artillery'),number,number?][],garrison?:[('police'|'patrol'|'soldier'|'helicopter'|'apc'|'tank'|'emplacement'|'artillery'),number][],cableLines?:[number,number][],tumble?:[number,number],
@@ -116,6 +123,29 @@ export type BlockDef={name:string,screens:number,kind:'district'|'stronghold'|'b
  // darkens, strays double). Absent = none. `hives`: x of a hive on the roof of the building standing there; a hit bursts it into wild drones, acid dissolves it.
  // `hivesAuto`: each hive bursts on its own (HIVE.autoFirst/autoStagger, after a throb). `swarmOn:'target'`: a level at 3 goes to 4 when its stronghold target falls.
  swarm?:1|2|3|4,hives?:number[],hivesAuto?:true,swarmOn?:'target',
+ // Sydney rework (card 2, src/config.ts BLOOM), opt-in: the bloom (Sargathoth's kelp fouling the harbour). `bloom` 1 fouling (green water, kelp on the band ends),
+ // 2 snares, 3 ashore (the sky hazes green), 4 the tide (the water rises, spread doubles). Absent = none. `snares`: x of a neutral Kelp Snare laid at load (state 2 and up):
+ // it catches the first troop, driving car, rival or kaiju to step in, once. `snaresAuto`: snares wash up on their own (BLOOM.autoEvery, up to BLOOM.cap).
+ // `bloomOn:'target'`: a level at 3 goes to 4 when its stronghold target falls. Only the reworked Sydney levels set them.
+ bloom?:1|2|3|4,snares?:number[],snaresAuto?:true,bloomOn?:'target',
+ // Sydney Act 1 (card 3), all opt-in (src/config.ts WHARF, NEST, HANGER). `wharves` [x0, x1] world-x ferry wharves: timber decking at street height over the
+ // water. The level builder lays them as the block's `bridge` spans (drawn as the pier); a slam or a heavy landing on a span drops it at once, WHARF.hp of damage
+ // does too, and what was on it goes into the water (troops drown, vehicles sink). `nests` world-x bull-ant mounds at street level: a hit, a slam or something
+ // heavy landing cracks one into a stream of ants that crawl at the nearest ground troop or civilian car (and at any kaiju but Myrmex). `hangers` world-x
+ // hangers at the joints of the block's raised `bridge` deck (one at each end too): a span drops once both its hangers are broken; the girder arch over
+ // them (end to end, never falls) is climbable from the pylons, and the level's `crystal`, if over the arch, sits on top of it. Target art `signal` is the
+ // Fort Phillip signal station.
+ wharves?:[number,number][],nests?:number[],hangers?:number[],
+ // Sydney Act 2 (card 4), all opt-in (src/config.ts THERMAL, TRAM, BATS). `thermals` [x, w] world x: rising columns of hot air that lift a gliding Myrmex (a
+ // hop for anyone else). `tram`: George Street's light rail, TRAM.count trams on `tramLine` [x0, x1] (default: the whole street less the ends) stopping at
+ // TRAM.stops stops and letting soldiers out; derailed, one is a runaway. `bats` [x, w] world x: flying-fox colonies in the figs (a hit, a landing or a venom
+ // cloud erupts one into a blinding cloud that drifts downwind; with a dusk `moodRamp`, each flies out once on its own). Target art `townhall` is Sydney Town Hall.
+ thermals?:[number,number][],tram?:true,tramLine?:[number,number],bats?:[number,number][],
+ // Sydney card 8 (Bondi; src/config.ts SURF): `surf` = sets of waves roll in from the level's water band and wash up the beach west of it (the rip is SURF.rip,
+ // relative to the band's west end); `icebergs` = world x of the Icebergs pool's sea wall (a building there): broken, it sends one sheet of water east.
+ surf?:true,icebergs?:number,
+ // Sydney card 6 (src/config.ts SHELL): `gunfire` = a live destroyer calls marked strikes on the kaiju's spot.
+ gunfire?:true,
  // Paris Act 1 (card 3), all opt-in. `drains`: storm-drain grates linked in pairs [x, x] (src/config.ts DRAIN): a kaiju in DRAIN.kaiju at Stage 1 or 2 standing on one presses S to
  // drop in, travels hidden and invulnerable under the street and comes up out of the partner grate in its own element; for anyone else a grate is just a grate. `cannons`: how many
  // CRS water-cannon trucks (military unit `cannon`, src/config.ts CANNON) join the police response; their jet pushes the kaiju and rinses corrosion off what it sprays, one stack per pass.
@@ -147,7 +177,7 @@ export type BlockDef={name:string,screens:number,kind:'district'|'stronghold'|'b
  volcano?:1|2|3|4,volcanoOn?:'target',ashLate?:number,
  // Phase 5 (SF Act 3), all opt-in. See the notes below.
  cracks?:number[],gas?:boolean,fireCap?:number,elevatedDecks?:2,approach?:number,deckApproach?:number,
- finale?:{x:number,wake:number,breaks:number[],perches?:{x0:number,x1:number,h:number}[],tower?:number,crack?:number,flood?:true,legs?:[number,number,number,number][][]},warships?:['gunboat'|'destroyer',number][],deckUnits?:[('tank'|'soldier'|'apc'|'artillery'|'emplacement'),number][],
+ finale?:{x:number,wake:number,breaks:number[],perches?:{x0:number,x1:number,h:number}[],tower?:number,crack?:number,flood?:true,legs?:[number,number,number,number][][],tide?:true,holdfast?:true},warships?:['gunboat'|'destroyer',number][],deckUnits?:[('tank'|'soldier'|'apc'|'artillery'|'emplacement'),number][],
  // Phase 6 (Alcatraz), all opt-in. `exitAt`: the destruction a district needs before its exits open (default CONFIG.exitThreshold).
  // `secretId`: clearing this secret level in the campaign unlocks it in Free Play and adds its gallery entry (src/campaign.ts).
  // `lore`: one results-screen line. `hazmat`: this level's soldiers are drawn in hazmat suits (a reskin, nothing else changes).
@@ -242,6 +272,8 @@ export type BlockDef={name:string,screens:number,kind:'district'|'stronghold'|'b
 // `finale`: a boss level's Kaiban finale (src/config.ts GATE): `x` where it waits, `wake` the x that wakes it, `breaks` the health fractions at which the deck gives way.
 // Opt-in climbing finale (NYC rework card 6, src/config.ts EMPIRE): `perches` the setback ledges up a tower, bottom first ([x0,x1] the standable x range, `h` the surface height
 // above the street); `tower` the x of the tower building (its west edge) whose setbacks give way at each break; `crack` the x the street splits at on the wake.
+// Opt-in tide finale (SYD rework card 7, src/config.ts OPERA; the Opera House only): `tide` raises the level's one water band a step (OPERA.tide) at each break,
+// seawater that never hurts the kaiju; `holdfast` makes the first OPERA.tears breaks also need a holdfast torn since the last break (src/game.ts tickTideFinale).
 // Opt-in corrodable finale (PAR rework card 7, src/config.ts EIFFEL; Tour Eiffel only): `legs` the tower's sections, one per break in order, each a list of boxes
 // [x0, x1, h0, h1] (world x, heights above the street) that make it up. Each section has its own wear meter (acid wears it, other hits chip it); a break needs both the
 // rival's health at or under its fraction (`breaks`) and its section corroded through. With `legs`, `perches` are the platforms (bottom first) and the rival starts on the
@@ -251,7 +283,7 @@ export type BlockDef={name:string,screens:number,kind:'district'|'stronghold'|'b
 // `approach`: the length of the ramp at each end of an elevated deck (SF: the roof park and the freeway), climbing from the street to the deck
 // and walkable; `deckApproach`: the same for an upper bridge deck, a ramp climbing to it from the west. World units.
 // `elevated`: an elevated railway over [x0, x1] (Tokyo); world units.
-// `wind`: Sydney's southerly buster blows this way along x (+1 east, -1 west) on the level; read only in the 'syd' style (TWISTS).
+// `wind`: Sydney's southerly buster blows this way along x (+1 east, -1 west) on the level; read only in the 'syd' style (TWISTS). Absent means no wind (the five syd-classic blocks set it; the reworked Sydney levels set it where their act card says).
 // `water`: river spans [from, to, surfaceY]; `bridge`: a deck at street level over [x0, x1] in `spans` breakable spans; `subway`: x ranges
 // with a subway line under the street (slams cave it in). All world units.
 // `ground`: the street profile as world [x, y] points (src/terrain.ts); absent = flat.
@@ -995,10 +1027,10 @@ const NYC_CLASSIC:BlockDef[]=[
  riverworks(district('nyc','East River Offensive',8,[[220,'h'],[350,'m'],[462,'s'],[548,'K'],[700,'x'],[808,'L','UN HQ'],[998,'l'],[1260,'t'],[1380,'m'],[1492,'s'],[1572,'h'],[1702,'m','cache'],[2000,'n'],[2064,'l'],[2214,'m'],[2440,'t'],[2560,'h'],[2690,'L','CITICORP'],[2880,'x'],[2988,'s'],[3260,'m'],[3372,'h'],[4140,'s'],[4220,'m'],[4332,'n'],[4396,'h','cache'],[4720,'t'],[4840,'l'],[4990,'x'],[5098,'L','MET LIFE'],[5288,'m'],[6060,'n'],[6290,'t'],[6400,'m'],[6512,'h'],[6642,'L','SEAPORT'],[6832,'s'],[6930,'K'],[7110,'m'],[7222,'h']],[150,640,1230,1330,1940,2380,2500,3200,3560,3720,4000,4080,4700,4780,5500,5700,6250,6360,7040,7520],[170,650,1240,1340,1960,2400,2510,3540,3700,4010,4740,4790,5520,5720,6270,6370,7060,7540],'district',3840),{ground:[[0,0],[5410,0],[5470,-40],[5990,-40],[6050,0],[7680,0]],water:[5420,6040,-10],bridge:[5400,6060,3],subway:[400,3700]}),
  district('nyc','Kaiban Arena',4,[[500,'m'],[890,'l'],[1300,'s'],[1720,'t'],[2130,'h'],[2550,'l'],[2980,'m'],[3370,'s']],[340,780,1210,1650,2400,3190],[350,1150,1580,2350,3200],'boss'),
 ];
-// Sydney (route shuffle card 2; on the route since card 3): Hong Kong's five districts mirrored one for one (4/6/8/8/4, same kinds, same
+// The old Sydney districts (route shuffle card 2), kept verbatim as the off-route fixture city 'syd-classic' since the SYD rework: Hong Kong's five districts mirrored one for one (4/6/8/8/4, same kinds, same
 // slots), every spot nudged east so no layout repeats. The Rocks and the Milsons Point side climb gentle sandstone terraces (half
 // Hong Kong's rises); George Street, the CBD spine, is flat. `wind`: the southerly buster's direction on each level (TWISTS in src/config.ts).
-const SYDNEY:BlockDef[]=[
+const SYD_CLASSIC:BlockDef[]=[
  terrain(district('syd','The Rocks',4,[[408,'s','tank'],[494,'n'],[561,'m','tank'],[676,'L','SYDNEY OPERA HOUSE|sails'],[1034,'h'],[1168,'s'],[1251,'x'],[1366,'m'],[2099,'h','radar'],[2232,'L','CUSTOMS HOUSE|dome'],[2433,'m','tank'],[2784,'m','tank'],[2903,'m','cache'],[3018,'m'],[3134,'L','AMP BUILDING|tower'],[3469,'n'],[3541,'s'],[3626,'s']],[218,838,1508,2008,2688,3308],[538,1138,1718,2318,2998,3628],'district',1920),[[0,0],[388,0],[880,0],[1020,11],[1492,11],[2085,22],[2559,22],[2770,33],[3338,33],[3455,44],[3840,44]]),
  district('syd','George Street',6,[[408,'m','cache'],[524,'m','tank'],[641,'l'],[797,'L','QUEEN VICTORIA BUILDING|dome'],[1188,'s','tank'],[1271,'m'],[1389,'n'],[1459,'m'],[1867,'m'],[1987,'h','cache'],[2124,'h'],[2258,'h'],[3054,'m','tank'],[3173,'L','GPO SYDNEY|tower'],[3462,'m','tank'],[3893,'m'],[4009,'h'],[4143,'x','radar'],[4256,'s'],[4632,'m'],[4748,'L','SYDNEY TOWER|needle'],[5003,'m'],[5358,'l'],[5511,'x'],[5622,'n']],[218,938,1578,2258,2938,3608,4348,5058,5668],[548,1248,1938,2568,3288,3998,4668,5368],'district',2880),
  district('syd','Barangaroo Bastion',8,[[408,'m'],[528,'l'],[685,'s'],[773,'n'],[844,'l'],[1000,'h'],[1138,'h'],[1272,'l'],[1427,'s'],[1512,'h'],[1649,'l'],[1805,'m'],[1923,'l'],[2079,'h'],[2214,'m'],[2333,'x'],[2444,'h'],[2577,'s'],[2662,'m'],[2782,'l'],[2936,'m'],[3051,'s'],[3338,'b'],[3598,'b'],[3768,'b'],[4028,'b'],[4318,'b'],[4448,'h'],[4582,'s'],[4668,'l'],[4824,'n'],[4891,'x'],[5006,'m'],[5126,'l'],[5282,'h'],[5415,'h'],[5552,'x'],[5664,'s'],[5749,'s'],[5834,'m'],[5950,'x'],[6065,'s'],[6151,'h'],[6285,'m'],[6405,'s'],[6491,'m'],[6610,'h'],[6744,'x'],[6855,'m'],[6975,'l'],[7130,'l'],[7284,'m'],[7400,'m'],[7518,'n']],[208,1088,1958,2788,4558,5408,6278,7158],[648,1508,2388,3188,4538,5388,6248,7108],'stronghold'),
@@ -1550,6 +1582,187 @@ const PAR_CLASSIC:BlockDef[]=[
  {...district('par','Seine Offensive',8,[[400,'s','tank'],[483,'l'],[638,'s','tank'],[725,'s'],[1054,'L','TOUR EIFFEL|lattice'],[1276,'h'],[1412,'s'],[1506,'S'],[1792,'h'],[1930,'s'],[2015,'m','cache'],[2131,'h'],[2275,'F'],[2464,'x'],[2577,'x'],[2693,'x'],[2804,'L','SACRÉ-CŒUR|dome'],[3147,'s'],[3230,'h'],[3366,'m'],[3484,'h','cache'],[3977,'n'],[4045,'m','tank'],[4165,'m','tank'],[4282,'l'],[4675,'h'],[4808,'L','LES INVALIDES|dome'],[5100,'l'],[5264,'F'],[5530,'l'],[5687,'m'],[5805,'m'],[5922,'s'],[6016,'S'],[6248,'s'],[6335,'x','radar'],[6447,'l'],[6600,'L','GRANDE ARCHE|arch'],[7006,'s'],[7091,'n'],[7162,'n'],[7234,'x']],[210,870,1540,2150,2860,3470,4140,4840,5750,6470,7140],[530,1180,1810,2470,3170,3760,4510,5400,6100,6780,7430],'district',3840),catacombs:true as const},
  {...district('par','Belial Arena',4,[[480,'s'],[870,'h'],[1300,'m'],[1720,'l'],[2150,'t'],[2540,'h'],[2980,'s'],[3380,'m']],[340,760,1180,2010,2850,3260],[360,1150,1980,2810,3590],'boss'),catacombs:true as const},
 ];
+// ---- Sydney Act 1 (SYD rework card 3): Circular Quay, The Rocks and Observatory Hill, the Harbour Bridge ----
+// Level 1. Circular Quay: Myrmex comes up out of Sydney Cove waist-deep, west of the ferry wharves. Three wharves of timber decking stand out over the cove
+// (a slam or a heavy landing drops a span into the water with whatever is on it), ferries moored at the west end, a police boat out in the cove. Then the
+// Quay, the Customs House and George Street's north end. The drains run under George Street.
+function sydQuay():BlockDef{
+ const G=CONFIG.ground,S=G+46,SHORE=2400,W=7*960,WH:[number,number][]=[[820,1300],[1460,1940],[2060,SHORE]];
+ let b=cityLevel('syd','Circular Quay',7,'district',`>${SHORE+160},s,r,_,m,s,_,>3000,L,_,m,s,_,r,m,_,>4400,m,h,_,s,m,_,h,m,s,_,m,h,_,s,r,_,m,s`,['CUSTOMS HOUSE|dome'],{startStage:1,cap:1,tier:1});
+ // The cove: deep out west (the police boat's water), wading from x 640 to the shore; the wharves stand over it at street height.
+ const ground:[number,number][]=[[0,S+70],[sc(480),S+70],[sc(640),S+16],[sc(SHORE-12),S+16],[sc(SHORE),G],[sc(W),G]];
+ b=clearClutter(b,[[0,SHORE+80]]);
+ b={...b,street:b.street.filter(x=>x>sc(SHORE+80)),cars:b.cars.filter(x=>x>sc(SHORE+120))};
+ const drains=([[4300,6200]] as [number,number][]).map(([a,z])=>[grateAt(b,sc(a)),grateAt(b,sc(z))] as [number,number]);
+ b=clearGrates(b,drains.flat());
+ const wharves=WH.map(([a,z])=>[sc(a),sc(z)] as [number,number]),n=([a,z]:[number,number])=>Math.max(2,Math.round((z-a)/170));
+ return {...b,ground,spawn:sc(560),water:[[0,sc(SHORE),S]],bands:true,wharves,
+  bridge:{x0:wharves[0][0],x1:wharves[0][1],spans:n(WH[0]),more:wharves.slice(1).map((w,i)=>[w[0],w[1],n(WH[i+1])] as [number,number,number])},
+  boats:[sc(260)],bateaux:[[sc(140),1],[sc(420),1]],drains,bloom:1,police:true,
+  // Officers out on the wharves (drop a span under them), patrol cars on the Quay and up George Street. Act 1 has no aircraft.
+  units:[['police',sc(1000)],['police',sc(1700)],['patrol',sc(2200)],['police',sc(2800)],['patrol',sc(3900)],['police',sc(4900)],['patrol',sc(5700)]]};
+}
+// Level 2. The Rocks and Observatory Hill: up through the sandstone terraces of The Rocks (ramps between them), the laneways, the Argyle Cut, to the hill,
+// where the Fort Phillip signal station is the police command post. Bull-ant nests sit in the sandstone along the way: crack one near a squad and the ants go for it.
+function sydRocks():BlockDef{
+ const T=5300,lane='r,~40,s,~40,r,_,s,~36,m,_';
+ let b=cityLevel('syd','The Rocks and Observatory Hill',7,'stronghold',`>400,${lane},${lane},>2500,m,s,_,r,s,_,>3500,${lane},s,m,_,>${T+660},m,_,s,r`,[],{startStage:1,cap:1,tier:2},{target:T,ring:[-820,-640,-480,420,520]});
+ // The ground climbs east in sandstone steps: the lower Rocks, the Argyle Cut's rise, the hill.
+ b=terrain(b,[[0,0],[1500,0],[1600,30],[2700,30],[2800,60],[3900,60],[4000,95],[7*960,95]]);
+ const nests=[900,1900,3050,3700,4700].map(x=>portalGap(b,sc(x)));
+ return {...b,target:{x:sc(T),label:'SIGNAL STATION',art:'signal'},nests,bloom:1,police:true,swat:[sc(3300)],
+  garrison:[['police',-420],['patrol',-300],['police',-150],['police',170],['patrol',300]],
+  units:[['police',sc(1000)],['patrol',sc(1500)],['police',sc(2000)],['police',sc(3100)],['patrol',sc(3800)],['police',sc(4600)]]};
+}
+// Level 3. Sydney Harbour Bridge: Dawes Point's approach, the southern pylon, then the deck across the harbour (traffic both ways) under the arch, the northern pylon
+// and down onto the north shore. The deck hangs from the arch on hangers at its joints: cut both at a span's ends and it drops into the harbour. The arch never falls;
+// climb a pylon onto it and walk up to the crown, where the crystal lifts the cap to 2. The tactical unit at the north end.
+function sydBridge():BlockDef{
+ const RAMP=[1300,1700],DECK=[1800,5600],NRAMP=[5700,6100],DR=150,BED=-62,SPANS=8,W=7*960;
+ let b=cityLevel('syd','Sydney Harbour Bridge',7,'district',`>400,s,m,_,r,s,_,m,h,_,>${NRAMP[1]+40},s,r,_,m`,[],{startStage:1,cap:1,capLift:2,tier:2});
+ b=terrain(b,[[0,0],[RAMP[0],0],[RAMP[1],DR],[DECK[0]-6,DR],[DECK[0],BED],[DECK[1],BED],[DECK[1]+6,DR],[NRAMP[0],DR],[NRAMP[1],0],[W,0]]);
+ b=clearClutter(b,[[RAMP[0],NRAMP[1]]]);
+ const x0=sc(DECK[0]),x1=sc(DECK[1]),w=(x1-x0)/SPANS,hangers=Array.from({length:SPANS+1},(_,i)=>Math.round(x0+i*w));
+ // The pylons: granite towers on the ramp tops at either end of the deck, a little over the arch's feet (climb one, step onto the arch).
+ // Two granite legs with the road between them under a lintel (the kaiju walks through), topped a little over the arch's feet.
+ const LEG=BRIDGE.leg+8,GAP=BRIDGE.gap+40,PW=2*LEG+GAP,PH=HANGER.arch.foot+70,SLAB=BRIDGE.slab;
+ const pylon=(x:number):BuildingSpec=>({x,w:PW,h:PH,hp:1800,value:900,kind:'large',label:'',color:'#b9ad94',deco:'pylon',
+  parts:[{x:0,w:LEG,top:PH},{x:LEG+GAP,w:LEG,top:PH},{x:0,w:PW,top:PH,base:PH-SLAB}]});
+ b={...b,buildings:[...b.buildings,pylon(sc(DECK[0])-PW-6),pylon(sc(DECK[1])+6)]};
+ // Traffic on the deck: cars both ways (the level's own cars, moved onto the bridge).
+ const deckCars=[2100,2700,3300,3900,4500,5100].map(sc);
+ return {...b,bridge:{x0,x1,spans:SPANS,rise:sc(DR)},hangers,water:[[sc(RAMP[1]),sc(NRAMP[0]),CONFIG.ground+6]],bands:true,cars:[...b.cars.filter(x=>x<sc(RAMP[0])||x>sc(NRAMP[1])),...deckCars],
+  crystal:Math.round((x0+x1)/2),bloom:1,guard:true,police:true,boats:[sc(3000)],
+  units:[['police',sc(800)],['patrol',sc(1200)],['police',sc(2300)],['patrol',sc(3500)],['police',sc(4700)],['police',sc(6300)]]};
+}
+// ---- Sydney Act 2 (SYD rework card 4): Darling Harbour and Pyrmont, George Street and Town Hall, Hyde Park and Oxford Street ----
+// Level 4. Darling Harbour and Pyrmont: the convention centre on the Pyrmont side, the old Pyrmont Bridge across Cockle Bay shore to shore (a kaiju walks
+// straight onto it), the Maritime Museum, then the promenade along the east side where the bloom's first snares have washed up. Hot air
+// rises off the concrete in thermals across the bay and the promenade: the level that teaches the wings. The buster blows from the south.
+function sydDarling():BlockDef{
+ const G=CONFIG.ground,BAY=[1900,4500],DECK=[BAY[0]-40,BAY[1]+40],W=7*960;
+ let b=cityLevel('syd','Darling Harbour and Pyrmont',7,'district',`>400,m,h,_,>1450,s,_,>${BAY[1]+120},m,s,_,r,h,_,m,s,_,h,m,_,s,r`,[],{startStage:2,cap:2,tier:2});
+ b=terrain(b,[[0,0],[BAY[0]-50,0],[BAY[0],-62],[BAY[1],-62],[BAY[1]+50,0],[W,0]]);
+ b=clearClutter(clearClutter(b,[BAY as [number,number]]),[[BAY[0]-60,BAY[1]+60]],true);
+ const centre=hall(560,700,140,'ICC SYDNEY','#c9cdd0','wall',520),museum=hall(4620,300,110,'MARITIME MUSEUM','#d7dcde','wall',300);
+ b={...b,buildings:[...b.buildings,centre,museum]};
+ return {...b,water:[[sc(BAY[0]),sc(BAY[1]),G+6]],bands:true,bridge:{x0:sc(DECK[0]),x1:sc(DECK[1]),spans:6},
+  thermals:([[1600,170],[2980,190],[4560,170],[5350,170],[6100,170]] as [number,number][]).map(([x,w])=>[sc(x),sc(w)] as [number,number]),
+  wind:1,bloom:2,snares:[sc(2500),sc(5000),sc(5700),sc(6400)],bateaux:[[sc(2200),1]],guard:true,police:true,air:[sc(2400),sc(4800)],
+  units:[['soldier',sc(1300)],['patrol',sc(1700)],['soldier',sc(2700)],['apc',sc(4900)],['soldier',sc(5400)],['soldier',sc(6000)],['apc',sc(6400)]]};
+}
+// Level 5. George Street and Town Hall: south down George Street past the Queen Victoria Building, Sydney Tower over the block (climbable), to Town Hall,
+// the army's field HQ, with St Andrew's Cathedral beside it. Light rail runs the street: the trams stop and let soldiers out; knock one off the rails and it
+// ploughs on down the street through the troops and into the buildings.
+function sydGeorge():BlockDef{
+ const T=6000,QVB=[2300,560];
+ let b=cityLevel('syd','George Street and Town Hall',8,'stronghold',`>400,h,m,_,>1300,L,_,m,h,_,>${QVB[0]+QVB[1]+60},m,s,_,h,m,_,x,h,_,>${T+640},h,_,s,m`,['SYDNEY TOWER|needle'],{startStage:2,cap:2,tier:3},{target:T,ring:[-860,-660,-480,-330,330,500]});
+ const qvb=hall(QVB[0],QVB[1],120,'QUEEN VICTORIA BUILDING','#cfa877','wall',600),standrews=hall(T+340,150,150,"ST ANDREW'S",'#d9c49a','wall',300);
+ b=clearClutter({...b,buildings:[...b.buildings,qvb,standrews]},[[QVB[0]-40,QVB[0]+QVB[1]+40]]);
+ return {...b,target:{x:sc(T),label:'TOWN HALL',art:'townhall'},tram:true,tramLine:[sc(300),sc(T-760)],bloom:2,snares:[sc(1100),sc(3300),sc(4500)],guard:true,police:true,air:[sc(2600)],
+  garrison:[['tank',-560],['soldier',-380],['emplacement',-260],['soldier',260],['soldier',340],['apc',480]],
+  units:[['soldier',sc(1200)],['apc',sc(2000)],['soldier',sc(3100)],['tank',sc(3900)],['soldier',sc(4600)]]};
+}
+// Level 6. Hyde Park and Oxford Street, at dusk: a there-and-back level from mid-map. The park's fig avenues (flying-fox colonies roost in them), the Archibald
+// Fountain, the Anzac Memorial with the crystal under it (lifts the cap to 3), St Mary's Cathedral. The west exit leads on to Kings Cross; the east exit runs
+// along Oxford Street to the secret Bondi. At dusk the flying foxes fly out on their own, once each. The buster blows from the south.
+function sydHyde():BlockDef{
+ const ANZAC=4400,FIG:[number,number][]=[[2440,380],[3240,300],[4760,360]];
+ let b=cityLevel('syd','Hyde Park and Oxford Street',8,'district',`r,s,m,s,_,r,s,m,s,_,>1500,s,m,_,>5560,L,_,>6200,r,s,m,s,_,r,s`,["ST MARY'S|twin"],{startStage:2,cap:2,capLift:3,tier:3});
+ const memorial=hall(ANZAC-80,160,120,'ANZAC MEMORIAL','#c9b48a','wall',400),fount=fountain(3600);
+ const trees=parkTrees(2200,ANZAC-140,[[3560,3720]],11).concat(parkTrees(ANZAC+120,5500,[],13));
+ b={...b,buildings:[...b.buildings,memorial,fount,...trees]};
+ return {...b,start:sc(3840),crystal:sc(ANZAC),bats:FIG.map(([x,w])=>[sc(x),sc(w)] as [number,number]),moodRamp:[[0,'dusk']],wind:1,
+  bloom:2,snares:[sc(1200),sc(2300),sc(5300),sc(6600)],guard:true,exits:{west:'Kings Cross and Woolloomooloo',east:'Bondi'},
+  units:[['soldier',sc(1000)],['apc',sc(2000)],['soldier',sc(2800)],['soldier',sc(5000)],['apc',sc(6000)],['soldier',sc(6900)]]};
+}
+// Level 7. Kings Cross and Woolloomooloo: the Cross up on the ridge (the big sign over the junction, the El Alamein fountain), down the McElhone Stairs
+// to Woolloomooloo, where the harbour has come up the streets: kelp-wrapped buildings with the army dug in among them, then the Finger Wharf across the bay.
+function sydCross():BlockDef{
+ const G=CONFIG.ground,STAIRS=[2900,3200],BAY=[5000,6600],W=8*960;
+ let b=cityLevel('syd','Kings Cross and Woolloomooloo',8,'district',`>300,h,m,_,x,h,_,>1500,m,s,_,h,m,_,>${STAIRS[1]+200},m,s,_,h,m,_,s,m,_,h,_,>${BAY[1]+200},m,s,_,h`,[],{startStage:3,cap:3,tier:4});
+ b=terrain(b,[[0,70],[STAIRS[0],70],[STAIRS[1],0],[BAY[0]-60,0],[BAY[0],-42],[BAY[1],-42],[BAY[1]+60,0],[W,0]]);
+ b=clearClutter(clearClutter(b,[STAIRS as [number,number],[BAY[0]-60,BAY[1]+60]]),[[STAIRS[0]-20,STAIRS[1]+20],[BAY[0]-60,BAY[1]+60]],true);
+ const sign=hall(800,200,70,'THE CROSS','#c23a2e','wall',220),fount=fountain(2100);
+ const kelpy=b.buildings.map(x=>x.kind!=='tiny'&&x.x>sc(STAIRS[1]+150)&&x.x+x.w<sc(BAY[0]-60)&&!x.landmark?{...x,kelp:true as const}:x);
+ const free=(x:{x:number,w:number})=>![sign,fount].some(q=>x.x+x.w>q.x-20&&x.x<q.x+q.w+20);
+ b={...b,buildings:[...kelpy.filter(free),sign,fount]};
+ return {...b,water:[[sc(BAY[0]),sc(BAY[1]),G+6]],bands:true,wharves:[[sc(BAY[0]-40),sc(BAY[1]+40)]],bridge:{x0:sc(BAY[0]-40),x1:sc(BAY[1]+40),spans:5},
+  bloom:3,snares:[sc(1800),sc(4000)],snaresAuto:true,guard:true,police:true,air:[sc(2600),sc(4400),sc(6400)],
+  units:[['soldier',sc(1000)],['tank',sc(2400)],['soldier',sc(3500)],['soldier',sc(3700)],['apc',sc(4100)],['tank',sc(4500)],['soldier',sc(4700)],['soldier',sc(6900)],['tank',sc(7200)]]};
+}
+// Level 8. Garden Island: Fleet Base East, the navy's home and the military's last stand in the city. Potts Point, the wharves across the basin, the dry dock and
+// the hammerhead crane, the fleet base HQ (the target), destroyers moored in the bay past it calling fire on the kaiju. When the HQ falls the tide turns.
+function sydGarden():BlockDef{
+ const G=CONFIG.ground,T=5600,BASIN=[1700,2900],BAY=[6600,7680];
+ let b=cityLevel('syd','Garden Island',8,'stronghold',`>300,m,s,_,h,m,_,>${BASIN[1]+200},l,_,m,s,_,>${T+700},s`,[],{startStage:3,cap:3,tier:4},{target:T,ring:[-820,-620,-430,-300,300,460]});
+ b=terrain(b,[[0,0],[BASIN[0]-60,0],[BASIN[0],-42],[BASIN[1],-42],[BASIN[1]+60,0],[BAY[0]-60,0],[BAY[0],-26],[BAY[1],-26]]);
+ b=clearClutter(clearClutter(b,[[BASIN[0]-60,BASIN[1]+60],[BAY[0]-60,BAY[1]]]),[[BASIN[0]-60,BASIN[1]+60],[BAY[0]-60,BAY[1]]],true);
+ const dock=hall(3300,420,50,'DRY DOCK','#8a8f92','wall',360),crane=hall(4100,90,260,'HAMMERHEAD CRANE','#5f6b73','wall',300,[{x:0,w:90,top:60},{x:30,w:30,top:260,base:60}]);
+ b={...b,buildings:[...b.buildings.filter(x=>![dock,crane].some(q=>x.x+x.w>q.x-20&&x.x<q.x+q.w+20)),dock,crane]};
+ return {...b,target:{x:sc(T),label:'FLEET BASE EAST',art:'fleetbase'},water:[[sc(BASIN[0]),sc(BASIN[1]),G+6],[sc(BAY[0]),sc(BAY[1]),G+6]],bands:true,
+  wharves:[[sc(BASIN[0]-40),sc(BASIN[1]+40)]],bridge:{x0:sc(BASIN[0]-40),x1:sc(BASIN[1]+40),spans:4},
+  warships:[['destroyer',sc(6900)],['destroyer',sc(7350)]],gunfire:true,bloom:3,bloomOn:'target',snares:[sc(1200),sc(3400)],snaresAuto:true,guard:true,police:true,air:[sc(2600),sc(4000)],
+  garrison:[['tank',-640],['soldier',-460],['emplacement',-320],['soldier',300],['tank',420]],units:[['soldier',sc(1000)],['apc',sc(3200)],['tank',sc(3900)],['soldier',sc(4600)]]};
+}
+// Level 9. Sydney Opera House (boss): the Botanic Garden's terrace along Farm Cove (the last push, tier 5), the stairs down onto Bennelong Point, the forecourt, the
+// Monumental Steps up to the podium, the three sails (roofs at three heights, the tall one in the middle), the harbour off the end. Sargathoth heaves up out of the
+// harbour when the kaiju reaches the top of the stairs; the tide rises a step at each break (`finale.tide`), and the first two breaks need a torn holdfast as well
+// as the health (`finale.holdfast`).
+function sydOpera():BlockDef{
+ const O=OPERA,G=CONFIG.ground,W=6*960,[s0,s1,s2]=O.sails;
+ let b=cityLevel('syd','Sydney Opera House',6,'boss',`>300,s,m,_,m,s,_`,[],{startStage:3,cap:3,tier:5});
+ b=terrain(b,[[0,O.garden],[O.stairs[0],O.garden],[O.stairs[1],0],[O.steps[0],0],[O.steps[1],O.podium],[s0[0]-60,O.podium],[s0[0],s0[2]],[s0[1],s0[2]],[s1[0],s1[2]],[s1[1],s1[2]],
+  [s2[0],s2[2]],[s2[1],s2[2]],[O.quay[1],O.harbour],[W,O.harbour]]);
+ b=clearClutter(clearClutter(b,[[O.stairs[0]-60,W]]),[[O.stairs[0]-60,W]],true);
+ const trees=parkTrees(700,O.stairs[0]-80,[],53);
+ b={...b,buildings:[...b.buildings.filter(x=>x.x+x.w<sc(700)),...trees],street:b.street.filter(x=>x<sc(O.stairs[0]-100)),cars:b.cars.filter(x=>x<sc(700))};
+ return {...b,water:[[sc(O.waterFrom),sc(W),G+6]],bands:true,bloom:4,police:true,guard:true,
+  finale:{x:sc(O.x),wake:sc(O.wake),breaks:O.breaks,tide:true,holdfast:true},
+  // The last push through the Garden, ahead of the wake: armour, artillery, infantry, air cover.
+  units:[['soldier',sc(500)],['apc',sc(800)],['tank',sc(1050)],['soldier',sc(1300)],['tank',sc(1600)],['artillery',sc(1850)],['soldier',sc(2050)],['helicopter',sc(1500),520]],air:[sc(1400)]};
+}
+// Secret. Bondi: Campbell Parade (shops, the surf club) on the west, the beach sloping down to the surf, then the southern headland, where the
+// promenade runs past the Bondi Icebergs pool. Sets of waves wash up the sand and drag what they catch back out; a rip in the middle of the break
+// pulls anything in it out past the break. Breaking the pool's sea wall sends one sheet of water along the promenade. Light military: police,
+// two helicopters, the lifesavers' rescue boats. Snares in the wrack line. The buster blows.
+function sydBondi():BlockDef{
+ const G=CONFIG.ground,BEACH=[1300,2700],SEA=[2700,3500],POOL=3900;
+ let b=cityLevel('syd','Bondi',5,'district',`>200,s,r,s,_,m,s,_,>${SEA[1]+260},s,_,>${POOL+300},r,s,_,m,s`,[],{startStage:3,cap:3,tier:5,secret:true});
+ b=terrain(b,[[0,0],[BEACH[0],0],[BEACH[1],-16],[SEA[0]+120,-64],[SEA[1]-120,-64],[SEA[1],0],[SEA[1]+80,30],[4800,30]]);
+ b=clearClutter(clearClutter(b,[BEACH as [number,number],SEA as [number,number]]),[[BEACH[0],SEA[1]+60]],true);
+ const club=hall(1000,260,90,'NORTH BONDI SURF CLUB','#e3dccb','wall',260),pool=hall(POOL,220,60,'BONDI ICEBERGS','#d6e2e6','wall',240);
+ b={...b,buildings:[...b.buildings.filter(x=>x.x+x.w<sc(POOL)-20||x.x>sc(POOL+240)),club,pool]};
+ return {...b,water:[[sc(SEA[0]),sc(SEA[1]),G+6]],bands:true,surf:true,icebergs:sc(POOL),wind:1,
+  bloom:3,snares:[sc(1900),sc(2400)],snaresAuto:true,after:'Kings Cross and Woolloomooloo',secretId:'bondi',lore:'OXFORD STREET RUNS EAST TO THE SURF.',police:true,air:[sc(1600),sc(3400)],boats:[sc(3000)],
+  units:[['police',sc(900)],['police',sc(1700)],['soldier',sc(2300)],['police',sc(4300)],['soldier',sc(4500)]]};
+}
+// ---- Sydney (SYD rework scaffold, docs/SYD_REWORK.md) ----
+// Nine route levels plus the secret Bondi, as placeholders drawn with cityLevel() and the existing presets. Names, screens, kind,
+// growth, exits and the rejoin are final; the layouts and each level's one new mechanic come in the later cards. Myrmex plays here.
+// `wind`: Darling Harbour, Hyde Park and Bondi (the act cards set it).
+const SYD_ROW='s,m,m,_,h,m,s,_,m,h,_,l,m,_',SYD_TALL='h,l,m,_,x,h,_,l,s,_',SYD_LOW='r,s,m,s,_';
+const sydRep=(unit:string,n:number)=>Array(n).fill(unit).join(',');
+const SYDNEY:BlockDef[]=[
+ // 1. Act 1 (Stage 1, cap 1). Circular Quay: up out of the harbour onto the ferry wharves.
+ sydQuay(),
+ // 2. The Rocks and Observatory Hill: the signal station is the police command post.
+ sydRocks(),
+ // 3. Sydney Harbour Bridge: the crystal at the top of the arch lifts the cap to 2, the tactical unit rolls in.
+ sydBridge(),
+ // 4–6. Act 2 (Stage 2, cap 2): Darling Harbour, George Street (stronghold), Hyde Park (there and back; exits west to Kings Cross, east to Bondi).
+ sydDarling(),
+ sydGeorge(),
+ sydHyde(),
+ // 7. Act 3 (Stage 3, cap 3). Kings Cross and Woolloomooloo.
+ sydCross(),
+ // 8. Garden Island: Fleet Base East, the military's last stand.
+ sydGarden(),
+ // 9. Sydney Opera House (boss): the Botanic Garden, then Bennelong Point. Sargathoth comes up out of the harbour; the tide rises a step at each break.
+ sydOpera(),
+ // Secret. Bondi, reached from Hyde Park's east exit; rejoins the route at Kings Cross on the Eastern Suburbs line.
+ sydBondi(),
+];
 export const LEVELS:BlockDef[][]=[
  SAN_FRANCISCO,
  NEW_YORK,
@@ -1573,6 +1786,7 @@ export const LEVELS:BlockDef[][]=[
  SYDNEY,
  MEX_CLASSIC,
  PAR_CLASSIC,
+ SYD_CLASSIC,
 ];
 // City systems for every city's open blocks (and Midtown): a west and an east grid and, outside Paris (cables run underground there),
 // a line of power poles down the street. Their substations, fuel stations, radars and rooftop tanks are in the entries above.

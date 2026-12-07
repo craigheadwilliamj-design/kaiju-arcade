@@ -1,7 +1,8 @@
 # Sargathoth — kit design
 
-Status: **design only.** Nothing here is implemented, and there is no art yet. This doc exists so the moveset is settled
-before animation starts. All numbers are provisional starting points in `src/config.ts` style; tune in play.
+Status: **player kit and art complete** (Stages 1–3; each move's "Implemented" notes below say what's in and any gaps). The boss
+version is Sydney's (`docs/SYD_REWORK.md` card 5), not Tokyo's as the "As the Tokyo boss" section was first written. Numbers are
+provisional starting points in `src/config.ts` style; tune in play.
 
 ## Identity
 
@@ -176,7 +177,7 @@ A heap of kelp and old net lying on the street.
   the backtick hitbox view through a full Stage 2 move tour.
 - **Still to draw:** nothing. Stage 2 is complete.
 
-## Stage 3 body and art (in progress)
+## Stage 3 body and art (complete)
 
 - **Who he is now:** he has torn free of the mound. A sprawling kelp colossus, wider than he is tall, walking on four kelp legs
   (back-outer, back-inner, front-inner, front-outer) with two hooked kelp arms raised high, crowned with a wrecked ship's hull,
