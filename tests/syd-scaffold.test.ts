@@ -13,7 +13,7 @@ const PLAN:[string,number,string,number,number,number|undefined,number][]=[
  ['Kings Cross and Woolloomooloo',8,'district',3,3,undefined,4],['Garden Island',8,'stronghold',3,3,undefined,4],['Sydney Opera House',6,'boss',3,3,undefined,5]];
 const CROSS='Kings Cross and Woolloomooloo',HYDE='Hyde Park and Oxford Street';
 
-const WINDY=['Darling Harbour and Pyrmont','Hyde Park and Oxford Street'];
+const WINDY=['Darling Harbour and Pyrmont','Hyde Park and Oxford Street','Bondi'];
 test('Sydney route: nine levels in order, Bondi off the route as a secret',()=>{
  assert.deepEqual(routeLevels(SYD).map(i=>levels[i].name),PLAN.map(p=>p[0]));assert.equal(levels.length,10);assert.deepEqual(routeLevels(SYD),[0,1,2,3,4,5,6,7,8]);
  const v=levels[at('Bondi')];assert.equal(v.secret,true);assert.equal(v.after,CROSS);assert.equal(v.secretId,'bondi');assert.equal(levels.filter(b=>b.secret).length,1);assert.ok(secretIds().includes('bondi'));
@@ -45,7 +45,7 @@ test('Sydney forces Myrmex whatever the run picked; Sargathoth is the boss and t
  assert.ok(advanceCity(r));assert.equal(CAMPAIGN[r.city],'hkg','Hong Kong is next');
 });
 
-test('the wind is opt-in: only the Act 2 levels in the open (Darling Harbour, Hyde Park) set it so far',()=>{
+test('the wind is opt-in: only the levels in the open (Darling Harbour, Hyde Park, Bondi) set it so far',()=>{
  assert.deepEqual(levels.filter(b=>b.wind!==undefined).map(b=>b.name),WINDY);
 });
 

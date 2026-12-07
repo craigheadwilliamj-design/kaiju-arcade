@@ -1,6 +1,6 @@
 # Sydney rework plan (campaign redesign, city 5)
 
-**Status: cards 1 (scaffold), 2 (the bloom), 3 (Act 1), 4 (Act 2) and 5 (Sargathoth's boss kit) done.** The user settled the three big questions (the Opera House arena, both break conditions, Bondi); the smaller ones take the defaults under "Open questions" unless the user says otherwise. The eight work cards are at the end of this file. In: the city entry (Myrmex forced, Sargathoth the boss), the nine placeholder route levels and Bondi, Hyde Park's two exits and the rejoin, the `syd-classic` fixture city, the wind made truly opt-in, `tests/syd-scaffold.test.ts`, the retargeted tests, 55 route levels. Card 2 adds `BLOOM`, the `bloom`/`snares`/`snaresAuto`/`bloomOn` fields and neutral snares. Card 3 adds the real Act 1 (`wharves`, `nests`, `hangers`, the signal station). Card 4 adds the real Act 2 (`thermals`, `tram`, `bats`, Town Hall). Card 5 adds `SARGATHOTH_BOSS` (his kit wherever he is the rival). Cards 6 and 8 can start now; card 7 needs 5 and 6.
+**Status: cards 1 (scaffold), 2 (the bloom), 3 (Act 1), 4 (Act 2), 5 (Sargathoth's boss kit), 8 (Bondi) and 6 (Act 3) done; card 7 (the Opera House) is next.** The user settled the three big questions (the Opera House arena, both break conditions, Bondi); the smaller ones take the defaults under "Open questions" unless the user says otherwise. The eight work cards are at the end of this file. In: the city entry (Myrmex forced, Sargathoth the boss), the nine placeholder route levels and Bondi, Hyde Park's two exits and the rejoin, the `syd-classic` fixture city, the wind made truly opt-in, `tests/syd-scaffold.test.ts`, the retargeted tests, 55 route levels. Card 2 adds `BLOOM`, the `bloom`/`snares`/`snaresAuto`/`bloomOn` fields and neutral snares. Card 3 adds the real Act 1 (`wharves`, `nests`, `hangers`, the signal station). Card 4 adds the real Act 2 (`thermals`, `tram`, `bats`, Town Hall). Card 5 adds `SARGATHOTH_BOSS` (his kit wherever he is the rival). Card 8 adds Bondi (`surf`, `icebergs`). Card 6 adds the real Act 3 (`kelp`, `gunfire`, Fleet Base East). Card 7 can start now.
 
 Sydney gets the treatment San Francisco, New York, Mexico City and Paris got: nine route levels plus one secret level in three acts, its own playable kaiju and boss, per-level growth, and one new opt-in mechanic per level (a `BlockDef` field or config block). Today it is the five placeholder districts from route shuffle card 2 (The Rocks, George Street, Barangaroo Bastion, Harbour Bridge Assault, Myrmex Arena; 4/6/8/8/4 screens, `docs/ROUTE_SHUFFLE.md`).
 
@@ -356,6 +356,8 @@ Each card stands alone: start a session with the card's text. Read this whole fi
 
 ## Card 6: Act 3 levels 7–8 — Kings Cross, Garden Island
 
+**Done.** Notes for later cards are under "Done: notes for later cards".
+
 **Needs card 2 and card 3's `wharves`.**
 
 **Goal.** Act 3's two real levels at Stage 3: kelp-wrapped buildings and naval gunfire, ending with the tide turning.
@@ -412,6 +414,8 @@ Each card stands alone: start a session with the card's text. Read this whole fi
 ---
 
 ## Card 8: Bondi — the secret level
+
+**Done.** Notes for later cards are under "Done: notes for later cards".
 
 **Needs card 1.** The wrack-line snares need card 2; add them when it lands.
 
@@ -487,3 +491,21 @@ Each card stands alone: start a session with the card's text. Read this whole fi
   - The tests that used Sargathoth as a kitless boss (`belial-boss`, `myrmex-boss`, `kaiban-boss`) use Atomotitan now; the shared moveset is unchanged.
   - **QA** (`qa/playthrough.json`, one run for cards 3 to 5): all 55 levels. Sydney: the Harbour Bridge is the closest call (19 HP, with card 4's overhead-crystal bot rule); Darling Harbour 91, George Street 91; the Opera House beats Sargathoth in 26 s at 98 HP and Hong Kong's arena in 19 s at 100 (the Stage 3 bot out-damages his holdfast; card 7's tide and break rule are what make the fight). No Sargathoth bot rule was needed.
   - Not done: he never goes into the water on his own (the Opera House has none yet; card 7's tide steps put him in it). The boss bar still says `/ M4 RIVAL` for every boss.
+- **Card 8 (Bondi).**
+  - `sydBondi` in `src/levels.ts` (beside the Act 3 builders). Fields: `surf:true` (the level's one water band is the surf; its west end is the waterline) and `icebergs` (world x of the BONDI ICEBERGS hall, the pool's sea wall). Config `SURF` (every number commented). Bondi keeps `wind:1`, `bloom:3`, `snaresAuto` and the secret's `after:'Kings Cross and Woolloomooloo'`.
+  - **Surf** (`surfSet`, `tickBondi`, `washWith` in `src/game.ts`): a set queues `SURF.waves` waves `SURF.gap` s apart, every `SURF.every` s (`SURF.first` s in). A wave's front starts at the band's east end, runs west at `SURF.speed` to `SURF.reach` past the waterline, then back at `SURF.back`. Its lip (`SURF.lip` px behind the front) moves ground troops (not boats or aircraft) and loose vehicles (`surfable`: parked, driving, wrecks, flats, rolling; never poles, lamps or trams) with it and stuns troops; the kaiju is only nudged at `SURF.push` px/s (half below Stage 3). A wave takes about 4 s to reach the sand from the far end of the band.
+  - **The rip** sits on the wet sand (`SURF.rip`, offsets from the waterline): anything in it is pulled east at `SURF.ripSpeed` and lost at `SURF.lostAt` (troops killed, vehicles sunk), `SURF.ripPoints` each. Things a wave drags back across it get taken too, by design.
+  - **The pool:** the Icebergs wall falling sends one `sheet` wave east along the promenade (`SURF.sheetSpeed`, `SURF.sheetReach`), carrying what is on it, then it is spent; `SURF.sheetPoints` and THE ICEBERGS POOL BURSTS.
+  - Test hooks: `kaijuTest.surfSet()`, `breakPool()`; `kaijuDebug.bondi` (`waves`, `queued`, `sets`, `carried`, `ripped`, `poolBroken`, `band`, `pool`). Test troops more than `M.despawnDistance` from the camera despawn, so the tests keep the kaiju near them.
+  - Other cities' opt-in tests now allow Bondi by name: `water` (bands), `terrain` (ground), `syd-scaffold` (`WINDY`).
+- **Card 6 (Act 3).**
+  - Levels: `sydCross`, `sydGarden` in `src/levels.ts`. Kings Cross: the ridge (terrain +70) dropping at the McElhone Stairs, THE CROSS sign hall, the El Alamein fountain (the Hyde Park `fountain` deco), Woolloomooloo's buildings `kelp`, the finger wharf over the bay (`wharves`, one `bridge` of five spans). Garden Island: the basin with its wharf, the DRY DOCK and HAMMERHEAD CRANE halls, FLEET BASE EAST (new target art `fleetbase`, size `SYD3`), the bay with two moored destroyers (`warships`), `gunfire:true`, `bloomOn:'target'`.
+  - **Kelp** (`kelp:true` on a building; config `KELP`): `hit()` multiplies damage by `1 + KELP.vuln`; `bloomSite()` prefers a spot `KELP.pad` past a kelp building in view (`KELP.spread` of the time); when one falls, `tickSyd3` lays `KELP.ring` neutral snares round its footprint, once.
+  - `bloomSite()` now falls back to a spot in view when both water ends nearest the kaiju are taken (Kings Cross's bay is far from most of the level, and the two shore spots filled up).
+  - **Gunfire** (`gunfire:true`; config `SHELL`): while a destroyer lives, every `SHELL.every` s (first `SHELL.first` s in) `navalStrike(x)` marks the kaiju's spot; `SHELL.delay` s later `landShell` hits everything in `SHELL.radius`: a kaiju on the ground (not in the air), ground troops, buildings. The marker tightens as the shell comes.
+  - **The tide** at Garden Island is card 2's `bloomOn:'target'`: Fleet Base East falling turns the bloom to 4. The gunfire stops then too (it is directed from the target).
+  - **Water depth:** Myrmex drops to Stage 2 when he is hurt (`scale` 1.4, about 97 px tall: deep past 63 px). Woolloomooloo bay and the Garden Island basin are 59 px under the street (-42 unscaled), Garden Island's east bay 36 px (-26), so it is still wading after the tide's 30 px. Deeper, the QA bot (and a hurt player) drowned on every try and respawned on the west bank; the exit is past the bay.
+  - **QA bot rule** (`tests/qa-playthrough.ts`): wading with a live wharf span's end just ahead, it jumps (it never climbs otherwise). Kings Cross's first QA run stalled in the bay, which turned out to be the drowning above; the rule is cheap and kept.
+  - Test hooks: `kaijuTest.navalStrike(x)`, `hitBuilding(i, n)` (kelp-aware); `kaijuDebug.syd3` (`kelp`, `kelpRings`, `strikes`, `shellT`, `shellsLanded`, `shellHits`, `destroyers`).
+  - Other cities' opt-in tests now also allow these two levels by name: `hitbox` (the HAMMERHEAD CRANE's two parts), `mex-act2` (the fountain at Kings Cross), `sf-act3` (Garden Island's `warships`), `syd-act1` (their `wharves`), `water`, `terrain`.
+  - Cards 8 and 6 landed in one commit with one QA run. `tests/sydney.test.ts` pins `syd` at `4b7e2c882362a745`.

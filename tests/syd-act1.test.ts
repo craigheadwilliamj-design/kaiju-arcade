@@ -23,9 +23,9 @@ test('the layouts: the Quay starts in the water west of its wharves; the Rocks\'
  for(const l of [q,r,b]){assert.equal(l.startStage,1);assert.equal(l.cap,1);assert.equal(l.bloom,1);assert.equal(l.wind,undefined,'no wind in Act 1');assert.equal(l.air,undefined,'no aircraft in Act 1');}
 });
 
-test('no other level picks up wharves, nests or hangers',()=>{
+test('no other level picks up wharves (bar card 6\'s Woolloomooloo and Garden Island), nests or hangers',()=>{
  for(const [i,city] of LEVELS.entries())for(const [j,b] of city.entries())for(const k of ['wharves','nests','hangers'] as const){
-  const own=i===SYD&&((k==='wharves'&&j===QUAY)||(k==='nests'&&j===ROCKS)||(k==='hangers'&&j===BRIDGE));assert.equal(b[k]!==undefined,own,`${CITIES[i].id} ${b.name}: ${k}`);}
+  const own=i===SYD&&((k==='wharves'&&(j===QUAY||['Kings Cross and Woolloomooloo','Garden Island'].includes(b.name)))||(k==='nests'&&j===ROCKS)||(k==='hangers'&&j===BRIDGE));assert.equal(b[k]!==undefined,own,`${CITIES[i].id} ${b.name}: ${k}`);}
 });
 
 test('the Quay boots waist-deep in the cove, the wharves standing',async()=>{

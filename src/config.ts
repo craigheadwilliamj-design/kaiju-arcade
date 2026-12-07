@@ -1340,3 +1340,23 @@ export const SARGATHOTH_BOSS = {hpScale:1.15,walk:28,holdGround:420,
  // TANGLED on the kaiju (HUD pips): up to `tangleMax` stacks; each slows its walk by `tangleSlow` and its attacks (their cooldown runs `tangleSlow` slower). Not damage.
  // `tangleSeconds` s after the last dose a stack wears off, then another every `tangleStep` s.
  tangleMax:3,tangleSlow:.18,tangleSeconds:2.5,tangleStep:.8};
+
+// Bondi's surf (SYD rework card 8; BlockDef `surf`, `icebergs`). Every `every` s a SET of `waves` waves rolls in, `gap` s apart. Each starts at the far edge
+// of the level's water band (the break) and runs west up the beach at `speed` px/s until it is `reach` px past the band's west end (the shoreline), then
+// drains back at `back` px/s. Whatever stands in its lip (`lip` px behind the front) rides with it: ground troops, cars, parked boats and loose props, up the
+// sand and back out (a carried troop is stunned `stun` s). The kaiju is not carried: at Stage 3 the lip pushes it `push` px/s, less below. The first set
+// comes `first` s in. THE RIP: `rip` [x0, x1] px from the band's west end (on the wet sand) pulls anything in it east at `ripSpeed` px/s, and keeps pulling it
+// once caught; at `lostAt` px from the band's west end (the water's edge) it goes under, lost at sea (`ripPoints` each). THE ICEBERGS POOL: its sea wall broken, one sheet of water runs east `sheetReach` px from it at
+// `sheetSpeed` px/s, carrying what is in its lip (`lip`) the same way, `sheetPoints` for the break.
+export const SURF = {waves:3,every:11,gap:2.2,first:4,speed:260,back:170,reach:900,lip:120,stun:1.4,push:70,rip:[-420,-150] as [number,number],ripSpeed:150,lostAt:-40,ripPoints:300,
+ sheetSpeed:340,sheetReach:1100,sheetPoints:2500};
+
+// Sydney Act 3 (SYD rework card 6; BuildingSpec `kelp`, BlockDef `gunfire`). KELP: a building overgrown from the harbour takes `vuln` more damage from the
+// kaiju's blows (the `hit` path), is where the spreading snares wash up first, and when it falls drops `ring` neutral snares round its footprint, `pad` px out.
+export const KELP = {vuln:.5,ring:4,pad:50,spread:.6};
+// SHELL: naval gunfire. While a destroyer lives on the level, every `every` s (the first `first` s in) it calls a strike on the kaiju's spot: a circle of
+// `radius` px marked on the ground, then after `delay` s the shell lands there. A kaiju whose feet are on the ground in it takes `damage` (`knock` shove);
+// one in the air takes nothing. Troops in it take `unit`, buildings `building` (the garrison can be shelled). `points` for each troop the navy kills.
+export const SHELL = {every:7,first:5,radius:120,delay:1.5,damage:12,knock:240,unit:60,building:90,points:150};
+// SYD3: Act 3's target art sizes. `fleetW/H`: Fleet Base East's headquarters on Garden Island.
+export const SYD3 = {fleetW:Math.round(240*CITY_SCALE),fleetH:Math.round(120*CITY_SCALE)};
