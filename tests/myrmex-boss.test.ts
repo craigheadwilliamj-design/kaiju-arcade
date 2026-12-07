@@ -27,7 +27,7 @@ test('only a Myrmex boss gets the Myrmex moves; Kaiban, Tlézcatl, Belial and th
  for(const name of ['Kaiban','Tlézcatl','Belial','Sargathoth','']){const o=createRival(W,0,name);assert.ok(!o.myrmex&&!o.bombs&&!o.clouds&&!o.drones&&!o.kpois&&!o.flight,`${name||'default'} has no venom kit`);
   o.x=2500;o.cooldown=0;const seen=new Set<string>();for(let n=0;n<40;n++){tickRival(o,.05,player(2900),W,[]);seen.add(o.attack);o.windup=0;o.cooldown=0;o.stagger=0;o.charge=null;o.flame=null;o.dive=null;o.spew=null;o.leap=null;}
   assert.ok(![...seen].some(a=>KIT.includes(a)),`${name||'default'} never uses them (${[...seen]})`);}
- const s=createRival(W,0,'Sargathoth');s.x=2500;s.cooldown=0;const seen=new Set<string>();for(let n=0;n<40;n++){tickRival(s,.05,player(2900),W,[]);seen.add(s.attack);s.windup=0;s.cooldown=0;}assert.ok([...seen].every(a=>a==='melee'||a==='ranged'),'the shared moveset is unchanged');
+ const s=createRival(W,0,'Atomotitan');s.x=2500;s.cooldown=0;const seen=new Set<string>();for(let n=0;n<40;n++){tickRival(s,.05,player(2900),W,[]);seen.add(s.attack);s.windup=0;s.cooldown=0;}assert.ok([...seen].every(a=>a==='melee'||a==='ranged'),'the shared moveset is unchanged');
 });
 
 test('he keeps off the ground: from the street he wing-jumps to a post at once, a roof in reach if there is one, else the sky',()=>{

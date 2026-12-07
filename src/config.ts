@@ -1310,3 +1310,33 @@ export const BATS = {minW:Math.round(160*CITY_SCALE),h:Math.round(110*CITY_SCALE
 // SYD2: Act 2's target art sizes. `townhallW/H`: Sydney Town Hall (sandstone, a clock tower over the portico) as the army's field HQ.
 export const SYD2 = {townhallW:Math.round(220*CITY_SCALE),townhallH:Math.round(130*CITY_SCALE)};
 
+// Sargathoth's boss kit (SYD rework card 5; the `sarg` branch in src/rival.ts, tests in tests/sargathoth-boss.test.ts). The tide: slow, heavy and hard to move.
+// He barely chases (he walks at `walk` px/s toward a kaiju farther than `holdGround` px) and makes the kaiju come to him: his snares fill the ground, his line
+// drags it in, and his holdfast makes standing off pointless. `hpScale` of the shared boss HP.
+export const SARGATHOTH_BOSS = {hpScale:1.15,walk:28,holdGround:420,
+ // SNARES: every `snareEvery` s (with no move under way) he lays one hostile snare by his feet, `snareNear` px toward the kaiju, and one `snareAhead` px in
+ // front of the kaiju (the side facing him), never more than `snareCap` of his on the ground (the game's `placeSnare(x,'hostile')`; the kaiju stepping on one
+ // is held as by the player's snares).
+ snareEvery:4.5,snareNear:110,snareAhead:120,snareCap:5,
+ // AT RANGE, THE KELP LINE: with the kaiju `lineMin` to `lineRange` px off (and, in the air, no more than `lineAirReach` px above his head), a `lineTelegraph` s
+ // wind-up (the strand coils back), then the strand shoots at `lineSpeed` px/s along the line to where the kaiju was at the release (aimed at its lower body on
+ // the ground, its middle in the air), out to `lineRange`. The first touch of its tip (`lineTip` px) on the kaiju: `lineDamage`, Tangled (`lineTangle` stacks) and
+ // reeled toward him (a `lineReel` shove his way). A jump (or a wing-beat) as it comes takes the kaiju off its path. Then `lineRecover` s and `lineCooldown` s.
+ lineMin:240,lineRange:760,lineAirReach:420,lineTelegraph:.75,lineSpeed:1300,lineTip:26,lineDamage:6,lineTangle:1,lineReel:420,lineRecover:.5,lineCooldown:1.4,
+ // UP CLOSE, UNDERTOW: with the kaiju within `undertowRange` px, the heavy slam: `undertowTelegraph` s (the arm swells; every `fullEvery`-th one is a full
+ // charge, `undertowFull` s) then a slam on the `undertowReach` px in front of him: `undertowDamage` (x `fullDamage` on a full charge) and a `undertowKnock`
+ // shove away. A full charge also throws `fullSnares` snares out, `fullSpread` px apart past the slam. Then `undertowRecover` s (his opening) and `undertowCooldown` s.
+ undertowRange:150,undertowTelegraph:.9,undertowFull:1.5,fullEvery:3,undertowReach:170,undertowDamage:11,fullDamage:1.5,undertowKnock:320,fullSnares:2,fullSpread:130,
+ undertowRecover:1,undertowCooldown:1,
+ // HOLDFAST: every `holdfastEvery` s, and whenever he stands in water, he anchors for `holdfastSeconds` s (in water: as long as he stays in it): no knockback or
+ // stagger, `holdfastResistance` less damage taken, and `holdfastRegen` HP/s back, in water only. `holdfastBreak` damage (after the resistance) dealt during one
+ // anchoring TEARS it: `holdfastStagger` s staggered (his opening) and no anchoring again for `holdfastCooldown` s. The tear is counted (`torn`) for card 7.
+ holdfastEvery:9,holdfastSeconds:4,holdfastResistance:.4,holdfastRegen:6,holdfastBreak:60,holdfastStagger:2.2,holdfastCooldown:8,
+ // ULTIMATE, VERDANT ERUPTION: once per fight, below `eruptBelow` of his health, a `eruptCharge` s charge (the kelp swelling round him, the big tell). A hit of
+ // `eruptBreak` strength (a Heavy or an Ultimate) in the charge breaks it (spent, `eruptStagger` s staggered). Else the kelp forest bursts out `eruptReach` px each
+ // way: a kaiju in it takes `eruptDamage`, `eruptTangle` Tangled stacks and a `eruptPull` shove to his feet, and `eruptSnares` snares are flung over the forest.
+ // Then `eruptRecover` s winded.
+ eruptBelow:.4,eruptCharge:2.4,eruptBreak:220,eruptStagger:2.6,eruptReach:520,eruptDamage:14,eruptTangle:3,eruptPull:520,eruptSnares:4,eruptRecover:1.6,
+ // TANGLED on the kaiju (HUD pips): up to `tangleMax` stacks; each slows its walk by `tangleSlow` and its attacks (their cooldown runs `tangleSlow` slower). Not damage.
+ // `tangleSeconds` s after the last dose a stack wears off, then another every `tangleStep` s.
+ tangleMax:3,tangleSlow:.18,tangleSeconds:2.5,tangleStep:.8};

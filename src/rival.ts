@@ -1,11 +1,11 @@
 // M4 conventional-HP rival: shared temporary moveset so the campaign is playable.
 // M5 replaces this with individual kaiju attacks, stages and Ultimate behavior.
 import {groundAt} from './terrain.ts';
-import {CAMPAIGN as P,CONFIG as C,KAIBAN_BOSS as KB,TLEZCATL_BOSS as TB,BELIAL_BOSS as BB,MYRMEX_BOSS as MB,EMPIRE as EM} from './config.ts';
+import {CAMPAIGN as P,CONFIG as C,KAIBAN_BOSS as KB,TLEZCATL_BOSS as TB,BELIAL_BOSS as BB,MYRMEX_BOSS as MB,SARGATHOTH_BOSS as SB,EMPIRE as EM} from './config.ts';
 import {partHit,solidParts} from './hitbox.ts';
 import {overlaps,solid,damageBuilding} from './rules.ts';import type {Building} from './rules.ts';
 import {segmentHits} from './military.ts';import type {Rect} from './military.ts';
-export type Rival=Rect&{hp:number,maxHP:number,dead:boolean,face:number,turn:number,cooldown:number,windup:number,attack:'melee'|'ranged'|'shotgun'|'stampede'|'jet'|'lob'|'dive'|'erupt'|'vomit'|'pounce'|'back'|'deluge'|'submerge'|'sting'|'bomb'|'hop'|'swarm',stagger:number,kb:number,shots:{x:number,y:number,vx:number,life:number}[],
+export type Rival=Rect&{hp:number,maxHP:number,dead:boolean,face:number,turn:number,cooldown:number,windup:number,attack:'melee'|'ranged'|'shotgun'|'stampede'|'jet'|'lob'|'dive'|'erupt'|'vomit'|'pounce'|'back'|'deluge'|'submerge'|'sting'|'bomb'|'hop'|'swarm'|'line'|'undertow'|'verdant',stagger:number,kb:number,shots:{x:number,y:number,vx:number,life:number}[],
  // The Golden Gate finale (src/game.ts): `dormant` = waiting in the fog, untouchable; `hidden` = vanished into the fog (untargetable);
  // `retreats` = at 0 health it retreats instead of falling (`retreating`, then `retreated` once gone, which also sets `dead`); `alpha` = how visible it is.
  dormant?:boolean,hidden?:boolean,retreats?:boolean,retreating?:boolean,retreated?:boolean,alpha?:number,
@@ -33,7 +33,15 @@ export type Rival=Rect&{hp:number,maxHP:number,dead:boolean,face:number,turn:num
  // clouds; `drones` = his Swarm (and legs-hook) drones, which go for the kaiju only; `swarmed` = the one Swarm is spent; `kpois` = poison on the KAIJU (`stacks`, `t` s until a
  // stack wears off, `tick` s to the next damage tick); `hopT` = seconds on this post; `hopTo` = the post a hop telegraph is aimed at; `roost` = the building whose roof he is on;
  // `markY` = the surface a sting dives onto; `beat` = seconds left of a wing-beat back up (the air); `cloudT`/`legT` = the cloud dose and legs-hook drone timers; `clock` his own time.
- myrmex?:boolean,flight?:Flight|null,bombs?:MBomb[],clouds?:Cloud[],drones?:Drone[],swarmed?:boolean,kpois?:{stacks:number,t:number,tick:number},hopT?:number,hopTo?:MPost|null,roost?:Building|null,markY?:number,beat?:number,cloudT?:number,legT?:number,clock?:number};
+ myrmex?:boolean,flight?:Flight|null,bombs?:MBomb[],clouds?:Cloud[],drones?:Drone[],swarmed?:boolean,kpois?:{stacks:number,t:number,tick:number},hopT?:number,hopTo?:MPost|null,roost?:Building|null,markY?:number,beat?:number,cloudT?:number,legT?:number,clock?:number,
+ // Sargathoth's boss moves (SARGATHOTH_BOSS): `sarg` switches them on; `sline` = the Kelp Line out (origin, unit direction, `len` of strand, `back` once it
+ // retracts, `hit` once it has caught the kaiju); `full` = this Undertow is a full charge; `anchor` = seconds of holdfast left (0 = not anchored), `anchorT` the
+ // time since the last, `anchorDmg` the damage taken in this anchoring, `tornCool` the seconds until he may anchor again, `torn`/`anchors` counts (card 7 reads
+ // `torn`); `wet` = he stands in water (the game says so through RivalEnv); `verdant` = the Eruption is spent; `snareT` the snare timer and `snareReq` the
+ // snares he wants laid this frame (world x; the game lays them, his cap applies); `ktangle` = Tangled on the KAIJU; `bloom` = the eruption's burst, for drawing.
+ sarg?:boolean,sline?:SLine|null,full?:boolean,anchor?:number,anchorT?:number,anchorDmg?:number,tornCool?:number,torn?:number,anchors?:number,wet?:boolean,
+ verdant?:boolean,snareT?:number,snareReq?:number[],ktangle?:{stacks:number,t:number},bloom?:{x:number,y:number,t:number}|null};
+export type SLine={x:number,y:number,dx:number,dy:number,len:number,back:boolean,hit:boolean};
 // Myrmex: a post he can stand on (`air` = a spot in the sky; `b` = the building whose roof it is); a flight between posts or down onto the street; a bomb; a cloud; a drone.
 export type MPost={x0:number,x1:number,y:number,air?:boolean,b?:Building|null};
 export type Flight={kind:'hop'|'sting'|'rise',t:number,dur:number,x0:number,y0:number,x1:number,y1:number,arc:number,to:MPost|null};
@@ -52,17 +60,23 @@ export type Crust={x:number,w:number,y:number,dissolved?:boolean};
 // `finale.legs` only; null when the kaiju is not at one).
 export type RivalEnv={burnOff?:boolean,flood?:{surface:number,crusts:Crust[]}|null,perches?:{x0:number,x1:number,y:number}[]|null,leg?:{x0:number,x1:number}|null,
  // Myrmex's hover floor (the Tour Eiffel finale): the surface his air posts hang over at x, in place of the street. Unset = the street.
- floor?:((x:number)=>number)|null};
+ floor?:((x:number)=>number)|null,
+ // Sargathoth: he stands in water (he anchors, and heals while anchored).
+ wet?:boolean};
 export type Flame={t:number,tick:number,mx:number,my:number,angle:number,len:number,street:number|null,hit:boolean};
 export type Glob={x:number,y:number,vx:number,vy:number,grav:number,floor:number,damage:number,size:number,pool:number,poolSeconds:number,life:number};
 export type Pool={x:number,w:number,y:number,life:number,max:number,damage:number,fire?:boolean};
 export type Rock={x:number,y:number,vx:number,vy:number,life:number};
-export function createRival(worldWidth:number,city:number,boss=''):Rival{const hp=P.bossHP*(1+city*.1)*(boss==='Belial'?BB.hpScale:boss==='Myrmex'?MB.hpScale:1);return {x:worldWidth-250,y:groundAt(worldWidth-250+P.bossWidth/2)-P.bossHeight,w:P.bossWidth,h:P.bossHeight,hp,maxHP:hp,dead:false,face:-1,turn:0,cooldown:1.5,windup:0,attack:'melee',stagger:0,kb:0,shots:[],...(boss==='Kaiban'?{kaiban:true,rocks:[],charge:null,combo:0,streak:0}:{}),...(boss==='Tlézcatl'?{tlez:true,flame:null,globs:[],pools:[],dive:null,ring:null,combo:0,erupted:false}:{}),...(boss==='Belial'?{belial:true,spew:null,leap:null,puddles:[],drops:[],rain:null,ring:null,combo:0,deluged:false,kcorr:{stacks:0,expo:0,touched:false},press:0,struck:false,backCool:0,under:0,crust:null,acidTick:0}:{}),...(boss==='Myrmex'?{myrmex:true,perch:null,flight:null,bombs:[],clouds:[],drones:[],swarmed:false,kpois:{stacks:0,t:0,tick:0},hopT:0,hopTo:null,roost:null,beat:0,cloudT:0,legT:0,clock:0}:{})};}
+export function createRival(worldWidth:number,city:number,boss=''):Rival{const hp=P.bossHP*(1+city*.1)*(boss==='Belial'?BB.hpScale:boss==='Myrmex'?MB.hpScale:boss==='Sargathoth'?SB.hpScale:1);return {x:worldWidth-250,y:groundAt(worldWidth-250+P.bossWidth/2)-P.bossHeight,w:P.bossWidth,h:P.bossHeight,hp,maxHP:hp,dead:false,face:-1,turn:0,cooldown:1.5,windup:0,attack:'melee',stagger:0,kb:0,shots:[],...(boss==='Kaiban'?{kaiban:true,rocks:[],charge:null,combo:0,streak:0}:{}),...(boss==='Tlézcatl'?{tlez:true,flame:null,globs:[],pools:[],dive:null,ring:null,combo:0,erupted:false}:{}),...(boss==='Sargathoth'?{sarg:true,sline:null,full:false,anchor:0,anchorT:0,anchorDmg:0,tornCool:0,torn:0,anchors:0,verdant:false,snareT:0,snareReq:[],ktangle:{stacks:0,t:0},bloom:null,combo:0}:{}),...(boss==='Belial'?{belial:true,spew:null,leap:null,puddles:[],drops:[],rain:null,ring:null,combo:0,deluged:false,kcorr:{stacks:0,expo:0,touched:false},press:0,struck:false,backCool:0,under:0,crust:null,acidTick:0}:{}),...(boss==='Myrmex'?{myrmex:true,perch:null,flight:null,bombs:[],clouds:[],drones:[],swarmed:false,kpois:{stacks:0,t:0,tick:0},hopT:0,hopTo:null,roost:null,beat:0,cloudT:0,legT:0,clock:0}:{})};}
 function clearKaiban(r:Rival){if(r.kaiban){r.rocks=[];r.charge=null;}if(r.tlez){r.flame=null;r.globs=[];r.pools=[];r.dive=null;r.ring=null;}if(r.belial){if(r.leap||r.under)r.y=groundAt(r.x+r.w/2)-r.h;r.spew=null;r.leap=null;r.puddles=[];r.drops=[];r.rain=null;r.ring=null;r.under=0;r.crust=null;r.press=0;r.struck=false;r.kcorr={stacks:0,expo:0,touched:false};}
+ if(r.sarg){r.sline=null;r.anchor=0;r.anchorDmg=0;r.snareReq=[];r.ktangle={stacks:0,t:0};r.bloom=null;}
  if(r.myrmex){r.flight=null;r.bombs=[];r.clouds=[];r.drones=[];r.hopTo=null;r.beat=0;r.cloudT=0;r.kpois={stacks:0,t:0,tick:0};if(r.dead){r.perch=null;r.roost=null;r.y=groundAt(r.x+r.w/2)-r.h;}}}
 const erupting=(r:Rival)=>!!r.tlez&&r.attack==='erupt'&&r.windup>0;
-export function hitRival(r:Rival,damage:number,source='player',strength=0,direction=1){if(r.dead||r.retreating||r.dormant||r.hidden||(r.under??0)>0||source!=='player'||damage<=0)return 0;const actual=Math.min(r.hp-Math.min(r.hp,r.hpFloor??0),damage);if(actual<=0)return 0;r.hp-=actual;if(r.belial)r.struck=true;if(r.hp<=0&&r.retreats){r.hp=0;r.retreating=true;r.windup=0;r.shots=[];r.kb=0;clearKaiban(r);}else if(r.hp<=0){r.dead=true;r.windup=0;r.shots=[];r.kb=0;clearKaiban(r);}else if(erupting(r)){if(strength>=TB.eruptBreak){r.windup=0;r.stagger=Math.max(r.stagger,TB.eruptStagger);r.cooldown=TB.eruptStagger+TB.eruptCooldown;r.kb=direction*strength*.4;}}
+export function hitRival(r:Rival,damage:number,source='player',strength=0,direction=1){if(r.dead||r.retreating||r.dormant||r.hidden||(r.under??0)>0||source!=='player'||damage<=0)return 0;
+ const anchored=!!r.sarg&&(r.anchor??0)>0;if(anchored)damage*=1-SB.holdfastResistance;const actual=Math.min(r.hp-Math.min(r.hp,r.hpFloor??0),damage);if(actual<=0)return 0;r.hp-=actual;if(r.belial)r.struck=true;if(r.hp<=0&&r.retreats){r.hp=0;r.retreating=true;r.windup=0;r.shots=[];r.kb=0;clearKaiban(r);}else if(r.hp<=0){r.dead=true;r.windup=0;r.shots=[];r.kb=0;clearKaiban(r);}else if(erupting(r)){if(strength>=TB.eruptBreak){r.windup=0;r.stagger=Math.max(r.stagger,TB.eruptStagger);r.cooldown=TB.eruptStagger+TB.eruptCooldown;r.kb=direction*strength*.4;}}
  else if(r.belial&&r.attack==='deluge'&&r.windup>0){if(strength>=BB.delugeBreak){r.windup=0;r.stagger=Math.max(r.stagger,BB.delugeStagger);r.cooldown=BB.delugeStagger+BB.delugeCooldown;r.kb=direction*strength*.4;}}
+ else if(r.sarg&&r.attack==='verdant'&&r.windup>0&&strength>=SB.eruptBreak){r.windup=0;r.stagger=Math.max(r.stagger,SB.eruptStagger);r.cooldown=SB.eruptStagger+1;}
+ else if(anchored){r.anchorDmg=(r.anchorDmg??0)+actual;if(r.anchorDmg>=SB.holdfastBreak)tearHoldfast(r);}
  else if(r.myrmex&&r.attack==='swarm'&&r.windup>0){if(strength>=MB.swarmBreak){r.windup=0;r.stagger=Math.max(r.stagger,MB.swarmStagger);r.cooldown=MB.swarmStagger+MB.swarmCooldown;}}
  else if(strength>=150&&!r.charge&&!r.flame&&!r.dive&&!r.leap&&!r.spew&&!r.flight){r.stagger=Math.max(r.stagger,.3);r.windup=0;r.kb=direction*strength*.4;}return actual;}
 export function tickRival(r:Rival,dt:number,player:Rect,worldWidth:number,buildings:Building[],env:RivalEnv={}){
@@ -71,10 +85,11 @@ export function tickRival(r:Rival,dt:number,player:Rect,worldWidth:number,buildi
  // Belial: how long the kaiju has crowded him (within claw range), reset once it backs off.
  if(r.belial){r.backCool=Math.max(0,(r.backCool??0)-dt);if(Math.abs(player.x+player.w/2-r.x-r.w/2)<P.bossRange+r.w){r.press=(r.press??0)+dt;}else{r.press=0;r.struck=false;}}
  // Kaiban locks his facing for a Stampede (the bellow shows the lane, the charge runs down it).
- if(r.charge||r.flame||r.dive||(r.attack==='stampede'&&r.windup>0)||(r.tlez&&r.attack!=='melee'&&r.windup>0)||r.spew||r.leap||r.flight||((r.belial||r.myrmex)&&r.attack!=='melee'&&r.windup>0)){r.turn=0;}
+ if(r.charge||r.flame||r.dive||(r.attack==='stampede'&&r.windup>0)||(r.tlez&&r.attack!=='melee'&&r.windup>0)||r.spew||r.leap||r.flight||((r.belial||r.myrmex||r.sarg)&&r.attack!=='melee'&&r.windup>0)||r.sline){r.turn=0;}
  else if(desired!==r.face){r.turn+=dt;if(r.turn>=P.bossTurnDelay){r.face=desired;r.turn=0;}}else r.turn=0;
  r.cooldown=Math.max(0,r.cooldown-dt);r.stagger=Math.max(0,r.stagger-dt);
  if(r.myrmex){tickMyrmex(r,dt,player,worldWidth,buildings,env,hits);return hits;}
+ if(r.sarg){tickSarg(r,dt,player,worldWidth,env,hits);return hits;}
  if(r.belial&&!r.leap&&(r.under??0)<=0)r.y=standY(r,env);
  if(r.stagger<=0){
  if(r.windup>0){r.windup=Math.max(0,r.windup-dt);if(r.windup===0){
@@ -458,3 +473,54 @@ function tickVenom(r:Rival,dt:number,player:Rect,worldWidth:number,buildings:Bui
   p.t-=dt;if(p.t<=0){p.stacks--;p.t=MB.poisonStep;if(p.stacks<=0){p.stacks=0;p.t=0;p.tick=0;}}}}
 // Acid (and Tlézcatl's flame) kills his drones the way it kills wild ones: every drone within `rad` of (x, y). Returns how many.
 export function killRivalDrones(r:Rival,x:number,y:number,rad:number){if(!r.drones?.length)return 0;const r2=rad*rad,n=r.drones.length;r.drones=r.drones.filter(d=>(d.x-x)**2+(d.y-y)**2>=r2);return n-r.drones.length;}
+// ---- Sargathoth's kit (SARGATHOTH_BOSS). The tide: he barely moves, lays snares, lines the kaiju in, slams it when it arrives, and anchors (the holdfast).
+// Time a move's telegraph takes (for drawing and tests).
+export const sargTelegraph=(attack:Rival['attack'],full=false)=>attack==='line'?SB.lineTelegraph:attack==='undertow'?(full?SB.undertowFull:SB.undertowTelegraph):attack==='verdant'?SB.eruptCharge:P.bossTelegraph;
+// Starts a move's telegraph (also the debug hook's way in).
+export function beginSarg(r:Rival,move:Rival['attack']){r.attack=move;r.full=false;
+ if(move==='undertow'){r.combo=(r.combo??0)+1;r.full=r.combo%SB.fullEvery===0;}
+ if(move==='verdant')r.verdant=true;
+ r.windup=sargTelegraph(move,r.full);}
+// Tangled on the kaiju: a dose adds stacks (up to tangleMax) and restarts the clock.
+export function tangleKaiju(r:Rival,n:number){const k=r.ktangle;if(!k)return;k.stacks=Math.min(SB.tangleMax,k.stacks+n);k.t=SB.tangleSeconds;}
+// Anchors him now (the timer, water, or the debug hook).
+export function anchorSarg(r:Rival){r.anchor=SB.holdfastSeconds;r.anchorT=0;r.anchorDmg=0;r.anchors=(r.anchors??0)+1;}
+// The holdfast torn: staggered, and no anchoring for a while.
+export function tearHoldfast(r:Rival){if(!r.sarg)return;r.anchor=0;r.anchorDmg=0;r.tornCool=SB.holdfastCooldown;r.torn=(r.torn??0)+1;r.windup=0;r.sline=null;r.stagger=Math.max(r.stagger,SB.holdfastStagger);r.cooldown=Math.max(r.cooldown,SB.holdfastStagger+.5);}
+const sargArm=(r:Rival)=>({x:r.x+r.w/2+r.face*r.w*.4,y:r.y+r.h*.45});
+function tickSarg(r:Rival,dt:number,player:Rect,worldWidth:number,env:RivalEnv,hits:Hit[]){
+ r.clock=(r.clock??0)+dt;const pcx=player.x+player.w/2,rc=r.x+r.w/2,toward=pcx>=rc?1:-1,dx=Math.abs(pcx-rc);r.wet=!!env.wet;
+ r.y=groundAt(rc)-r.h;
+ // Tangled on the kaiju wears off a stack at a time.
+ const k=r.ktangle!;if(k.stacks>0){k.t-=dt;if(k.t<=0){k.stacks--;k.t=SB.tangleStep;if(k.stacks<=0){k.stacks=0;k.t=0;}}}
+ if(r.bloom){r.bloom.t+=dt;if(r.bloom.t>.9)r.bloom=null;}
+ // The holdfast: on a timer, or at once in water; in water it holds as long as he is in it and heals him.
+ r.tornCool=Math.max(0,(r.tornCool??0)-dt);
+ if((r.anchor??0)>0){r.anchor=r.wet?Math.max(r.anchor!,.25):Math.max(0,r.anchor!-dt);if(r.wet)r.hp=Math.min(r.maxHP,r.hp+SB.holdfastRegen*dt);if(r.anchor===0)r.anchorDmg=0;}
+ else{r.anchorT=(r.anchorT??0)+dt;if(r.tornCool<=0&&(r.wet||r.anchorT>=SB.holdfastEvery))anchorSarg(r);}
+ // The line in flight: out to its range (or the first touch of the kaiju), then back.
+ const l=r.sline;if(l){if(!l.back){l.len=Math.min(SB.lineRange,l.len+SB.lineSpeed*dt);const tx=l.x+l.dx*l.len,ty=l.y+l.dy*l.len,t=SB.lineTip;
+   if(overlaps({x:tx-t/2,y:ty-t/2,w:t,h:t},player)){l.hit=true;l.back=true;hits.push({damage:SB.lineDamage,strength:SB.lineReel,direction:-toward});tangleKaiju(r,SB.lineTangle);}
+   else if(l.len>=SB.lineRange||ty>groundAt(tx)+4)l.back=true;}
+  else{l.len-=SB.lineSpeed*1.5*dt;if(l.len<=0)r.sline=null;}}
+ if(r.stagger>0)return;
+ if(r.windup>0){r.windup=Math.max(0,r.windup-dt);if(r.windup>0)return;
+  if(r.attack==='line'){const a=sargArm(r),air=player.y+player.h<groundAt(pcx)-12,ax=pcx,ay=air?player.y+player.h*.5:player.y+player.h*.75,d=Math.hypot(ax-a.x,ay-a.y)||1;
+   r.sline={x:a.x,y:a.y,dx:(ax-a.x)/d,dy:(ay-a.y)/d,len:0,back:false,hit:false};r.stagger=SB.lineRecover;r.cooldown=SB.lineRecover+SB.lineCooldown;}
+  else if(r.attack==='undertow'){const zx=r.face>0?r.x+r.w*.5:r.x+r.w*.5-SB.undertowReach,zone={x:zx,y:r.y-20,w:SB.undertowReach,h:r.h+20};
+   if(overlaps(zone,player))hits.push({damage:SB.undertowDamage*(r.full?SB.fullDamage:1),strength:SB.undertowKnock,direction:r.face});
+   if(r.full)for(let n=0;n<SB.fullSnares;n++)r.snareReq!.push(Math.max(20,Math.min(worldWidth-20,rc+r.face*(SB.undertowReach+n*SB.fullSpread))));
+   r.bloom={x:rc+r.face*SB.undertowReach*.6,y:r.y+r.h,t:0};r.stagger=SB.undertowRecover;r.cooldown=SB.undertowRecover+SB.undertowCooldown;}
+  else if(r.attack==='verdant'){r.bloom={x:rc,y:r.y+r.h,t:0};
+   if(dx<=SB.eruptReach&&player.y+player.h>r.y-60){hits.push({damage:SB.eruptDamage,strength:SB.eruptPull,direction:-toward});tangleKaiju(r,SB.eruptTangle);}
+   for(let n=0;n<SB.eruptSnares;n++){const f=(n+.5)/SB.eruptSnares*2-1;r.snareReq!.push(Math.max(20,Math.min(worldWidth-20,rc+f*SB.eruptReach)));}
+   r.stagger=SB.eruptRecover;r.cooldown=SB.eruptRecover+1;}
+  return;}
+ // He walks toward a kaiju out of slam range, slowly; never while anchored.
+ if(dx>SB.undertowRange&&(r.anchor??0)<=0){r.x=Math.max(0,Math.min(worldWidth-r.w,r.x+toward*SB.walk*dt));r.y=groundAt(r.x+r.w/2)-r.h;}
+ // Snares: one by his feet toward the kaiju, one in front of the kaiju.
+ r.snareT=(r.snareT??0)+dt;if(r.snareT>=SB.snareEvery){r.snareT=0;r.snareReq!.push(rc+toward*SB.snareNear,Math.max(20,Math.min(worldWidth-20,pcx-toward*SB.snareAhead)));}
+ if(r.cooldown>0)return;
+ const frac=r.hp/r.maxHP,above=r.y-(player.y+player.h);
+ const move:Rival['attack']|null=!r.verdant&&frac<SB.eruptBelow?'verdant':dx<=SB.undertowRange?'undertow':dx>=SB.lineMin&&dx<=SB.lineRange&&above<=SB.lineAirReach?'line':null;
+ if(move)beginSarg(r,move);}
