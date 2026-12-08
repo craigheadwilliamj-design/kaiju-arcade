@@ -153,3 +153,12 @@ also keeps him clearly his own monster rather than a blue-beam lookalike. No oth
   own arc (`RAVE_BEAMS`), so between them they rake up, down, ahead and behind. Each is a Fission Beam line (stops at the first building or
   the street) hitting raveDamage every raveTick. As the settle starts they cut out in the final flare: raveFlareDamage once to everything
   within raveFlareRange of his chest. Like every Ultimate, its damage never refills the meter.
+
+## Stage 2 art (started)
+
+- **Look:** he stands up. Same green hide, rust-orange plates, tan ribbed belly and yellow eye as Stage 1, but upright on
+  thick hind legs with a deep chest, bigger plates climbing to the back of the head, a longer tail and the jaws open.
+- **Base:** the designer's art keyed with `tools/key_render.py --square` (grid 9.970 x 9.970; the unforced y period locked onto
+  8.055 and stretched him tall, and Stage 1's 10.355 x 9.810 squashed him to 137x100). A 143x98 sprite at x=56, feet on row 191
+  of a 256x192 frame, ratio 1.459 against the art's 1.446: `AT2_NATIVE={scale:143/256,anchor:56+128*143/256}` once strips land.
+  Not registered in `SPRITES` yet (designer review first).
