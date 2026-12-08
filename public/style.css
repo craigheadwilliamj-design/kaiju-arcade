@@ -12,3 +12,36 @@
 .move{display:grid;grid-template-columns:190px 1fr;gap:12px;align-items:start;padding:7px 0;border-bottom:1px solid #26302d}.move-keys{display:flex;flex-wrap:wrap;align-items:center;gap:3px}.move-keys kbd{min-width:22px;padding:4px 5px;font-size:9px}.move-keys i{font-style:normal;color:#8e9c94;font-size:10px;padding:0 1px}
 .move b{display:block;font-size:11px;color:#f1edda;letter-spacing:1px;margin-bottom:2px}.move span{font-size:10px;color:#b6c2ba;line-height:1.5}
 @media(max-width:760px){.move{grid-template-columns:110px 1fr;gap:8px;padding:5px 0}.move-list{max-height:44vh}.move span{font-size:8px}.move b{font-size:9px}.move-keys kbd{min-width:16px;padding:2px 3px;font-size:8px}.moves-tabs button{padding:5px 10px}}
+
+/* ---- Touch screens (body.touch, set by src/game.ts): the game fills the screen, the page around it hides, and src/touch.ts draws the controls. */
+body.touch{overflow:hidden;overscroll-behavior:none;touch-action:manipulation;-webkit-user-select:none;user-select:none}
+body.touch header,body.touch .chapter,body.touch .below,body.touch .controls,body.touch footer{display:none}
+body.touch main{margin:0;padding:0;max-width:none}
+body.touch #frame{position:fixed;inset:0;width:100vw!important;height:100vh;height:100dvh;aspect-ratio:auto;border:0;box-shadow:none;background:#070a0a;display:flex;align-items:center;justify-content:center}
+body.touch #game{width:min(100vw,177.78vh);height:min(100vh,56.25vw);width:min(100vw,177.78dvh);height:min(100dvh,56.25vw)}
+#rotate{display:none}
+@media (orientation:portrait){body.touch #rotate{display:flex;position:fixed;inset:0;z-index:50;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:#101516;text-align:center;padding:30px}#rotate b{font:900 34px/1 'Barlow Condensed',Impact,sans-serif;letter-spacing:1px;color:#f1edda}#rotate small{font-size:11px;color:#9ca79d;letter-spacing:1px}#rotate .crystal{margin:0;font-size:40px;display:inline-block;transform:rotate(90deg)}}
+/* The controls: one unit (--u) is 1% of the short side, capped so a tablet's buttons stay thumb-sized. Layout per the mobile mockup. */
+#touch{--u:min(1vmin,5.2px);position:fixed;inset:0;z-index:30;pointer-events:none;touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;font-family:'Barlow Condensed',Impact,sans-serif}
+#touch[hidden],#touch [hidden]{display:none}
+#touch button{pointer-events:auto;touch-action:none;position:absolute;border-radius:50%;padding:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;background:rgba(14,20,21,.5);border:2px solid rgba(229,231,220,.5);color:#edf0e5;font:800 calc(var(--u)*3.4) 'Barlow Condensed',Impact,sans-serif;letter-spacing:1px;box-shadow:none}
+#touch button:hover{background:rgba(14,20,21,.5);border-color:rgba(229,231,220,.5)}
+#touch button.on{background:rgba(200,239,120,.45);border-color:#e0ff9f;transform:scale(.94)}
+#touch button small{font:600 calc(var(--u)*2) 'IBM Plex Mono',monospace;color:#b6c2ba;letter-spacing:0}
+.t-pause{left:calc(var(--u)*5 + env(safe-area-inset-left));top:calc(var(--u)*4.4);width:calc(var(--u)*9);height:calc(var(--u)*9);border-radius:calc(var(--u)*2.4)!important;font-size:calc(var(--u)*3.2)!important}
+.t-jump{right:calc(var(--u)*8.9 + env(safe-area-inset-right));bottom:calc(var(--u)*11.1);width:calc(var(--u)*20.5);height:calc(var(--u)*20.5);border-color:#c8ef78!important;background:rgba(200,239,120,.2)!important;font-size:calc(var(--u)*4.4)!important}
+.t-light{right:calc(var(--u)*34.9 + env(safe-area-inset-right));bottom:calc(var(--u)*11.8);width:calc(var(--u)*16.4);height:calc(var(--u)*16.4);font-size:calc(var(--u)*3.6)!important}
+.t-heavy{right:calc(var(--u)*27.4 + env(safe-area-inset-right));bottom:calc(var(--u)*32.3);width:calc(var(--u)*16.4);height:calc(var(--u)*16.4);font-size:calc(var(--u)*3.6)!important}
+.t-ranged{right:calc(var(--u)*8.5 + env(safe-area-inset-right));bottom:calc(var(--u)*37.1);width:calc(var(--u)*14.4);height:calc(var(--u)*14.4);font-size:calc(var(--u)*3.1)!important}
+.t-grab{right:calc(var(--u)*55 + env(safe-area-inset-right));bottom:calc(var(--u)*6.3);width:calc(var(--u)*14);height:calc(var(--u)*14);font-size:calc(var(--u)*3.1)!important}
+.t-ult{right:calc(var(--u)*7.2 + env(safe-area-inset-right));bottom:calc(var(--u)*56.9);width:calc(var(--u)*14.4);height:calc(var(--u)*14.4);border:0!important;background:conic-gradient(#c8ef78 var(--fill,0deg),rgba(229,231,220,.22) 0)!important;font-size:calc(var(--u)*3.3)!important}
+.t-ult::before{content:'';position:absolute;inset:calc(var(--u)*.9);border-radius:50%;background:rgba(14,20,21,.82)}
+.t-ult>*{position:relative}
+.t-ult.ready{box-shadow:0 0 calc(var(--u)*3) rgba(200,239,120,.65)!important}.t-ult.ready small{color:#c8ef78}
+.t-super{right:calc(var(--u)*25.6 + env(safe-area-inset-right));bottom:calc(var(--u)*54.2);width:calc(var(--u)*12.3);height:calc(var(--u)*12.3);border-color:#f48bbf!important;background:rgba(244,139,191,.28)!important;box-shadow:0 0 calc(var(--u)*3.5) rgba(244,139,191,.6)!important;font-size:calc(var(--u)*2.9)!important}.t-super small{color:#f7c3dc!important}
+.t-zone{position:absolute;left:0;bottom:0;width:44vw;height:76vh;pointer-events:auto;touch-action:none}
+.t-stick{position:absolute;left:calc(var(--u)*10.6 + env(safe-area-inset-left));bottom:calc(var(--u)*11.1);width:calc(var(--u)*31.5);height:calc(var(--u)*31.5);border-radius:50%;background:rgba(14,20,21,.4);border:2px solid rgba(229,231,220,.32);opacity:.75}
+.t-stick.active{opacity:1}
+.t-stick span{position:absolute;font:600 calc(var(--u)*1.9) 'IBM Plex Mono',monospace;color:#b6c2ba}
+.t-up{top:calc(var(--u)*1.6);left:50%;transform:translateX(-50%)}.t-down{bottom:calc(var(--u)*1.6);left:50%;transform:translateX(-50%)}.t-left{left:calc(var(--u)*2);top:50%;transform:translateY(-50%)}.t-right{right:calc(var(--u)*2);top:50%;transform:translateY(-50%)}
+.t-knob{position:absolute;left:50%;top:50%;width:calc(var(--u)*13);height:calc(var(--u)*13);margin:calc(var(--u)*-6.5) 0 0 calc(var(--u)*-6.5);border-radius:50%;background:rgba(200,239,120,.82);border:2px solid #e0ff9f;box-shadow:0 0 calc(var(--u)*3) rgba(200,239,120,.4)}
