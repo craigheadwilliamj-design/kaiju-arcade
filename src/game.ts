@@ -30,6 +30,7 @@ import {hitParts,solidParts,partHit,hitsBox,partAt,circleHits,topAt,roofUnder,ne
 import type {HitPart,Part} from './hitbox.ts';
 import {moveList,hudScore,ROSTER,ENDINGS,INTRO_DURATION,INTRO_SCENES,introScene,selectable,validFreePlay,canViewEnding,endingFor,loadPresentationArt,loadKaijuArt,loadBossArt,hasSprite,hasAnim,framePoint,holdPoint,holdBite,aimTime,spinFrom,animDuration,animImpact,drawSilhouette,drawMenuBackdrop,drawIntro,drawEnding} from './presentation.ts';
 import type {FreePlayChoice} from './presentation.ts';
+import {createTouch,touchDevice} from './touch.ts';
 const canvas=document.querySelector<HTMLCanvasElement>('#game')!;
 const ctx=canvas.getContext('2d')!;ctx.imageSmoothingEnabled=false;
 // The game draws in 960x540 units, but the canvas holds a whole number of device pixels per unit (enough to cover its on-screen
@@ -37,7 +38,7 @@ const ctx=canvas.getContext('2d')!;ctx.imageSmoothingEnabled=false;
 // which left ragged edges and stray pixels on enlarged art (Stage 3).
 let res=0;
 function fitCanvas(){if(!canvas.getBoundingClientRect||!ctx.setTransform)return; // headless test canvas
- const n=Math.max(1,Math.min(4,Math.ceil(canvas.getBoundingClientRect().width*(window.devicePixelRatio||1)/960-.02)));
+ const n=Math.max(1,Math.min(touchUI()?2:4,Math.ceil(canvas.getBoundingClientRect().width*(window.devicePixelRatio||1)/960-.02)));
  if(n!==res){res=n;canvas.width=960*n;canvas.height=540*n;}ctx.setTransform(n,0,0,n,0,0);ctx.imageSmoothingEnabled=false;}
 const overlay=document.querySelector<HTMLDivElement>('#overlay')!;
 type Mode='title'|'playing'|'paused'|'confirm'|'results'|'gameover'|'setup'|'progress'|'scores'|'conquered'|'intro'|'selection'|'freeplay-select'|'gallery'|'ending'|'settings';
@@ -51,13 +52,16 @@ let freeChoice:FreePlayChoice={kaiju:'Mogurodon',city:0,boss:'Mogurodon'};
 let introElapsed=0,introCount=0,introIndex=-1,endingName='Mogurodon',endingSource:'gallery'|'completion'='gallery';
 function bossName(){return session==='freeplay'?freeChoice.boss:CITIES[cityIndex].boss;}
 function ultimateLabel(){return activeKaiju==='Mogurodon'?'SEISMIC RUPTURE':activeKaiju==='Kaiban'?'STAMPEDE':activeKaiju==='Tlézcatl'?'ERUPTION':activeKaiju==='Belial'?'ACID DELUGE':activeKaiju==='Myrmex'?'THE SWARM':activeKaiju==='Sargathoth'?'VERDANT ERUPTION':activeKaiju==='Atomotitan'?'ATOM RAVE':'ULTIMATE PREVIEW';}
-const DISPLAY_KEY='kaiju-arcade:display:v1';let display={integer:false,shake:true};
-try{const saved=JSON.parse(storage?.getItem(DISPLAY_KEY)||'null');if(saved?.version===1)display={integer:!!saved.integer,shake:saved.shake!==false};}catch{}
+const DISPLAY_KEY='kaiju-arcade:display:v1';type TouchPref='auto'|'on'|'off';let display={integer:false,shake:true,touch:'auto' as TouchPref};
+try{const saved=JSON.parse(storage?.getItem(DISPLAY_KEY)||'null');if(saved?.version===1)display={integer:!!saved.integer,shake:saved.shake!==false,touch:['on','off'].includes(saved.touch)?saved.touch:'auto'};}catch{}
+// Touch controls (src/touch.ts): on for phones and tablets unless Settings say otherwise; ?touch=1 in the address forces them on.
+const touchForced=(()=>{try{return new URLSearchParams(location.search).get('touch')==='1';}catch{return false;}})();
+function touchUI(){return touchForced||display.touch==='on'||display.touch==='auto'&&touchDevice();}
 const DEV_KEY='kaiju-arcade:dev:v1';let devUnlock=false;try{devUnlock=JSON.parse(storage?.getItem(DEV_KEY)||'null')?.unlockAll===true;}catch{}
 function setDev(v:boolean){devUnlock=v;try{storage?.setItem(DEV_KEY,JSON.stringify({unlockAll:v}));}catch{}}
 // Dev toggle: a view of the save with every kaiju, city and secret unlocked. Never persisted; progress writes still use the real `permanent`.
 function access():Permanent{return devUnlock?{...permanent,unlocked:[...KAIJU],conquered:[...CAMPAIGN],secrets:secretIds(),gallery:[...KAIJU]}:permanent;}
-function applyDisplay(){const frame=document.querySelector<HTMLElement>('#frame')!;if(display.integer){const space=Math.max(0,Math.min(1160,(window.innerWidth||960)-40)),factor=Math.floor(space/960);frame.style.width=factor>=1?`${960*factor}px`:'';}else frame.style.width='';}
+function applyDisplay(){const frame=document.querySelector<HTMLElement>('#frame')!;document.body?.classList.toggle('touch',touchUI());if(display.integer){const space=Math.max(0,Math.min(1160,(window.innerWidth||960)-40)),factor=Math.floor(space/960);frame.style.width=factor>=1?`${960*factor}px`:'';}else frame.style.width='';}
 function saveDisplay(){try{storage?.setItem(DISPLAY_KEY,JSON.stringify({version:1,...display}));}catch{}applyDisplay();}
 let cityIndex=0,blockIndex=0,block=LEVELS[0][0],worldWidth=levelWidth(block);
 // The mood the level is drawn in: the city's own, or the night mood on a level that sets `night` (Times Square). Read wherever the mood is.
@@ -2068,8 +2072,8 @@ function galleryScreen(){mode='gallery';panel(`<div class="eyebrow">CAMPAIGN COM
  ENDINGS.forEach((e,i)=>document.querySelector(`#ending-${i}`)!.addEventListener('click',()=>{if(canViewEnding(access(),e.name))endingScreen(e.name,'gallery');}));document.querySelector('#back')!.addEventListener('click',title);
 }
 function endingScreen(name:string,source:'gallery'|'completion'){if(!canViewEnding(access(),name))return;mode='ending';endingName=name;endingSource=source;const e=endingFor(name);panel(`<div class="ending-copy"><div class="eyebrow">${name.toUpperCase()} / CAMPAIGN ENDING</div><h1>${e.title}</h1><p>${e.epilogue||'Original epilogue not yet supplied.'}</p><p class="asset-notice">TEMPORARY ILLUSTRATION · FINAL ART PENDING</p><button id="ending-back" class="primary">${source==='gallery'?'BACK TO GALLERY':'LOCAL TOP 10'}</button><button id="back">MAIN MENU</button></div>`,true);document.querySelector('#ending-back')!.addEventListener('click',()=>source==='gallery'?galleryScreen():scoresScreen());document.querySelector('#back')!.addEventListener('click',title);}
-function settingsScreen(){mode='settings';panel(`<div class="eyebrow">DISPLAY / FIXED KEYBOARD CONTROLS</div><h1>SETTINGS.</h1><div class="settings-fields"><label><input id="integer-scale" type="checkbox" ${display.integer?'checked':''}> Integer pixel scaling when space permits</label><label><input id="screen-shake" type="checkbox" ${display.shake?'checked':''}> Screen shake</label><label><input id="dev-unlock" type="checkbox" ${devUnlock?'checked':''}> DEV: unlock all kaiju, cities &amp; secrets (Free Play, gallery)</label></div><button id="settings-fullscreen" class="primary">TOGGLE FULLSCREEN</button><div id="display-status" role="status" aria-live="polite"></div><button id="back">MAIN MENU</button><p>Game always keeps its 16:9 aspect ratio.<br>No audio assets yet; audio controls are deferred.</p>`);
- document.querySelector<HTMLInputElement>('#integer-scale')!.addEventListener('change',e=>{display.integer=(e.target as HTMLInputElement).checked;saveDisplay();});document.querySelector<HTMLInputElement>('#screen-shake')!.addEventListener('change',e=>{display.shake=(e.target as HTMLInputElement).checked;saveDisplay();});document.querySelector<HTMLInputElement>('#dev-unlock')!.addEventListener('change',e=>setDev((e.target as HTMLInputElement).checked));document.querySelector('#settings-fullscreen')!.addEventListener('click',toggleFullscreen);document.querySelector('#back')!.addEventListener('click',title);
+function settingsScreen(){mode='settings';panel(`<div class="eyebrow">DISPLAY / CONTROLS</div><h1>SETTINGS.</h1><div class="settings-fields"><label><input id="integer-scale" type="checkbox" ${display.integer?'checked':''}> Integer pixel scaling when space permits</label><label><input id="screen-shake" type="checkbox" ${display.shake?'checked':''}> Screen shake</label><label>Touch controls <select id="touch-pref"><option value="auto" ${display.touch==='auto'?'selected':''}>Auto (${touchDevice()?'touch screen found':'no touch screen'})</option><option value="on" ${display.touch==='on'?'selected':''}>On</option><option value="off" ${display.touch==='off'?'selected':''}>Off</option></select></label><label><input id="dev-unlock" type="checkbox" ${devUnlock?'checked':''}> DEV: unlock all kaiju, cities &amp; secrets (Free Play, gallery)</label></div><button id="settings-fullscreen" class="primary">TOGGLE FULLSCREEN</button><div id="display-status" role="status" aria-live="polite"></div><button id="back">MAIN MENU</button><p>Game always keeps its 16:9 aspect ratio.<br>No audio assets yet; audio controls are deferred.</p>`);
+ document.querySelector<HTMLSelectElement>('#touch-pref')!.addEventListener('change',e=>{display.touch=(e.target as HTMLSelectElement).value as TouchPref;saveDisplay();});document.querySelector<HTMLInputElement>('#integer-scale')!.addEventListener('change',e=>{display.integer=(e.target as HTMLInputElement).checked;saveDisplay();});document.querySelector<HTMLInputElement>('#screen-shake')!.addEventListener('change',e=>{display.shake=(e.target as HTMLInputElement).checked;saveDisplay();});document.querySelector<HTMLInputElement>('#dev-unlock')!.addEventListener('change',e=>setDev((e.target as HTMLInputElement).checked));document.querySelector('#settings-fullscreen')!.addEventListener('click',toggleFullscreen);document.querySelector('#back')!.addEventListener('click',title);
 }
 async function toggleFullscreen(){try{if(document.fullscreenElement)await document.exitFullscreen();else await document.querySelector('#frame')!.requestFullscreen();}catch{action='FULLSCREEN UNAVAILABLE';actionTime=2;const status=document.querySelector('#display-status');if(status)status.textContent='Fullscreen is not available here. Browser-fit display remains active.';}}
 
@@ -2163,7 +2167,10 @@ function pause(){if(mode!=='playing')return;mode='paused';keys.clear();cancelCha
 }
 function pauseAgain(){mode='playing';pause();}
 // Pause → Moves & Controls: the active kaiju's signature moves and shared combat (Moves tab), movement and climbing (Controls tab).
-const keyCaps=(keys:string)=>keys.split(' › ').map(step=>step.split('+').map(held=>held.split('/').map(k=>`<kbd>${k}</kbd>`).join('<i>/</i>')).join('<i>+</i>')).join('<i>›</i>');
+// On touch screens the same lists name the on-screen controls: ▲▼◀▶ the stick, the rest the buttons (an air slam is down + Light there).
+const TOUCH_CAPS:Record<string,string>={A:'◀',D:'▶',W:'▲',S:'▼',SPACE:'JUMP',SHIFT:'RUN',J:'LIGHT',K:'HEAVY',L:'RANGED',H:'GRAB',U:'ULT',I:'SUPER',ESC:'Ⅱ'};
+const capOf=(k:string)=>touchUI()?TOUCH_CAPS[k]??k:k;
+const keyCaps=(keys:string)=>(touchUI()?keys.replace(/SPACE › S(?![+\w])/g,'SPACE › S+J'):keys).split(' › ').map(step=>step.split('+').map(held=>held.split('/').map(k=>`<kbd>${capOf(k)}</kbd>`).join('<i>/</i>')).join('<i>+</i>')).join('<i>›</i>');
 function movesPanel(tab:'moves'|'controls'){const list=moveList(activeKaiju)[tab];
  panel(`<div class="eyebrow">${activeKaiju.toUpperCase()} · STAGE ${combat.stage}</div><h1>${tab==='moves'?'MOVES':'CONTROLS'}</h1>
  <div class="moves-tabs"><button id="tab-moves" class="${tab==='moves'?'active':''}">MOVES</button><button id="tab-controls" class="${tab==='controls'?'active':''}">CONTROLS</button></div>
@@ -3777,7 +3784,12 @@ window.addEventListener('keydown',e=>{
  // ` toggles the hitbox overlay: every building part outlined (cyan solid, pink hit-only spire).
  if(k==='Backquote'&&!e.repeat){showHitboxes=!showHitboxes;return;}
  if(k==='Escape'&&!e.repeat){if(mode==='playing')pause();else if(mode==='paused')resume();return;}
- if(mode!=='playing'||drownLocked()||drainDive)return;keys.add(k);if(e.repeat)return;
+ press(k,e.repeat);
+});
+// One key going down, from the keyboard or the touch controls (src/touch.ts sends the same codes). `touch`: from the on-screen
+// controls, where a stray thumb on the stick should not dive, so down in the air only dives with Light (down + Light).
+function press(k:string,repeat=false,touch=false){
+ if(mode!=='playing'||drownLocked()||drainDive)return;keys.add(k);if(repeat)return;
  // Caught in a boss snare: jump tears free, mashing move or attack keys works it loose.
  if(playerSnared>0){if(k==='Space')playerSnared=0;else if(['KeyA','KeyD','KeyJ','KeyK','KeyL'].includes(k))snareMash();}
  // Double-tap A/D: start running (with a dash burst); the run stays latched until both are released.
@@ -3789,8 +3801,9 @@ window.addEventListener('keydown',e=>{
  // Myrmex: Space in the air spends a wing-beat jump (the flap strip plays over the air loop).
  else if(k==='Space'&&isMyrmex()&&!player.grounded&&!clingTo&&!dive&&!roll&&!jet&&!held&&airJumps>0&&canAct(combat)&&!combat.charging){airJumps--;player.vy=-jumpVelocity()*MV.myrmexAirJump;
   if(loopAnim==='jumpAir'&&!attack){loopIntro=animDuration(activeKaiju,'jumpFlap',combat.stage)>0?'jumpFlap':'jumpRise';loopT=0;}action=airJumps?'WING BEAT':'WING BEAT · LAST';actionTime=.5;}
- // S in the air: slam dive.
- if(k==='KeyS'&&!player.grounded&&!clingTo&&startDive())return;
+ // S in the air: slam dive (touch: down + Light).
+ if(k==='KeyS'&&!touch&&!player.grounded&&!clingTo&&startDive())return;
+ if(k==='KeyJ'&&touch&&keys.has('KeyS')&&!player.grounded&&!clingTo&&startDive())return;
  // S on a storm-drain grate (Paris, `drains`): the drain dive, for the four that fit.
  if(k==='KeyS'&&player.grounded&&startDrain())return;
  if((k==='KeyA'||k==='KeyD')&&dive)dive.dir=k==='KeyD'?1:-1;
@@ -3804,7 +3817,13 @@ window.addEventListener('keydown',e=>{
  if(k==='KeyH'){tryGrab();return;}
  if(k==='KeyL'&&activeKaiju==='Sargathoth'&&kline&&reelLine())return;
  if(k==='KeyJ')performStrike(light(combat));if(k==='KeyK')beginHeavy(combat);if(k==='KeyL')performStrike(ranged(combat));if(k==='KeyU')useUltimate();if(k==='KeyI')useSuper();
-});window.addEventListener('keyup',e=>{keys.delete(e.code);if(!keys.has('KeyA')&&!keys.has('KeyD'))runLatch=false;if(e.code==='KeyK'&&mode==='playing')performStrike(releaseHeavy(combat));});window.addEventListener('blur',pause);document.addEventListener('visibilitychange',()=>{if(document.hidden)pause();});
+}
+function release(k:string){keys.delete(k);if(!keys.has('KeyA')&&!keys.has('KeyD'))runLatch=false;if(k==='KeyK'&&mode==='playing')performStrike(releaseHeavy(combat));}
+// On a touch screen the first tap asks for fullscreen in landscape (Android; iOS has no page fullscreen: Add to Home Screen does it).
+document.addEventListener('pointerdown',()=>{if(!touchUI()||document.fullscreenElement||!document.documentElement.requestFullscreen)return;
+ document.documentElement.requestFullscreen().then(()=>(screen.orientation as ScreenOrientation&{lock?:(o:string)=>Promise<void>}).lock?.('landscape')).catch(()=>{});},{once:true});
+const touchCtl=createTouch(document.body,{down:c=>press(c,false,true),up:release,pause,isDown:c=>keys.has(c)});
+window.addEventListener('keyup',e=>release(e.code));window.addEventListener('blur',pause);document.addEventListener('visibilitychange',()=>{if(document.hidden)pause();});
 document.querySelector('#fullscreen')!.addEventListener('click',toggleFullscreen);
 function update(dt:number){
  time+=dt;if(mode==='intro'){introElapsed+=dt;if(introElapsed>=INTRO_DURATION)finishIntro();else if(introScene(introElapsed)!==introIndex)introPanel();return;}if(mode!=='playing')return;
@@ -4843,10 +4862,14 @@ function monster(x:number,y:number,face:number,crouched:boolean,pose:number){
  const arm=pose>0?22:0;rect(6+arm,-h+38,21,13,'#525e51');for(let n=0;n<3;n++)rect(23+arm+n*3,-h+35+n*5,10,3,'#e4d8b7');
  ctx.restore();
 }
-function hud(){const ink=CITIES[cityIndex].ink;
- rect(0,0,960,72,'#15262c');rect(0,71,960,2,'#aabe9b');rect(20,18,4,35,'#f08bbf');text(activeKaiju.toUpperCase(),35,31,15);text(`STAGE 0${combat.stage}${combat.superTime>0?' / SUPER':''}`,35,49,9,'#8fa39e');
+// On touch screens the thumbs cover the bottom corners, so the meters row moves up into a taller top bar (TOUCH_BAR deeper) and the
+// panels under it move down with it.
+const TOUCH_BAR=28;
+function hud(){const ink=CITIES[cityIndex].ink,T=touchUI(),hy=T?TOUCH_BAR:0;
+ rect(0,0,960,72+hy,'#15262c');rect(0,71+hy,960,2,'#aabe9b');if(T)rect(20,73,920,1,'#2a3d41');rect(20,18,4,35,'#f08bbf');text(activeKaiju.toUpperCase(),35,31,15);text(`STAGE 0${combat.stage}${combat.superTime>0?' / SUPER':''}`,35,49,9,'#8fa39e');
  text('DISTRICT DESTRUCTION',330,23,9,'#a4b6a8');rect(330,34,290,11,'#334744');rect(330,34,290*destruction(buildings),11,'#c8ed82');rect(330+290*.75,31,2,17,'#f3a2c9');text('75%',330+290*.75,59,9,'#f3a2c9','center');text(`${Math.round(destruction(buildings)*100)}%`,635,45,17,'#c8ed82');
- text('SCORE',746,23,9,'#a4b6a8');text(hudScore(netScore()),746,47,21);text(`${CITIES[cityIndex].code} / ${String(blockIndex+1).padStart(2,'0')}`,938,28,11,'#e4e7d1','right');text('ESC Ⅱ',938,49,10,'#9aaea2','right');
+ text('SCORE',746,23,9,'#a4b6a8');text(hudScore(netScore()),746,47,21);text(`${CITIES[cityIndex].code} / ${String(blockIndex+1).padStart(2,'0')}`,938,28,11,'#e4e7d1','right');if(!T)text('ESC Ⅱ',938,49,10,'#9aaea2','right');
+ if(T)meters(91);ctx.save();ctx.translate(0,hy);
  rect(20,86,260,24,'#213a40');text(session!=='drill'?`${String(blockIndex+1).padStart(2,'0')} ${block.name.toUpperCase()}`:`DRILL / RESPONSE TIER ${military.tier}`,30,102,9,'#e4e7d1');text(`HOSTILES ${military.units.length} / ${M.caps[military.tier-1]}`,30,124,9,ink);
  if(objective||rival){const value=objective?objective.hp/objective.maxHP:rival!.hp/rival!.maxHP;const label=objective?(objective.art==='crystal'?'STRONGHOLD CRYSTAL':objective.label):`${bossName().toUpperCase()} / M4 RIVAL`;text(label,330,94,10,ink);rect(330,101,300,6,'#6b8c83');rect(330,101,300*value,6,'#e9a0c8');text(objective?.shattered?(objective.art==='crystal'?'CRYSTAL SHATTERED':'DESTROYED'):`${Math.ceil(objective?.hp??rival!.hp)} HP`,650,107,10,ink);
   if(!objective&&rival?.sarg&&block.finale?.holdfast&&(rival.anchor??0)>0){const k=Math.min(1,(rival.anchorDmg??0)/SB.holdfastBreak);rect(330,111,300,5,'#1d3a2c');rect(330,111,300*k,5,'#4bd98a');text('HOLDFAST',650,117,8,'#2f6b4a');}}
@@ -4862,9 +4885,9 @@ function hud(){const ink=CITIES[cityIndex].ink;
  // Belial's acid on the kaiju: stacks (each raises the damage it takes), in the panel and over its head.
  if(rival?.sarg&&(rival.ktangle?.stacks??0)>0){const n=rival.ktangle!.stacks,y=(rival.myrmex?0:0);rect(20,132+y,260,20,'#1d3a2c');text('TANGLED',30,146+y,9,'#a8f0c4');for(let k=0;k<SB.tangleMax;k++)rect(100+k*22,138+y,18,8,k<n?'#4bd98a':'#2e4a3a');text(`-${Math.round(SB.tangleSlow*n*100)}% SPEED`,170,146+y,8,'#e0ffe9');}
  if(rival?.myrmex&&(rival.kpois?.stacks??0)>0){const n=rival.kpois!.stacks;rect(20,132,260,20,'#33203f');text('POISONED',30,146,9,'#f0a8ff');for(let k=0;k<MB.poisonMax;k++)rect(100+k*22,138,18,8,k<n?'#d94bff':'#4a3452');text(`-${(MB.poisonDamage*n/MB.poisonTick).toFixed(1)} HP/S`,170,146,8,'#fbe0ff');
-  {const x=screenX(player.x+bodyWidth()/2),y=Math.max(100,screenY(player.y)-36);for(let k=0;k<MB.poisonMax;k++)rect(x-30+k*20,y,16,5,k<n?'#d94bff':'#4a3452');text(`POISON x${n}`,x,y-5,8,'#fbe0ff','center');}}
+  {const x=screenX(player.x+bodyWidth()/2),y=Math.max(100,screenY(player.y)-36-hy);for(let k=0;k<MB.poisonMax;k++)rect(x-30+k*20,y,16,5,k<n?'#d94bff':'#4a3452');text(`POISON x${n}`,x,y-5,8,'#fbe0ff','center');}}
  if(rival?.belial&&(rival.kcorr?.stacks??0)>0){const n=rival.kcorr!.stacks,pct=Math.round(BB.corrodeVuln*n*100);rect(20,132,260,20,'#213a40');text('CORRODED',30,146,9,'#c8ed82');for(let k=0;k<BB.corrodeMax;k++)rect(100+k*22,138,18,8,k<n?'#b8e63a':'#334744');text(`+${pct}% DAMAGE TAKEN`,170,146,8,'#ecffc0');
-  {const x=screenX(player.x+bodyWidth()/2),y=Math.max(100,screenY(player.y)-36);for(let k=0;k<BB.corrodeMax;k++)rect(x-30+k*20,y,16,5,k<n?'#b8e63a':'#334744');text(`CORRODED x${n}`,x,y-5,8,'#ecffc0','center');}}
+  {const x=screenX(player.x+bodyWidth()/2),y=Math.max(100,screenY(player.y)-36-hy);for(let k=0;k<BB.corrodeMax;k++)rect(x-30+k*20,y,16,5,k<n?'#b8e63a':'#334744');text(`CORRODED x${n}`,x,y-5,8,'#ecffc0','center');}}
  {const cut=[['1','WEST'],['-1','EAST']].filter(([k])=>military.cutOff[k]>0).map(([k,n])=>`${n} CUT OFF ${Math.ceil(military.cutOff[k])}s`);if(cut.length)text(cut.join(' · '),150,124,9,ink);}
  if(alert>0){const col=['#e0b04a','#ef7d3a','#ff3b5c'][alert-1];rect(20,160,260,18,'#213a40');text(`ALERT · ${RS.labels[alert-1]}`,30,173,9,col);for(let k=0;k<3;k++)rect(200+k*24,166,18,6,k<alert?col:'#334744');}
  // Rampage gauge: heat with the multiplier thresholds marked; the label pops when a new level is reached.
@@ -4872,12 +4895,12 @@ function hud(){const ink=CITIES[cityIndex].ink;
   rect(20,132,260,24,'#213a40');if(pop>0){ctx.globalAlpha=pop*.5;rect(20,132,260,24,col);ctx.globalAlpha=1;}
   text(lv===4?'UNSTOPPABLE':'RAMPAGE',30,148,9,lv?col:'#8fa39e');text(`×${Y.rampageMult[lv]}`,128,149,12+Math.round(pop*4),lv?col:'#c5cabb','right');
   rect(138,141,132,6,'#334744');rect(138,141,132*k,6,col);for(const t of Y.rampageLevels.slice(1))rect(138+132*t/100,139,1,10,'#e4e7d1');}
- if(objectiveOpen()){text(openLayout()?'EXITS OPEN ← →':'EXIT OPEN →',935,103,13,ink,'right');if(camera<worldWidth-viewW()-30)text('EAST →',925,275,12,ink,'right');if(openLayout()&&camera>30)text('← WEST',35,275,12,ink);}
- else if(time<8&&mode==='playing')text('ESC: PAUSE  ·  MOVES & CONTROLS',480,416,11,'#f7f0cd','center');
+ if(objectiveOpen()){text(openLayout()?'EXITS OPEN ← →':'EXIT OPEN →',935,103,13,ink,'right');if(camera<worldWidth-viewW()-30)text('EAST →',T?680:925,275,12,ink,'right');if(openLayout()&&camera>30)text('← WEST',35,275,12,ink);}
+ else if(time<8&&mode==='playing')text(T?'Ⅱ PAUSE  ·  MOVES & CONTROLS':'ESC: PAUSE  ·  MOVES & CONTROLS',480,T?250:416,11,'#f7f0cd','center');
  if(actionTime>0)text(action,480,153,12,ink,'center');
- drawBanner();
- meters();
- minimap();text('TEMP ART / M7',939,530,8,'#a0af99','right');
+ drawBanner();ctx.restore();
+ if(T)overheadMeters();else meters();
+ minimap();if(!T)text('TEMP ART / M7',939,530,8,'#a0af99','right');
 }
 // Whole-block strip map: skyline (gold landmarks, exposed caches pink), hostiles, objective/rival, exits, view window, player.
 function minimap(){const mx=X.minimapX,my=X.minimapY,mw=X.minimapW,mh=X.minimapH,k=mw/worldWidth,open=objectiveOpen();
@@ -4894,17 +4917,21 @@ function minimap(){const mx=X.minimapX,my=X.minimapY,mw=X.minimapW,mh=X.minimapH
  for(const p of roofs)if(!p.dead&&p.b.hpNow>0)rect(mx+(p.b.x+p.b.w/2)*k-1,my+mh-4-Math.max(2,p.b.h/520*(mh-4))-3,3,3,p.kind==='radar'?'#ff5a4a':'#a8d8ee');
  const marks=buildings.filter(b=>b.landmark);if(marks.length)text(`LANDMARKS ${marks.filter(b=>b.hpNow<=0).length}/${marks.length}`,mx-12,my+15,9,'#f1dc96','right');
  if(subs.length){const names=subs.length===2?['W','E']:subs.map((_,i)=>`${i+1}`);text(`POWER ${names.map((n,i)=>`${n} ${power[i]?'ON':'OFF'}`).join(' · ')}`,mx-12,my+27,9,power.every(Boolean)?'#8fd4ff':'#d9b4a8','right');}}
-function meters(){
- const bar=(x:number,width:number,value:number,max:number,label:string,color:string)=>{if(x!==24)rect(x,488,width,5,'#263b3c');rect(x,488,width*Math.max(0,Math.min(1,value/max)),5,color);text(label,x,481,9,color);};
- rect(24,488,205,5,'#263b3c');if(hpGhost>combat.hp)rect(24,488,205*Math.min(1,hpGhost/B.maxHP),5,'#fff0f6');if(hurtFlash>0&&hurtRed)rect(22,486,209,9,'#e8506a55');
+// The meters row (HP, Ultimate, Super, damage penalty) at bar height y: the bottom of the screen, or the touch top bar.
+function meters(y=488){
+ const bar=(x:number,width:number,value:number,max:number,label:string,color:string)=>{if(x!==24)rect(x,y,width,5,'#263b3c');rect(x,y,width*Math.max(0,Math.min(1,value/max)),5,color);text(label,x,y-7,9,color);};
+ rect(24,y,205,5,'#263b3c');if(hpGhost>combat.hp)rect(24,y,205*Math.min(1,hpGhost/B.maxHP),5,'#fff0f6');if(hurtFlash>0&&hurtRed)rect(22,y-2,209,9,'#e8506a55');
  bar(24,205,combat.hp,B.maxHP,`CRYSTAL / HP  ${Math.ceil(combat.hp)} / ${B.maxHP}`,'#f4a1d0');
- for(const threshold of B.up)rect(24+205*threshold/B.maxHP,485,1,10,'#fff0df');
+ for(const threshold of B.up)rect(24+205*threshold/B.maxHP,y-3,1,10,'#fff0df');
  bar(280,190,combat.ultimate,B.ultimateMax,`[U] ${ultimateLabel()}${combat.ultimate>=B.ultimateMax?' · READY':''}`,'#c9ef83');
  bar(520,190,combat.superTime>0?combat.superTime:combat.superCharge,combat.superTime>0?B.superDuration:B.superMax,combat.superTime>0?`SUPER · ${Math.ceil(combat.superTime)}s`:combat.superCharge>=B.superMax?'[I] SUPER · READY':'[I] SUPER · OVERFLOW CRYSTALS','#b4c8fb');
- text(`DAMAGE PENALTY  −${Math.round(combat.penalty)}`,934,481,9,'#c5cabb','right');
- if(isAtomo()&&jet&&jet.phase==='charge'){const x=screenX(player.x+bodyWidth()/2),y=Math.max(84,screenY(player.y)-20),c=jet.charge??0;rect(x-28,y,56,5,'#3a2a36');rect(x-28,y,56*c,5,c>=1?'#ffbedf':'#f291ca');text(c>=1?'FULL':'FISSION',x,y-6,8,'#ffd6ea','center');}
- if((activeKaiju==='Tlézcatl'||isBelial())&&(jet||jetFuel<1)&&!combat.charging){const bel=isBelial(),x=screenX(player.x+bodyWidth()/2),y=Math.max(84,screenY(player.y)-20);rect(x-28,y,56,5,'#293e3c');rect(x-28,y,56*jetFuel,5,jetLocked?(bel?'#5d6a3a':'#8a5a4a'):(bel?'#b8e63a':'#ff9a3c'));text(jetLocked?(bel?'GAGGING':'COOLING'):(bel?'ACID':'FLAME'),x,y-6,8,jetLocked?(bel?'#c3cc9c':'#d9b4a8'):(bel?'#ecffc0':'#ffe2bf'),'center');}
- if(combat.charging){const x=screenX(player.x+bodyWidth()/2),y=Math.max(84,screenY(player.y)-20);rect(x-28,y,56,5,'#293e3c');rect(x-28,y,56*combat.charge/B.maxCharge,5,'#f8a0cc');text(combat.charge>=B.maxCharge?'MAX':'CHARGING',x,y-6,8,'#ffe6f1','center');}
+ text(`DAMAGE PENALTY  −${Math.round(combat.penalty)}`,934,y-7,9,'#c5cabb','right');
+ if(y===488)overheadMeters();}
+// The gauges over the kaiju's head (fission charge, flame or acid fuel, the heavy charge).
+function overheadMeters(){const top=84+(touchUI()?TOUCH_BAR:0);
+ if(isAtomo()&&jet&&jet.phase==='charge'){const x=screenX(player.x+bodyWidth()/2),y=Math.max(top,screenY(player.y)-20),c=jet.charge??0;rect(x-28,y,56,5,'#3a2a36');rect(x-28,y,56*c,5,c>=1?'#ffbedf':'#f291ca');text(c>=1?'FULL':'FISSION',x,y-6,8,'#ffd6ea','center');}
+ if((activeKaiju==='Tlézcatl'||isBelial())&&(jet||jetFuel<1)&&!combat.charging){const bel=isBelial(),x=screenX(player.x+bodyWidth()/2),y=Math.max(top,screenY(player.y)-20);rect(x-28,y,56,5,'#293e3c');rect(x-28,y,56*jetFuel,5,jetLocked?(bel?'#5d6a3a':'#8a5a4a'):(bel?'#b8e63a':'#ff9a3c'));text(jetLocked?(bel?'GAGGING':'COOLING'):(bel?'ACID':'FLAME'),x,y-6,8,jetLocked?(bel?'#c3cc9c':'#d9b4a8'):(bel?'#ecffc0':'#ffe2bf'),'center');}
+ if(combat.charging){const x=screenX(player.x+bodyWidth()/2),y=Math.max(top,screenY(player.y)-20);rect(x-28,y,56,5,'#293e3c');rect(x-28,y,56*combat.charge/B.maxCharge,5,'#f8a0cc');text(combat.charge>=B.maxCharge?'MAX':'CHARGING',x,y-6,8,'#ffe6f1','center');}
 }
 // Layer 0: grounded vehicles in the far lane (behind the kaiju's feet). Layer 1: near lane, airborne and carried vehicles.
 // The Bull's little plaza: a paved patch round its spot with a chain fence, a plaque and (while it still stands bolted down and the kaiju can lift it) a bobbing gold marker.
@@ -6134,7 +6161,9 @@ function render(){
 }
 // The clock starts on the first animation frame (dt 0), not at script load: load time otherwise leaked into the first step,
 // making runs nondeterministic. The clamp still guards against a timestamp going backwards.
-let last=-1;function frame(now:number){if(last<0)last=now;const dt=Math.max(0,Math.min((now-last)/1000,C.maxDelta));last=now;update(dt);render();requestAnimationFrame(frame);}title();requestAnimationFrame(frame);
+let last=-1;function frame(now:number){if(last<0)last=now;const dt=Math.max(0,Math.min((now-last)/1000,C.maxDelta));last=now;update(dt);render();touchFrame();requestAnimationFrame(frame);}
+// Touch controls show only in play; the Ultimate ring, Super and Grab/Throw follow the kaiju.
+function touchFrame(){const on=touchUI()&&mode==='playing';touchCtl.show(on);if(on)touchCtl.update({ult:combat.ultimate/B.ultimateMax,superReady:combat.superCharge>=B.superMax&&combat.superTime<=0,holding:!!held});}title();requestAnimationFrame(frame);
 // Read-only inspection hook for smoke tests; no gameplay mutations.
 loadPresentationArt();window.addEventListener('resize',applyDisplay);applyDisplay();
 // Test hook: tests/helpers/game-harness.ts sets window.__kaijuTest before importing the game. It jumps a running campaign to a block of the
