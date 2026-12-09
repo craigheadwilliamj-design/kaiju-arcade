@@ -3482,13 +3482,21 @@ function useUltimate(){if(!activateUltimate(combat))return;strikeFault(player.x+
 // comes off its spot on the art (frame px in AT1_LEFT space, carried along with the jaws' per-frame `mouth`) and sweeps its own arc:
 // `base` +- `amp` degrees (0 = straight ahead, negative = up), so together they rake up into aircraft, down into the street and both
 // ways along the block. As the settle strip starts they cut out in the final flare (raveFlare).
+type RaveBeam={p:[number,number],base:number,amp:number,ph:number,spd:number,jaw?:boolean};
 const RAVE_MOUTH:[number,number]=[168,110];
-const RAVE_BEAMS:{p:[number,number],base:number,amp:number,ph:number,spd:number,jaw?:boolean}[]=[
+const RAVE_BEAMS:RaveBeam[]=[
  {p:[85,143],base:-160,amp:40,ph:0,spd:1},{p:[91,129],base:-132,amp:40,ph:1.3,spd:1},{p:[100,116],base:-104,amp:40,ph:2.6,spd:1},
  {p:[118,109],base:-76,amp:40,ph:3.9,spd:1},{p:[136,110],base:-48,amp:40,ph:5.2,spd:1},
  {p:RAVE_MOUTH,base:-45,amp:70,ph:.5,spd:1.1,jaw:true},{p:[20,175],base:170,amp:35,ph:2,spd:.9}];
-// A frame point as an offset from the feet (framePoint); headless (no art) from AT1_LEFT's numbers.
-function ravePoint(anim:string,t:number,p:[number,number]):[number,number]{return framePoint(activeKaiju,anim,t,combat.stage,p)??[(p[0]-102.5)*120/165,-(191-p[1])*120/165];}
+// Stage 2 (its own art, AT2_LEFT space): the five plates from the hips up the back, the jaws (thrown back, so aimed higher) and the tail tip.
+const RAVE_MOUTH_S2:[number,number]=[153,97];
+const RAVE_BEAMS_S2:RaveBeam[]=[
+ {p:[98,150],base:-160,amp:40,ph:0,spd:1},{p:[103,135],base:-132,amp:40,ph:1.3,spd:1},{p:[107,121],base:-104,amp:40,ph:2.6,spd:1},
+ {p:[122,108],base:-76,amp:40,ph:3.9,spd:1},{p:[137,107],base:-48,amp:40,ph:5.2,spd:1},
+ {p:RAVE_MOUTH_S2,base:-60,amp:70,ph:.5,spd:1.1,jaw:true},{p:[40,172],base:170,amp:35,ph:2,spd:.9}];
+const raveS2=()=>combat.stage===2;
+// A frame point as an offset from the feet (framePoint); headless (no art) from AT1_LEFT's numbers (AT2_LEFT's at Stage 2).
+function ravePoint(anim:string,t:number,p:[number,number]):[number,number]{const [a,k]=raveS2()?[20+128*143/256,120/143]:[102.5,120/165];return framePoint(activeKaiju,anim,t,combat.stage,p)??[(p[0]-a)*k,-(191-p[1])*k];}
 function raveGlow(){const r=rave;if(!r||combat.ultimateTime<=0)return null;return r.fired?1:Math.min(1,(B.ultimateDuration-combat.ultimateTime)/B.raveCharge);}
 function tickRave(dt:number,w:number,h:number){const r=rave!,el=B.ultimateDuration-combat.ultimateTime,s=scale(combat),g=Math.sqrt(s);
  if(!r.fired){const p=Math.min(1,el/B.raveCharge);shake=Math.max(shake,1+p*3);beamSparks(p);
@@ -3496,9 +3504,9 @@ function tickRave(dt:number,w:number,h:number){const r=rave!,el=B.ultimateDurati
   r.fired=true;r.t0=el;shake=Math.max(shake,14);freeze(.06);}
  const settle=animDuration(activeKaiju,'ultSettle',combat.stage)||.4;
  if(combat.ultimateTime<=settle){r.beams=[];if(!r.flared){r.flared=true;raveFlare(w,h);}return;}
- const [anim,t]=currentAnim(),m=holdPoint(activeKaiju,anim,t,combat.stage,'mouth'),m0=ravePoint(anim,t,RAVE_MOUTH),sx=m?m[0]-m0[0]:0,sy=m?m[1]-m0[1]:0;
+ const [anim,t]=currentAnim(),m=holdPoint(activeKaiju,anim,t,combat.stage,'mouth'),m0=ravePoint(anim,t,raveS2()?RAVE_MOUTH_S2:RAVE_MOUTH),sx=m?m[0]-m0[0]:0,sy=m?m[1]-m0[1]:0;
  const tt=el-r.t0,R=B.raveRange*g,dm=damageMultiplier(combat),kb=B.beamKnockback[1]*(combat.superTime>0?B.superKnockback:1);shake=Math.max(shake,4);
- r.beams=RAVE_BEAMS.map((b,i)=>{const q=ravePoint(anim,t,b.p),a=(b.base+b.amp*Math.sin(tt*B.raveSweep*b.spd+b.ph))*Math.PI/180,rad=(b.jaw?B.raveJawWidth:B.raveWidth)*g/2;
+ r.beams=(raveS2()?RAVE_BEAMS_S2:RAVE_BEAMS).map((b,i)=>{const q=ravePoint(anim,t,b.p),a=(b.base+b.amp*Math.sin(tt*B.raveSweep*b.spd+b.ph))*Math.PI/180,rad=(b.jaw?B.raveJawWidth:B.raveWidth)*g/2;
   const ox=player.x+w/2+player.face*(q[0]+sx)*s,oy=player.y+h+C.spriteDrop+(q[1]+sy)*s,dx=player.face*Math.cos(a),dy=Math.sin(a),dir=Math.sign(dx)||player.face;
   const full=R*Math.min(1,tt/.08),pts:number[][]=[];let len=full,wall:typeof buildings[number]|null=null,stop=false;
   for(let d=0;d<=full;d+=8){const x=ox+dx*d,y=oy+dy*d;if(y>=groundAt(x)-2){len=d;stop=true;break;}

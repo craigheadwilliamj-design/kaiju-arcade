@@ -246,3 +246,13 @@ also keeps him clearly his own monster rather than a blue-beam lookalike. No oth
   seed 1 painted ledge lines). Eyes painted on grab 1-3, punch 1-3, mantle 6 and 8. Clinging, his wall side is frame x 191; anchor
   191 - 24 x 143/120 = 162.4 puts it on the edge of the shared 48-wide box. `climbGrab` eases 127.5 to 162.4 (standing to clinging);
   `climbMantle` eases 196.7 to 127.5 because `mantle()` moves the box 0.6 x w onto the roof at once (34.3 frame px).
+- **Atom Rave (approved):** `ultCharge` (9 frames at 18 fps), `ultRoar` (4 at 16, impact 3), `ultPound` (4 at 12), `ultSettle`
+  (5 at 12), all `AT2_LEFT`. Third version: the charge folds him at the hips and the waist like a crunch (v1 just scrunched down;
+  v2 bent only at the waist). Key (`tools/atomotitan-s2-crunch-key.png`): image edit of the crouch hold's first frame (shifted to x=16) cropped at row 88 (seed 1): low on
+  his haunches, torso curled over his knees, back arched, head tucked. Charge: PixelLab seed 2, base to the crunch key, eyes painted
+  on 1, 2, 4 and 5. Roar: seed 1, crunch to the throw key, frames 1-4 ("explosively" in a prompt painted energy blasts). Pound: seed
+  1, a tremble loop on the throw key. Settle: the throw's out strip frames 1-4 plus the base. `mouth` on roar and pound is the eye
+  + (10, -4) once his head is up. Beams: `RAVE_BEAMS_S2` in game.ts (plates (98,150) (103,135) (107,121) (122,108) (137,107), the
+  jaws at (153,97) aimed at -60, the tail tip at (40,172)), chosen at Stage 2; `ravePoint`'s headless fallback uses AT2_LEFT there.
+  Previewed off-game with `tools/atomotitan_s2_rave_preview.py` (the draft strips with the game's plate glow and beams, at its
+  timing). The strips must sit inside `anims`: loose on the form, Stage 2 borrows Stage 1's Ultimate (a test checks this).

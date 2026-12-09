@@ -57,3 +57,13 @@ test('Stage 2 form registers its own climb set with the wall side on the box edg
  const g=s2.anims.climbGrab.anchor,m=s2.anims.climbMantle.anchor;
  assert.ok(Math.abs(g[g.length-1]-cling)<.1);assert.ok(Math.abs(m[0]-cling-0.6*48*143/120)<.1);assert.ok(Math.abs(m[m.length-1]-(56+128*143/256))<.1);
 });
+test('Stage 2 form registers its own Atom Rave (charge 9 @18, roar 4 @16 impact 3, pound 4 @12, settle 5 @12)',()=>{
+ const s2=SPRITES.Atomotitan.stages![2];
+ for(const [a,f,fps,src] of [['ultCharge',9,18,'charge'],['ultRoar',4,16,'roar'],['ultPound',4,12,'pound'],['ultSettle',5,12,'settle']] as [string,number,number,string][]){
+  assert.equal(s2.anims[a]?.src,`assets/atomotitan-s2-ult-${src}.png`,a);assert.equal(animDuration('Atomotitan',a,2),f/fps,a);
+  assert.equal(s2.anims[a].anchor,20+128*143/256,a);}
+ // The strips live in anims, not loose on the form (a stray brace there makes Stage 2 borrow Stage 1's Ultimate).
+ for(const k of Object.keys(s2))assert.ok(!k.startsWith('ult'),k);
+ assert.equal(animImpact('Atomotitan','ultRoar',2),3/16);
+ assert.deepEqual(s2.anims.ultRoar.mouth[3],[153,97]);assert.equal(s2.anims.ultPound.mouth.length,4);
+});

@@ -123,7 +123,14 @@ const ATOMOTITAN_S2:Form={width:120,borrow:true,anims:{idle:{src:'assets/atomoti
   climbGrab:{src:'assets/atomotitan-s2-climb-grab.png',frames:5,fps:20,once:true,...AT2_NATIVE,anchor:[127.5, 136.2, 144.9, 153.7, 162.4]},
   climb:{src:'assets/atomotitan-s2-climb.png',frames:8,fps:13,...AT2_NATIVE,anchor:162.4},
   climbPunch:{src:'assets/atomotitan-s2-climb-punch.png',frames:8,fps:24,once:true,impact:5,...AT2_NATIVE,anchor:162.4},
-  climbMantle:{src:'assets/atomotitan-s2-climb-mantle.png',frames:9,fps:20,once:true,...AT2_NATIVE,anchor:[196.7, 188.0, 179.4, 170.8, 162.1, 153.4, 144.8, 136.2, 127.5]}}};
+  climbMantle:{src:'assets/atomotitan-s2-climb-mantle.png',frames:9,fps:20,once:true,...AT2_NATIVE,anchor:[196.7, 188.0, 179.4, 170.8, 162.1, 153.4, 144.8, 136.2, 127.5]},
+  // Atom Rave: ultCharge folds him at the hips and waist into a crunch while the plates flood with light; ultRoar uncurls and rears
+  // up roaring at the sky, beams erupting on impact frame 3; ultPound trembles while every plate, the jaws and the tail fire (the
+  // game's RAVE_BEAMS_S2); ultSettle is the throw's settle. `mouth` is the open jaws, the eye + (10, -4) once his head is up.
+  ultCharge:{src:'assets/atomotitan-s2-ult-charge.png',frames:9,fps:18,once:true,...AT2_LEFT},
+  ultRoar:{src:'assets/atomotitan-s2-ult-roar.png',frames:4,fps:16,once:true,impact:3,...AT2_LEFT,mouth:[[175,134],[153,97],[153,97],[153,97]]},
+  ultPound:{src:'assets/atomotitan-s2-ult-pound.png',frames:4,fps:12,...AT2_LEFT,mouth:[[153,97],[151,96],[153,97],[151,96]]},
+  ultSettle:{src:'assets/atomotitan-s2-ult-settle.png',frames:5,fps:12,once:true,...AT2_LEFT}}};
 // Sargathoth Stage 1 attack strips: generated from that base halved to 118px (PixelLab inputs cap at 256, so there is no room to shift
 // the full-size one for reach) and shifted to x=24. Scale is half the native one, so the mound draws at the same size as the idle.
 const SG1_LEFT={scale:118/256,anchor:24+128*118/256};
