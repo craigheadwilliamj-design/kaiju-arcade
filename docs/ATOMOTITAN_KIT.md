@@ -169,3 +169,10 @@ also keeps him clearly his own monster rather than a blue-beam lookalike. No oth
   as the idle, then `tools/atomotitan_s2_bob.py` (defaults: `--amp 2.5 --lift 0.5 --phase 10 --sway 1.5 --hip 150`) gives the body
   life: it dips 3px just after each footfall (frames 10 and 22), rises 2px as the legs pass (4 and 16), and the torso pitches
   forward ~1.5px onto each planted foot (scaled by height above the hip). Head lags 1 frame, tail 2. The designer loved the legs as drawn.
+- **Run (approved):** `run`, 24 PixelLab frames at 24 fps (seed 3, `--last` the base): upright pounding strides, leaning in, tail
+  out straight. Not bottom-aligned. Eyes: `fix_eye.py --max-err 2500 --radius 10`, `atomotitan_eye.py --box 80,140,170,236`, frame 17
+  painted by hand.
+- **Dash (approved):** `dash`, 24 PixelLab frames at 24 fps (seed 7, the same prompt): he drops into a near-horizontal bull-rush and
+  comes back up to the base. The designer couldn't choose between the two runs, so both play: a double-tap dash plays `dash` once
+  through (`dashAnim` in `src/game.ts`), then hands off to `run`; Shift-running plays only `run`. Both start and end on the base,
+  so the cut is seamless. Any form without a `dash` strip just plays its `run`.
