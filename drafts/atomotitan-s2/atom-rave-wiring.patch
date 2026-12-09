@@ -40,7 +40,7 @@ index ce48674..091912e 100644
    const full=R*Math.min(1,tt/.08),pts:number[][]=[];let len=full,wall:typeof buildings[number]|null=null,stop=false;
    for(let d=0;d<=full;d+=8){const x=ox+dx*d,y=oy+dy*d;if(y>=groundAt(x)-2){len=d;stop=true;break;}
 diff --git a/src/presentation.ts b/src/presentation.ts
-index 5199793..9a493ca 100644
+index 5199793..666d201 100644
 --- a/src/presentation.ts
 +++ b/src/presentation.ts
 @@ -123,7 +123,14 @@ const ATOMOTITAN_S2:Form={width:120,borrow:true,anims:{idle:{src:'assets/atomoti
@@ -52,7 +52,7 @@ index 5199793..9a493ca 100644
 +  // Atom Rave: ultCharge folds him at the hips and waist into a crunch while the plates flood with light; ultRoar uncurls and rears
 +  // up roaring at the sky, beams erupting on impact frame 3; ultPound trembles while every plate, the jaws and the tail fire (the
 +  // game's RAVE_BEAMS_S2); ultSettle is the throw's settle. `mouth` is the open jaws, the eye + (10, -4) once his head is up.
-+  ultCharge:{src:'assets/atomotitan-s2-ult-charge.png',frames:9,fps:18,once:true,...AT2_LEFT},
++  ultCharge:{src:'assets/atomotitan-s2-ult-charge.png',frames:9,fps:32,once:true,...AT2_LEFT},
 +  ultRoar:{src:'assets/atomotitan-s2-ult-roar.png',frames:4,fps:16,once:true,impact:3,...AT2_LEFT,mouth:[[175,134],[153,97],[153,97],[153,97]]},
 +  ultPound:{src:'assets/atomotitan-s2-ult-pound.png',frames:4,fps:12,...AT2_LEFT,mouth:[[153,97],[151,96],[153,97],[151,96]]},
 +  ultSettle:{src:'assets/atomotitan-s2-ult-settle.png',frames:5,fps:12,once:true,...AT2_LEFT}};
