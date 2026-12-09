@@ -1,0 +1,174 @@
+# Hong Kong rework plan (campaign redesign, city 6)
+
+**Status: first-pass design plan. Nothing here is implemented.** Every decision below is a proposal, not settled. The open questions are at the end. The work cards get written once those are answered, the way `docs/SYD_REWORK.md` went: plan, settle, cards.
+
+Hong Kong gets the treatment San Francisco, New York, Mexico City, Paris and Sydney got: nine route levels plus one secret level in three acts, its own playable kaiju and boss, per-level growth, and one new opt-in mechanic per level (a `BlockDef` field or config block). Today it is the five original districts: Kowloon Streets, Nathan Road, Harbour Stronghold, Victoria Assault and Sargathoth Arena (4/6/8/8/4 screens, `terrain(…)` on blocks 1, 2 and 4). Its twist is the domino topple (`TWISTS`, style `'hkg'`).
+
+## Fixed decisions (proposed)
+
+- **Playable kaiju: Sargathoth.** Beating him at the Opera House unlocks him. Hong Kong sets `kaiju:'Sargathoth'` in `CITIES`, so a campaign plays him there whatever the run picked (`kaijuFor`). His player kit is in: Frond Lash, Undertow, the Kelp Line and reel, the Bladder Bomb, Anchor Drop, Verdant Eruption, Holdfast, Tangled and Kelp Snares.
+  - **Art:** Stages 1–3 are complete (`docs/SARGATHOTH_KIT.md`), so nothing gates an act the way Myrmex's Stage 2 gated Sydney's Act 2.
+  - **Known gaps:** there are no Stage 3 Ultimate strips (it plays Stage 1's), he doesn't sink slowly in water, and he gets no speed-up in water. None of these block the rework. The first two are worth doing in a city built on water.
+- **Boss: Atomotitan.** The redesign rule makes each city's final boss the next city's kaiju, and next is Tokyo. Hong Kong sets `boss:'Atomotitan'`. Beating him unlocks Atomotitan and Tokyo through `conquerCity`.
+  - Atomotitan has no boss kit. `ATOMOTITAN_BOSS` is its own card, the counterpart of SYD card 5.
+  - His Stage 1 player kit is built: plate charge, the held Fission Beam with W/S aim, Atom Rave, Stomp, Butt Slam and the bite grab, with every Stage 1 strip approved (`docs/ATOMOTITAN_KIT.md`). There is **no Stage 2 or Stage 3 art** (open question 9).
+  - **Tokyo keeps `boss:'Atomotitan'`** until the Tokyo rework. Until then a campaign meets Atomotitan in both cities, the same interim state Sydney left Hong Kong in with Sargathoth.
+  - Hong Kong's arena stops being Sargathoth's. `SARGATHOTH_BOSS` stays as it is (the Opera House and Free Play).
+- **Nine route levels plus one secret level**, on the shared growth curve:
+  - **Act 1:** Stage 1, cap 1. The last level's crystal lifts the cap to 2.
+  - **Act 2:** Stage 2, cap 2. The branch level's crystal lifts the cap to 3.
+  - **Act 3:** Stage 3, cap 3, soft floor Stage 2.
+- **Difficulty stays at 3** in `CITIES` until playtest.
+- **The old five districts become a fixture city**, `hkg-classic`, off the route, the way `nyc-classic`, `mex-classic`, `par-classic` and `syd-classic` did. It keeps the five districts verbatim (`terrain` included) and `boss:'Sargathoth'`. It is appended after `syd-classic`, so no city index moves.
+- **The domino topple stays city-wide.** It's gated on style `'hkg'`, so both the new levels and `hkg-classic` keep it. It suits a city of towers packed shoulder to shoulder, and several mechanics below lean on it.
+- **Saves don't change.** Checkpoints store a position on `CAMPAIGN`, and the city order doesn't move, so there's no `SAVE_VERSION` bump. Counts do change: per-city levels become `[9,9,9,9,9,9,5]`, and route levels go from 55 to 59.
+
+## Story thread
+
+Sydney was air against tide. Hong Kong is **the tide coming ashore in the neon city**, and **something out at sea is drinking the lights**.
+
+1. **Arrival.** Sargathoth left Sydney on the current through the Heads and has drifted north for weeks. He washes into Victoria Harbour's west end as a Stage 1 mound of kelp and wreckage and fetches up in the Yau Ma Tei typhoon shelter, among the moored fishing junks.
+2. **A harbour city.** Hong Kong is built on reclaimed land, so the sea is never more than a few streets away. Typhoon shelters, container quays, ferry piers and the harbour itself are all water he can anchor in and heal. It's the first city that is home ground for him.
+3. **Everything hangs off something.** Neon signs hang out over the street, bamboo scaffolding wraps the tenements, containers stand in stacks, and junks are lashed together in rafts. A kaiju who can't chase anything hooks it and pulls it down. Every level's new mechanic is something to latch with the Kelp Line and reel in.
+4. **The blackout (Atomotitan).** Something is pulling on the city's power grid. Atomotitan's energy is the pink crystal that started the invasion, and it resonates with the grid. Like the swarm in Paris and the bloom in Sydney, the next boss is felt before he's seen, on a **fixed schedule** (`blackout:0|1|2|3|4`, below). In Act 1 the neon flickers pink. In Act 2 substations arc. In Act 3 the districts black out one by one, and a pink glow rises off the harbour.
+5. **The typhoon.** Signal No. 8 goes up at the end of Act 2: rain, gusts, the city shut down. Rain lets Holdfast heal anywhere, so the storm is on his side.
+6. **The fight.** Atomotitan comes up out of the harbour at the Central waterfront, under the towers, and plugs into the grid. It's the classic tokusatsu set piece, at night, among skyscrapers. His beam stops at the first building, so the fight is played from cover, and tearing the towers down is what wins it.
+7. **Retreat.** At 0 health Atomotitan isn't KO'd. The city is dark and his plates go out. He wades back into the harbour and swims north-east for Tokyo, glowing faintly under the water.
+
+## The blackout schedule
+
+The blackout has the same shape as the bloom (`bloom` in Sydney), the swarm (Paris) and the volcano (Mexico City): one opt-in level field, `blackout:0|1|2|3|4`. No other city sets it. It's built on the city-systems power grids that already exist (`grids`, substations `'S'`, `poles`, and the NYC Act 2 blackout that darkens a grid's windows and billboards when its substation dies).
+
+| State | Levels | In play |
+|---|---|---|
+| 0 | default (no field) | nothing. `hkg-classic` unchanged |
+| 1 `flicker` | Act 1 (1–3) | neon and billboards flicker pink now and then, and a pink glow sits low on the eastern horizon. Cosmetic only |
+| 2 `arcs` | Act 2 (4–6) | substations and poles arc on a cycle (config `BLACKOUT`): an arc jumps to the nearest thing in reach, whether troop, vehicle or kaiju. **On wet ground** (rain, a flooded street, the water bands) it runs along the water further |
+| 3 `outages` | 7, 8 until the target falls | substations blow on their own (`blackoutAuto`), each blacking out its grid; a blown substation leaves a pink crystal growth that keeps arcing |
+| 4 `lights out` | 8 after the target falls, 9 | every grid goes dark at once, only the pink glow off the harbour is left, and a banner reads `LIGHTS OUT` |
+
+- **Arcs are neutral.** They hit the military as readily as the kaiju, so a squad standing by a substation is a target.
+- **Sargathoth's answer is the kelp.** A Tangled substation or pole is smothered: it stops arcing while it's wrapped. A pole hooked with the Kelp Line and reeled into a squad keeps arcing where it lands. That's the city's hazard with the playable kaiju's answer built in, the way acid answered the swarm and the air answered the snares.
+- **The tension is water.** He wants to stand in water to heal, and from Act 2 the arcs make wet ground the dangerous ground. Anchoring is a decision, not a habit.
+
+## Sargathoth's kit vs Hong Kong
+
+He's rated 4/1/5/4: the slowest kaiju, the hardest to move, with the worst jump, and he can't chase anything. He makes things come to him, pins them and punishes whatever ends up at his feet. So the city is built **dense, crowded and wet**:
+
+- **Things come to him.** The streets are narrow and packed: buses, minibuses, taxis, trams and market crowds. The military has to close in through them, and the snares turn traffic into a jam of stationary targets (`jammedCars`).
+- **Water everywhere.** Every level has somewhere to anchor and heal: a typhoon shelter, the quays, the harbour edge, or rain. That's Holdfast's regen in play all city long, set against Act 2's arcs on wet ground.
+- **The Kelp Line is the signature.** Every new mechanic is a thing to hook and reel: a raft of junks, a sheet of scaffolding, a neon sign, a container, and the boss's feeders. Range 4 and the reel make up for Speed 1.
+- **Towers fall into towers.** The domino topple (HK's twist) plus Tangled buildings taking extra damage (`tangleBuildingVuln`) means you wrap the first tower and knock it into the row.
+- **Vertical, but he can't jump.** The city climbs the hill toward the Peak. Scaffolding and the Mid-Levels escalator are his ways up.
+- **Resistance 5.** He can trade blows with Act 3's armour, so the threat in Act 3 is the beam, which stops at the first building. Cover matters for the first time.
+
+## Levels
+
+Each heading gives screens / kind / growth `startStage-cap(capLift)` / military `tier`.
+
+### Act 1: Kowloon (Stage 1, the Hong Kong Police, then the Police Tactical Unit)
+
+**1. Yau Ma Tei Typhoon Shelter** (7 / district / 1-1 / tier 1)
+- **Route:** start in the typhoon shelter among the moored junks and sampans, waist-deep. Climb ashore at the old Wholesale Fruit Market and run east into Yau Ma Tei's tenements. The ICC on the West Kowloon skyline. Marine police launches in the shelter.
+- **Blackout:** state 1.
+- **Reuses:** water bands, police boats, floating boats (the trajinera/bateau code, a junk look), a `spawn` start in the water, Holdfast regen.
+- **New: rafted junks.** Fishing junks moored hull to hull form rafts (`junks:[x0,x1][]`). Kelp Line one junk and reel, and the whole raft swings in with it, pitching whatever stands on the decks into the water. It's the city's first lesson in reeling, and the first lesson that the water is his.
+
+**2. Temple Street** (7 / stronghold / 1-1 / tier 2)
+- **Route:** the night market under the red lanterns, the Tin Hau temple, then the old Yau Ma Tei Police Station on Canton Road as the police command post (`art:'yaumatei'`). Night.
+- **Reuses:** stronghold, `garrison`, flank toppling, `lanterns` (a fire fuse), MEX's stall canopies (`tarp`), police and the tactical unit, `night`.
+- **New: bamboo scaffolding.** A building marked `bamboo:true` (not the NYC `scaffold` sidewalk shed) is wrapped in bamboo. Sargathoth climbs scaffolding at full speed (he's a poor climber everywhere else). Kelp Line it and the reel peels the whole sheet off and drops it across the street ahead as a net, Tangling everything under it. Fire runs up it fast.
+
+**3. Nathan Road** (7 / district / 1-1(2) / tier 2)
+- **Route:** the Golden Mile up through Mong Kok, under a canyon of overhanging neon signs. Double-deckers, minibuses and taxis. The Ladies' Market. The crystal grows out of the street at Mong Kok and lifts the cap to 2.
+- **Blackout:** state 1. The signs flicker pink.
+- **Reuses:** `crystal`, `guard` at the exit, buses, the existing landmark shapes (`CHUNGKING MANSIONS|tower` and the rest).
+- **New: neon signs.** Signs hang out over the street on steel frames (`neon:[x,h][]`). Kelp Line one and the reel tears it down onto whatever is below. It lands live and sparks for a few seconds, burning troops in reach, worse on a wet street. A sign is also a big flat prop to throw.
+
+### Act 2: The harbour (Stage 2, the tactical unit, then the army)
+
+**4. Kwai Chung Container Terminals** (7 / district / 2-2 / tier 2)
+- **Route:** the container port: quays, stacks of boxes, gantry cranes and a container ship alongside. Maritime wreckage is his body, and this is where it comes from.
+- **Blackout:** state 2. The first arcs come off the quay substations.
+- **Reuses:** water bands, the domino topple, heavy props.
+- **New: container stacks and gantry cranes.** Stacks of boxes (`boxes:[x,h][]`, config `BOXES`) stand in rows. Kelp Line a top box and reel to pull the stack over, and a falling stack topples the next like a tower. A box is a heavy throwable prop. The gantry cranes (`gantries:number[]`) carry a box along their rail, and breaking a crane's leg drops whatever it's holding.
+
+**5. Tsim Sha Tsui** (8 / stronghold / 2-2 / tier 3)
+- **Route:** the Peninsula, the Clock Tower, the Star Ferry pier and the Cultural Centre, with the skyline of the island across the water. The army holds the point, and the target is the old Marine Police Headquarters on its hill (`art:'marinehq'`).
+- **Blackout:** state 2.
+- **Reuses:** stronghold, tanks, flank toppling, Kelp Snares, `jammedCars`, the `PENINSULA HOTEL|twin` and `CLOCK TOWER|tower` landmarks.
+- **New: gridlock and the Cross-Harbour Tunnel.** The army's reinforcements drive up out of the tunnel portal (`harbourTunnel:{x,every}`). A jam at the portal (snared cars, wrecks) stops them coming. In a jam of `GRIDLOCK.chain` cars or more, one car burning or exploding sets off the next down the line. Jam it, then light it.
+
+**6. Victoria Harbour, Signal No. 8** (8 / district / 2-2(3) / tier 3)
+- **Route:** the crossing. The Kowloon waterfront, then out across the harbour (Star Ferries, a cargo ship at anchor, the navy's patrol boats), then the reclaimed waterfront on the island side. The crystal has grown through the cargo ship mid-harbour and lifts the cap to 3. Two exits: east to the main route, and west to the Outlying Islands ferry pier, toward the secret.
+- **Weather:** the typhoon. Signal 8 goes up at the start: rain for the whole level (Holdfast heals anywhere he anchors), civilians and most traffic gone to shelter, shutters down.
+- **Blackout:** state 2. Arcs on wet ground run further, and everything is wet.
+- **Reuses:** `crystal`, `guard`, two `exits`, the rideable ferries (`bateaux`, a Star Ferry look), `wind`, rain on the mood.
+- **New: flying debris.** Typhoon gusts (config `GUST`) tear loose things off the city: sign boards, bamboo poles, bins and loose props. They fly downwind and hit whatever they meet, aircraft especially. The gust direction is shown on the HUD. Anything Sargathoth throws downwind flies further.
+
+### Act 3: The island (Stage 3, the full military)
+
+**7. The Mid-Levels** (8 / district / 3-3 / tier 4)
+- **Route:** Sheung Wan's dried-seafood streets, then up the hillside through the Mid-Levels on the escalator, the Peak Tram's line on the skyline. Steep `terrain`.
+- **Blackout:** state 3. Substations blow on their own and the districts go dark.
+- **Reuses:** `terrain`, climbing, `bamboo`, the blackout.
+- **New: the Mid-Levels escalator.** A covered escalator runs up the hill (`escalator:[x0,x1,dir]`, config `ESCALATOR`). It carries anything standing on it at a steady speed, the kaiju included, so it's Sargathoth's way up the hill and the military's way down. Break a section and it stops: what's on it slides back down. Reverse it (a heavy hit on the drive housing at the top) and it carries the troops on it back down to him.
+
+**8. Admiralty** (8 / stronghold / 3-3 / tier 4)
+- **Route:** Admiralty's towers and the Convention Centre's wing roof on the harbour. The army's last stand is the Convention Centre as its field HQ (`art:'convention'`).
+- **Blackout:** starts at 3. When the target falls it goes to state 4: every grid goes dark, the banner reads `LIGHTS OUT`, and Atomotitan comes ashore.
+- **Reuses:** stronghold, `garrison`, the full military, the blackout.
+- **New: stray beams.** Atomotitan is out in the harbour (his silhouette and plate glow on the water band), and every so often his Fission Beam lances across the level (config `STRAY`). A pink sightline shows first, then the beam sweeps along it: it cuts buildings, troops and aircraft, and stops at the first building it can't cut through. It's the army's problem as much as Sargathoth's, so lead the sweep through the garrison. It's the boss felt before he's seen, the way the swarm was in Paris.
+
+**9. Central** (6 / boss / 3-3 / tier 5)
+- **The approach:** two screens through Statue Square and the old Supreme Court, the army's last push, in the dark.
+- **The arena:** the Central harbourfront under the towers: the Bank of China, the HSBC Building, IFC, and the ferry piers. The skyline has lit and dark bands. Atomotitan comes up out of the harbour when the kaiju crosses the wake line.
+- **His fight (the boss kit card):** heavy and straightforward. He mixes claw, chomp and tail combos with the Stomp, the Butt Slam off a hop, and the Fission Beam, which he aims and sweeps (W/S aim, as for the player). His plates fill as he fights and tear buildings down, and a full charge fires a bigger beam. Atom Rave is his desperation move in the last phase.
+- **Breaks: cut the feed.** Atomotitan plugs into the grid. Each phase, a lit tower or substation in the arena is his **feeder**: a pink arc runs from it to his plates, filling them. Each break needs **both** his health down to the break fraction **and** that phase's feeder torn down. Whichever lands second triggers the break, the counterpart of the Tour Eiffel's legs and the Opera House's holdfast. Sargathoth is built for it: Tangle the feeder (Tangled buildings take extra damage), reel its façade off, and let it fall into the next tower.
+  - **The lights go out each break.** A band of the skyline goes dark at each break. The last phase is total blackout with only his plates lit, and that's when Atom Rave comes.
+  - **The beam stops at the first building**, so cover is how you live. Every tower you knock down to break him is cover you lose.
+  - **Anchoring to heal is a gamble.** Holdfast heals in water or rain, but it roots him in place, and he's exactly what a charged beam is for.
+  - **Other kaiju (Free Play).** Tearing a feeder down is just damage, so anyone can do it.
+- **Reuses:** the `finale` machinery (`wake`, `breaks`, `retreats`), the blackout schedule's grids, the domino topple, the Fission Beam (`tickBeam`, `fireBeam`, `drawBeam`) and Atom Rave (`tickRave`, `RAVE_BEAMS`).
+- **Finale:** at 0 health his plates go out and he wades back into the harbour, heading north-east (`retreats`). `conquerCity` unlocks Atomotitan and Tokyo.
+- **New:** **Atomotitan's boss kit** (its own card) and **a feeder finale**, an opt-in `finale.feeders` break condition. Tests: HP alone never breaks, a felled feeder alone never breaks, both together do in either order, the blackout band follows each break, and no other finale picks any of it up.
+
+### Secret: Cheung Chau (5 / district / 3-3 / tier 5, `secret:true`, `after:'Victoria Harbour, Signal No. 8'`)
+
+**The idea: the Bun Festival.** A short playground level built round a set piece, like Coney Island, Xochimilco, Versailles and Bondi, not a military push.
+- **Getting there:** grow to Stage 3 in the harbour and take the west exit to the Outlying Islands pier, the last ferry out before the storm closes in. It brings you back on the ferry into the Central piers, rejoining at the Mid-Levels, so the main route skips nothing.
+- **Route:** the fishing harbour, Pak Tai Temple, the festival ground, the waterfront lanes.
+- **Blackout:** state 1 (the island is out of reach of it).
+- **Military:** tier 5 but light: police, a couple of helicopters, marine police launches.
+- **New:**
+  - **Bun towers.** Tall bamboo cones covered in buns (`buns:number[]`, config `BUNS`). Climbable, the way the scaffolding is. Kelp Line one and reel it over and the buns pour off it and roll down the lanes (rolling bodies, `src/rolling.ts`), bowling troops over.
+  - **The parade.** Floats (the piu sik parade, MEX/NYC parade float art reworked) move down the lane on a schedule. Rideable, and they carry troops along with them.
+- **Tests:** buns roll and bowl; the towers fall when reeled; none of it appears elsewhere.
+
+## Open questions
+
+1. **Boss arena.** Proposed: the Central harbourfront under the towers, a tokusatsu city fight at night. Alternative: the Peak, with the whole skyline below as backdrop. It's the most famous view of Hong Kong, but then the towers aren't in the arena to cut down or hide behind.
+2. **The break condition.** Proposed: HP fraction plus a felled feeder. Simpler alternative: HP fractions only, with the lights going out on each break as the only new thing.
+3. **The schedule.** Proposed: the blackout (Atomotitan draining the grid; neon flicker, arcs, blackouts). Alternative: make the typhoon the schedule (signals 1, 3, 8, 10 across the acts). That's very Hong Kong, but it's weather rather than the boss, and rain everywhere would make Holdfast regen near-constant.
+4. **How much rain.** Proposed: rain only on the Signal 8 level (6). Optionally the finale's last phase as well: the storm's tail, healing for Sargathoth against a beam that punishes standing still. Rain anywhere means Holdfast heals anywhere, so it's a balance lever.
+5. **The secret.** Proposed: Cheung Chau (the Bun Festival). Alternatives: Happy Valley Racecourse (night racing, horses that bolt, the floodlit stands; it's next to Wan Chai, so the geography is clean), or Lei Yue Mun's seafood village. Cheung Chau has the clearest set piece but needs the ferry licence.
+6. **Exit geography.** The harbour level's two exits: east to the island (main route), west to the islands pier (secret). Both are real-ish. Check this reads well on the campaign map.
+7. **Act 1 stronghold target.** Proposed: the old Yau Ma Tei Police Station (Canton Road, beside Temple Street). Alternative: Mong Kok Police Station.
+8. **Military flavour.** Proposed: the Hong Kong Police and the Police Tactical Unit in Act 1, marine police on the water, then a generic "army" (the unit roster as it is, with recolours) and navy patrol boats. Keep it generic, as Sydney did. Check the roster covers it without new unit art beyond recolours.
+9. **Atomotitan's boss art.** Only Stage 1 exists. The boss fight is against a Stage 3 Sargathoth. Should the boss draw Stage 1 scaled up to boss size (borrowed art), or should Stage 2/3 art be finished first? The Stage 1 workflow rule applies to any new strip: preview GIFs and approval before anything is registered.
+10. **Sargathoth's gaps.** Should Stage 3 Ultimate strips, slow sinking in water and a water speed-up be done before or during the rework? A city this wet is where they'd show.
+11. **The blackout and the player.** Proposed: arcs hit the kaiju too, and a Tangled substation stops arcing. Alternative: arcs only ever hit the military, and the danger is only that they trip blackouts.
+12. **Tokyo after this.** Out of scope, but on the record: once Hong Kong takes Atomotitan as boss, the redesign rule has no "next city's kaiju" for Tokyo, the last city. The Tokyo plan has to decide who its final boss is.
+
+## Card outline (to be written up once the questions are settled)
+
+1. **Scaffold:** the city entry (`kaiju:'Sargathoth'`, `boss:'Atomotitan'`), the nine placeholders and Cheung Chau, the harbour level's exits and the rejoin, and the `hkg-classic` fixture (the five districts verbatim, `terrain` included, boss Sargathoth). Also retargeted tests (`Sargathoth Arena`, the `ORIGINAL` lists, the `hkg` pin in `tests/sydney.test.ts`: re-pin it and check that `hkg-classic` reproduces the old pin), counts 55 → 59, and `tests/hkg-scaffold.test.ts`. *Blocks everything.*
+2. **The blackout:** the schedule, `BLACKOUT`, arcs (neutral, wet ground, smothered when Tangled), `blackoutAuto` outages and crystal growths, `LIGHTS OUT`.
+3. **Act 1:** the Typhoon Shelter (`junks`), Temple Street (`bamboo`, `art:'yaumatei'`), Nathan Road (`neon`, the crystal).
+4. **Act 2:** Kwai Chung (`boxes`/`BOXES`, `gantries`), Tsim Sha Tsui (`harbourTunnel`, `GRIDLOCK`, `art:'marinehq'`), Victoria Harbour (`GUST`, rain, the crystal, two exits).
+5. **Atomotitan's boss kit:** `ATOMOTITAN_BOSS`, the `atom` branch of `src/rival.ts`: combos, Stomp, Butt Slam, the aimed and swept Fission Beam, plate charge, Atom Rave below the last break. It depends on question 9 for art.
+6. **Act 3 levels 7–8:** the Mid-Levels (`escalator`/`ESCALATOR`), Admiralty (`STRAY`, `art:'convention'`, lights out).
+7. **Central:** the boss level, `finale.feeders`, the blackout bands, the retreat.
+8. **Cheung Chau:** `BUNS`, the parade.
+
+Order as in Sydney: card 1 first. Then 2, 5 and 8 in parallel. Card 3 needs 2 (state 1 is cosmetic, but the neon sign sparks share the arc code). Card 4 needs 2 and 3. Card 6 needs 2 and 5 (the stray beam is the boss's beam). Card 7 needs 2, 5 and 6.
