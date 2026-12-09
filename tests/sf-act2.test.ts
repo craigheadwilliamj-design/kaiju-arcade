@@ -271,13 +271,13 @@ test('real loop: the fog thickens through the level; Kaiban roars in it',async()
  }finally{h.release();h.cleanup();}
 });
 
-test('real loop: the bay is closed to Stage 2 (the shore is a drop-off); the crystal on Pier 39 grows the kaiju to Stage 3',async()=>{
+test('real loop: at Stage 2 the bay is a swim (HKG card 2: it used to be a drop-off); the crystal on Pier 39 grows the kaiju to Stage 3',async()=>{
  const h=await boot(5);
  try{
-  let s=h.state();assert.equal(s.stage,2);
-  // Stage 2 will not step into the over-your-head bay.
-  const edge=Math.round(5560*C.cityScale);h.test().teleport(edge-s.width-60);h.step(2);h.down('KeyD');h.step(60*4);h.up('KeyD');s=h.state();
-  assert.ok(s.x+s.width<Math.round(6700*C.cityScale),'held back at the shore');assert.notEqual(s.band,'deep');assert.equal(s.drowning,null,'not drowned');
+  let s=h.state();assert.equal(s.stage,2);h.test().shield(1e9);
+  // Stage 2 walks off the shore into the over-your-head bay and swims, never drowning.
+  const edge=Math.round(5560*C.cityScale);h.test().teleport(edge-s.width-60);h.step(2);h.down('KeyD');let swam=false;for(let n=0;n<60*4;n++){h.step();if(h.state().swimming)swam=true;}h.up('KeyD');s=h.state();
+  assert.ok(swam,'swimming in the bay');assert.equal(s.drowning,null,'not drowned');h.test().shield(0);
   // The crystal formation lifts the cap to Stage 3.
   s=h.state();assert.equal(s.formationHP,SF.formationHP);h.test().teleport(s.formationX-s.width-100);h.step(2);let best=2;
   for(let n=0;n<420&&h.state().formationHP!==null;n++){if(h.state().canAct&&h.state().cooldown<=0)h.tap('KeyK');h.step(6);best=Math.max(best,h.state().stage);}
@@ -290,6 +290,9 @@ test('real loop: at Stage 3 the kaiju wades into the bay; the cutter takes damag
  try{
   let s=h.state();h.test().teleport(s.formationX-s.width-100);h.step(2);for(let n=0;n<420&&h.state().formationHP!==null;n++){if(h.state().canAct&&h.state().cooldown<=0)h.tap('KeyK');h.step(6);}h.step(90);s=h.state();assert.equal(s.stage,3);
   // Stage 3 stands in the bay.
+  // Shielded: this is about the cutter going down. (It used to lean on drowning's mercy: shrunk below Stage 3 mid-bay, the kaiju was carried back to the
+  // shore invulnerable. Since swimming (HKG card 2) it stays in the fight, at Stage 2, under fire.)
+  h.test().shield(1e9);
   const cut=s.objective;h.test().teleport(cut.x-cut.w/2-s.width-30);h.step(5);s=h.state();assert.equal(s.band,'wading','wading, not drowning, at Stage 3');assert.equal(s.cutter.sinking,false);assert.equal(s.exitOpen,false);
   for(let n=0;n<600&&h.state().objectiveHP>0&&h.state().mode==='playing';n++){if(h.state().canAct&&h.state().cooldown<=0)h.tap('KeyK');h.step(6);h.test().teleport(cut.x-cut.w/2-h.state().width-30);}
   s=h.state();assert.equal(s.mode,'playing');assert.equal(s.objectiveHP,0,'the cutter is wrecked');assert.equal(s.cutter.sinking,true);assert.equal(s.exitOpen,true,'both exits open');

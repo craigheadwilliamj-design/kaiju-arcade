@@ -100,12 +100,15 @@ function fightBlock(){
   if(threat)facing=Math.sign(threat.x+threat.w/2-px)||1;
   if(s.canAct&&s.cooldown<=0){
    if(s.face!==facing){h.up('KeyA');h.up('KeyD');h.down(facing>0?'KeyD':'KeyA');h.step();h.up('KeyA');h.up('KeyD');}
-   h.tap('KeyK');
+   // Swimming (HKG card 2) refuses a Heavy: swing light from the water.
+   h.tap(s.swimming?'KeyJ':'KeyK');
   }
   h.step(6);
   const after=h.state();if(Math.abs(after.x-lastX)<.1)stuck++;else stuck=0;lastX=after.x;
   // Stuck against something: hop it. Belial (Paris) can't stand in the fire for ten seconds at Stage 1, so he tries much sooner.
   if(stuck>(after.activeKaiju==='Belial'?20:100)&&after.canAct){h.tap('Space');stuck=0;}
+  // Swimming against a quay wall or a hull (HKG card 2): breach up onto it straight away.
+  else if(after.swimming&&stuck>4&&after.canAct){h.tap('Space');stuck=0;}
  }
  h.release();const s=h.state();rows.push({city:s.cityIndex+1,code:s.cityCode,block:s.blockIndex+1,kind:s.blockKind,stage:s.stage,...(s.blockKind==='boss'?{evolutionSeconds:evolutions}:{}),seconds:Math.round((h.frames()-startFrames)/60),mode:s.mode,hp:Math.round(s.hp),damage:Math.round(s.damageTaken),destruction:Math.round(s.destruction*100),score:s.score,x:Math.round(s.x),objectiveHP:s.objectiveHP,bossHP:s.bossHP});console.log(JSON.stringify(rows.at(-1)));
  assert.ok(['results','conquered'].includes(s.mode),`City ${s.cityIndex+1} block ${s.blockIndex+1}: ${s.mode} x=${s.x} quota=${s.destruction} hp=${s.hp}`);

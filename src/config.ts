@@ -390,6 +390,20 @@ export const WATER = {
  // else patrol. A wreck that goes into the water sinks out of sight over wreckSink seconds.
  boatMinDepth:16,boatFloat:.35,boatSight:620,wreckSink:1.1,
 };
+// Swimming (HKG rework card 2, game-wide, docs/HKG_REWORK.md "Water"): on a block with `bands`, water over the kaiju's head is a swim, not a drowning.
+// A swimmer floats with its feet `sink` x its standing height under the surface (the same depth where the water stops being a wade, WATER.deep, so walking
+// in is continuous): that float line is a floor it moves along at `speed` x its walking speed (per kaiju, `speeds`), never running. It can't Heavy, Pound,
+// dive, grab or crouch; light and ranged work. Space is a breach: a jump at `breach` x the normal jump (not the wading cut) that gets it up onto a deck or
+// the shore. A shore or deck more than `climbOut` x its height above the float line is a wall to a swimmer: breach onto it. `bob` px, `bobSpeed` rad/s: the
+// drawn body bobs (art only). A body below the float line (a deep plunge) rises to it at `rise` px/s. The water's surface hides the body below it (the water front, WATER.frontAlpha). Troops and vehicles still drown and sink.
+// Rising acid (the Azteca's `finale.flood`) is not water: it keeps the old drowning.
+// `seabed`: kaiju that don't float. They sink and walk the bed at `seabedSpeed` x their walking speed, out of the swim rules (they may do anything they
+// could do on the street) and never drown; a breach jump off the bed is `seabedBreach` x the normal jump. The camera follows one down only as far as keeps its feet within `seabedView` screen px below the street line.
+export const SWIM = {
+ sink:.65,breach:1,climbOut:.3,bob:2.5,bobSpeed:2.6,rise:520,
+ speed:.5,speeds:{Atomotitan:.62,Myrmex:.4,Kaiban:.45} as Record<string,number>,
+ seabed:['Sargathoth'],seabedSpeed:.85,seabedBreach:1.1,seabedView:40,
+};
 
 // Rivers, bridges, subways and armories (phase 3; wired up in src/game.ts, ground handling in src/terrain.ts).
 export const RIVER = {
@@ -986,7 +1000,8 @@ export const XOCHI = {
  // the deck is a one-way floor and the boat moves the rider with it. A ridden boat motors `drift` px/s the way the rider faces, plus the band's current (so a
  // Stage 2 kaiju can cross water over its head). A heavier kaiju standing on it swamps it. Corrosion (`sinkStacks` from the stream, puddles or a Deluge drop) or
  // a heavy hit (a slam, a Pounce, a thrown car) sinks it over `sinkSeconds` s, dropping the rider in.
- rideStage:2,ride:{drift:46,sinkStacks:2,sinkSeconds:1.4},
+ // HKG card 2: a ridden boat motors at `drift` (raised from 46: rides were slower than wading); a boat with its own `carries` stage overrides rideStage. The rider's own hits never sink its boat, nor the one it left `leftGrace` s ago (a dive back onto it).
+ rideStage:2,ride:{drift:80,sinkStacks:2,sinkSeconds:1.4,leftGrace:1.5},
 };
 
 // Sargathoth (docs/SARGATHOTH_KIT.md). Frond Lash is his light combo: reach is the shared melee reach times lashReach[combo-1], and the

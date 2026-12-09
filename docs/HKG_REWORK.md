@@ -222,3 +222,34 @@ Each heading gives screens / kind / growth `startStage-cap(capLift)` / military 
 10. **Cheung Chau:** `BUNS`, the parade.
 
 Order: cards 1 and 2 first, in parallel. Then 3, 4, 7 and 10. Card 5 needs 4 (state 1 is cosmetic, but the neon sign sparks share the arc code) and 3 (the Typhoon Shelter starts in the water). Card 6 needs 2, 3, 4 and 5. Card 8 needs 4 and 7 (the stray beam is the boss's beam). Card 9 needs 3, 4, 7 and 8.
+
+## Card 2: Swimming (game-wide), first pass
+
+**Status: built, tests green; the QA route replay and the audit's design calls are still open.** Started ahead of the other cards (it doesn't depend on any of them). Swim art is the procedural stand-in, as agreed.
+
+**What's in** (`SWIM` in `src/config.ts`; `floatLine`, `swimRules`, `seabed`, `onSeabed`, `swimJump` and the swim floor in the player physics in `src/game.ts`; tests in `tests/swim.test.ts`):
+- **The swim floor.** On a banded block, water over the kaiju's head has a floor at the float line, `SWIM.sink` x its standing height under the surface. That's `WATER.deep`, exactly where wading ends, so walking in is continuous. A body below the line (a deep plunge) rises to it at `SWIM.rise`. On the line the kaiju is `swimming`: it moves at `SWIM.speed` x its walk (`SWIM.speeds` per kaiju: Atomotitan .62, Myrmex .4, Kaiban .45), never runs, can't Heavy, grab or crouch (so no Pound), and a dive that hits the water ends in a splash. Light, ranged and the Ultimate work. Landing in the water drops whatever it held and cancels a charging Heavy.
+- **The breach.** Space while swimming is a jump at `SWIM.breach` x the normal jump (no wading cut). A shore or deck more than `SWIM.climbOut` x its height above the float line is a wall to a swimmer: breach onto it.
+- **No drowning on water.** `tickDrowning` only runs where the swim rules are off: a `finale.flood` level (the Azteca's rising acid keeps the old sink, slide and penalty). The drop-off (`blockedStep`) only applies there too. `src/water.ts` is unchanged.
+- **Sargathoth walks the bed** (`SWIM.seabed`). No float line for him: he stands on the bed of water over his head at `SWIM.seabedSpeed` x his walk, does anything he can do on the street, never drowns, and breaches off the bed at `SWIM.seabedBreach`. The camera follows him under the street only as far as keeps his feet within `SWIM.seabedView` screen px of the street line, and while it's under, the river's back layer draws the bed and the silt beneath it. That's the minimum for him to be visible; the real underwater look is card 3.
+- **The stand-in art.** The swimmer's body is drawn with a bob (`SWIM.bob`, `SWIM.bobSpeed`) under the existing water front layer (which hides it below the surface), a splash going in, and a foam wake peeling off behind it on the move. It plays its walk and idle strips.
+- **Boats.** A rideable boat carries `carries` (its own field) or `XOCHI.rideStage`; bigger swamps it, as before. The rider's own hits never sink or punt the boat it's on, or the one it left in the last `XOCHI.ride.leftGrace` s (a dive back onto it). Ridden boats motor at 80 px/s (was 46). A boat sinking under a rider drops it in to swim. **Not done:** hull kinds that carry Stage 1 or Stage 3 (they come with Hong Kong's boats), A/D steering separate from facing, and military fire sinking a ridden ferry.
+- **Debug:** `kaijuDebug.swimming`, `kaijuDebug.seabed`.
+
+**Tests changed because the rule changed:**
+- `tests/water.test.ts`: the water drill's walk-in now goes dry → shallows → wading → a swim (it used to stop at the drop-off), and hopping off the old drop-off is a swim with no penalty and no respawn, then a breach back out. The unit tests of `src/water.ts` (bands, `blockedStep`, `drowning`, `tickDrown`) are untouched: the module still does what it did, and the Azteca still uses it.
+- `tests/sf-act2.test.ts`: Fisherman's Wharf's bay is a swim at Stage 2 (it was "held back at the shore"). The cutter test is shielded: it had been leaning on drowning's mercy. A kaiju that shrank below Stage 3 mid-bay used to be carried back to shore, invulnerable; now it stays in the fight at Stage 2 and the cutter's guns killed it.
+
+**The audit so far.** Every city's branch level used water over a Stage 2 head to gate its secret exit behind the crystal (Stage 3):
+
+| Level | Secret | Before | Now |
+|---|---|---|---|
+| Fisherman's Wharf | Alcatraz | the bay closed to Stage 2 | Stage 2 swims the bay (the exits still need the cutter sunk) |
+| Central Park | Coney Island | the Reservoir closed to Stage 2 | Stage 2 swims the Reservoir |
+| Chapultepec | Xochimilco | the lake closed to Stage 2 | Stage 2 swims the lake |
+| The Louvre | Versailles | Stage 2 could already cross by bateau | unchanged in kind |
+| Hyde Park | Bondi | no water gate | unchanged |
+
+The secret levels start at Stage 3 (`startStage`), so arriving at Stage 2 doesn't break them, but the crystal stops being the key to the secret on the first three. **Open: keep it that way (Paris's precedent), or gate those exits on Stage 3 directly** (an exit rule, not water).
+
+Other water to watch in the QA replay: Sydney's wharf collapses (falling in is now a swim, not a penalty), the Harbour Bridge, Bondi's surf and rip, the Opera House tide (the sails as "the only footing" assumes the water is no place to be), East River, Hudson Yards, Xochimilco.
