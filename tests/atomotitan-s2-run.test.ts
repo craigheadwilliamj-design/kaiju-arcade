@@ -48,3 +48,12 @@ test('Stage 2 form registers its own stomp, butt slam, bite grab, carry and thro
  for(const a of ['grab','carry','carryWalk']){assert.equal(s2.anims[a].bite,true,a);assert.equal(s2.anims[a].hold.length,s2.anims[a].frames,a);}
  assert.equal(s2.anims.grab.anchor,20+128*143/256);assert.equal(s2.anims.throw.anchor,20+128*143/256);
 });
+test('Stage 2 form registers its own climb set with the wall side on the box edge',()=>{
+ const s2=SPRITES.Atomotitan.stages![2],cling=191-24*143/120;
+ for(const [a,f,fps,src] of [['climbGrab',5,20,'climb-grab'],['climb',8,13,'climb'],['climbPunch',8,24,'climb-punch'],['climbMantle',9,20,'climb-mantle']] as [string,number,number,string][]){
+  assert.match(s2.anims[a]?.src??'',new RegExp(`atomotitan-s2-${src}\\.png`),a);assert.equal(animDuration('Atomotitan',a,2),f/fps,a);}
+ assert.ok(Math.abs(s2.anims.climb.anchor-cling)<.1);assert.ok(Math.abs(s2.anims.climbPunch.anchor-cling)<.1);
+ assert.equal(animImpact('Atomotitan','climbPunch',2),5/24);
+ const g=s2.anims.climbGrab.anchor,m=s2.anims.climbMantle.anchor;
+ assert.ok(Math.abs(g[g.length-1]-cling)<.1);assert.ok(Math.abs(m[0]-cling-0.6*48*143/120)<.1);assert.ok(Math.abs(m[m.length-1]-(56+128*143/256))<.1);
+});

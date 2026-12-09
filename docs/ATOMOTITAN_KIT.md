@@ -236,3 +236,13 @@ also keeps him clearly his own monster rather than a blue-beam lookalike. No oth
   base (frames 1-4). Eyes fixed on 6-7, painted on 0 and 4.
 - **Carry hold points:** `carry`/`carryWalk` reuse idle and walk; `hold` is his eye + (3, 7) per frame. `grab` holds the bite
   spot (150,172) on frames 0-4, then the jaws by hand: (152,166) (165,147) (167,122) (154,109).
+- **Climb (approved):** `climbGrab`, `climb`, `climbPunch` (impact 5), `climbMantle`, all `AT2_NATIVE`. Third version: he climbs with his face
+  pointed up so his belly, hands and feet press on the wall (every loop frame reaches x 189-191; v1's legs hung, v2's snout held his
+  limbs off the wall). `climb` loop 8 frames at 13 fps (13 so a gripping hand travels with the wall at his in-game climb speed):
+  PixelLab /animate-with-skeleton-v3 from jump-air frame 0, poses from `tools/atomotitan_s2_climb_poses.py`, seed 2, action
+  "climbing up a wall: hands and feet gripping the wall, head tilted up looking at the sky, one arm reaches up while the opposite
+  knee steps up". `climbGrab` 5 at 20 (seed 2, base to the loop's frame 0). `climbPunch` 8 at 24: winds the far fist back
+  (1-4) and drives it into the wall on frame 5 (seed 1, cling to itself). `climbMantle` 9 at 20 (seed 2, cling to the base;
+  seed 1 painted ledge lines). Eyes painted on grab 1-3, punch 1-3, mantle 6 and 8. Clinging, his wall side is frame x 191; anchor
+  191 - 24 x 143/120 = 162.4 puts it on the edge of the shared 48-wide box. `climbGrab` eases 127.5 to 162.4 (standing to clinging);
+  `climbMantle` eases 196.7 to 127.5 because `mantle()` moves the box 0.6 x w onto the roof at once (34.3 frame px).

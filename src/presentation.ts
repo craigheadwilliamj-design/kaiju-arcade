@@ -115,7 +115,15 @@ const ATOMOTITAN_S2:Form={width:120,borrow:true,anims:{idle:{src:'assets/atomoti
   carry:{src:'assets/atomotitan-s2-idle.png',frames:8,fps:8,bite:true,...AT2_NATIVE,hold:[[190,110],[189,109],[189,108],[189,107],[188,107],[189,107],[189,108],[190,110]]},
   carryWalk:{src:'assets/atomotitan-s2-walk.png',frames:24,fps:20,bite:true,...AT2_NATIVE,hold:[[191,113],[191,112],[190,110],[189,108],[189,108],[189,107],[189,106],[189,107],[190,108],[191,111],[191,113],[191,114],[191,113],[191,112],[190,110],[189,108],[189,106],[189,105],[189,104],[189,105],[190,106],[191,109],[191,111],[191,112]]},
   // Throw: dip, head whipped up with the jaws open, settle. The prop leaves on the key press.
-  throw:{src:'assets/atomotitan-s2-throw.png',frames:8,fps:18,once:true,...AT2_LEFT}}};
+  throw:{src:'assets/atomotitan-s2-throw.png',frames:8,fps:18,once:true,...AT2_LEFT},
+  // Climb: face up so his belly, hands and feet press on the wall; clinging, his wall side is frame x 191, which anchor 162.4 puts
+  // on the edge of the shared 48-wide box. The loop is PixelLab's /animate-with-skeleton-v3 (tools/atomotitan_s2_climb_poses.py),
+  // 13 fps so a gripping hand travels with the wall at climbSpeed. climbGrab eases from the standing anchor to the clinging one;
+  // mantle() moves the box 0.6 x w onto the roof at once, so climbMantle starts 34.3 frame px back and eases to standing.
+  climbGrab:{src:'assets/atomotitan-s2-climb-grab.png',frames:5,fps:20,once:true,...AT2_NATIVE,anchor:[127.5, 136.2, 144.9, 153.7, 162.4]},
+  climb:{src:'assets/atomotitan-s2-climb.png',frames:8,fps:13,...AT2_NATIVE,anchor:162.4},
+  climbPunch:{src:'assets/atomotitan-s2-climb-punch.png',frames:8,fps:24,once:true,impact:5,...AT2_NATIVE,anchor:162.4},
+  climbMantle:{src:'assets/atomotitan-s2-climb-mantle.png',frames:9,fps:20,once:true,...AT2_NATIVE,anchor:[196.7, 188.0, 179.4, 170.8, 162.1, 153.4, 144.8, 136.2, 127.5]}}};
 // Sargathoth Stage 1 attack strips: generated from that base halved to 118px (PixelLab inputs cap at 256, so there is no room to shift
 // the full-size one for reach) and shifted to x=24. Scale is half the native one, so the mound draws at the same size as the idle.
 const SG1_LEFT={scale:118/256,anchor:24+128*118/256};
