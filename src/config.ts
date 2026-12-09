@@ -405,6 +405,17 @@ export const SWIM = {
  seabed:['Sargathoth'],seabedSpeed:.85,seabedBreach:1.1,seabedView:40,
 };
 
+// Gates on the water now that every kaiju swims (HKG card 2b). Opt-in per level (`ebb`, `booms` on BlockDef, src/levels.ts).
+// EBB: an ebb current across a stretch of over-your-head water. It pushes anything in deep water that isn't standing (swimming, the
+// seabed walker, a jump off either) `push` x the walking speed the span's way: faster than any kaiju swims (SWIM.speeds tops out
+// at .62) or walks the bed, so it carries a Stage 2 back to the shore. A kaiju that wades it (its feet on the bed, its head out)
+// stands in it untouched. `streaks` drift marks per screen, drawn at `streakSpeed` px/s.
+export const EBB = {push:1.1,streaks:9,streakSpeed:150};
+// BOOM: a barrier across a lake: a 'fence' (posts and chain-link) or a 'boom' (chained boats). It stops a body from the bed to
+// `height` px above the surface (a Stage 2 breach clears about 70) and breaks only to `hits` Heavy strikes thrown standing in the water
+// (wading or shallower): a swimmer can't Heavy, the seabed walker is too low to get a footing. Myrmex can wing it over.
+export const BOOM = {height:130,hits:2,width:14,shake:8};
+
 // Rivers, bridges, subways and armories (phase 3; wired up in src/game.ts, ground handling in src/terrain.ts).
 export const RIVER = {
  // Wading: the kaiju moves at wadeSlow in water. Ground troops and vehicles in open water drown/sink (troops never walk in on their

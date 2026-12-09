@@ -202,7 +202,10 @@ export type BlockDef={name:string,screens:number,kind:'district'|'stronghold'|'b
  // floating on that span drifts with it (trajineras, and wrecks and debris that land in it, which float for XOCHI.floatLife s instead of sinking at once); powered boats ignore it, and so does every other span.
  // `soft`: world-x ranges of chinampa ground (ankle-deep: wading speed, no running). `trajineras`: [x, variant, moored] floating boats (variant art only; moored ones stay at the dock until disturbed).
  // `axolotls`: x spots on the canal bed that bolt from the kaiju. `dolls`: a world-x range where dolls hang from the ahuejotes (art only). `ashWater`: grey ash floats on the water (art only).
- current?:[number,number],soft?:[number,number][],trajineras?:[number,'plain'|'food'|'mariachi',0|1][],axolotls?:number[],dolls?:[number,number],ashWater?:boolean};
+ current?:[number,number],soft?:[number,number][],trajineras?:[number,'plain'|'food'|'mariachi',0|1][],axolotls?:number[],dolls?:[number,number],ashWater?:boolean,
+ // Water gates (HKG card 2b), opt-in; numbers in EBB / BOOM (src/config.ts). `ebb`: [x0, x1, dir] world-x stretches of deep water with an ebb current
+ // (dir -1 west, 1 east) a swimmer can't beat. `booms`: [x, kind] barriers across the water that only a Heavy from a wading kaiju breaks.
+ ebb?:[number,number,-1|1][],booms?:[number,'fence'|'boom'][]};
 // Mexico City Act 3 (MEX rework card 6), opt-in. `seepsAuto`: the level's `seeps` burst on their own every ACID.auto.every s after a warning, no slam needed, one after another in the order of the list (the counterpart
 // of `ventsAuto`). `rock` [x0,x1] ranges of volcanic ground (src/config.ts ROCK): Tlézcatl's lava pools on it last longer and spread wider; drawn as dark broken rock. `sinkholes` [x0,x1] marked
 // stretches of street (drawn cracked) that cave into a pit under a heavy landing and take what stands on them (src/config.ts SINKHOLE); never traps the kaiju. `tren` [x0,x1] the Tren Ligero's surface
@@ -581,6 +584,8 @@ function sfWharf():BlockDef{
  const buildings=[...b.buildings.filter(keep),...props,...stands];
  return {...b,buildings,ground,start:sc(START),
   water:[[sc(1090),sc(2200),waterLine],[sc(3700),sc(4760),waterLine],[sc(5560),sc(8000),waterLine]],bands:true,
+  // The ebb through the Golden Gate: over-your-head water is a swim since HKG card 2, so the ebb keeps a Stage 2 off the cutter and Alcatraz.
+  ebb:[[sc(5700),sc(8000),-1]],
   boats:[1190,1280,3800,4660].map(sc),coastguard:[1200,5900,6600,7100].map(sc),
   target:{x:sc(CUTTER),label:'COAST GUARD CUTTER',art:'cutter'},garrison:[],
   crystal:sc(CRYSTAL),cablecars:[sc(CAR)],runaway:[sc(CAR)],cars:b.cars.filter(c=>c<sc(2400)),
@@ -981,6 +986,8 @@ function nycCentralPark():BlockDef{
  b=clearClutter(b,[[300,W]]);
  b={...b,buildings:[...b.buildings.filter(x=>x.role!=='hydrant'),bridge,rink,bethesda,...pens,castleBuilt,entrance,...trees]};
  return {...b,ground,start:sc(START),water:[[sc(2960),sc(3520),waterLine],[sc(5960),sc(7470),waterLine]],bands:true,
+  // The Reservoir's security fence, mid-water (HKG card 2b): a swimmer can't get past it to Coney Island; a wading Stage 3 Heavies through.
+  booms:[[sc(6700),'fence']],
   ramps:[[1020,860],[1200,1360],[2250,2100],[2400,2550],[5260,5060],[5700,5880]].map(([a,z])=>[sc(Math.min(a,z)),sc(Math.max(a,z))] as [number,number]),
   crystal:sc(CRYSTAL),zoo:[4640,4720,4800,4880,4960,5020].map(sc),carriages:[4200,4360].map(sc),
   cars:[],street:[...b.street,...[3300,3420,3700,3960,4120,4640,5000].map(sc)].sort((p,q)=>p-q),
@@ -1184,6 +1191,8 @@ function mexChapultepec():BlockDef{
  b=clearClutter(b,[[300,W]]);
  b={...b,buildings:[...b.buildings.filter(x=>x.role!=='hydrant'),...solids,...trees]};
  return {...b,ground,start:sc(START),water:[[sc(L.x0),sc(L.x1),waterLine]],bands:true,
+  // A boom of chained rowboats across the lake (HKG card 2b): it keeps a swimmer off the Xochimilco exit; a wading Stage 3 Heavies through.
+  booms:[[sc((L.x0+L.x1)/2),'boom']],
   ramps:[[5500,5300],[6000,6180]].map(([a,z])=>[sc(Math.min(a,z)),sc(Math.max(a,z))] as [number,number]),
   crystal:sc(CRYSTAL),stone:sc(STONE_X),zoo:[4200,4280,4360,4440,4520,4600].map(sc),lakeGreen:[[sc(L.x0),sc(L.x0+300)],[sc(L.x1-300),sc(L.x1)]],
   volcano:2,ashLate:sc(CASTLE+200),guard:true,police:true,

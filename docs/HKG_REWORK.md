@@ -244,13 +244,22 @@ Order: cards 1 and 2 first, in parallel. Then 3, 4, 7 and 10. Card 5 needs 4 (st
 
 | Level | Secret | Before | Now |
 |---|---|---|---|
-| Fisherman's Wharf | Alcatraz | the bay closed to Stage 2 | Stage 2 swims the bay (the exits still need the cutter sunk) |
-| Central Park | Coney Island | the Reservoir closed to Stage 2 | Stage 2 swims the Reservoir |
-| Chapultepec | Xochimilco | the lake closed to Stage 2 | Stage 2 swims the lake |
+| Fisherman's Wharf | Alcatraz | the bay closed to Stage 2 | the ebb carries a Stage 2 back to shore (card 2b) |
+| Central Park | Coney Island | the Reservoir closed to Stage 2 | the Reservoir fence stops a Stage 2 swimmer (card 2b) |
+| Chapultepec | Xochimilco | the lake closed to Stage 2 | the chained-boat boom stops a Stage 2 swimmer (card 2b) |
 | The Louvre | Versailles | Stage 2 could already cross by bateau | unchanged in kind |
 | Hyde Park | Bondi | no water gate | unchanged |
 
-The secret levels start at Stage 3 (`startStage`), so arriving at Stage 2 doesn't break them, but the crystal stops being the key to the secret on the first three. **Open: keep it that way (Paris's precedent), or gate those exits on Stage 3 directly** (an exit rule, not water).
+Settled: the gate comes back as a mix of a barrier and a current (card 2b, below), so the crystal is the key to the secret again on all three.
+
+## Card 2b: Water gates
+
+**Status: built.** Two opt-in BlockDef fields, both reusable for Hong Kong (`EBB` and `BOOM` in `src/config.ts`; `ebbPush`, `boomBox`, `hitBoom`, `drawBooms`, `drawEbb` in `src/game.ts`; tests in `tests/water-gates.test.ts`). Named so they don't collide with the Opera House `tide` or Bondi's `SURF.rip`.
+- **`ebb: [x0, x1, dir][]`**: a current across deep water. It pushes anything in water over its head (swimming, the seabed walker, or a jump off either) `EBB.push` (1.1) x the walking speed along `dir`. That's faster than any swimmer (.62 at best) or the seabed walk (.85), so it always wins. A kaiju standing in the water (wading) is out of it. Drawn as streaks drifting across the surface. **Fisherman's Wharf**: the whole bay from the drop-off to the map's end, westward. A Stage 2 never reaches the cutter or Alcatraz; Sargathoth on the bed is carried back too; a Stage 3 wades it untouched.
+- **`booms: [x, 'fence'|'boom'][]`**: a barrier across the water, from the bed to `BOOM.height` (130) px above the surface. A Stage 2 breach clears about 70 and a Stage 3 jump off the bed about 10. It breaks to `BOOM.hits` (2) Heavies thrown on your feet in the water. A swimmer can't Heavy; the seabed walker has no footing (an `onSeabed` Heavy doesn't count); so in practice it takes a wading Stage 3. **Central Park**: a chain-link fence on steel posts across the middle of the Reservoir. **Chapultepec**: rowboats chained between timber piles across the middle of the lake. Both stand in water over a Stage 2 head for well past a Heavy's reach either side, so there's no footing to Heavy them from. Broken, the stubs and floating wreckage stay.
+- **Known gap:** Myrmex can wing-beat over a barrier (two air jumps from a breach clear it easily). The ebb still holds him (it pushes him in the air too). Left as his perk unless it proves a problem.
+- **Debug:** `kaijuDebug.ebb` (the push on the kaiju now, px/s), `kaijuDebug.booms`, `kaijuDebug.boomStats` (hits, broken, blocked).
+- **Hong Kong:** the Victoria Harbour crossing (level 6) can use `ebb` for the tidal race at the Lei Yue Mun narrows, and `booms` for typhoon-shelter breakwaters or a police boat cordon.
 
 **QA replay** (`qa/playthrough.json`): all 55 levels pass, within a few seconds and a few HP of the last run nearly everywhere. The notable moves: Union Square 53 → 66 HP, Wall Street 49 → 37, and the Tour Eiffel beaten in 98 s at 58 HP (was 116 s at 40). The bot follows the main route, so it never takes a secret exit and doesn't test the gates above.
 
