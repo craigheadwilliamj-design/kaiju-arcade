@@ -225,7 +225,7 @@ Order: cards 1 and 2 first, in parallel. Then 3, 4, 7 and 10. Card 5 needs 4 (st
 
 ## Card 2: Swimming (game-wide), first pass
 
-**Status: built, tests green; the QA route replay and the audit's design calls are still open.** Started ahead of the other cards (it doesn't depend on any of them). Swim art is the procedural stand-in, as agreed.
+**Status: built. `npm test` green (915) and `npm run qa` green (all 55 levels). The audit's design calls are still open (below).** Started ahead of the other cards (it doesn't depend on any of them). Swim art is the procedural stand-in, as agreed.
 
 **What's in** (`SWIM` in `src/config.ts`; `floatLine`, `swimRules`, `seabed`, `onSeabed`, `swimJump` and the swim floor in the player physics in `src/game.ts`; tests in `tests/swim.test.ts`):
 - **The swim floor.** On a banded block, water over the kaiju's head has a floor at the float line, `SWIM.sink` x its standing height under the surface. That's `WATER.deep`, exactly where wading ends, so walking in is continuous. A body below the line (a deep plunge) rises to it at `SWIM.rise`. On the line the kaiju is `swimming`: it moves at `SWIM.speed` x its walk (`SWIM.speeds` per kaiju: Atomotitan .62, Myrmex .4, Kaiban .45), never runs, can't Heavy, grab or crouch (so no Pound), and a dive that hits the water ends in a splash. Light, ranged and the Ultimate work. Landing in the water drops whatever it held and cancels a charging Heavy.
@@ -252,4 +252,6 @@ Order: cards 1 and 2 first, in parallel. Then 3, 4, 7 and 10. Card 5 needs 4 (st
 
 The secret levels start at Stage 3 (`startStage`), so arriving at Stage 2 doesn't break them, but the crystal stops being the key to the secret on the first three. **Open: keep it that way (Paris's precedent), or gate those exits on Stage 3 directly** (an exit rule, not water).
 
-Other water to watch in the QA replay: Sydney's wharf collapses (falling in is now a swim, not a penalty), the Harbour Bridge, Bondi's surf and rip, the Opera House tide (the sails as "the only footing" assumes the water is no place to be), East River, Hudson Yards, Xochimilco.
+**QA replay** (`qa/playthrough.json`): all 55 levels pass, within a few seconds and a few HP of the last run nearly everywhere. The notable moves: Union Square 53 → 66 HP, Wall Street 49 → 37, and the Tour Eiffel beaten in 98 s at 58 HP (was 116 s at 40). The bot follows the main route, so it never takes a secret exit and doesn't test the gates above.
+
+Other water to watch in play (the bot walks past most of it): Sydney's wharf collapses (falling in is now a swim, not a penalty), the Harbour Bridge, Bondi's surf and rip, the Opera House tide (the sails as "the only footing" assumes the water is no place to be), East River, Hudson Yards, Xochimilco.
