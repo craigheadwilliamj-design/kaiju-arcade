@@ -104,7 +104,18 @@ const ATOMOTITAN_S2:Form={width:120,borrow:true,anims:{idle:{src:'assets/atomoti
   beamEnd:{src:'assets/atomotitan-s2-beam-end.png',frames:8,fps:14,once:true,...AT2_LEFT},
   beamCharge:{src:'assets/atomotitan-s2-beam-charge.png',frames:4,fps:10,...AT2_LEFT},
   beamAim:{src:'assets/atomotitan-s2-beam-aim.png',frames:4,fps:10,once:true,...AT2_LEFT,angles:[-30,0,20,35],mouth:[[166,118],[162,105],[154,109],[146,103]]},
-  rangedStand:{src:'assets/atomotitan-s2-ranged-stand.png',frames:13,fps:18,once:true,impact:5,...AT2_LEFT}}};
+  rangedStand:{src:'assets/atomotitan-s2-ranged-stand.png',frames:13,fps:18,once:true,impact:5,...AT2_LEFT},
+  // Stomp (crouch + light): rises out of the crouch, lifts the near foot and stamps it down on frame 7.
+  pound:{src:'assets/atomotitan-s2-stomp.png',frames:13,fps:16,once:true,impact:7,...AT2_NATIVE},
+  // Butt slam: the jump's hang frame drawn 40px up with the tail rigged under his rump; lands seat-first on it and stands.
+  dive:{src:'assets/atomotitan-s2-dive.png',frames:4,fps:24,once:true,...AT2_NATIVE},slamLand:{src:'assets/atomotitan-s2-slam-land.png',frames:8,fps:16,once:true,...AT2_NATIVE},
+  // Bite grab: head down to the street (frame 4), jaws shut and back up; the prop waits at the bite spot until frame 5.
+  // carry and carryWalk reuse idle and walk; `hold` is the jaws, his eye + (3, 7) per frame.
+  grab:{src:'assets/atomotitan-s2-grab.png',frames:9,fps:22,once:true,bite:true,...AT2_LEFT,hold:[[150,172],[150,172],[150,172],[150,172],[150,172],[152,166],[165,147],[167,122],[154,109]]},
+  carry:{src:'assets/atomotitan-s2-idle.png',frames:8,fps:8,bite:true,...AT2_NATIVE,hold:[[190,110],[189,109],[189,108],[189,107],[188,107],[189,107],[189,108],[190,110]]},
+  carryWalk:{src:'assets/atomotitan-s2-walk.png',frames:24,fps:20,bite:true,...AT2_NATIVE,hold:[[191,113],[191,112],[190,110],[189,108],[189,108],[189,107],[189,106],[189,107],[190,108],[191,111],[191,113],[191,114],[191,113],[191,112],[190,110],[189,108],[189,106],[189,105],[189,104],[189,105],[190,106],[191,109],[191,111],[191,112]]},
+  // Throw: dip, head whipped up with the jaws open, settle. The prop leaves on the key press.
+  throw:{src:'assets/atomotitan-s2-throw.png',frames:8,fps:18,once:true,...AT2_LEFT}}};
 // Sargathoth Stage 1 attack strips: generated from that base halved to 118px (PixelLab inputs cap at 256, so there is no room to shift
 // the full-size one for reach) and shifted to x=24. Scale is half the native one, so the mound draws at the same size as the idle.
 const SG1_LEFT={scale:118/256,anchor:24+128*118/256};

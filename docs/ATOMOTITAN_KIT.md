@@ -220,3 +220,19 @@ also keeps him clearly his own monster rather than a blue-beam lookalike. No oth
   - Mouth points (AT2_LEFT frame px, front of the snout between the teeth, each checked zoomed): start (162,105); loop
     (162,105) (156,105) (155,102) (158,104); aims (166,118) (162,105) (154,109) (146,103).
   - Eyes: `fix_eye.py` and `atomotitan_eye.py --box` as on the light combo.
+- **Stomp (approved):** `pound`, 13 frames at 16 fps, `AT2_NATIVE`, impact frame 7. PixelLab seed 2 from the crouch hold's first
+  frame to the base. Specks removed (max 60), eyes fixed on 10-12 with `fix_eye.py --only`, frame 9 painted, pinholes filled,
+  bottom-aligned.
+- **Butt slam (approved):** `dive` (4 frames at 24 fps) and `slamLand` (8 frames at 16 fps), `AT2_NATIVE`.
+  Key: the jump's hang frame (jump-air 0) lifted 40px, tail rigged under the rump with
+  `atomotitan_s2_tailraise.py --angles=105 --split 118 --px 120 --py 108 --root 40 --tail-top 98 --hipy 110`. Dive: PixelLab seed 2
+  from the lifted hang frame to the key, frames 2/4/6/8. Landing: seed 2 from the key set on the ground to the base, frames 1-8,
+  bottom-aligned; eyes fixed on 7 (`fix_eye.py`), painted on 5-6.
+- **Bite grab and carry (approved):** `grab`, 9 frames at 22 fps, `AT2_LEFT`, `bite`. Key: image edit of the x=20 base cropped at
+  row 88 (seed 2), head down to the street ahead of the front feet. Dip: PixelLab seed 2 base to key (frames 0-4); lift: seed 2
+  key to base with the jaws shut (frames 1-4). Jaws open on frame 4, shut by frame 6.
+- **Throw (approved):** `throw`, 8 frames at 18 fps, `AT2_LEFT`. Key: image edit of the row-88 crop (seed 1, a
+  prompt with no "throw"/"fling" words: those painted fire). In: seed 1 base to key (frames 1-4: dip, whip up); out: seed 1 key to
+  base (frames 1-4). Eyes fixed on 6-7, painted on 0 and 4.
+- **Carry hold points:** `carry`/`carryWalk` reuse idle and walk; `hold` is his eye + (3, 7) per frame. `grab` holds the bite
+  spot (150,172) on frames 0-4, then the jaws by hand: (152,166) (165,147) (167,122) (154,109).

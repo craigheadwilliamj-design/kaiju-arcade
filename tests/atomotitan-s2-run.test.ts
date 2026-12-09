@@ -40,3 +40,11 @@ test('Stage 2 form registers its own Fission Beam with mouth points',()=>{
  assert.deepEqual(s2.anims.beamAim.angles,[-30,0,20,35]);
  assert.equal(s2.anims.beamLoop.mouth.length,4);assert.equal(s2.anims.beamAim.mouth.length,4);
 });
+test('Stage 2 form registers its own stomp, butt slam, bite grab, carry and throw',()=>{
+ const s2=SPRITES.Atomotitan.stages![2];
+ for(const [a,f,fps,src] of [['pound',13,16,'stomp'],['dive',4,24,'dive'],['slamLand',8,16,'slam-land'],['grab',9,22,'grab'],['carry',8,8,'idle'],['carryWalk',24,20,'walk'],['throw',8,18,'throw']] as [string,number,number,string][]){
+  assert.match(s2.anims[a]?.src??'',new RegExp(`atomotitan-s2-${src}\\.png`),a);assert.equal(animDuration('Atomotitan',a,2),f/fps,a);}
+ assert.equal(animImpact('Atomotitan','pound',2),7/16);
+ for(const a of ['grab','carry','carryWalk']){assert.equal(s2.anims[a].bite,true,a);assert.equal(s2.anims[a].hold.length,s2.anims[a].frames,a);}
+ assert.equal(s2.anims.grab.anchor,20+128*143/256);assert.equal(s2.anims.throw.anchor,20+128*143/256);
+});
