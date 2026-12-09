@@ -160,5 +160,12 @@ also keeps him clearly his own monster rather than a blue-beam lookalike. No oth
   thick hind legs with a deep chest, bigger plates climbing to the back of the head, a longer tail and the jaws open.
 - **Base:** the designer's art keyed with `tools/key_render.py --square` (grid 9.970 x 9.970; the unforced y period locked onto
   8.055 and stretched him tall, and Stage 1's 10.355 x 9.810 squashed him to 137x100). A 143x98 sprite at x=56, feet on row 191
-  of a 256x192 frame, ratio 1.459 against the art's 1.446: `AT2_NATIVE={scale:143/256,anchor:56+128*143/256}` once strips land.
-  Not registered in `SPRITES` yet (designer review first).
+  of a 256x192 frame, ratio 1.459 against the art's 1.446: `AT2_NATIVE={scale:143/256,anchor:56+128*143/256}`.
+- **Form:** `ATOMOTITAN_S2` in `src/presentation.ts`, `stages:{2:...}` on `SPRITES.Atomotitan`, with `borrow`: every move not drawn
+  yet plays the Stage 1 strip.
+- **Idle (approved):** an 8-frame PixelLab breathing loop at 8 fps (seed 0): chest swell, head bob, tail sway. Eye restored with
+  `fix_eye.py --ref atomotitan-s2.png --region 85,120,170,205 --radius 8`, then `fill_pinholes.py`.
+- **Walk (approved):** a 24-frame PixelLab two-step cycle at 20 fps (seed 4, `--last` the base so it loops). Bottom-aligned, eye fixed
+  as the idle, then `tools/atomotitan_s2_bob.py` (defaults: `--amp 2.5 --lift 0.5 --phase 10 --sway 1.5 --hip 150`) gives the body
+  life: it dips 3px just after each footfall (frames 10 and 22), rises 2px as the legs pass (4 and 16), and the torso pitches
+  forward ~1.5px onto each planted foot (scaled by height above the hip). Head lags 1 frame, tail 2. The designer loved the legs as drawn.
