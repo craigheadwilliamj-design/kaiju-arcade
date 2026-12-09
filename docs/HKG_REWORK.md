@@ -8,7 +8,7 @@ Hong Kong gets the treatment San Francisco, New York, Mexico City, Paris and Syd
 
 - **Playable kaiju: Sargathoth.** Beating him at the Opera House unlocks him. Hong Kong sets `kaiju:'Sargathoth'` in `CITIES`, so a campaign plays him there whatever the run picked (`kaijuFor`). His player kit is in: Frond Lash, Undertow, the Kelp Line and reel, the Bladder Bomb, Anchor Drop, Verdant Eruption, Holdfast, Tangled and Kelp Snares.
   - **Art:** Stages 1–3 are complete (`docs/SARGATHOTH_KIT.md`), so nothing gates an act the way Myrmex's Stage 2 gated Sydney's Act 2.
-  - **Known gaps:** there are no Stage 3 Ultimate strips (it plays Stage 1's), he doesn't sink slowly in water, and he gets no speed-up in water. None of these block the rework. The first two are worth doing in a city built on water.
+  - **Known gaps:** there are no Stage 3 Ultimate strips (it plays Stage 1's), he doesn't sink slowly in water, and he gets no speed-up in water. None of these block the rework. The water gaps are replaced by the seabed walk (below).
 - **Boss: Atomotitan.** The redesign rule makes each city's final boss the next city's kaiju, and next is Tokyo. Hong Kong sets `boss:'Atomotitan'`. Beating him unlocks Atomotitan and Tokyo through `conquerCity`.
   - Atomotitan has no boss kit. `ATOMOTITAN_BOSS` is its own card, the counterpart of SYD card 5.
   - His Stage 1 player kit is built: plate charge, the held Fission Beam with W/S aim, Atom Rave, Stomp, Butt Slam and the bite grab, with every Stage 1 strip approved (`docs/ATOMOTITAN_KIT.md`). There is **no Stage 2 or Stage 3 art** (open question 9).
@@ -21,6 +21,7 @@ Hong Kong gets the treatment San Francisco, New York, Mexico City, Paris and Syd
 - **Difficulty stays at 3** in `CITIES` until playtest.
 - **The old five districts become a fixture city**, `hkg-classic`, off the route, the way `nyc-classic`, `mex-classic`, `par-classic` and `syd-classic` did. It keeps the five districts verbatim (`terrain` included) and `boss:'Sargathoth'`. It is appended after `syd-classic`, so no city index moves.
 - **The domino topple stays city-wide.** It's gated on style `'hkg'`, so both the new levels and `hkg-classic` keep it. It suits a city of towers packed shoulder to shoulder, and several mechanics below lean on it.
+- **Kaiju swim, game-wide (settled).** Deep water stops being a drowning and becomes swimming, for every kaiju in every city, and boats carry by hull size instead of a single stage cap. **Sargathoth is the exception:** he doesn't float, he slops across the bottom. This is the one deliberate break from the opt-in rule: other cities' deep-water levels change, so the water card carries an audit of every one of them and a full QA pass. See "Water" below.
 - **Saves don't change.** Checkpoints store a position on `CAMPAIGN`, and the city order doesn't move, so there's no `SAVE_VERSION` bump. Counts do change: per-city levels become `[9,9,9,9,9,9,5]`, and route levels go from 55 to 59.
 
 ## Story thread
@@ -57,10 +58,50 @@ He's rated 4/1/5/4: the slowest kaiju, the hardest to move, with the worst jump,
 
 - **Things come to him.** The streets are narrow and packed: buses, minibuses, taxis, trams and market crowds. The military has to close in through them, and the snares turn traffic into a jam of stationary targets (`jammedCars`).
 - **Water everywhere.** Every level has somewhere to anchor and heal: a typhoon shelter, the quays, the harbour edge, or rain. That's Holdfast's regen in play all city long, set against Act 2's arcs on wet ground.
+- **The bottom is his.** Everyone else swims at the surface, where the navy can reach them. Sargathoth walks into the harbour and keeps walking, down the slope and along the seabed, out of reach of surface guns. It's the only city where his worst-in-roster speed and jump don't matter for a stretch.
 - **The Kelp Line is the signature.** Every new mechanic is a thing to hook and reel: a raft of junks, a sheet of scaffolding, a neon sign, a container, and the boss's feeders. Range 4 and the reel make up for Speed 1.
 - **Towers fall into towers.** The domino topple (HK's twist) plus Tangled buildings taking extra damage (`tangleBuildingVuln`) means you wrap the first tower and knock it into the row.
 - **Vertical, but he can't jump.** The city climbs the hill toward the Peak. Scaffolding and the Mid-Levels escalator are his ways up.
 - **Resistance 5.** He can trade blows with Act 3's armour, so the threat in Act 3 is the beam, which stops at the first building. Cover matters for the first time.
+
+## Water: swimming and the seabed
+
+**Today deep water is a death sentence** (`src/water.ts`, `WATER` in `src/config.ts`):
+- **There's no swimming.** In water deeper than about two-thirds of the kaiju's height (`WATER.deep`), once its feet are `WATER.dip` under the surface it drowns: it sinks, is slid back to the nearest dry ground (`nearestDry`, which on a long crossing can be the shore it started from), and loses `WATER.penalty` HP.
+- **The shore is a wall.** `blockedStep` refuses a step from water you can stand in into water over your head. The only way in is to fall or jump.
+- **Rides are fragile and slow** (`XOCHI.rideStage`, `XOCHI.ride`):
+  - Only Stage 1–2 can ride. At Stage 3, stepping on a boat sinks it.
+  - A ridden boat moves at 46 px/s, slower than wading.
+  - A slam, a pounce, a thrown car or `sinkStacks` of acid sinks it in 1.4 s, including the rider's own heavy landing.
+  - A sunk boat drops the rider into deep water, and it drowns.
+
+**The rework (its own card, game-wide):**
+
+1. **Swimming replaces drowning.** Over-your-head water is a swim, not a penalty.
+   - **Entering:** the shore stops being a wall. Walking off the drop-off takes the kaiju into a swim.
+   - **At the surface:** head and back out of the water, it moves at `SWIM.speed` (slower than wading, no running) and bobs.
+   - **Getting out:** jump becomes a **breach**, a lunge up out of the water. That's how it climbs onto a deck, a wharf or the shore from deep water.
+   - **Attacks:** light and ranged work from the water; heavy, pound, dive and grab don't. Each kaiju's ranged keeps its own rules (the Fission Beam from the surface, Venom Bombs, and so on).
+   - **No breath meter.** The danger in the water is what's shooting at you, not the water.
+   - **Troops and vehicles still drown and sink.** Only the kaiju swims.
+   - **Drowning stays for acid.** The Azteca's rising acid is acid, not water: it keeps the old sink, slide and penalty (`tests/mex-azteca.test.ts`).
+2. **Each kaiju has its own way in the water** (a roster field, `water:'swim'|'seabed'`, plus per-kaiju speeds):
+   - **Swimmers:** Kaiban, Tlézcatl, Belial, Myrmex, Mogurodon and Atomotitan. Tuning differs: Myrmex swims badly but glides over most of it from Stage 2, and Atomotitan is the strong swimmer.
+   - **Sargathoth walks the bottom.** He's wreckage and kelp, so he sinks: on the bed of over-your-head water he walks at `SWIM.seabedSpeed` (about his land speed, sloppy and slow), leaving a trail of silt. Surface guns and ground troops can't reach him; depth charges, torpedoes and anything dropped in the water can. Holdfast on the bed heals at the water rate. He surfaces by walking up the slope or with a breach jump (helped by his gas bladders). Light, heavy, Kelp Line and grab work on the bottom. The Kelp Line reaches up and can latch a boat's hull from below and drag it under.
+   - **The camera goes below the street** for him: `cameraY` is clamped at 0 today, so the seabed needs a rule that follows him down and an underwater look (murk, light shafts, the surface seen from below, hulls passing over).
+3. **Boats carry by hull size**, not `rideStage`. Each boat kind has a `carries` stage: a sampan or bateau carries Stage 1, a Star Ferry or trajinera Stage 2, and a barge, cargo ship or warship deck Stage 3 (SF's `carrierDeck` and Sydney's warships are already big decks). A kaiju too big for a boat swamps it, as today.
+   - The rider's own landing doesn't sink a boat built to carry it.
+   - Rides get faster (`ride.drift` up from 46) and steer with A/D.
+   - A boat sinking under you drops you in to swim, not to drown.
+   - Military fire can sink a ridden ferry, with a visible list and smoke first.
+4. **The audit.** Several levels use deep water as a wall, and swimming opens them. Each one gets a call, made in the card:
+   - **San Francisco:** the bay shore ("held back at the shore", `tests/sf-act2.test.ts`) and Alcatraz (built so no stage meets deep water).
+   - **New York:** the East River and the Hudson Yards rail yard.
+   - **Mexico City:** the lake at Stage 2 (`tests/mex-act2.test.ts` checks that a Stage 2 kaiju can't walk across), Xochimilco's canals.
+   - **Paris:** the Seine and the bateaux.
+   - **Sydney:** the wharves (falling in is the point of a wharf collapse), the Harbour Bridge's water, Bondi's surf and rip, and the Opera House tide, where the sails as the only footing assumes the water is no place to be. With swimming, the water has to be a bad place to be (snares in it, Sargathoth healing in it) rather than a forbidden one.
+   - Usually the answer is "swimming is fine, the navy or a current makes it costly". Where the water was the level's whole point, it gets a current, a hazard, or stays a wall with a reason (a weir, a boom).
+   - The QA bot (`qa/playthrough.json`) learns to swim and breach, and the whole route is replayed.
 
 ## Levels
 
@@ -99,12 +140,16 @@ Each heading gives screens / kind / growth `startStage-cap(capLift)` / military 
 - **Reuses:** stronghold, tanks, flank toppling, Kelp Snares, `jammedCars`, the `PENINSULA HOTEL|twin` and `CLOCK TOWER|tower` landmarks.
 - **New: gridlock and the Cross-Harbour Tunnel.** The army's reinforcements drive up out of the tunnel portal (`harbourTunnel:{x,every}`). A jam at the portal (snared cars, wrecks) stops them coming. In a jam of `GRIDLOCK.chain` cars or more, one car burning or exploding sets off the next down the line. Jam it, then light it.
 
-**6. Victoria Harbour, Signal No. 8** (8 / district / 2-2(3) / tier 3)
-- **Route:** the crossing. The Kowloon waterfront, then out across the harbour (Star Ferries, a cargo ship at anchor, the navy's patrol boats), then the reclaimed waterfront on the island side. The crystal has grown through the cargo ship mid-harbour and lifts the cap to 3. Two exits: east to the main route, and west to the Outlying Islands ferry pier, toward the secret.
-- **Weather:** the typhoon. Signal 8 goes up at the start: rain for the whole level (Holdfast heals anywhere he anchors), civilians and most traffic gone to shelter, shutters down.
-- **Blackout:** state 2. Arcs on wet ground run further, and everything is wet.
-- **Reuses:** `crystal`, `guard`, two `exits`, the rideable ferries (`bateaux`, a Star Ferry look), `wind`, rain on the mood.
-- **New: flying debris.** Typhoon gusts (config `GUST`) tear loose things off the city: sign boards, bamboo poles, bins and loose props. They fly downwind and hit whatever they meet, aircraft especially. The gust direction is shown on the HUD. Anything Sargathoth throws downwind flies further.
+**6. Victoria Harbour, Signal No. 8** (11 / district / 2-2(3) / tier 3)
+- **The idea: the crossing.** The longest level in the game so far, and most of it is deep water. Two lanes, the surface and the seabed, so the harbour is a place, not a gap.
+- **Route:** the Tsim Sha Tsui promenade, then nine screens of harbour, then the Wan Chai waterfront. Two exits: east to the island (the main route) and west to the Outlying Islands pier, toward the secret.
+- **The surface:** Star Ferries crossing on their schedule (ridden at Stage 2), cargo ships and barges at anchor as islands to stand and fight on (Stage 3 decks), marine police and navy patrol boats, helicopters overhead. The typhoon swell rocks every deck and throws waves across them. The crystal has grown through the cargo ship mid-harbour and lifts the cap to 3.
+- **The seabed:** Sargathoth's lane. The storm is calm down there. Wrecks, dropped containers, the Cross-Harbour Tunnel's tube along the bottom (break it and the tunnel floods, cutting the reinforcements Tsim Sha Tsui's portal was sending), and depth charges coming down from the patrol boats. It's slower and safer, but blind to what's happening above.
+- **Free Play kaiju** swim the surface lane, which is a complete route on its own: deck to deck, under fire.
+- **Weather:** the typhoon. Signal 8 goes up at the start: rain for the whole level (Holdfast heals anywhere he anchors), civilians and most traffic gone to shelter, shutters down on the promenades.
+- **Blackout:** state 2. Arcs on wet ground run further, and everything is wet. Underwater cables in the tube arc when it's broken.
+- **Reuses:** `crystal`, `guard`, two `exits`, the rideable boats (the hull-size rules above, a Star Ferry look), `warships`, `wind`, rain on the mood, swimming and the seabed.
+- **New: flying debris and depth charges.** Typhoon gusts (config `GUST`) tear loose things off the city: sign boards, bamboo poles, bins and loose props. They fly downwind and hit whatever they meet, aircraft especially. Anything Sargathoth throws downwind flies further. The patrol boats roll depth charges (config `DEPTH`) onto whatever is under them: a sinking can, a short fuse, a burst that hits everything in the water nearby, the boat's own crew included if it's a near miss.
 
 ### Act 3: The island (Stage 3, the full military)
 
@@ -156,19 +201,24 @@ Each heading gives screens / kind / growth `startStage-cap(capLift)` / military 
 7. **Act 1 stronghold target.** Proposed: the old Yau Ma Tei Police Station (Canton Road, beside Temple Street). Alternative: Mong Kok Police Station.
 8. **Military flavour.** Proposed: the Hong Kong Police and the Police Tactical Unit in Act 1, marine police on the water, then a generic "army" (the unit roster as it is, with recolours) and navy patrol boats. Keep it generic, as Sydney did. Check the roster covers it without new unit art beyond recolours.
 9. **Atomotitan's boss art.** Only Stage 1 exists. The boss fight is against a Stage 3 Sargathoth. Should the boss draw Stage 1 scaled up to boss size (borrowed art), or should Stage 2/3 art be finished first? The Stage 1 workflow rule applies to any new strip: preview GIFs and approval before anything is registered.
-10. **Sargathoth's gaps.** Should Stage 3 Ultimate strips, slow sinking in water and a water speed-up be done before or during the rework? A city this wet is where they'd show.
+10. **Sargathoth's gaps.** Should the Stage 3 Ultimate strips be done before or during the rework? (The water gaps are covered by the seabed walk.) The seabed also wants strips of its own: a bottom walk, and surfacing.
 11. **The blackout and the player.** Proposed: arcs hit the kaiju too, and a Tangled substation stops arcing. Alternative: arcs only ever hit the military, and the danger is only that they trip blackouts.
-12. **Tokyo after this.** Out of scope, but on the record: once Hong Kong takes Atomotitan as boss, the redesign rule has no "next city's kaiju" for Tokyo, the last city. The Tokyo plan has to decide who its final boss is.
+12. **Swimming art.** Every kaiju needs a swim loop, a breach and ideally a surface attack pose, at each stage they have: dozens of strips. Ship swimming on a procedural stand-in (the idle or walk strip sunk to the shoulders with a bob and a wake), and add strips kaiju by kaiju?
+13. **The harbour's length.** Proposed: 11 screens (the longest level so far is 8). Settle it in the scaffold, once the bot can cross it.
+14. **Atomotitan in the water.** Proposed: he rises out of the harbour at the arena's wake line and can wade back in mid-fight. Can the boss swim (retreat to the water to recover plate charge), or is the water only his entrance and his exit?
+15. **Tokyo after this.** Out of scope, but on the record: once Hong Kong takes Atomotitan as boss, the redesign rule has no "next city's kaiju" for Tokyo, the last city. The Tokyo plan has to decide who its final boss is.
 
 ## Card outline (to be written up once the questions are settled)
 
 1. **Scaffold:** the city entry (`kaiju:'Sargathoth'`, `boss:'Atomotitan'`), the nine placeholders and Cheung Chau, the harbour level's exits and the rejoin, and the `hkg-classic` fixture (the five districts verbatim, `terrain` included, boss Sargathoth). Also retargeted tests (`Sargathoth Arena`, the `ORIGINAL` lists, the `hkg` pin in `tests/sydney.test.ts`: re-pin it and check that `hkg-classic` reproduces the old pin), counts 55 → 59, and `tests/hkg-scaffold.test.ts`. *Blocks everything.*
-2. **The blackout:** the schedule, `BLACKOUT`, arcs (neutral, wet ground, smothered when Tangled), `blackoutAuto` outages and crystal growths, `LIGHTS OUT`.
-3. **Act 1:** the Typhoon Shelter (`junks`), Temple Street (`bamboo`, `art:'yaumatei'`), Nathan Road (`neon`, the crystal).
-4. **Act 2:** Kwai Chung (`boxes`/`BOXES`, `gantries`), Tsim Sha Tsui (`harbourTunnel`, `GRIDLOCK`, `art:'marinehq'`), Victoria Harbour (`GUST`, rain, the crystal, two exits).
-5. **Atomotitan's boss kit:** `ATOMOTITAN_BOSS`, the `atom` branch of `src/rival.ts`: combos, Stomp, Butt Slam, the aimed and swept Fission Beam, plate charge, Atom Rave below the last break. It depends on question 9 for art.
-6. **Act 3 levels 7–8:** the Mid-Levels (`escalator`/`ESCALATOR`), Admiralty (`STRAY`, `art:'convention'`, lights out).
-7. **Central:** the boss level, `finale.feeders`, the blackout bands, the retreat.
-8. **Cheung Chau:** `BUNS`, the parade.
+2. **Swimming (game-wide):** the swim state, the breach, attacks in the water, the roster `water` field and per-kaiju speeds, boats by hull size, faster steered rides, acid keeping its drowning, a procedural swim stand-in. The audit of every deep-water level, the QA bot swimming, a full route replay and re-pins. *Independent of card 1; it can start now.*
+3. **The seabed:** Sargathoth on the bottom, the camera below the street, the underwater look, Holdfast on the bed, the Kelp Line from below, depth charges (`DEPTH`). Needs 2.
+4. **The blackout:** the schedule, `BLACKOUT`, arcs (neutral, wet ground, smothered when Tangled), `blackoutAuto` outages and crystal growths, `LIGHTS OUT`.
+5. **Act 1:** the Typhoon Shelter (`junks`), Temple Street (`bamboo`, `art:'yaumatei'`), Nathan Road (`neon`, the crystal).
+6. **Act 2:** Kwai Chung (`boxes`/`BOXES`, `gantries`), Tsim Sha Tsui (`harbourTunnel`, `GRIDLOCK`, `art:'marinehq'`), Victoria Harbour (the crossing, `GUST`, rain, the crystal, two exits).
+7. **Atomotitan's boss kit:** `ATOMOTITAN_BOSS`, the `atom` branch of `src/rival.ts`: combos, Stomp, Butt Slam, the aimed and swept Fission Beam, plate charge, Atom Rave below the last break. It depends on question 9 for art.
+8. **Act 3 levels 7–8:** the Mid-Levels (`escalator`/`ESCALATOR`), Admiralty (`STRAY`, `art:'convention'`, lights out).
+9. **Central:** the boss level, `finale.feeders`, the blackout bands, the retreat.
+10. **Cheung Chau:** `BUNS`, the parade.
 
-Order as in Sydney: card 1 first. Then 2, 5 and 8 in parallel. Card 3 needs 2 (state 1 is cosmetic, but the neon sign sparks share the arc code). Card 4 needs 2 and 3. Card 6 needs 2 and 5 (the stray beam is the boss's beam). Card 7 needs 2, 5 and 6.
+Order: cards 1 and 2 first, in parallel. Then 3, 4, 7 and 10. Card 5 needs 4 (state 1 is cosmetic, but the neon sign sparks share the arc code) and 3 (the Typhoon Shelter starts in the water). Card 6 needs 2, 3, 4 and 5. Card 8 needs 4 and 7 (the stray beam is the boss's beam). Card 9 needs 3, 4, 7 and 8.
