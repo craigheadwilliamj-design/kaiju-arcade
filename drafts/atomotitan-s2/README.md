@@ -18,3 +18,8 @@ Candidate strips made overnight. None of these are registered in `SPRITES`; each
 - `throw.png` / `.gif`: `throw`, 8 frames at 18 fps, `AT2_LEFT`. Key `throw-key.png`: image edit of the row-88 crop (seed 1, a
   prompt with no "throw"/"fling" words: those painted fire). In: seed 1 base to key (frames 1-4: dip, whip up); out: seed 1 key to
   base (frames 1-4). Eyes fixed on 6-7, painted on 0 and 4.
+- Atom Rave (`atom-rave.gif`, no beams drawn), all `AT2_LEFT`: `ult-charge.png` 9 frames at 18 fps (PixelLab seed 1, x=20 base to
+  the crouch hold's first frame shifted 36px left); `ult-roar.png` 4 at 16, impact 3 (seed 1, hunch to the throw key, frames 1-4);
+  `ult-pound.png` 4 at 12 (seed 1, tremble loop on the throw key); `ult-settle.png` 5 at 12 (the throw's out strip frames 1-4 plus
+  the base). Eyes painted on charge 1-5 and settle 0 and 3. To wire it in, Stage 2 needs its own `RAVE_BEAMS` plate, jaw and tail
+  points (game.ts) and per-frame `mouth` on roar and pound.
