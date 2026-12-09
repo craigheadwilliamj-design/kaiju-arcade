@@ -181,3 +181,9 @@ also keeps him clearly his own monster rather than a blue-beam lookalike. No oth
   tucked pose" prompt: seed 5 let the tail flatten as if standing). Land: 8 frames at 24 fps from that pose to the base (`--last` the
   base), frames 1-2 (repeats of the peak) cut, 7 kept: slam, squash, stand. All bottom-aligned. Eyes: `fix_eye.py --radius 12
   --max-err 2500` then `atomotitan_eye.py --box 40,140,150,236`; landing frame 3 painted by hand.
+- **Crouch (approved):** a compact braced squat, head up. PixelLab only sank him 12-17% on every prompt (Stage 1 drops 23%; the crouch
+  hitbox is ~55% of standing) and an image edit asking for a deeper squat made him taller. So the low key is rigged:
+  `tools/atomotitan_s2_crouch_key.py` (seed 1's lowest frame, legs squashed 14px below row 150), 98px standing to 67px. Down: PixelLab
+  from the base, `--last` that key (seed 6), the first 7 of 9 frames at 22 fps. Hold: a 4-frame breathing loop at 6 fps from the key
+  (`--last` itself, seed 6). Up: down reversed. Bottom-aligned. Eyes: `fix_eye.py` with the base, `atomotitan_eye.py --box
+  80,160,150,236`; the hold's frames 1-3 tracked from its own frame 0 (`--region 130,155,180,210`). The key is the Stomp's start.

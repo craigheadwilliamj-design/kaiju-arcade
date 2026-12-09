@@ -14,3 +14,8 @@ test('Stage 2 form registers its own jump (rise 9 @24, air 4 @8, land 7 @24)',()
  for(const [a,f,fps] of [['jumpRise',9,24],['jumpAir',4,8],['jumpLand',7,24]] as [string,number,number][]){
   assert.match(s2.anims[a]?.src??'',/atomotitan-s2-jump-/,a);assert.equal(animDuration('Atomotitan',a,2),f/fps,a);}
 });
+test('Stage 2 form registers its own crouch (down 7 @22, hold 4 @6, up 7 @22)',()=>{
+ const s2=SPRITES.Atomotitan.stages![2];
+ for(const [a,f,fps] of [['crouchDown',7,22],['crouch',4,6],['crouchUp',7,22]] as [string,number,number][]){
+  assert.match(s2.anims[a]?.src??'',/atomotitan-s2-crouch/,a);assert.equal(animDuration('Atomotitan',a,2),f/fps,a);}
+});
