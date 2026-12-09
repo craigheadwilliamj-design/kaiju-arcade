@@ -75,7 +75,7 @@ const AT1_LEFT={scale:165/256,anchor:20+128*165/256};
 const AT2_NATIVE={scale:143/256,anchor:56+128*143/256};
 // Atomotitan Stage 2 attack strips: the same base shifted to x=20, leaving 93px in front of the snout for lunges and the tail smack.
 const AT2_LEFT={scale:143/256,anchor:20+128*143/256};
-// Atomotitan Stage 2 form (in progress): breathing idle, the bobbing walk, the run, the dash charge, the jump, the crouch and the light combo so far. `borrow`: every move not drawn yet plays the Stage 1 strip.
+// Atomotitan Stage 2 form (in progress): breathing idle, the bobbing walk, the run, the dash charge, the jump, the crouch, the light combo and the heavy so far. `borrow`: every move not drawn yet plays the Stage 1 strip.
 const ATOMOTITAN_S2:Form={width:120,borrow:true,anims:{idle:{src:'assets/atomotitan-s2-idle.png',frames:8,fps:8,...AT2_NATIVE},
   walk:{src:'assets/atomotitan-s2-walk.png',frames:24,fps:20,...AT2_NATIVE},
   // run: upright pounding strides (PixelLab seed 3). dash: a double-tap plays it once through, dropping him into a near-horizontal
@@ -92,7 +92,11 @@ const ATOMOTITAN_S2:Form={width:120,borrow:true,anims:{idle:{src:'assets/atomoti
   // light combo (AT2_LEFT): double claw swipe (seed 4), chomp (seed 1, jaws snap shut on frame 6), hip-swing tail smack (rigged impact
   // pose, tools/atomotitan_s2_tailswing.py, held 2 frames between a PixelLab wind-up and recovery).
   light1:{src:'assets/atomotitan-s2-light1.png',frames:8,fps:20,once:true,impact:4,...AT2_LEFT},light2:{src:'assets/atomotitan-s2-light2.png',frames:12,fps:24,once:true,impact:6,...AT2_LEFT},
-  light3:{src:'assets/atomotitan-s2-light3.png',frames:13,fps:20,once:true,impact:3,...AT2_LEFT}}};
+  light3:{src:'assets/atomotitan-s2-light3.png',frames:13,fps:20,once:true,impact:3,...AT2_LEFT},
+  // heavy, charged tail swing (AT2_LEFT): rear to a rigged raised-tail club (tools/atomotitan_s2_tailraise.py, seed 1), a strain hold
+  // from it, and the slam: a hard cut into the tail smack's impact pose held 4 frames, then its recovery (no in-betweens, no whip).
+  heavyRear:{src:'assets/atomotitan-s2-heavy-rear.png',frames:5,fps:10,once:true,...AT2_LEFT},heavyHold:{src:'assets/atomotitan-s2-heavy-hold.png',frames:4,fps:10,...AT2_LEFT},
+  heavySlam:{src:'assets/atomotitan-s2-heavy-slam.png',frames:13,fps:16,once:true,impact:1,...AT2_LEFT}}};
 // Sargathoth Stage 1 attack strips: generated from that base halved to 118px (PixelLab inputs cap at 256, so there is no room to shift
 // the full-size one for reach) and shifted to x=24. Scale is half the native one, so the mound draws at the same size as the idle.
 const SG1_LEFT={scale:118/256,anchor:24+128*118/256};

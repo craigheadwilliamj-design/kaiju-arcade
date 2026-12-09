@@ -25,3 +25,9 @@ test('Stage 2 form registers its own light combo on the x=20 attack base',()=>{
   const st=s2.anims[a];assert.match(st?.src??'',new RegExp(`atomotitan-s2-${a}`));assert.equal(animDuration('Atomotitan',a,2),f/fps,a);
   assert.equal(animImpact('Atomotitan',a,2),imp/fps,a);assert.equal(st.anchor,20+128*143/256,a);}
 });
+test('Stage 2 form registers its own heavy (rear 5 @10, hold 4 @10, slam 13 @16 with impact frame 1)',()=>{
+ const s2=SPRITES.Atomotitan.stages![2];
+ for(const [a,f,fps] of [['heavyRear',5,10],['heavyHold',4,10],['heavySlam',13,16]] as [string,number,number][]){
+  assert.match(s2.anims[a]?.src??'',/atomotitan-s2-heavy-/,a);assert.equal(animDuration('Atomotitan',a,2),f/fps,a);}
+ assert.equal(animImpact('Atomotitan','heavySlam',2),1/16);
+});

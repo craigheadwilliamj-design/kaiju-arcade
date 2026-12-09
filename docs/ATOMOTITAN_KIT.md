@@ -199,3 +199,11 @@ also keeps him clearly his own monster rather than a blue-beam lookalike. No oth
   rest, wind-up x2, impact x2, recovery x8: 13 frames at 20 fps, impact frame 3.
 - **Eyes on all three:** `fix_eye.py --ref` the x=20 base `--region 85,120,134,169`, then `atomotitan_eye.py --box 80,150,110,236`;
   light 1 frame 6 painted by hand (11px back and 3px up from the snout tip, as on frames 5 and 7).
+- **Rump fix (tail smack and heavy slam):** with the tail swung round the front, the rig left a flat vertical cut down the back of
+  his rump (the split column, x=92). `tools/atomotitan_s2_rump.py --frames 3,4` lays a rounded haunch there from the base's own hip
+  pixels, clipped to an ellipse (100,166, 15x16) and outlined, so the rump curves into the thigh.
+- **Heavy, charged tail swing (approved):** a club, not a whip, as on Stage 1. The raised pose is rigged with
+  `tools/atomotitan_s2_tailraise.py --angles=-50 --lean=-3 --split 92 --px 96 --py 166 --root 75` (Stage 1's raise rig plus the
+  `--tail-top` plate cutoff): the real tail bent up 50 degrees, spread along its length so it arcs. Rear: 5 PixelLab frames at 10 fps
+  from the x=20 base, `--last` that pose (seed 1). Hold: a 4-frame strain loop at 10 fps from it (seed 1). Slam: the last hold frame,
+  a hard cut into the tail smack's impact pose held 4 frames (impact frame 1), then its 8-frame recovery: 13 frames at 16 fps.
