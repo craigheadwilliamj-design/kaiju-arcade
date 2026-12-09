@@ -9,3 +9,8 @@ test('Stage 2 form registers its own run and dash (24 frames at 24 fps each)',()
 });
 // The anim-state switch (dash once through, then run) needs loaded art, which the Node harness never has; it was checked in a real
 // browser (Playwright: double-tap at Stage 2 shows dash for ~1s, then run; Shift-run shows only run).
+test('Stage 2 form registers its own jump (rise 9 @24, air 4 @8, land 7 @24)',()=>{
+ const s2=SPRITES.Atomotitan.stages![2];
+ for(const [a,f,fps] of [['jumpRise',9,24],['jumpAir',4,8],['jumpLand',7,24]] as [string,number,number][]){
+  assert.match(s2.anims[a]?.src??'',/atomotitan-s2-jump-/,a);assert.equal(animDuration('Atomotitan',a,2),f/fps,a);}
+});

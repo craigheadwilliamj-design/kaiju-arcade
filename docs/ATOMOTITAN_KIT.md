@@ -176,3 +176,8 @@ also keeps him clearly his own monster rather than a blue-beam lookalike. No oth
   comes back up to the base. The designer couldn't choose between the two runs, so both play: a double-tap dash plays `dash` once
   through (`dashAnim` in `src/game.ts`), then hands off to `run`; Shift-running plays only `run`. Both start and end on the base,
   so the cut is seamless. Any form without a `dash` strip just plays its `run`.
+- **Jump (approved):** seed 5. Rise: 9 PixelLab frames at 24 fps from the base: a three-frame crouch, then the launch, legs tucking
+  and the tail swinging down. Air: a 4-frame hang loop at 8 fps from the rise's last frame (`--last` itself, seed 3 and a "hold the
+  tucked pose" prompt: seed 5 let the tail flatten as if standing). Land: 8 frames at 24 fps from that pose to the base (`--last` the
+  base), frames 1-2 (repeats of the peak) cut, 7 kept: slam, squash, stand. All bottom-aligned. Eyes: `fix_eye.py --radius 12
+  --max-err 2500` then `atomotitan_eye.py --box 40,140,150,236`; landing frame 3 painted by hand.
