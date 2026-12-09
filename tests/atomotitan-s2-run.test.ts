@@ -31,3 +31,12 @@ test('Stage 2 form registers its own heavy (rear 5 @10, hold 4 @10, slam 13 @16 
   assert.match(s2.anims[a]?.src??'',/atomotitan-s2-heavy-/,a);assert.equal(animDuration('Atomotitan',a,2),f/fps,a);}
  assert.equal(animImpact('Atomotitan','heavySlam',2),1/16);
 });
+test('Stage 2 form registers its own Fission Beam with mouth points',()=>{
+ const s2=SPRITES.Atomotitan.stages![2];
+ for(const [a,f,fps] of [['beamStart',9,14],['beamLoop',4,16],['beamEnd',8,14],['beamCharge',4,10],['beamAim',4,10],['rangedStand',13,18]] as [string,number,number][]){
+  const st=s2.anims[a];assert.match(st?.src??'',/atomotitan-s2-(beam|ranged)-/,a);assert.equal(animDuration('Atomotitan',a,2),f/fps,a);
+  assert.equal(st.anchor,20+128*143/256,a);}
+ assert.equal(animImpact('Atomotitan','beamStart',2),3/14);assert.equal(animImpact('Atomotitan','rangedStand',2),5/18);
+ assert.deepEqual(s2.anims.beamAim.angles,[-30,0,20,35]);
+ assert.equal(s2.anims.beamLoop.mouth.length,4);assert.equal(s2.anims.beamAim.mouth.length,4);
+});

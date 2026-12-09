@@ -207,3 +207,16 @@ also keeps him clearly his own monster rather than a blue-beam lookalike. No oth
   `--tail-top` plate cutoff): the real tail bent up 50 degrees, spread along its length so it arcs. Rear: 5 PixelLab frames at 10 fps
   from the x=20 base, `--last` that pose (seed 1). Hold: a 4-frame strain loop at 10 fps from it (seed 1). Slam: the last hold frame,
   a hard cut into the tail smack's impact pose held 4 frames (impact frame 1), then its 8-frame recovery: 13 frames at 16 fps.
+- **Fission Beam (approved):** the Stage 1 set, on the x=20 attack base.
+  - Key: full-canvas image edits grew a giraffe neck, so the key is an edit of the base cropped just above the head (row 88, seed 4)
+    pasted back. Prompts avoid the word "beam" (PixelLab paints one).
+  - Start: 9 frames at 14 fps (seed 3 frames 0-7, then the key). Frame 3, head drawn back and jaws shut, is the charge/impact frame.
+  - Charge: a 4-frame loop at 10 fps from that pose (seed 1). Loop: 4 frames at 16 fps from the key (seed 1). End: 8 frames at 14 fps
+    (seed 1, first frame dropped).
+  - Aim: image edits turned him to the camera or stretched the neck, so the four aims are rigged with
+    `tools/atomotitan_s2_headaim.py --angles=-30,0,20,35 --root 24`: head and neck rotated about the throat (140,126) on a smoothstep
+    ramp, the neck gap filled from the base on downward aims only (on upward aims the filler showed a second jaw).
+  - Ranged stand: start 0,2,4,6,8, loop 0-3, end 1,3,5,7: 13 frames at 18 fps, impact frame 5.
+  - Mouth points (AT2_LEFT frame px, front of the snout between the teeth, each checked zoomed): start (162,105); loop
+    (162,105) (156,105) (155,102) (158,104); aims (166,118) (162,105) (154,109) (146,103).
+  - Eyes: `fix_eye.py` and `atomotitan_eye.py --box` as on the light combo.

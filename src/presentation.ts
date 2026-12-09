@@ -96,7 +96,15 @@ const ATOMOTITAN_S2:Form={width:120,borrow:true,anims:{idle:{src:'assets/atomoti
   // heavy, charged tail swing (AT2_LEFT): rear to a rigged raised-tail club (tools/atomotitan_s2_tailraise.py, seed 1), a strain hold
   // from it, and the slam: a hard cut into the tail smack's impact pose held 4 frames, then its recovery (no in-betweens, no whip).
   heavyRear:{src:'assets/atomotitan-s2-heavy-rear.png',frames:5,fps:10,once:true,...AT2_LEFT},heavyHold:{src:'assets/atomotitan-s2-heavy-hold.png',frames:4,fps:10,...AT2_LEFT},
-  heavySlam:{src:'assets/atomotitan-s2-heavy-slam.png',frames:13,fps:16,once:true,impact:1,...AT2_LEFT}}};
+  heavySlam:{src:'assets/atomotitan-s2-heavy-slam.png',frames:13,fps:16,once:true,impact:1,...AT2_LEFT},
+  // Fission Beam: start draws the head back jaws shut (impact frame 3), then throws them wide; charge holds the drawn-back pose; loop
+  // shakes while it fires; end closes back to standing; aim is the key's head and neck rotated (tools/atomotitan_s2_headaim.py).
+  beamStart:{src:'assets/atomotitan-s2-beam-start.png',frames:9,fps:14,once:true,impact:3,...AT2_LEFT,mouth:[162,105]},
+  beamLoop:{src:'assets/atomotitan-s2-beam-loop.png',frames:4,fps:16,...AT2_LEFT,mouth:[[162,105],[156,105],[155,102],[158,104]]},
+  beamEnd:{src:'assets/atomotitan-s2-beam-end.png',frames:8,fps:14,once:true,...AT2_LEFT},
+  beamCharge:{src:'assets/atomotitan-s2-beam-charge.png',frames:4,fps:10,...AT2_LEFT},
+  beamAim:{src:'assets/atomotitan-s2-beam-aim.png',frames:4,fps:10,once:true,...AT2_LEFT,angles:[-30,0,20,35],mouth:[[166,118],[162,105],[154,109],[146,103]]},
+  rangedStand:{src:'assets/atomotitan-s2-ranged-stand.png',frames:13,fps:18,once:true,impact:5,...AT2_LEFT}}};
 // Sargathoth Stage 1 attack strips: generated from that base halved to 118px (PixelLab inputs cap at 256, so there is no room to shift
 // the full-size one for reach) and shifted to x=24. Scale is half the native one, so the mound draws at the same size as the idle.
 const SG1_LEFT={scale:118/256,anchor:24+128*118/256};
