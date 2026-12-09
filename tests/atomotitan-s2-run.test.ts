@@ -1,5 +1,5 @@
 import {test} from 'node:test';import assert from 'node:assert/strict';
-import {animDuration,SPRITES} from '../src/presentation.ts';
+import {animDuration,animImpact,SPRITES} from '../src/presentation.ts';
 // Atomotitan Stage 2 run and dash (docs/ATOMOTITAN_KIT.md): Shift-running plays `run`; a double-tap dash plays the `dash` bull-rush
 // once through, then hands off to `run` while he keeps running.
 test('Stage 2 form registers its own run and dash (24 frames at 24 fps each)',()=>{
@@ -18,4 +18,10 @@ test('Stage 2 form registers its own crouch (down 7 @22, hold 4 @6, up 7 @22)',(
  const s2=SPRITES.Atomotitan.stages![2];
  for(const [a,f,fps] of [['crouchDown',7,22],['crouch',4,6],['crouchUp',7,22]] as [string,number,number][]){
   assert.match(s2.anims[a]?.src??'',/atomotitan-s2-crouch/,a);assert.equal(animDuration('Atomotitan',a,2),f/fps,a);}
+});
+test('Stage 2 form registers its own light combo on the x=20 attack base',()=>{
+ const s2=SPRITES.Atomotitan.stages![2];
+ for(const [a,f,fps,imp] of [['light1',8,20,4],['light2',12,24,6],['light3',13,20,3]] as [string,number,number,number][]){
+  const st=s2.anims[a];assert.match(st?.src??'',new RegExp(`atomotitan-s2-${a}`));assert.equal(animDuration('Atomotitan',a,2),f/fps,a);
+  assert.equal(animImpact('Atomotitan',a,2),imp/fps,a);assert.equal(st.anchor,20+128*143/256,a);}
 });

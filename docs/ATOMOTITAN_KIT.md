@@ -187,3 +187,15 @@ also keeps him clearly his own monster rather than a blue-beam lookalike. No oth
   from the base, `--last` that key (seed 6), the first 7 of 9 frames at 22 fps. Hold: a 4-frame breathing loop at 6 fps from the key
   (`--last` itself, seed 6). Up: down reversed. Bottom-aligned. Eyes: `fix_eye.py` with the base, `atomotitan_eye.py --box
   80,160,150,236`; the hold's frames 1-3 tracked from its own frame 0 (`--region 130,155,180,210`). The key is the Stomp's start.
+- **Attack base:** the Stage 2 base shifted to x=20 (93px in front of the snout): `AT2_LEFT={scale:143/256,anchor:20+128*143/256}`.
+- **Light 1, double claw swipe (approved):** 8 PixelLab frames at 20 fps (seed 4) from the x=20 base, `--last` itself: both claws up
+  high, then a lunging rake with a tan swoosh, impact frame 4. Seed 1 painted dark swooshes over his head.
+- **Light 2, chomp (approved):** 12 PixelLab frames at 24 fps (seed 1): rears back jaws wide (1-4), lunges ~45px open (5), snaps shut
+  (6, the impact frame), pulls back.
+- **Light 3, tail smack (approved):** the Stage 1 approach. `tools/atomotitan_s2_tailswing.py` (the Stage 1 rig plus `--tail-top 152`,
+  so the back plates over the tail root stay on the body) gives the impact pose: tail round the near hip, mirrored in front of his
+  legs. Image edits of it stretched the tail 2-3x and looped it round him (as on Stage 1), so the rig pose is used as is, pinned
+  as an end frame: wind-up from the x=20 base to it (seed 4, frames 2-3 kept), recovery from it to the base (seed 1, 8 frames). Strip:
+  rest, wind-up x2, impact x2, recovery x8: 13 frames at 20 fps, impact frame 3.
+- **Eyes on all three:** `fix_eye.py --ref` the x=20 base `--region 85,120,134,169`, then `atomotitan_eye.py --box 80,150,110,236`;
+  light 1 frame 6 painted by hand (11px back and 3px up from the snout tip, as on frames 5 and 7).
