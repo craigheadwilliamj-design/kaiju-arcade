@@ -73,3 +73,13 @@ for(const [lv,city,kind] of [[PARK,'nyc','fence'],[CHAP,'mex','boom']] as const)
   }finally{h.release();h.cleanup();}
  });
 }
+
+test('real loop: wet wings: a swimming Myrmex gets no wing beats, so his breach doesn\'t clear a barrier; back on dry ground his wings work again',async()=>{
+ const bx=PARK.b.booms![0][0];const h=await boot('nyc',PARK.i,'Myrmex',bx-sc(200));
+ try{let s=h.state();assert.equal(s.swimming,true);assert.equal(s.wetWings,true);
+  let top=s.y+s.height;face(h,1);h.down('KeyD');for(let k=0;k<4;k++){h.tap('Space');h.step(8);for(let b=0;b<3;b++){h.tap('Space');h.step(10);top=Math.min(top,h.state().y+h.state().height);}h.step(40);}h.release();s=h.state();
+  assert.ok(s.x+s.width<=bx,'still on the near side');assert.ok(top>s.booms[0].box.y,`never got above the barrier (feet at best ${Math.round(top)}, top ${Math.round(s.booms[0].box.y)})`);
+  // Out on the street, dry: the wing beat is back.
+  h.test().teleport(PARK.b.start!);h.step(30);s=h.state();assert.equal(s.wetWings,false);h.tap('Space');h.step(15);const y0=h.state().vy;h.tap('Space');h.step(1);assert.ok(h.state().vy<Math.min(0,y0)-50,'a wing beat lifts him');
+ }finally{h.release();h.cleanup();}
+});

@@ -413,7 +413,8 @@ export const SWIM = {
 export const EBB = {push:1.1,streaks:9,streakSpeed:150};
 // BOOM: a barrier across a lake: a 'fence' (posts and chain-link) or a 'boom' (chained boats). It stops a body from the bed to
 // `height` px above the surface (a Stage 2 breach clears about 70) and breaks only to `hits` Heavy strikes thrown standing in the water
-// (wading or shallower): a swimmer can't Heavy, the seabed walker is too low to get a footing. Myrmex can wing it over.
+// (wading or shallower): a swimmer can't Heavy, the seabed walker is too low to get a footing. Myrmex's wings
+// are soaked while he swims (`wetWings` in src/game.ts), so he can't wing it over; a barrier sits past his longest glide off the shore.
 export const BOOM = {height:130,hits:2,width:14,shake:8};
 
 // Rivers, bridges, subways and armories (phase 3; wired up in src/game.ts, ground handling in src/terrain.ts).

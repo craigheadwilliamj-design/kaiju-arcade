@@ -1192,7 +1192,8 @@ function mexChapultepec():BlockDef{
  b={...b,buildings:[...b.buildings.filter(x=>x.role!=='hydrant'),...solids,...trees]};
  return {...b,ground,start:sc(START),water:[[sc(L.x0),sc(L.x1),waterLine]],bands:true,
   // A boom of chained rowboats across the lake (HKG card 2b): it keeps a swimmer off the Xochimilco exit; a wading Stage 3 Heavies through.
-  booms:[[sc((L.x0+L.x1)/2),'boom']],
+  // East of the middle, past the longest glide Myrmex can make off the west shore.
+  booms:[[sc(L.x0+740),'boom']],
   ramps:[[5500,5300],[6000,6180]].map(([a,z])=>[sc(Math.min(a,z)),sc(Math.max(a,z))] as [number,number]),
   crystal:sc(CRYSTAL),stone:sc(STONE_X),zoo:[4200,4280,4360,4440,4520,4600].map(sc),lakeGreen:[[sc(L.x0),sc(L.x0+300)],[sc(L.x1-300),sc(L.x1)]],
   volcano:2,ashLate:sc(CASTLE+200),guard:true,police:true,
