@@ -3,7 +3,7 @@ import {CITIES,LEVELS,levelWidth,cityIndexOf} from '../src/levels.ts';
 import {emptyPermanent,newRun,checkpointOf,resumeRun,restartCity,latchBlock,nextBlock,conquerCity,advanceCity,loseRun,readSaves,savePermanent,saveCheckpoint,discardLegacySaves,migrateV2Saves,OLD_V2_ROUTE,V2_PERMANENT_KEY,V2_CHECKPOINT_KEY,PERMANENT_KEY,CHECKPOINT_KEY,LEGACY_KEYS,SAVE_VERSION,CAMPAIGN,campaignCity,campaignCityIndex,routeLevels,kaijuFor} from '../src/campaign.ts';
 import {createCombat,setGrowth,liftCap,collectCrystal,receiveHit,capHP} from '../src/combat.ts';import {COMBAT as B} from '../src/config.ts';
 const memory=()=>{const data=new Map<string,string>();return {data,getItem:(k:string)=>data.get(k)||null,setItem:(k:string,v:string)=>{data.set(k,v);},removeItem:(k:string)=>{data.delete(k);}};};
-const ORIGINAL=['nyc-classic','mex-classic','par-classic','tyo','syd-classic','hkg-classic'];
+const ORIGINAL=['nyc-classic','mex-classic','par-classic','hkg-classic','tyo','syd-classic'];
 // Play a run's current city to its final level: every route level latches and advances, the last is conquered.
 function playCity(p:any,r:any,score=100){restartCity(r);const route=routeLevels(campaignCityIndex(r.city));let levels=1;
  for(const i of route.slice(0,-1)){assert.equal(r.block,i);assert.ok(latchBlock(r));assert.ok(nextBlock(r,score*levels));levels++;}
@@ -13,9 +13,9 @@ test('the original cities (and placeholder Sydney) keep their 30 fixed bounded l
  assert.equal(hashes.size,LEVELS.flat().length,'every layout is distinct');assert.equal(CITIES[cityIndexOf('nyc')].name,'New York');assert.equal(CITIES[cityIndexOf('nyc')].boss,'Tlézcatl');});
 test('campaign route: San Francisco (Mogurodon, boss Kaiban), New York, then the original four with Sydney after Paris; cities are separate from kaiju',()=>{
  assert.deepEqual(CAMPAIGN,['sfo','nyc','mex','par','syd','hkg','tyo']);assert.deepEqual(CAMPAIGN.map(id=>CITIES[cityIndexOf(id)].name),['San Francisco','New York','Mexico City','Paris','Sydney','Hong Kong','Tokyo']);
- assert.deepEqual(CAMPAIGN.map(id=>CITIES[cityIndexOf(id)].boss),['Kaiban','Tlézcatl','Belial','Myrmex','Sargathoth','Sargathoth','Atomotitan'],'route shuffle: Sargathoth in Hong Kong, Atomotitan in Tokyo; the Paris rework makes Myrmex Paris\'s boss and the Sydney rework makes Sargathoth Sydney\'s');
+ assert.deepEqual(CAMPAIGN.map(id=>CITIES[cityIndexOf(id)].boss),['Kaiban','Tlézcatl','Belial','Myrmex','Sargathoth','Atomotitan','Atomotitan'],'route shuffle: Atomotitan in Tokyo; the Paris rework makes Myrmex Paris\'s boss, the Sydney rework Sargathoth Sydney\'s, and the Hong Kong rework Atomotitan Hong Kong\'s');
  const sf=campaignCity(0);assert.equal(sf.code,'SFO');assert.equal(sf.kaiju,'Mogurodon');assert.equal(sf.boss,'Kaiban');assert.equal(CITIES[0],sf,'SF is city 1');
- for(const id of ORIGINAL)assert.equal(CITIES[cityIndexOf(id)].kaiju,undefined,'original cities have no kaiju of their own');
+ for(const id of ORIGINAL)assert.equal(CITIES[cityIndexOf(id)].kaiju,undefined,'original cities have no kaiju of their own');assert.equal(CITIES[cityIndexOf('hkg')].kaiju,'Sargathoth','Hong Kong plays Sargathoth since its rework');
  assert.deepEqual(ORIGINAL.map(id=>CITIES[cityIndexOf(id)].difficulty),[0,1,2,3,4,2.5],'military/rival scaling unchanged by SF going first (Sydney slots between Paris and Hong Kong)');assert.equal(sf.difficulty,0);
  const r=newRun('ABC','Kaiban');assert.equal(kaijuFor(r),'Mogurodon','SF plays Mogurodon');r.city=1;assert.equal(kaijuFor(r),'Kaiban','the run’s kaiju carries on through the original cities');
  assert.equal(cityIndexOf('nope'),-1);});
@@ -65,7 +65,7 @@ test('v2 migration: a checkpoint at each old position resumes in the same city (
   assert.equal(saved.checkpoint!.version,3);assert.equal(saved.checkpoint!.banked,4321);assert.equal(saved.checkpoint!.kaiju,'Belial');assert.equal(saved.checkpoint!.initials,'OLD');
   assert.equal(m.data.has(V2_CHECKPOINT_KEY),false,'the v2 key is removed');assert.ok(m.data.has(CHECKPOINT_KEY),'written under the v3 key');}
  assert.deepEqual(OLD_V2_ROUTE.map((_,p)=>{const m=memory();m.setItem(V2_CHECKPOINT_KEY,v2Checkpoint(p));return boot(m).checkpoint!.city;}),[0,1,2,3,5,6]);
- const hk=memory();hk.setItem(V2_CHECKPOINT_KEY,v2Checkpoint(4));assert.equal(campaignCity(boot(hk).checkpoint!.city).boss,'Sargathoth','an old Hong Kong run now faces Sargathoth');});
+ const hk=memory();hk.setItem(V2_CHECKPOINT_KEY,v2Checkpoint(4));assert.equal(campaignCity(boot(hk).checkpoint!.city).boss,'Atomotitan','an old Hong Kong run now faces Atomotitan (HKG rework)');});
 test('v2 migration: the permanent save carries over as is, and a v3 save round-trips untouched',()=>{
  const m=memory(),old={version:2,unlocked:['Mogurodon','Kaiban','Tlézcatl','Belial','Myrmex'],conquered:['sfo','nyc','mex','par','hkg'],gallery:['Mogurodon'],secrets:[],
   scores:[{id:'a',initials:'AAA',kaiju:'Mogurodon',score:9000,cities:6,completed:true},{id:'b',initials:'BBB',kaiju:'Kaiban',score:500,cities:4,completed:false}]};

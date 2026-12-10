@@ -10,7 +10,7 @@ import {shapeParts,checkParts} from '../src/hitbox.ts';
 const SYD=cityIndexOf('syd'),SYC=cityIndexOf('syd-classic');
 
 test('Sydney is appended after nyc-classic and sits on the route after Paris: in CAMPAIGN, Free Play once conquered, and records',async()=>{
- assert.equal(CITIES[SYD+1].id,'mex-classic','mex-classic is appended after Sydney');assert.equal(SYD,CITIES.length-4,'Sydney is fourth from last');assert.equal(CITIES[SYD+2].id,'par-classic','par-classic is appended after mex-classic');assert.equal(SYC,SYD+3,'syd-classic is appended after par-classic');assert.equal(CITIES[SYD-1].id,'nyc-classic','after the classic fixture');assert.equal(LEVELS.length,CITIES.length);
+ assert.equal(CITIES[SYD+1].id,'mex-classic','mex-classic is appended after Sydney');assert.equal(SYD,CITIES.length-5,'Sydney is fifth from last');assert.equal(CITIES[SYD+2].id,'par-classic','par-classic is appended after mex-classic');assert.equal(SYC,SYD+3,'syd-classic is appended after par-classic');assert.equal(CITIES[SYD+4].id,'hkg-classic','hkg-classic is appended after syd-classic');assert.equal(CITIES[SYD-1].id,'nyc-classic','after the classic fixture');assert.equal(LEVELS.length,CITIES.length);
  assert.equal(CAMPAIGN.indexOf('syd'),CAMPAIGN.indexOf('par')+1,'Sydney follows Paris');assert.equal(CAMPAIGN.indexOf('hkg'),CAMPAIGN.indexOf('syd')+1,'Hong Kong follows Sydney');
  const c=CITIES[SYD];assert.equal(c.name,'Sydney');assert.equal(c.code,'SYD');assert.equal(c.boss,'Sargathoth');assert.equal(c.difficulty,2.5);assert.equal(c.style,'syd');assert.equal(c.kaiju,'Myrmex');
  assert.ok(c.mood.lights<=.2,'harbour daylight');assert.ok(c.material.glass);
