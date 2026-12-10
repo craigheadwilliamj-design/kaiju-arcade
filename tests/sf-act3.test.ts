@@ -137,7 +137,7 @@ test('Bay Bridge data: eight screens, a target (the carrier, the cutter scaled u
  assert.ok(depth/(C.playerHeight*2.8)>.25&&depth/(C.playerHeight*2.8)<.65,`chest-deep at Stage 3 (${depth})`);assert.ok(depth/(C.playerHeight*1.4)>.65,'over the head at Stage 2');
  // Nothing else gained the new fields.
  for(const b of LEVELS.flat().filter(x=>x!==BAY&&x!==GG&&x.name!=='Grand Central'&&x.name!=='Sydney Harbour Bridge'&&x.name!=='Garden Island')){// (Sydney's bridge has a raised deck; Circular Quay's wharves are three decks, `more`.)
- if(b.name!=='Garden Island')assert.equal(b.warships,undefined,b.name);if(b.name!=='Ciudad Universitaria')assert.equal(b.deckUnits,undefined,b.name);assert.equal(b.bridge?.rise,undefined,b.name);if(b.name!=='Circular Quay'&&b.name!=='Darling Harbour and Pyrmont')assert.equal(b.bridge?.more,undefined,b.name);assert.ok(!b.buildings.some(x=>x.upperDeck||x.deco==='btower'),b.name);}
+ if(!['Garden Island','Kwai Chung Container Terminals','Victoria Harbour, Signal No. 8'].includes(b.name))assert.equal(b.warships,undefined,b.name);if(b.name!=='Ciudad Universitaria')assert.equal(b.deckUnits,undefined,b.name);assert.equal(b.bridge?.rise,undefined,b.name);if(!['Circular Quay','Darling Harbour and Pyrmont','Victoria Harbour, Signal No. 8'].includes(b.name))assert.equal(b.bridge?.more,undefined,b.name);assert.ok(!b.buildings.some(x=>x.upperDeck||x.deco==='btower'),b.name);}
 });
 
 test('the upper deck uses stacked-tier hit parts at length: two climbable towers and a slab above the lower road',()=>{
