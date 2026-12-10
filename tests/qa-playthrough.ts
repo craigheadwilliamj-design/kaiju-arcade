@@ -44,7 +44,8 @@ function fightBlock(){
   // ground, about 670px at Stage 3 against a tank's 320). Hold just outside their reach and slam them before wading in: a volley
   // mid-bay would shrink the kaiju below the stage it needs to stay afloat.
   const ahead=goal>s.x?1:-1,edge=ahead>0?s.x+s.width:s.x,gap=(u:any)=>(u.x-edge)*ahead;
-  const shore=s.inWater?s.military.filter((u:any)=>u.hp>0&&u.y>370&&['tank','apc','artillery','soldier'].includes(u.type)&&gap(u)>0&&gap(u)<620):[];
+  // Not from the seabed (Sargathoth walks the bottom under the boats: standing there is standing under the depth charges, so he walks on).
+  const shore=s.inWater&&!s.seabed?s.military.filter((u:any)=>u.hp>0&&u.y>370&&['tank','apc','artillery','soldier'].includes(u.type)&&gap(u)>0&&gap(u)<620):[];
   if(shore.length&&Math.min(...shore.map(gap))>380){
    h.up('KeyA');h.up('KeyD');if(s.face!==ahead){h.down(ahead>0?'KeyD':'KeyA');h.step();h.up('KeyA');h.up('KeyD');}
    if(s.canAct&&s.rangedCooldown<=0&&s.cooldown<=0)h.tap('KeyL');h.step(6);continue;}
