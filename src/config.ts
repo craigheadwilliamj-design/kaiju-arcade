@@ -417,6 +417,18 @@ export const EBB = {push:1.1,streaks:9,streakSpeed:150};
 // are soaked while he swims (`wetWings` in src/game.ts), so he can't wing it over; a barrier sits past his longest glide off the shore.
 export const BOOM = {height:130,hits:2,width:14,shake:8};
 
+// HKG card 3: the seabed. While a seabed kaiju (SWIM.seabed) is on the bed, a military hit that lands more than `cover` px under the surface is
+// absorbed by the water (a splash, no damage): surface guns and ground troops can't reach him, though what sticks out above the surface can be hit.
+// The look: the water's front layer thins to `frontAlpha` so he reads, `shafts` light shafts slant down through it, `bubbles` per second rise off him,
+// and his walk kicks up `silt` puffs per second. The Kelp Line also reaches up from the bed to the hulls at the surface (naval units and boats);
+// reeling one in drags it under (`dragDamage` to a naval unit; a boat sinks).
+export const SEABED = {cover:6,frontAlpha:.5,shafts:5,bubbles:3,silt:14,dragDamage:400};
+// Depth charges: what reaches him down there. A naval unit within `sight` px of him (horizontally) throws one every `types[type].every` s (`first` s after he goes
+// under), at most `cap` out at once: it arcs (`flight` s, under `gravity`) to the surface over where he was, so the splash is his warning. It sinks at `sink` px/s, its fuse set to the depth he was at when it dropped (or the bed), and bursts for
+// `types[type].damage` (knockback `knock`; a police launch's are a nuisance, a gunboat's hit like its shells) within `radius` px x sqrt(stage scale) of his middle. Swimmers caught in a burst take it too.
+export const DEPTH = {sight:380,first:1.2,cap:4,flight:.8,gravity:900,sink:120,knock:140,radius:70,
+ types:{boat:{every:4.5,damage:3},gunboat:{every:3.6,damage:10},destroyer:{every:2.6,damage:12}} as Record<string,{every:number,damage:number}>};
+
 // Rivers, bridges, subways and armories (phase 3; wired up in src/game.ts, ground handling in src/terrain.ts).
 export const RIVER = {
  // Wading: the kaiju moves at wadeSlow in water. Ground troops and vehicles in open water drown/sink (troops never walk in on their
