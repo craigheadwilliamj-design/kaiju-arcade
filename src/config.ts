@@ -1492,3 +1492,12 @@ export const OPERA = {
  // The sails' art: shell height over each sail's top, px.
  shell:150,
 };
+// HK card 10, Cheung Chau. Bun towers (BlockDef `buns`): a bamboo cone `w` x `h` (authored) with `hp`. Reeled (or brought down any other way) it
+// spills `count` buns that roll off in the way it fell at `spill` (± `spread`), speeding up downhill (`gravity` x the slope) and slowing on the flat
+// (`friction` per s). A bun at `minBowl` or faster bowls a ground unit over (`damage` x speed/`ref`, capped at 1.5x; `knock`, `stun`) and keeps `keep`
+// of its speed. Below `stop` it comes to rest and is gone after `rest` s.
+export const BUNS = {w:62,h:300,hp:60,value:400,count:14,spill:300,spread:120,gravity:900,friction:.15,minBowl:80,ref:260,damage:60,knock:160,stun:1.4,keep:.8,stop:12,rest:4,r:9};
+// The piu sik parade (BlockDef `parade:[x0,x1]`): floats roll from x0 to x1 (either way) at `speed`, one every `every` s (the first after `first`),
+// at most `cap` at once. Each is `w` wide with its deck `deck` above the street, has `hp`, and carries `crew` units of `rider`. The kaiju can ride one
+// (any stage: it's a flatbed); boarding one pitches its crew off (`pitch` damage, stunned).
+export const PIU_SIK = {speed:55,every:13,first:3,cap:2,w:170,deck:66,hp:140,crew:2,rider:'police',pitch:25,stun:1.6,colors:['#d9443a','#e5b52e','#2f8fbf','#cf4f9a']};

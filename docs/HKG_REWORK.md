@@ -1,6 +1,6 @@
 # Hong Kong rework plan (campaign redesign, city 6)
 
-**Status: first-pass design plan. Nothing here is implemented.** Every decision below is a proposal, not settled. The open questions are at the end. The work cards get written once those are answered, the way `docs/SYD_REWORK.md` went: plan, settle, cards.
+**Status: built.** All ten cards are in (their write-ups are at the end, in the order they were built). What follows the card list is the original plan, kept as written; each card's section says where the build differs from it.
 
 Hong Kong gets the treatment San Francisco, New York, Mexico City, Paris and Sydney got: nine route levels plus one secret level in three acts, its own playable kaiju and boss, per-level growth, and one new opt-in mechanic per level (a `BlockDef` field or config block). Today it is the five original districts: Kowloon Streets, Nathan Road, Harbour Stronghold, Victoria Assault and Sargathoth Arena (4/6/8/8/4 screens, `terrain(…)` on blocks 1, 2 and 4). Its twist is the domino topple (`TWISTS`, style `'hkg'`).
 
@@ -390,3 +390,19 @@ Other water to watch in play (the bot walks past most of it): Sydney's wharf col
 - **The end:** at 0 health his plates go out and he wades back into the harbour, fading as he goes (`retreatSpeed`, `retreatFade`). Then the city is conquered.
 - **Not yet:** the ferry piers, the skyline's lit and dark bands as separate art (the grids do the job for now), Holdfast near him.
 - **Pins:** `hkg` moved again. The terrain and water lists take Central. The blackout test now expects Central at state 2 with three grids, and the SF Act 3 test allows Central's finale because it has `feeders`.
+
+## Card 10: Cheung Chau
+
+**Status: built.** `hkgCheungChau()` in `src/levels.ts`; `BUNS` and `PIU_SIK` in `src/config.ts`; `spillBuns`, `reelBuns`, the parade (`spawnFloat`, `rideFloat`, `pitchCrew`, `wreckFloat`) and `tickCc` in `src/game.ts`, with the `buns` building deco; tests in `tests/hkg-cheungchau.test.ts`. Opt-in through `buns` and `parade`.
+- **The layout:** the fishing harbour at the west end (a raft of junks, a marine police launch), the waterfront lanes and Pak Tai Temple, then a slope up onto the festival ground (`rise` 60, authored) with its three bun towers, and down the far side into the lanes. Blackout state 1. Light military: police, two helicopters, the launch.
+- **Bun towers** (`buns`, buildings with deco `buns`): bamboo cones clad in buns. They're climbable like any building.
+  - **Reeled**, a tower comes down toward him and its buns pour off the same way. Brought down any other way (smashed, toppled by a neighbour), it spills them in the way it fell. Each tower spills once.
+  - **The buns** roll: they slow on the flat (`friction`) and speed up down a slope (`gravity`). One rolling at `minBowl` or faster bowls a ground unit over (damage scales with speed, plus knockback and a stun) and keeps rolling. Buns that reach the water sink. Buns don't hurt him.
+  - **The domino:** the towers stand a tower's height apart, so one felled the long way can take the next one down with it. That's the city's domino topple, and it suits the set piece.
+- **The parade** (`parade:[x0,x1]`): piu sik floats roll west down the whole island at `speed`, one every `every` s, at most `cap` at once. Each carries a crew of police on its deck.
+  - **Riding one:** he jumps on (the deck is a one-way floor from above, at any stage) and it carries him. Landing on it pitches the crew off, or crushes them.
+  - **Wrecking one:** his strikes damage it (not the one he's riding). At 0 hp it breaks up and the crew spill out stunned.
+- **Departures from the plan:** the buns are their own light bodies rather than `src/rolling.ts` vehicles. They use the same slope (`slopeAt`), but they don't need the cars' state machine. The floats are new art (a decked flatbed and a child in costume on a pole), not the MEX/NYC float reskinned.
+- **Not yet:** the ferry ride back into Central (the rejoin is the existing `after:'The Mid-Levels'`), a bun-snatching race up the towers.
+- **Test hook:** `paradeNow()`.
+- **Pins:** `hkg` moved again. The terrain, water and scaffold lists take Cheung Chau, and the Act 1 junk check allows its raft.

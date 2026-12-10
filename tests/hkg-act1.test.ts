@@ -20,7 +20,7 @@ test('data: the shelter starts in the water by two junk rafts and a police launc
  assert.ok(sh.poles!.every(x=>x>z),'no poles in the water');
  const ts=lv('Temple Street');assert.equal(ts.night,true);assert.ok(ts.buildings.filter(b=>b.bamboo).length>=6);assert.ok((ts.lanterns?.length??0)>=3);
  const nr=lv('Nathan Road');assert.ok((nr.neon?.length??0)>=8);assert.ok(nr.neon!.every(([x])=>Math.abs(x-nr.crystal!)>300),'the crystal is clear of signs');
- LEVELS.forEach((c,ci)=>{for(const b of c){if(ci===HKG&&['Yau Ma Tei Typhoon Shelter','Nathan Road'].includes(b.name))continue;assert.equal(b.junks,undefined,`${CITIES[ci].id} ${b.name}`);assert.equal(b.neon,undefined,`${CITIES[ci].id} ${b.name}`);}
+ LEVELS.forEach((c,ci)=>{for(const b of c){if(ci===HKG&&['Yau Ma Tei Typhoon Shelter','Nathan Road'].includes(b.name))continue;if(!(ci===HKG&&b.name==='Cheung Chau'))assert.equal(b.junks,undefined,`${CITIES[ci].id} ${b.name}`);assert.equal(b.neon,undefined,`${CITIES[ci].id} ${b.name}`);}
   if(ci!==HKG||!levels.includes(c[0]))for(const b of c)if(b.name!=='Temple Street')assert.ok(!b.buildings.some(x=>x.bamboo),`${CITIES[ci].id} ${b.name}`);});
  assert.ok(BAMBOO.fireGrow>1&&NEON.wetReach>NEON.reach&&JUNK.ram>0);
 });

@@ -33,7 +33,7 @@ const NEW_YORK_BLOCK_ONE_AUTHORED:BuildingSpec[]=[
  {x:3460,w:100,h:122,hp:90,value:100,kind:'medium',label:'SHOP',color:'#b2826f'},
 ];
 
-import {OPERA,CONFIG,BUILDING_PRESETS,MAINS,SF,GAS,BRIDGE,GATE,EMPIRE,EIFFEL,CONEY,NYC2,NYC5,BULL,MEX1,MEX2,MEX3,LEAN,FLAG,TARP,ANGEL,STONE,AZTECA,XOCHI,PAR1,PAR2,PAR3,PAR4,DRAIN,HANGER,BOXES,PORTAL} from './config.ts';
+import {OPERA,CONFIG,BUILDING_PRESETS,MAINS,SF,GAS,BRIDGE,GATE,EMPIRE,EIFFEL,CONEY,NYC2,NYC5,BULL,MEX1,MEX2,MEX3,LEAN,FLAG,TARP,ANGEL,STONE,AZTECA,XOCHI,PAR1,PAR2,PAR3,PAR4,DRAIN,HANGER,BOXES,PORTAL,BUNS} from './config.ts';
 import {shapeParts} from './hitbox.ts';
 import {VEHICLE_SPECS} from './vehicles.ts';
 import {profileFrom,profileY} from './terrain.ts';
@@ -223,7 +223,10 @@ export type BlockDef={name:string,screens:number,kind:'district'|'stronghold'|'b
  harbourTunnel?:number,ferries?:number[],
  // HK card 8 (src/config.ts ESCALATOR, STRAY): `escalator` [x0, x1, dir] world x, the walkway runs x0..x1 and carries toward dir (+1 east, -1 west), its drive housing at the
  // end it carries toward; `stray` the x where Atomotitan stands out in the harbour (his beams come from there).
- escalator?:[number,number,number],stray?:number};
+ escalator?:[number,number,number],stray?:number,
+ // HK card 10 (src/config.ts BUNS, PIU_SIK): `buns` the world x of each bun tower (the level adds the buildings, deco `buns`); `parade` [x0, x1] the
+ // world-x route the piu sik floats roll along, from x0 to x1.
+ buns?:number[],parade?:[number,number]};
 // Mexico City Act 3 (MEX rework card 6), opt-in. `seepsAuto`: the level's `seeps` burst on their own every ACID.auto.every s after a warning, no slam needed, one after another in the order of the list (the counterpart
 // of `ventsAuto`). `rock` [x0,x1] ranges of volcanic ground (src/config.ts ROCK): Tlézcatl's lava pools on it last longer and spread wider; drawn as dark broken rock. `sinkholes` [x0,x1] marked
 // stretches of street (drawn cracked) that cave into a pit under a heavy landing and take what stands on them (src/config.ts SINKHOLE); never traps the kaiju. `tren` [x0,x1] the Tren Ligero's surface
@@ -1878,6 +1881,22 @@ function hkgHarbour():BlockDef{
   ferries:[sc(E[0]+10),sc(6200),sc(8800)],boats:[sc(3800),sc(6600)],warships:[['gunboat',sc(4000)],['gunboat',sc(7900)],['destroyer',sc(6400)]],
   moodRamp:[[0,STORM]],start:sc(1400),crystal:sc(5400),guard:true,exits:{west:'Cheung Chau',east:'The Mid-Levels'},blackout:2};}
 // ---- HK card 8, Act 3: the island ----
+// Secret. Cheung Chau, the Bun Festival: he comes ashore in the fishing harbour (junks moored, a marine police launch), up the waterfront lanes past
+// Pak Tai Temple, then up onto the festival ground, where the bun towers stand, and down the lanes on the far side. The piu sik parade rolls west down
+// the whole island. Reel a bun tower over and its buns pour off and roll down the lanes, bowling the police over; ride a float, or wreck it.
+const CC={shore:640,plaza:[2250,3400] as [number,number],rise:60,towers:[2520,2820,3120],parade:[4700,900] as [number,number]};
+function hkgCheungChau():BlockDef{
+ const G=CONFIG.ground,S=G+46,[p0,p1]=CC.plaza;
+ let b=hkgCity('Cheung Chau',5,'district',`>760,s,r,s,_,s,_,>1700,s,>${p1+700},s,_,m,s`,[],{startStage:3,cap:3,tier:5,secret:true},{grids:[[0,2400],[4000,4800]]});
+ b=clearClutter(b,[[0,CC.shore+100],[p0-480,p1+620]],true);
+ const temple=hall(1340,220,110,'PAK TAI TEMPLE','#c94a3a','wall',260),towers=CC.towers.map(x=>scaled({x,w:BUNS.w,h:BUNS.h,hp:BUNS.hp,value:BUNS.value,kind:'medium',label:'',color:'#c9b46a',deco:'buns'}));
+ b={...b,buildings:[...b.buildings.filter(x=>x.x+x.w<sc(1300)||x.x>sc(1600)),temple,...towers].sort((p,q)=>p.x-q.x)};
+ const ground:[number,number][]=[[0,S+40],[sc(CC.shore-120),S+40],[sc(CC.shore),G],[sc(p0-450),G],[sc(p0),G-CC.rise],[sc(p1),G-CC.rise],[sc(p1+600),G],[sc(4800),G]];
+ const keep=(x:number)=>x>sc(CC.shore+120)&&(x<sc(p0-480)||x>sc(p1+620));
+ return {...b,ground,spawn:sc(900),water:[[0,sc(CC.shore),S]],bands:true,junks:[[sc(120),sc(470)]],boats:[sc(300)],street:b.street.filter(keep),cars:b.cars.filter(keep),poles:b.poles!.filter(x=>x>sc(CC.shore+120)),
+  buns:CC.towers.map(x=>sc(x)),parade:[sc(CC.parade[0]),sc(CC.parade[1])],
+  after:'The Mid-Levels',secretId:'cheungchau',lore:'THE LAST FERRY OUT BEFORE THE STORM.',guard:true,police:true,blackout:1,air:[sc(2000),sc(3900)],
+  units:[['police',sc(1250)],['police',sc(2000)],['police',sc(2950)],['police',sc(3700)],['police',sc(4300)]]};}
 // Level 7. The Mid-Levels: Sheung Wan's dried-seafood streets (bamboo on the tenements), then the hillside, with the covered escalator running up it to
 // the towers on the terrace above. It carries whatever stands on it uphill (him included); stomp a section and it stops, and what is on it slides back
 // down; a heavy hit on the drive housing at the top reverses it, and it brings the troops on it down to him.
@@ -1934,8 +1953,7 @@ const HONG_KONG:BlockDef[]=[
  // 9. Central (boss): Statue Square, then the harbourfront under the towers. Atomotitan comes up out of the harbour, plugged into the grid.
  hkgCentral(),
  // Secret. Cheung Chau, reached from the harbour's west exit; rejoins the route at the Mid-Levels on the ferry into Central.
- {...hkgCity('Cheung Chau',5,'district',hkgRep('s,r,s,_',5),[],{startStage:3,cap:3,tier:5,secret:true}),
-  after:'The Mid-Levels',secretId:'cheungchau',lore:'THE LAST FERRY OUT BEFORE THE STORM.',guard:true,police:true,blackout:1},
+ hkgCheungChau(),
 ];
 export const LEVELS:BlockDef[][]=[
  SAN_FRANCISCO,
