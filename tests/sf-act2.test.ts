@@ -310,6 +310,8 @@ test('real loop: exit routing: out the west end goes to The Fault, out the east 
    h.test().teleport(side==='west'?2:W-s.width-2);h.step(20);assert.equal(h.state().mode,'playing',`${side} exit is closed`);
    // Sink the cutter without the crowd: smash the objective with the test hook for the destruction goal, then walk out.
    h.test().sinkCutter();h.step(10);s=h.state();assert.equal(s.exitOpen,true);
+   // East is out through the bay: the ebb (HKG card 2b) carries a Stage 2 back, so walk it out at Stage 3, as the crystal intends.
+   if(side==='east')h.test().growTo(3);h.step(2);s=h.state();
    h.test().teleport(side==='west'?60:W-s.width-60);h.down(side==='west'?'KeyA':'KeyD');h.step(200);h.up(side==='west'?'KeyA':'KeyD');
    assert.equal(h.state().mode,'results',`walking out the ${side} end finishes the level`);assert.equal(h.state().exitSide,side);
    h.click('#advance');h.step(2);assert.equal(h.state().blockName,side==='west'?'The Fault':'Alcatraz');
