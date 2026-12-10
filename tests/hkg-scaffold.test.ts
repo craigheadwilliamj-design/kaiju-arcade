@@ -46,8 +46,8 @@ test('Hong Kong forces Sargathoth whatever the run picked; Atomotitan is the bos
  assert.ok(advanceCity(r));assert.equal(CAMPAIGN[r.city],'tyo','Tokyo is next');assert.equal(CITIES[cityIndexOf('tyo')].boss,'Atomotitan','Tokyo keeps Atomotitan until its rework');
 });
 
-test('nothing in the new Hong Kong sets wind, water or terrain yet beyond what the act cards added (card 5: the Typhoon Shelter)',()=>{
- for(const b of levels){assert.equal(b.wind,undefined,b.name);if(b.name==='Yau Ma Tei Typhoon Shelter')continue;assert.equal(b.water,undefined,b.name);assert.equal(b.ground,undefined,b.name);}
+test('nothing in the new Hong Kong sets wind, water or terrain yet beyond what the act cards added (card 5: the Typhoon Shelter; card 6: Kwai Chung and the harbour)',()=>{
+ for(const b of levels){assert.equal(b.wind,undefined,b.name);if(['Yau Ma Tei Typhoon Shelter','Kwai Chung Container Terminals','Victoria Harbour, Signal No. 8'].includes(b.name))continue;assert.equal(b.water,undefined,b.name);assert.equal(b.ground,undefined,b.name);}
 });
 
 test('the old five districts are an off-route fixture city: verbatim, never on the campaign, in Free Play, saves or progress',()=>{

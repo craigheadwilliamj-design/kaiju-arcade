@@ -33,7 +33,7 @@ const NEW_YORK_BLOCK_ONE_AUTHORED:BuildingSpec[]=[
  {x:3460,w:100,h:122,hp:90,value:100,kind:'medium',label:'SHOP',color:'#b2826f'},
 ];
 
-import {OPERA,CONFIG,BUILDING_PRESETS,MAINS,SF,GAS,BRIDGE,GATE,EMPIRE,EIFFEL,CONEY,NYC2,NYC5,BULL,MEX1,MEX2,MEX3,LEAN,FLAG,TARP,ANGEL,STONE,AZTECA,XOCHI,PAR1,PAR2,PAR3,PAR4,DRAIN,HANGER} from './config.ts';
+import {OPERA,CONFIG,BUILDING_PRESETS,MAINS,SF,GAS,BRIDGE,GATE,EMPIRE,EIFFEL,CONEY,NYC2,NYC5,BULL,MEX1,MEX2,MEX3,LEAN,FLAG,TARP,ANGEL,STONE,AZTECA,XOCHI,PAR1,PAR2,PAR3,PAR4,DRAIN,HANGER,BOXES,PORTAL} from './config.ts';
 import {shapeParts} from './hitbox.ts';
 import {VEHICLE_SPECS} from './vehicles.ts';
 import {profileFrom,profileY} from './terrain.ts';
@@ -218,7 +218,9 @@ export type BlockDef={name:string,screens:number,kind:'district'|'stronghold'|'b
  // HK card 4 (src/config.ts BLACKOUT): the blackout state 0-4, and `lightsOut` switches a stronghold to 4 when its target falls.
  blackout?:0|1|2|3|4,lightsOut?:boolean,
  // HK card 5 (src/config.ts JUNK, NEON): rafts of moored junks [x0, x1], neon signs over the street [x, height above it].
- junks?:[number,number][],neon?:[number,number][]};
+ junks?:[number,number][],neon?:[number,number][],
+ // HK card 6 (src/config.ts PORTAL, FERRY): the Cross-Harbour Tunnel's portal (reinforcements), Star Ferries afloat.
+ harbourTunnel?:number,ferries?:number[]};
 // Mexico City Act 3 (MEX rework card 6), opt-in. `seepsAuto`: the level's `seeps` burst on their own every ACID.auto.every s after a warning, no slam needed, one after another in the order of the list (the counterpart
 // of `ventsAuto`). `rock` [x0,x1] ranges of volcanic ground (src/config.ts ROCK): Tlézcatl's lava pools on it last longer and spread wider; drawn as dark broken rock. `sinkholes` [x0,x1] marked
 // stretches of street (drawn cracked) that cave into a pit under a heavy landing and take what stands on them (src/config.ts SINKHOLE); never traps the kaiju. `tren` [x0,x1] the Tren Ligero's surface
@@ -305,7 +307,7 @@ export type BlockDef={name:string,screens:number,kind:'district'|'stronghold'|'b
 // `ground`: the street profile as world [x, y] points (src/terrain.ts); absent = flat.
 // Third entry element: a landmark's name (key 'L'), 'cache', or a rooftop fixture ('radar' / 'tank').
 // Façade decoration tags (the third entry element): drawn by drawDeco in src/game.ts.
-const DECOS=new Set(['shed','brick','fireworks','store','hotel','post','carousel','factory','sub','freighter','crabshack','wall','tallship','powerhouse','vault','float','rink','bethesda','gapstow','subentry','concourse','zoopen']);
+const DECOS=new Set(['boxes','shed','brick','fireworks','store','hotel','post','carousel','factory','sub','freighter','crabshack','wall','tallship','powerhouse','vault','float','rink','bethesda','gapstow','subentry','concourse','zoopen']);
 type Entry=[number,keyof typeof BUILDING_PRESETS]|[number,keyof typeof BUILDING_PRESETS,string];
 const LANDMARK_COLORS=['#c3b48d','#b7a37c','#a9a9a0'];
 // Named NYC landmarks: authored tier silhouettes on the 190-wide 'L' footprint, drawn tier by tier from these parts, authored scale, bottom tier first. Every tier is a roof you can stand on
@@ -1800,12 +1802,12 @@ const HKG_CLASSIC:BlockDef[]=[
 // Atomotitan is the boss. Dense and tall: tenement rows, towers, low market blocks.
 const HKG_ROW='h,m,s,_,h,l,m,_,s,h,_',HKG_TALL='l,h,x,_,h,l,_,x,m,_',HKG_LOW='s,m,r,s,_';
 const hkgRep=(unit:string,n:number)=>Array(n).fill(unit).join(',');
-// Card 4 (the blackout): every HK level has a west and an east grid with a substation each (it takes the place of the plain building nearest
+// `prep` reshapes the level (clearing a quay, a portal) before the substations go in. Card 4 (the blackout): every HK level has a west and an east grid with a substation each (it takes the place of the plain building nearest
 // two fifths of the way across the grid, clear of a stronghold's target) and a line of poles down the street (none out over the harbour).
 // `blackout` on each entry is the level's state (src/config.ts BLACKOUT).
-function hkgCity(name:string,screens:number,kind:BlockDef['kind'],pattern:string,landmarks:string[],growth:Growth,opts:{target?:number}={}):BlockDef{
- const W=screens*960,sea:[number,number]=name.startsWith('Victoria Harbour')?[3000,9000]:[W,W],grids:[number,number][]=[[0,W/2],[W/2,W]];
- let b=cityLevel('hkg',name,screens,kind,pattern,landmarks,growth,opts);const sub=scaled({...BUILDING_PRESETS.S,x:0,label:'',color:'#7f8c88',role:'substation' as const});
+function hkgCity(name:string,screens:number,kind:BlockDef['kind'],pattern:string,landmarks:string[],growth:Growth,opts:{target?:number}={},prep:(b:BlockDef)=>BlockDef=b=>b):BlockDef{
+ const W=screens*960,sea:[number,number]=name.startsWith('Victoria Harbour')?[1600,9250]:[W,W],grids:[number,number][]=[[0,W/2],[W/2,W]];
+ let b=prep(cityLevel('hkg',name,screens,kind,pattern,landmarks,growth,opts));const sub=scaled({...BUILDING_PRESETS.S,x:0,label:'',color:'#7f8c88',role:'substation' as const});
  for(const [g0,g1] of grids){const at=sc(g0+(g1-g0)*.4),keep=opts.target===undefined?null:sc(opts.target);
   const pick=b.buildings.filter(x=>x.kind!=='tiny'&&!x.landmark&&x.x+x.w/2>=sc(g0)&&x.x+x.w/2<sc(g1)&&(keep===null||Math.abs(x.x+x.w/2-keep)>sc(700)))
    .sort((p,q)=>Math.abs(p.x+p.w/2-at)-Math.abs(q.x+q.w/2-at))[0];
@@ -1836,6 +1838,39 @@ function hkgNathan():BlockDef{
  const solid=b.buildings.filter(x=>x.kind!=='tiny').sort((p,q)=>p.x-q.x),neon:[number,number][]=[];
  for(let i=1;i<solid.length;i++){const g0=solid[i-1].x+solid[i-1].w,g1=solid[i].x,m=Math.round((g0+g1)/2);if(g1-g0>=sc(380)&&Math.abs(m-sc(3900))>sc(300))neon.push([m,sc(150+(neon.length%3)*40)]);}
  return {...b,neon,crystal:sc(3900),guard:true,police:true,air:[sc(3000)],blackout:1};}
+// ---- HK card 6, Act 2: the harbour ----
+// Level 4. Kwai Chung Container Terminals: the berth (a container ship's water off the quay), rows of container stacks across the quay (reel one over and
+// it topples into the next), then the godowns of Kwai Chung.
+function hkgKwaiChung():BlockDef{
+ const G=CONFIG.ground,QUAY=1200;
+ let b=hkgCity('Kwai Chung Container Terminals',7,'district',`>4300,${hkgRep(HKG_LOW,4)}`,[],{startStage:2,cap:2,tier:2},{},b=>clearClutter(b,[[0,4200]]));const ground:[number,number][]=[[0,G+220],[sc(QUAY-80),G+220],[sc(QUAY),G],[sc(7*960),G]];
+ const taken=b.buildings.filter(x=>x.kind!=='tiny'||x.role).map(x=>[x.x-sc(30),x.x+x.w+sc(30)]);
+ const stacks:BuildingSpec[]=[];let k=0;
+ for(const [r0,r1] of [[1500,2000],[2300,2850],[3150,3700]])for(let x=r0;x+BOXES.w<=r1;x+=BOXES.w+22,k++){const n=6+k%3,sx=sc(x);
+  if(taken.some(([a,z])=>sx+sc(BOXES.w)>a&&sx<z))continue;stacks.push(scaled({x,w:BOXES.w,h:n*BOXES.h,hp:BOXES.hp*n,value:BOXES.value*n,kind:'medium',label:'',color:BOXES.colors[k%BOXES.colors.length],deco:'boxes'}));}
+ return {...b,buildings:[...b.buildings,...stacks].sort((p,q)=>p.x-q.x),ground,water:[[0,sc(QUAY),G+6]],bands:true,spawn:sc(QUAY+20),
+  street:b.street.filter(x=>x>sc(QUAY+60)),cars:b.cars.filter(x=>x>sc(QUAY+60)),poles:b.poles!.filter(x=>x>sc(QUAY+60)),
+  warships:[['gunboat',sc(500)]],guard:true,police:true,air:[sc(2400),sc(4800)],blackout:2};}
+// Level 5. Tsim Sha Tsui: the Peninsula and the Clock Tower, the Cross-Harbour Tunnel's portal (the army's reinforcements drive up out of it: jam it with wrecks
+// or snared cars), and the old Marine Police Headquarters as the target.
+function hkgTST():BlockDef{
+ const portal=sc(1700),b=hkgCity('Tsim Sha Tsui',8,'stronghold',`>500,L,_,${HKG_ROW},>2300,L,_,${hkgRep(HKG_ROW,4)}`,['PENINSULA HOTEL|twin','CLOCK TOWER|tower'],{startStage:2,cap:2,tier:3},{target:6000},
+  b=>clearClutter({...b,buildings:b.buildings.filter(x=>x.landmark||x.x+x.w<portal-sc(140)||x.x>portal+sc(PORTAL.w+140))},[[1500,2000]]));
+ return {...b,harbourTunnel:portal,
+  target:{x:sc(6000),label:'MARINE POLICE HQ',art:'command'},guard:true,police:true,air:[sc(2600)],blackout:2};}
+// Level 6. Victoria Harbour, Signal No. 8: the Tsim Sha Tsui promenade, nine screens of typhoon harbour, the Wan Chai waterfront. Deep water the whole way
+// (Sargathoth walks the bed under the navy; swimmers cross at the surface), barges at anchor as decks to stand and fight on, Star Ferries to ride at
+// Stage 2, the crystal grown through the barge mid-harbour. Rain the whole level.
+const STORM:Mood={top:'#1b2430',bottom:'#3f4a55',far:'#2a333d',mid:'#232b34',near:'#1a2028',win:'#ffd98a',lights:.8,sun:'#9aa3ab',rain:true};
+function hkgHarbour():BlockDef{
+ const G=CONFIG.ground,W=11*960,E=[1650,9200],BED=G+300;
+ const b=hkgCity('Victoria Harbour, Signal No. 8',11,'district',`>400,s,m,r,_,s,m,_,>${E[1]+120},${hkgRep(HKG_ROW,2)}`,[],{startStage:2,cap:2,capLift:3,tier:3},{},b=>clearClutter(b,[[E[0]-60,E[1]+60]]));
+ const ground:[number,number][]=[[0,G],[sc(E[0]),G],[sc(E[0]+250),BED],[sc(E[1]-250),BED],[sc(E[1]),G],[sc(W),G]];
+ const B=[[2700,3300],[4300,5000],[5100,5700],[7000,7600],[8100,8600]],wharves=B.map(([a,z])=>[sc(a),sc(z)] as [number,number]),n=([a,z]:number[])=>Math.max(2,Math.round((z-a)/170));
+ return {...b,ground,water:[[sc(E[0]),sc(E[1]),G+6]],bands:true,wharves,bridge:{x0:wharves[0][0],x1:wharves[0][1],spans:n(B[0]),more:wharves.slice(1).map((w,i)=>[w[0],w[1],n(B[i+1])] as [number,number,number])},
+  street:b.street.filter(x=>x<sc(E[0]-60)||x>sc(E[1]+60)),cars:b.cars.filter(x=>x<sc(E[0]-60)||x>sc(E[1]+60)),
+  ferries:[sc(E[0]+10),sc(6200),sc(8800)],boats:[sc(3800),sc(6600)],warships:[['gunboat',sc(4000)],['gunboat',sc(7900)],['destroyer',sc(6400)]],
+  moodRamp:[[0,STORM]],start:sc(1400),crystal:sc(5400),guard:true,exits:{west:'Cheung Chau',east:'The Mid-Levels'},blackout:2};}
 const HONG_KONG:BlockDef[]=[
  // 1. Act 1 (Stage 1, cap 1). Yau Ma Tei Typhoon Shelter: up out of the water among the junk rafts, then ashore and into the tenements.
  hkgShelter(),
@@ -1844,14 +1879,12 @@ const HONG_KONG:BlockDef[]=[
  // 3. Nathan Road: the Golden Mile under its neon signs; the crystal at Mong Kok lifts the cap to 2.
  hkgNathan(),
  // 4. Act 2 (Stage 2, cap 2). Kwai Chung Container Terminals.
- {...hkgCity('Kwai Chung Container Terminals',7,'district',hkgRep(HKG_LOW,5),[],{startStage:2,cap:2,tier:2}),guard:true,police:true,air:[sc(2400),sc(4800)],blackout:2},
+ hkgKwaiChung(),
  // 5. Tsim Sha Tsui: the army holds the point; the old Marine Police Headquarters is the target.
- {...hkgCity('Tsim Sha Tsui',8,'stronghold',hkgRep(HKG_ROW,5),[],{startStage:2,cap:2,tier:3},{target:6000}),
-  target:{x:sc(6000),label:'MARINE POLICE HQ',art:'command'},guard:true,police:true,air:[sc(2600)],blackout:2},
+ hkgTST(),
  // 6. Victoria Harbour, Signal No. 8: the crossing (card 6 floods it). The crystal mid-harbour lifts the cap to 3. The east exit leads on
  // to the Mid-Levels (the main route); the west exit, back to the Outlying Islands pier, leads to the secret Cheung Chau.
- {...hkgCity('Victoria Harbour, Signal No. 8',11,'district',`${hkgRep(HKG_LOW,3)},>3000,=,=,=,>7200,=,=,>9000,${hkgRep(HKG_ROW,2)}`,[],{startStage:2,cap:2,capLift:3,tier:3}),
-  start:sc(1400),crystal:sc(5400),guard:true,exits:{west:'Cheung Chau',east:'The Mid-Levels'},blackout:2},
+ hkgHarbour(),
  // 7. Act 3 (Stage 3, cap 3). The Mid-Levels: Sheung Wan, then up the hill on the escalator.
  {...hkgCity('The Mid-Levels',8,'district',hkgRep(HKG_TALL,6),[],{startStage:3,cap:3,tier:4}),guard:true,police:true,air:[sc(2600),sc(4400),sc(6400)],blackout:3},
  // 8. Admiralty: the Convention Centre is the army's field HQ.

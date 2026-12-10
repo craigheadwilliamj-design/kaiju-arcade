@@ -448,6 +448,18 @@ export const BAMBOO = {net:300,netSeconds:6,fireGrow:3};
 // troops within `reach` (`wetReach` on a wet street) every `tick` s for `burn` with a `stun`.
 export const NEON = {w:110,h:46,fallG:1400,damage:45,radius:60,live:4,tick:.4,burn:12,stun:.5,reach:50,wetReach:120};
 
+// Hong Kong card 6, Act 2 (opt-in: the building deco `boxes`, BlockDef `harbourTunnel`, `ferries`).
+// Container stacks: `h` px a box, `w` wide. Kelp Line a stack and reel to pull it over toward him; a falling stack topples the next like a tower (HK domino).
+export const BOXES = {w:84,h:34,hp:12,value:90,colors:['#c0392b','#2f6f8f','#c9a441','#4f7d4a','#d9822b','#7a4a8a']};
+// The Cross-Harbour Tunnel: reinforcements drive up out of the portal every `every` s (`cap` alive from it at once, cycling `roster`) unless `jam` or more
+// wrecked, flattened or Tangled cars lie within `zone` px of the mouth.
+export const PORTAL = {every:8,cap:10,jam:2,zone:110,w:150,roster:['apc','soldier','tank','soldier'] as const};
+// Gridlock: in a jam of `chain` or more cars, a car that burns (a wreck's fire or a blast) goes up after `fuse` s, a blast of `damage` within `radius`
+// that lights the next car within `gap` down the line.
+export const GRIDLOCK = {chain:3,gap:120,fuse:1,radius:80,damage:40};
+// Star Ferries: rideable at Stage 2 (`carries`) across the harbour.
+export const FERRY = {carries:2};
+
 // Rivers, bridges, subways and armories (phase 3; wired up in src/game.ts, ground handling in src/terrain.ts).
 export const RIVER = {
  // Wading: the kaiju moves at wadeSlow in water. Ground troops and vehicles in open water drown/sink (troops never walk in on their

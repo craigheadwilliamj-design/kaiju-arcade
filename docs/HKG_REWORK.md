@@ -323,3 +323,25 @@ Other water to watch in play (the bot walks past most of it): Sydney's wharf col
   - **Not yet:** a sign as a throwable prop, and the double-deckers and minibuses.
 - **Test hook:** `clearCars` (the line takes the nearest thing, and parked cars sit in the gaps).
 - **Pins:** the `hkg` data pin moved again (the shelter's water, the three new layouts). The scaffold test's no-water check now exempts the shelter.
+
+## Card 6: Act 2, the harbour
+
+**Status: built.** `hkgKwaiChung()`, `hkgTST()` and `hkgHarbour()` in `src/levels.ts`; `BOXES`, `PORTAL`, `GRIDLOCK` and `FERRY` in `src/config.ts`; `setupHk2`/`tickHk2` and the draws in `src/game.ts`; tests in `tests/hkg-act2.test.ts`. Everything is opt-in (the deco `boxes`, `harbourTunnel`, `ferries`).
+- **Kwai Chung Container Terminals:**
+  - **The berth:** deep water off the quay, with a gunboat in it. The level starts on the quay (`spawn`, not `start`, which would announce two exits).
+  - **Container stacks:** three rows across the quay, 6–8 boxes high, each box its own colour. That's tall enough to topple (`FEEL.toppleMinHeight`).
+  - **Reeling a stack** yanks the bottom box out and tips the stack away from him, down the row. It falls like a tower, and HK's domino falloff takes the next stacks with it.
+  - **Not yet:** the gantry cranes, and boxes as throwables.
+- **Tsim Sha Tsui:**
+  - **Landmarks:** the Peninsula and the Clock Tower.
+  - **The Cross-Harbour Tunnel's portal** (`harbourTunnel`): the army's reinforcements drive up out of it every `PORTAL.every` s (up to `cap` alive). They stop while `PORTAL.jam` or more wrecked, flattened or Tangled cars lie across its mouth.
+  - **Gridlock:** in a jam of `GRIDLOCK.chain` or more cars, a burning wreck beside it lights the nearest jammed car. Each car goes up after its fuse: a blast, a flattened burning wreck, and the next car down the line catches.
+  - **Not yet:** `art:'marinehq'` (it's still `command`) and the `garrison`.
+- **Victoria Harbour, Signal No. 8:**
+  - **The water:** flooded from the promenade to the Wan Chai waterfront, about 70% of the 11 screens, with the bed 300 px under the surface. Sargathoth walks the bed under the navy (two gunboats, a destroyer, two police launches); swimmers cross at the surface.
+  - **Barges:** five at anchor (`wharves`, the Sydney deck code) as decks to stand and fight on. The crystal has grown through the mid-harbour barge and stands on its deck while the deck holds (`growthFloor`).
+  - **Star Ferries** (`ferries`, the bateau code with a ferry look) carry Stage 2 (`FERRY.carries`). The first is moored against the promenade to jump aboard. Riding was gated on `bateaux`, so it now checks `rideables()`; Paris is unchanged.
+  - **The storm:** rain for the whole level (a storm `moodRamp`), so every arc reaches its wet distance.
+  - **Not yet:** typhoon gusts and flying debris (`GUST`), the tunnel tube on the bed, waves across the decks, ferries on a schedule. Card 4's leftovers wait on the gusts: a reeled pole arcing where it lands, and arcs running along the water.
+- **Test hooks:** `jamAt` (snarled traffic), `burnAt` (a burning wreck) and `flattenAt`.
+- **Pins:** `hkg` moved again. The blackout data test allows the harbour fewer poles (it's mostly water), and the scaffold's no-water check also exempts Kwai Chung and the harbour.

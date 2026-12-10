@@ -16,11 +16,11 @@ function midPoles(h:any,far:number){const s=bo(h),poles=s.sources.filter((p:any)
 test('data: the plan\'s states per level, two grids and two substations each, poles; no other city opts in',()=>{
  const want:Record<string,number>={'Yau Ma Tei Typhoon Shelter':1,'Temple Street':1,'Nathan Road':1,'Kwai Chung Container Terminals':2,'Tsim Sha Tsui':2,
   'Victoria Harbour, Signal No. 8':2,'The Mid-Levels':3,'Admiralty':3,'Central':4,'Cheung Chau':1};
- for(const b of levels){assert.equal(b.blackout,want[b.name],b.name);assert.equal(b.grids?.length,2,b.name);assert.ok((b.poles?.length??0)>=10,b.name);
+ for(const b of levels){assert.equal(b.blackout,want[b.name],b.name);assert.equal(b.grids?.length,2,b.name);assert.ok((b.poles?.length??0)>=(b.name.startsWith('Victoria Harbour')?4:10),b.name);
   const subs=b.buildings.filter(x=>x.role==='substation');assert.equal(subs.length,2,b.name);
   for(const [g0,g1] of b.grids!)assert.equal(subs.filter(x=>x.x+x.w/2>=g0&&x.x+x.w/2<g1).length,1,`${b.name}: one substation a grid`);}
  assert.deepEqual(levels.filter(b=>b.lightsOut).map(b=>b.name),['Admiralty']);
- const hb=levels[at('Victoria Harbour, Signal No. 8')],sc=hb.grids![1][1]/(hb.screens*960);assert.ok(hb.poles!.every(x=>x<3000*sc||x>9000*sc),'no poles out over the harbour');
+ const hb=levels[at('Victoria Harbour, Signal No. 8')],sc=hb.grids![1][1]/(hb.screens*960);assert.ok(hb.poles!.every(x=>x<1600*sc||x>9250*sc),'no poles out over the harbour');
  LEVELS.forEach((c,ci)=>{if(ci!==HKG)for(const b of c){assert.equal(b.blackout,undefined,`${CITIES[ci].id} ${b.name}`);assert.equal(b.lightsOut,undefined);}});
  // The classic Nathan Road keeps its own grids; the new one is no longer handed them by name.
  const classic=LEVELS[cityIndexOf('hkg-classic')].find(b=>b.name==='Nathan Road')!;assert.equal(classic.poles!.length,20);assert.notDeepEqual(levels[at('Nathan Road')].poles,classic.poles);
@@ -53,8 +53,9 @@ test('state 2: a live substation arcs at the nearest troop, and at the kaiju whe
 });
 
 test('state 2: wet ground reaches further: between two poles he is safe dry and arced in the rain',async()=>{
- let h=await level('hkg','Kwai Chung Container Terminals');
- try{const m=midPoles(h,BLACKOUT.arc.wet+200);h.test().shield(0);h.test().teleport(m-h.state().width/2);
+ // Temple Street (Stage 1) with the arcs switched on: dry, and he's narrow enough to stand clear of both poles.
+ let h=await level('hkg','Temple Street');
+ try{h.test().setBlackout(2);h.step();const m=midPoles(h,BLACKOUT.arc.wet+200);h.test().shield(0);h.test().teleport(m-h.state().width/2);
   for(let n=0;n<60*14;n++){h.step();if(n%120===0)h.test().clearUnits();}assert.equal(bo(h).kaiju,0,'dry: the poles miss him');
  }finally{h.release();h.cleanup();}
  // Tokyo's rain, with the HK state switched on: the same spot is live.
