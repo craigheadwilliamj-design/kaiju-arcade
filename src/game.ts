@@ -811,7 +811,8 @@ let isClimbing=false,clingTo:ReturnType<typeof createBuildings>[number]|null=nul
 // Run (Shift held, or a double-tapped A/D latched until both are released; the double-tap opens with a dash burst).
 // `airRun` keeps run speed through a running jump (a leap). `grabWait` blocks the airborne leap-grab right after kicking off a wall.
 // `dive` is the aerial slam: S in the air plunges straight down from startY and hits what is under you on landing.
-let runLatch=false,lastTap={code:'',t:-9},dashT=0,airRun=false,running=false,bargeT=0,grabWait=0,dive:{startY:number,t0:number,dir:number,hits:Set<object>}|null=null;
+// dashAnim: a double-tap dash started, so a form with a `dash` strip plays it once through (then its `run`) while it keeps running.
+let runLatch=false,lastTap={code:'',t:-9},dashT=0,dashAnim=false,airRun=false,running=false,bargeT=0,grabWait=0,dive:{startY:number,t0:number,dir:number,hits:Set<object>}|null=null;
 // Street roll after a cannonball slam: `t` is time left, `t0` keeps the spin continuous from the dive, `hits` = struck once this roll.
 let roll:{dir:number,t:number,t0:number,power:number,bounced:boolean,hits:Set<object>}|null=null;
 const bargeHits=new Map<object,number>();
@@ -2539,7 +2540,7 @@ function loadBlock(drill=false){
  // Campaign levels with their own growth set the stage window; Free Play, drills and the original cities stay fully dynamic.
  if(!drill&&session==='campaign'&&block.startStage)setGrowth(combat,block.startStage,block.cap??3);
  cancelCharge(combat);combat.cooldown=0;combat.rangedCooldown=0;combat.combo=0;combat.comboWindow=0;attack=null;combat.stagger=0;combat.staggerGuard=0;combat.knockback=0;
- plateCharge=0;clingTo=null;clingPart=null;grabLock=false;isClimbing=false;climbDir=0;runLatch=false;dashT=0;airRun=false;running=false;bargeT=0;grabWait=0;dive=null;roll=null;runUp=0;runDir=0;bargeHits.clear();oldWidth=bodyWidth();oldHeight=(sargBody()?.h??C.playerHeight)*scale(combat);player={x:spawnX()===undefined?110:spawnX()!-oldWidth/2,y:groundAt(spawnX()===undefined?110:spawnX()!-oldWidth/2)-oldHeight,vy:0,face:1,grounded:true,crouched:false,cooldown:0,pose:0};
+ plateCharge=0;clingTo=null;clingPart=null;grabLock=false;isClimbing=false;climbDir=0;runLatch=false;dashT=0;dashAnim=false;airRun=false;running=false;bargeT=0;grabWait=0;dive=null;roll=null;runUp=0;runDir=0;bargeHits.clear();oldWidth=bodyWidth();oldHeight=(sargBody()?.h??C.playerHeight)*scale(combat);player={x:spawnX()===undefined?110:spawnX()!-oldWidth/2,y:groundAt(spawnX()===undefined?110:spawnX()!-oldWidth/2)-oldHeight,vy:0,face:1,grounded:true,crouched:false,cooldown:0,pose:0};
  camera=Math.max(0,Math.min(worldWidth-viewW(),player.x+oldWidth/2-viewW()*.34));safeX=player.x;
  for(const x of [...(block.boats??[]),...(block.coastguard??[])])spawnUnit(military,'boat',x,-1);
  objective=!drill&&block.kind==='stronghold'?makeObjective():null;
@@ -3899,13 +3900,21 @@ function useUltimate(){if(!activateUltimate(combat))return;strikeFault(player.x+
 // comes off its spot on the art (frame px in AT1_LEFT space, carried along with the jaws' per-frame `mouth`) and sweeps its own arc:
 // `base` +- `amp` degrees (0 = straight ahead, negative = up), so together they rake up into aircraft, down into the street and both
 // ways along the block. As the settle strip starts they cut out in the final flare (raveFlare).
+type RaveBeam={p:[number,number],base:number,amp:number,ph:number,spd:number,jaw?:boolean};
 const RAVE_MOUTH:[number,number]=[168,110];
-const RAVE_BEAMS:{p:[number,number],base:number,amp:number,ph:number,spd:number,jaw?:boolean}[]=[
+const RAVE_BEAMS:RaveBeam[]=[
  {p:[85,143],base:-160,amp:40,ph:0,spd:1},{p:[91,129],base:-132,amp:40,ph:1.3,spd:1},{p:[100,116],base:-104,amp:40,ph:2.6,spd:1},
  {p:[118,109],base:-76,amp:40,ph:3.9,spd:1},{p:[136,110],base:-48,amp:40,ph:5.2,spd:1},
  {p:RAVE_MOUTH,base:-45,amp:70,ph:.5,spd:1.1,jaw:true},{p:[20,175],base:170,amp:35,ph:2,spd:.9}];
-// A frame point as an offset from the feet (framePoint); headless (no art) from AT1_LEFT's numbers.
-function ravePoint(anim:string,t:number,p:[number,number]):[number,number]{return framePoint(activeKaiju,anim,t,combat.stage,p)??[(p[0]-102.5)*120/165,-(191-p[1])*120/165];}
+// Stage 2 (its own art, AT2_LEFT space): the five plates from the hips up the back, the jaws (thrown back, so aimed higher) and the tail tip.
+const RAVE_MOUTH_S2:[number,number]=[153,97];
+const RAVE_BEAMS_S2:RaveBeam[]=[
+ {p:[98,150],base:-160,amp:40,ph:0,spd:1},{p:[103,135],base:-132,amp:40,ph:1.3,spd:1},{p:[107,121],base:-104,amp:40,ph:2.6,spd:1},
+ {p:[122,108],base:-76,amp:40,ph:3.9,spd:1},{p:[137,107],base:-48,amp:40,ph:5.2,spd:1},
+ {p:RAVE_MOUTH_S2,base:-60,amp:70,ph:.5,spd:1.1,jaw:true},{p:[40,172],base:170,amp:35,ph:2,spd:.9}];
+const raveS2=()=>combat.stage===2;
+// A frame point as an offset from the feet (framePoint); headless (no art) from AT1_LEFT's numbers (AT2_LEFT's at Stage 2).
+function ravePoint(anim:string,t:number,p:[number,number]):[number,number]{const [a,k]=raveS2()?[20+128*143/256,120/143]:[102.5,120/165];return framePoint(activeKaiju,anim,t,combat.stage,p)??[(p[0]-a)*k,-(191-p[1])*k];}
 function raveGlow(){const r=rave;if(!r||combat.ultimateTime<=0)return null;return r.fired?1:Math.min(1,(B.ultimateDuration-combat.ultimateTime)/B.raveCharge);}
 function tickRave(dt:number,w:number,h:number){const r=rave!,el=B.ultimateDuration-combat.ultimateTime,s=scale(combat),g=Math.sqrt(s);
  if(!r.fired){const p=Math.min(1,el/B.raveCharge);shake=Math.max(shake,1+p*3);beamSparks(p);
@@ -3913,9 +3922,9 @@ function tickRave(dt:number,w:number,h:number){const r=rave!,el=B.ultimateDurati
   r.fired=true;r.t0=el;shake=Math.max(shake,14);freeze(.06);}
  const settle=animDuration(activeKaiju,'ultSettle',combat.stage)||.4;
  if(combat.ultimateTime<=settle){r.beams=[];if(!r.flared){r.flared=true;raveFlare(w,h);}return;}
- const [anim,t]=currentAnim(),m=holdPoint(activeKaiju,anim,t,combat.stage,'mouth'),m0=ravePoint(anim,t,RAVE_MOUTH),sx=m?m[0]-m0[0]:0,sy=m?m[1]-m0[1]:0;
+ const [anim,t]=currentAnim(),m=holdPoint(activeKaiju,anim,t,combat.stage,'mouth'),m0=ravePoint(anim,t,raveS2()?RAVE_MOUTH_S2:RAVE_MOUTH),sx=m?m[0]-m0[0]:0,sy=m?m[1]-m0[1]:0;
  const tt=el-r.t0,R=B.raveRange*g,dm=damageMultiplier(combat),kb=B.beamKnockback[1]*(combat.superTime>0?B.superKnockback:1);shake=Math.max(shake,4);
- r.beams=RAVE_BEAMS.map((b,i)=>{const q=ravePoint(anim,t,b.p),a=(b.base+b.amp*Math.sin(tt*B.raveSweep*b.spd+b.ph))*Math.PI/180,rad=(b.jaw?B.raveJawWidth:B.raveWidth)*g/2;
+ r.beams=(raveS2()?RAVE_BEAMS_S2:RAVE_BEAMS).map((b,i)=>{const q=ravePoint(anim,t,b.p),a=(b.base+b.amp*Math.sin(tt*B.raveSweep*b.spd+b.ph))*Math.PI/180,rad=(b.jaw?B.raveJawWidth:B.raveWidth)*g/2;
   const ox=player.x+w/2+player.face*(q[0]+sx)*s,oy=player.y+h+C.spriteDrop+(q[1]+sy)*s,dx=player.face*Math.cos(a),dy=Math.sin(a),dir=Math.sign(dx)||player.face;
   const full=R*Math.min(1,tt/.08),pts:number[][]=[];let len=full,wall:typeof buildings[number]|null=null,stop=false;
   for(let d=0;d<=full;d+=8){const x=ox+dx*d,y=oy+dy*d;if(y>=groundAt(x)-2){len=d;stop=true;break;}
@@ -4211,7 +4220,7 @@ function press(k:string,repeat=false,touch=false){
  // Caught in a boss snare: jump tears free, mashing move or attack keys works it loose.
  if(playerSnared>0){if(k==='Space')playerSnared=0;else if(['KeyA','KeyD','KeyJ','KeyK','KeyL'].includes(k))snareMash();}
  // Double-tap A/D: start running (with a dash burst); the run stays latched until both are released.
- if((k==='KeyA'||k==='KeyD')&&player.grounded&&!clingTo){if(lastTap.code===k&&time-lastTap.t<MV.doubleTap){runLatch=true;dashT=MV.dashSeconds;burst(player.x+bodyWidth()/2,player.y+bodyHeight()-4,'#c9a77c',8);}lastTap={code:k,t:time};}
+ if((k==='KeyA'||k==='KeyD')&&player.grounded&&!clingTo){if(lastTap.code===k&&time-lastTap.t<MV.doubleTap){runLatch=true;dashT=MV.dashSeconds;dashAnim=true;burst(player.x+bodyWidth()/2,player.y+bodyHeight()-4,'#c9a77c',8);}lastTap={code:k,t:time};}
  // Off a wall, Space hops straight up; holding the direction away from the wall turns it into a leap away at run speed.
  if(k==='Space'&&clingTo&&canAct(combat)&&!combat.charging){const away=player.face>0?keys.has('KeyA'):keys.has('KeyD');clingTo=null;clingPart=null;grabLock=true;grabWait=MV.grabCooldown;player.vy=-jumpVelocity();player.grounded=false;
   if(away){airRun=true;player.face=-player.face;player.vy*=MV.runJumpLift;}}
@@ -4270,10 +4279,11 @@ function update(dt:number){
  if(jet)tickJet(dt);
  if(!jet||jet.phase!=='on'){const bel=isBelial();jetFuel=Math.min(1,jetFuel+(bel?B.vomitRegen:B.jetRegen)*dt);if(jetLocked&&jetFuel>=(bel?B.vomitRelight:B.jetRelight))jetLocked=false;}
  heavyT=combat.charging?heavyT+dt:0;
- {const next=isClimbing?'climb':!player.grounded?'jumpAir':player.crouched?'crouch':walking?(held&&hasAnim(activeKaiju,'carryWalk',combat.stage)?'carryWalk':running&&!held&&hasAnim(activeKaiju,'run',combat.stage)?'run':'walk'):held&&hasAnim(activeKaiju,'carry',combat.stage)?'carry':'idle';
+ if((!running&&dashT<=0)||attack||(loopAnim==='dash'&&loopT>=animDuration(activeKaiju,'dash',combat.stage)))dashAnim=false;
+ {const next=isClimbing?'climb':!player.grounded?'jumpAir':player.crouched?'crouch':walking?(held&&hasAnim(activeKaiju,'carryWalk',combat.stage)?'carryWalk':running&&!held&&dashAnim&&hasAnim(activeKaiju,'dash',combat.stage)?'dash':running&&!held&&hasAnim(activeKaiju,'run',combat.stage)?'run':'walk'):held&&hasAnim(activeKaiju,'carry',combat.stage)?'carry':'idle';
   if(attack||combat.charging||combat.ultimateTime>0||jet){loopAnim=next;loopT=0;loopIntro=null;}
   else if(next!==loopAnim){loopIntro=next==='climb'?'climbGrab':loopAnim==='climb'?(mantled?'climbMantle':null):next==='jumpAir'?(player.vy<0?'jumpRise':null):loopAnim==='jumpAir'?'jumpLand':next==='crouch'?'crouchDown':loopAnim==='crouch'?'crouchUp':null;loopAnim=next;loopT=0;}
-  else loopT+=next==='climb'&&climbDir===0?0:next==='walk'&&running?dt*MV.runSpeed*.8:next==='run'&&dashT>0?dt*1.3:dt;}
+  else loopT+=next==='climb'&&climbDir===0?0:next==='walk'&&running?dt*MV.runSpeed*.8:(next==='run'||next==='dash')&&dashT>0?dt*1.3:dt;}
  // Duck or charge, not both: crouch is ignored while a heavy is charging (starting one while ducked stands you up).
  const crouch=keys.has('KeyS')&&player.grounded&&!combat.charging&&!roll&&!jet&&!swimming;
  if(canAct(combat))player.crouched=crouch;
