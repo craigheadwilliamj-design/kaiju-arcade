@@ -437,6 +437,17 @@ export const BLACKOUT = {neon:'#ff5fa8',glow:'#ff3f8f',period:2.6,pulse:.32,
  arc:{every:4.2,warn:.9,reach:170,wet:290,damage:7,unitDamage:45,stun:.7,knock:90,sight:620,height:150},
  pole:{every:6,reach:60,wet:200},auto:{first:10,every:20,warn:3},crystal:{hp:160,every:3.4,reach:200,damage:9}};
 
+// Hong Kong card 5, Act 1 (opt-in: BlockDef `junks`, the building tag `bamboo`, BlockDef `neon`).
+// Junks: rafts of fishing junks moored hull to hull `gap` apart. Kelp Line one and reel it: the whole raft swings in with it, its crews are pitched into the
+// water, and a police launch it sweeps into takes `ram`.
+export const JUNK = {gap:4,ram:40};
+// Bamboo scaffolding: Sargathoth climbs it at full speed (SARG.climbSpeed elsewhere). Reeled, the sheet peels off and drops across the street toward him as
+// a net `net` px long that Tangles every troop and car under it for `netSeconds`. Fire grows `fireGrow` x as fast up a wrapped building.
+export const BAMBOO = {net:300,netSeconds:6,fireGrow:3};
+// Neon signs hang over the street on steel frames. Reeled, one is torn down: it lands for `damage` within `radius`, then lies live for `live` s, burning
+// troops within `reach` (`wetReach` on a wet street) every `tick` s for `burn` with a `stun`.
+export const NEON = {w:110,h:46,fallG:1400,damage:45,radius:60,live:4,tick:.4,burn:12,stun:.5,reach:50,wetReach:120};
+
 // Rivers, bridges, subways and armories (phase 3; wired up in src/game.ts, ground handling in src/terrain.ts).
 export const RIVER = {
  // Wading: the kaiju moves at wadeSlow in water. Ground troops and vehicles in open water drown/sink (troops never walk in on their

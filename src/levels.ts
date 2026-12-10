@@ -4,7 +4,9 @@ import type {Part} from './hitbox.ts';
 // `role`: a structure with a job in the city (src/city.ts). `roof`: a rooftop fixture on an ordinary building.
 export type BuildingSpec={x:number,w:number,h:number,hp:number,value:number,kind:'tiny'|'medium'|'large',upperDeck?:boolean,label:string,color:string,landmark?:boolean,cache?:boolean,role?:'substation'|'depot'|'armory'|'hydrant'|'powerhouse',roof?:'radar'|'tank'|'sign'|'crab'|'helipad'|'billboard'|'ball',shape?:string,prop?:string,parts?:Part[],deco?:string,explosive?:boolean,slab?:boolean,board?:boolean,lean?:number,tarp?:number,iron?:boolean,
  // Sydney card 6 (src/config.ts KELP): overgrown from the harbour (more damage taken, snares wash up by it, a ring of snares when it falls).
- kelp?:true,comb?:boolean};
+ kelp?:true,comb?:boolean,
+ // HK card 5 (src/config.ts BAMBOO): wrapped in bamboo scaffolding (the pattern tag `bamboo`).
+ bamboo?:boolean};
 // `parts`: the hitbox silhouette (src/hitbox.ts); omitted means one box, the whole footprint.
 // `prop`: street junk (a walk-through breakable: hot dog cart, trash can, taco stand, advertising column, café table, market stall,
 // vending machine), drawn per kind.
@@ -214,7 +216,9 @@ export type BlockDef={name:string,screens:number,kind:'district'|'stronghold'|'b
  // (dir -1 west, 1 east) a swimmer can't beat. `booms`: [x, kind] barriers across the water that only a Heavy from a wading kaiju breaks.
  ebb?:[number,number,-1|1][],booms?:[number,'fence'|'boom'][],
  // HK card 4 (src/config.ts BLACKOUT): the blackout state 0-4, and `lightsOut` switches a stronghold to 4 when its target falls.
- blackout?:0|1|2|3|4,lightsOut?:boolean};
+ blackout?:0|1|2|3|4,lightsOut?:boolean,
+ // HK card 5 (src/config.ts JUNK, NEON): rafts of moored junks [x0, x1], neon signs over the street [x, height above it].
+ junks?:[number,number][],neon?:[number,number][]};
 // Mexico City Act 3 (MEX rework card 6), opt-in. `seepsAuto`: the level's `seeps` burst on their own every ACID.auto.every s after a warning, no slam needed, one after another in the order of the list (the counterpart
 // of `ventsAuto`). `rock` [x0,x1] ranges of volcanic ground (src/config.ts ROCK): Tlézcatl's lava pools on it last longer and spread wider; drawn as dark broken rock. `sinkholes` [x0,x1] marked
 // stretches of street (drawn cracked) that cave into a pit under a heavy landing and take what stands on them (src/config.ts SINKHOLE); never traps the kaiju. `tren` [x0,x1] the Tren Ligero's surface
@@ -336,7 +340,7 @@ function district(city:string,name:string,screens:number,entries:Entry[],street:
    const b=scaled({...BUILDING_PRESETS[key],x,label,color,landmark:true,...(shape?{shape}:{})});return {...b,shape:shape||'tower',parts:shapeParts(shape||'tower',theme.style,b.w,b.h)};}
   if(key==='S'||key==='F'||key==='K')return scaled({...BUILDING_PRESETS[key],x,label:key==='K'?'ARMORY':'',color:key==='S'?'#7f8c88':key==='F'?'#c4bea6':'#8a5444',role:key==='S'?'substation':key==='F'?'depot':'armory'});
   if(key==='P')return scaled({...BUILDING_PRESETS[key],x,label:'CABLE CAR POWERHOUSE',color:'#8a5a44',role:'powerhouse',deco:'powerhouse'});
-  return scaled({...BUILDING_PRESETS[key],x,label:key==='b'?'BARRIER':key==='t'?'NEWS':key==='l'||key==='x'||key==='n'||key==='y'||key==='u'?'':theme.signs[i%theme.signs.length],color:theme.colors[i%theme.colors.length],...(tag==='cache'?{cache:true}:tag==='vault'?{cache:true,deco:'vault',label:'VAULT'}:tag==='factory'?{deco:'factory',roof:'sign',label:'CHOCOLATE'}:tag==='radar'||tag==='tank'||tag==='sign'||tag==='crab'||tag==='helipad'||tag==='billboard'||tag==='ball'?{roof:tag}:tag==='board'?{board:true}:tag&&DECOS.has(tag)?{deco:tag,label:'',...(tag==='fireworks'?{explosive:true,label:'FIREWORKS'}:{})}:{})});
+  return scaled({...BUILDING_PRESETS[key],x,label:key==='b'?'BARRIER':key==='t'?'NEWS':key==='l'||key==='x'||key==='n'||key==='y'||key==='u'?'':theme.signs[i%theme.signs.length],color:theme.colors[i%theme.colors.length],...(tag==='cache'?{cache:true}:tag==='vault'?{cache:true,deco:'vault',label:'VAULT'}:tag==='factory'?{deco:'factory',roof:'sign',label:'CHOCOLATE'}:tag==='radar'||tag==='tank'||tag==='sign'||tag==='crab'||tag==='helipad'||tag==='billboard'||tag==='ball'?{roof:tag}:tag==='bamboo'?{bamboo:true}:tag==='board'?{board:true}:tag&&DECOS.has(tag)?{deco:tag,label:'',...(tag==='fireworks'?{explosive:true,label:'FIREWORKS'}:{})}:{})});
  });
  // Water mains: a fire hydrant on the pavement beside every MAINS.every-th street spot (never inside a building), in district and
  // stronghold blocks. Appended after the authored buildings so their order is untouched.
@@ -1807,14 +1811,38 @@ function hkgCity(name:string,screens:number,kind:BlockDef['kind'],pattern:string
    .sort((p,q)=>Math.abs(p.x+p.w/2-at)-Math.abs(q.x+q.w/2-at))[0];
   b={...b,buildings:pick?b.buildings.map(x=>x===pick?{...sub,x:pick.x}:x):[...b.buildings,{...sub,x:at}].sort((p,q)=>p.x-q.x)};}
  return powered(b,grids,NYC_POLES(220,W-20).filter(x=>x<sea[0]||x>sea[1]));}
+// ---- HK card 5, Act 1: Kowloon ----
+// Level 1. Yau Ma Tei Typhoon Shelter: Sargathoth comes up waist-deep among the moored junks, deep water out west where the marine police launches
+// work. Two rafts of fishing junks lie hull to hull in the shelter. Ashore at the old Wholesale Fruit Market, then east into the tenements.
+function hkgShelter():BlockDef{
+ const G=CONFIG.ground,S=G+46,SHORE=2300,W=7*960;
+ let b=hkgCity('Yau Ma Tei Typhoon Shelter',7,'district',`>${SHORE+160},r,s,r,_,s,m,r,_,${hkgRep(HKG_LOW,2)},>3600,${hkgRep(HKG_ROW,3)}`,[],{startStage:1,cap:1,tier:1});
+ const ground:[number,number][]=[[0,S+70],[sc(1300),S+70],[sc(1460),S+16],[sc(SHORE-12),S+16],[sc(SHORE),G],[sc(W),G]];
+ b=clearClutter(b,[[0,SHORE+80]]);b={...b,street:b.street.filter(x=>x>sc(SHORE+80)),cars:b.cars.filter(x=>x>sc(SHORE+120))};
+ return {...b,ground,poles:b.poles!.filter(x=>x>sc(SHORE+60)),spawn:sc(1560),water:[[0,sc(SHORE),S]],bands:true,junks:[[sc(300),sc(740)],[sc(900),sc(1300)]],boats:[sc(780)],police:true,blackout:1,
+  units:[['police',sc(2600)],['patrol',sc(3000)],['police',sc(3800)],['patrol',sc(4600)],['police',sc(5400)],['patrol',sc(6100)]]};}
+// Level 2. Temple Street: the night market under the red lanterns, the tenements wrapped in bamboo scaffolding (climb it, or reel a sheet off as a net),
+// the old Yau Ma Tei Police Station as the police command post.
+function hkgTemple():BlockDef{
+ const row='h:bamboo,m,s,_,h,l:bamboo,m,_,s,h:bamboo,_';
+ const b=hkgCity('Temple Street',7,'stronghold',hkgRep(row,4),[],{startStage:1,cap:1,tier:2},{target:4000});
+ return {...b,lanterns:lanternGaps(b),night:true,target:{x:sc(4000),label:'YAU MA TEI POLICE STATION',art:'command'},police:true,air:[sc(3000)],blackout:1};}
+// Level 3. Nathan Road: the Golden Mile up through Mong Kok under a canyon of neon signs hung out over the street on steel frames (reel one down onto
+// whatever is under it: it lands live). The crystal at Mong Kok lifts the cap to 2.
+function hkgNathan():BlockDef{
+ const unit='h,m,=,l,h,=,m,x,=,s,h,=';
+ const b=hkgCity('Nathan Road',7,'district',hkgRep(unit,5),[],{startStage:1,cap:1,capLift:2,tier:2});
+ // A sign over the middle of every wide gap (the street between the blocks), clear of the crystal; heights vary.
+ const solid=b.buildings.filter(x=>x.kind!=='tiny').sort((p,q)=>p.x-q.x),neon:[number,number][]=[];
+ for(let i=1;i<solid.length;i++){const g0=solid[i-1].x+solid[i-1].w,g1=solid[i].x,m=Math.round((g0+g1)/2);if(g1-g0>=sc(380)&&Math.abs(m-sc(3900))>sc(300))neon.push([m,sc(150+(neon.length%3)*40)]);}
+ return {...b,neon,crystal:sc(3900),guard:true,police:true,air:[sc(3000)],blackout:1};}
 const HONG_KONG:BlockDef[]=[
- // 1. Act 1 (Stage 1, cap 1). Yau Ma Tei Typhoon Shelter: ashore among the junks, then into the tenements (card 5 puts the start in the water).
- {...hkgCity('Yau Ma Tei Typhoon Shelter',7,'district',hkgRep(HKG_LOW,6),[],{startStage:1,cap:1,tier:1}),police:true,blackout:1},
- // 2. Temple Street: the night market, the old Yau Ma Tei Police Station is the police command post.
- {...hkgCity('Temple Street',7,'stronghold',hkgRep(HKG_ROW,4),[],{startStage:1,cap:1,tier:2},{target:4000}),
-  target:{x:sc(4000),label:'YAU MA TEI POLICE STATION',art:'command'},police:true,air:[sc(3000)],blackout:1},
- // 3. Nathan Road: the Golden Mile up through Mong Kok; the crystal at Mong Kok lifts the cap to 2.
- {...hkgCity('Nathan Road',7,'district',`${HKG_ROW},${hkgRep(HKG_TALL,3)}`,[],{startStage:1,cap:1,capLift:2,tier:2}),crystal:sc(3900),guard:true,police:true,air:[sc(3000)],blackout:1},
+ // 1. Act 1 (Stage 1, cap 1). Yau Ma Tei Typhoon Shelter: up out of the water among the junk rafts, then ashore and into the tenements.
+ hkgShelter(),
+ // 2. Temple Street: the night market under bamboo scaffolding; the old Yau Ma Tei Police Station is the police command post.
+ hkgTemple(),
+ // 3. Nathan Road: the Golden Mile under its neon signs; the crystal at Mong Kok lifts the cap to 2.
+ hkgNathan(),
  // 4. Act 2 (Stage 2, cap 2). Kwai Chung Container Terminals.
  {...hkgCity('Kwai Chung Container Terminals',7,'district',hkgRep(HKG_LOW,5),[],{startStage:2,cap:2,tier:2}),guard:true,police:true,air:[sc(2400),sc(4800)],blackout:2},
  // 5. Tsim Sha Tsui: the army holds the point; the old Marine Police Headquarters is the target.

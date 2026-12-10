@@ -301,3 +301,25 @@ Other water to watch in play (the bot walks past most of it): Sydney's wharf col
 - **4, lights out:** every grid reads as unpowered (`gridNow()`), so radars, radios, billboards and wires are dead. The banner reads `LIGHTS OUT`, and only crystals still arc.
 - **HK windows** go dark with their grid even though the levels aren't `night` (the same draw as Times Square).
 - **Not yet:** a Kelp-reeled pole arcing where it lands, and arcs running along water bands. Both wait for card 6's flooded harbour, where there's water to test them on.
+
+## Card 5: Act 1, Kowloon
+
+**Status: built.** `hkgShelter()`, `hkgTemple()` and `hkgNathan()` in `src/levels.ts`; `JUNK`, `BAMBOO` and `NEON` in `src/config.ts`; `setupHk1`/`tickHk1` and the draws in `src/game.ts`; tests in `tests/hkg-act1.test.ts`. All three mechanics are opt-in (`junks`, the building tag `bamboo`, `neon`) and only these levels set them.
+- **Yau Ma Tei Typhoon Shelter:**
+  - **The water:** Sargathoth starts waist-deep (`spawn` in the wading stretch), with deep water out west where a marine police launch works. He climbs ashore at the Fruit Market (market rows) and heads into the tenements. No poles stand in the water.
+  - **Junk rafts:** two rafts of fishing junks moored hull to hull (`junks:[x0,x1][]`; junks are the trajinera code with a `junk` look: dark timber, high stern, battened russet sail).
+  - **Hooking a junk:** the Kelp Line reaches a junk at the surface by its distance along the street, whatever its height. Reeling one swings **the whole raft** in as a unit, stopping at the raft's near edge.
+  - **What the swing does:** every crew is pitched into the water. A naval unit the raft sweeps into is rammed for `JUNK.ram`.
+  - **Deviation:** the plan pitched "whatever stands on the decks". Troops don't stand on boats in this engine, so it's the crews, plus the ram.
+- **Temple Street:**
+  - **Setting:** night, with the red lantern strings over every narrow gap (`lanternGaps`, the existing fire fuse).
+  - **Bamboo:** every third or so tenement is wrapped in bamboo (the tag `bamboo`). Sargathoth climbs it at full climb speed; everywhere else he gets `SARG.climbSpeed`.
+  - **Reeling a wrapped building** peels the sheet off instead of tearing the façade. It drops across the street between him and the building as a net up to `BAMBOO.net` long, which Tangles every ground troop and driving car under it for `netSeconds`.
+  - **Fire** grows `BAMBOO.fireGrow` × as fast on a wrapped building.
+  - **Not yet:** the target still uses the generic `art:'command'` (no `yaumatei` art), and there's no Tin Hau temple, no `garrison` and no stall `tarp` runs.
+- **Nathan Road:**
+  - **Layout:** rebuilt with wide gaps between the blocks, and a neon sign over the middle of each (`neon:[x,height][]`, clear of the Mong Kok crystal). Each hangs from a steel arm off the nearer façade and flashes with the blackout's pink pulse.
+  - **Reeling a sign:** the Kelp Line reaches up to a sign by its distance along the street. Reeled, the sign tears down, falls and lands on what's under it (`NEON.damage`, cars punted), then lies live for `NEON.live` s. While live it burns and stuns troops within `reach`, or `wetReach` on a wet street (rain or water, the blackout's `wetAt`). After that it's dead.
+  - **Not yet:** a sign as a throwable prop, and the double-deckers and minibuses.
+- **Test hook:** `clearCars` (the line takes the nearest thing, and parked cars sit in the gaps).
+- **Pins:** the `hkg` data pin moved again (the shelter's water, the three new layouts). The scaffold test's no-water check now exempts the shelter.
