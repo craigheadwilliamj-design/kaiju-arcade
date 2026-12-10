@@ -68,7 +68,7 @@ test('Act 1 data: three levels, the right goals and screens, Kaiban at Stage 1, 
 
 test('opt-in: no other level sets the new fields; no other city\'s target art, vents or bull',()=>{
  const mine=[BAT,WALL,SOHO],hudson=LEVELS[NYC].find(x=>x.name==='Hudson Yards')!,templo=LEVELS[cityIndexOf('mex')][0],cite=LEVELS[cityIndexOf('par')][0];// Hudson Yards (Act 3) reuses the steam vents as geysers; Templo Mayor (Mexico City Act 1) starts in a pit with a `spawn`; Île de la Cité (Paris Act 1) in the Seine's outfall
- for(const b of LEVELS.flat().filter(x=>!mine.includes(x)&&x!==hudson&&x!==templo&&x!==cite&&x!==LEVELS[cityIndexOf('syd')][0])){// and Circular Quay (Sydney Act 1) in the cove
+ for(const b of LEVELS.flat().filter(x=>!mine.includes(x)&&x!==hudson&&x!==templo&&x!==cite&&x!==LEVELS[cityIndexOf('syd')][0]&&x!==LEVELS[cityIndexOf('hkg')][0])){// and Circular Quay (Sydney Act 1) in the cove, and the Yau Ma Tei Typhoon Shelter (HK Act 1) in the water
  for(const k of ['vents','bull','spawn'])assert.equal((b as any)[k],undefined,`${b.name} has no ${k}`);assert.ok(!['fort','exchange'].includes(b.target?.art??''),`${b.name} keeps its own target art`);}
  assert.deepEqual(mine.map(b=>[b.vents!==undefined,b.bull!==undefined,b.spawn!==undefined]),[[false,false,true],[false,true,false],[true,false,false]]);
  // The Bull is not a loose street object, so nothing that sweeps the street (stomps, waves, blasts, steam) can reach it.
