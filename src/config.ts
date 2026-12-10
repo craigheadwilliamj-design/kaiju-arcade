@@ -1419,6 +1419,27 @@ export const SARGATHOTH_BOSS = {hpScale:1.15,walk:28,holdGround:420,
  // TANGLED on the kaiju (HUD pips): up to `tangleMax` stacks; each slows its walk by `tangleSlow` and its attacks (their cooldown runs `tangleSlow` slower). Not damage.
  // `tangleSeconds` s after the last dose a stack wears off, then another every `tangleStep` s.
  tangleMax:3,tangleSlow:.18,tangleSeconds:2.5,tangleStep:.8};
+// Atomotitan as a boss (HKG card 7, src/rival.ts `atom`): heavy and straightforward. He walks the kaiju down at `walk` px/s.
+export const ATOMOTITAN_BOSS = {hpScale:1.2,walk:62,
+ // UP CLOSE, THE COMBO: within `comboRange` px a `comboTelegraph` s wind-up, then `comboHits` swings `comboGap` s apart (claw, claw, chomp), each on the
+ // `comboReach` px in front of him: `comboDamage` and a `comboKnock` shove. Every `stompEvery`-th close move is the STOMP instead: `stompTelegraph` s with the
+ // foot up, then a shockwave along the street `stompReach` px both ways (a kaiju on the ground takes `stompDamage` and `stompKnock`; one in the air is clear).
+ comboRange:150,comboTelegraph:.45,comboHits:3,comboGap:.22,comboReach:150,comboDamage:5,comboKnock:110,comboRecover:.5,comboCooldown:.7,
+ stompEvery:3,stompTelegraph:.7,stompReach:280,stompDamage:9,stompKnock:220,stompRecover:.7,
+ // MID RANGE, THE BUTT SLAM: with the kaiju `hopMin` to `hopMax` px off, every `hopEvery`-th move: `hopTelegraph` s crouch, a hop of `hopTime` s (`hopHeight` px)
+ // to where the kaiju stood at take-off, and a slam on landing: `buttDamage`, `buttKnock` within `buttRadius` px. Then `hopRecover` s.
+ hopMin:240,hopMax:600,hopEvery:4,hopTelegraph:.55,hopTime:.75,hopHeight:180,buttRadius:170,buttDamage:12,buttKnock:260,hopRecover:.9,
+ // AT RANGE, THE FISSION BEAM: past `beamMin` px a `beamTelegraph` s charge (the plates light), then the beam out of his jaws for `beamTime` s, aimed at the kaiju and
+ // swept after it at `beamTurn` deg/s. It stops at the first building (the building takes `beamBuilding` a tick) and never passes one; on the kaiju it ticks
+ // `beamDamage` every `beamTick` s with a `beamKnock` shove. Then `beamRecover` s and `beamCooldown` s.
+ beamMin:300,beamTelegraph:.9,beamTime:1.5,beamTurn:30,beamRange:1500,beamWidth:22,beamTick:.15,beamDamage:3,beamKnock:60,beamBuilding:30,beamRecover:.8,beamCooldown:2.2,
+ // PLATE CHARGE (0..1): a landed hit adds `plateHit`, a building his beam or his body brings down `plateTopple`, a feeder (card 9) feeds it. A full plate makes the
+ // next beam the big one: `fullWidth` x as wide, `fullDamage` x the damage, `fullTime` s long; it spends the plate.
+ plateHit:.12,plateTopple:.25,fullWidth:1.8,fullDamage:1.6,fullTime:2.2,
+ // ATOM RAVE: once, below `raveBelow` of his health (in a finale, in the last phase). `raveCharge` s hunched (a Heavy of `raveBreak` or more strength breaks it:
+ // `raveStagger` s), then `raveTime` s of `raveBeams` beams fanned out of his plates, each swinging `raveSweep` degrees; each stops at the first building and ticks
+ // `raveDamage` every `raveTick` s on the kaiju. Then `raveRecover` s.
+ raveBelow:.25,raveCharge:1.4,raveTime:2.6,raveBeams:5,raveSweep:40,raveRange:1100,raveWidth:16,raveDamage:3,raveTick:.15,raveBreak:200,raveStagger:2,raveRecover:1.5};
 
 // Bondi's surf (SYD rework card 8; BlockDef `surf`, `icebergs`). Every `every` s a SET of `waves` waves rolls in, `gap` s apart. Each starts at the far edge
 // of the level's water band (the break) and runs west up the beach at `speed` px/s until it is `reach` px past the band's west end (the shoreline), then

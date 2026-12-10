@@ -365,3 +365,16 @@ Other water to watch in play (the bot walks past most of it): Sydney's wharf col
 - **Not yet:** the Peak Tram's line on the skyline, the dried-seafood shopfronts, `art:'convention'`, the `garrison`. The escalator doesn't carry vehicles.
 - **Test hooks:** `strayNow`, `breakEsc(i)`, `reverseEsc()`.
 - **Pins:** `hkg` moved again. The terrain, water and scaffold lists take the Mid-Levels (ground) and Admiralty (ground and water).
+
+## Card 7: Atomotitan's boss kit
+
+**Status: built.** `ATOMOTITAN_BOSS` in `src/config.ts`; the `atom` branch of `src/rival.ts` (`tickAtom`, `beginAtom`, `atomTelegraph`, `atomMouth`, `feedPlate`); the draw, his strips and his debug state in `src/game.ts`; tests in `tests/atomotitan-boss.test.ts`.
+- **Art (open question 9):** his approved Stage 1 strips at boss size (`ATOM_SCALE`): idle, walk, the light combo, heavy rear/slam, crouch, jump, slam landing, beam charge and loop, Ult charge and roar. No new strips, so nothing waits on art approval. Stage 2/3 art can replace them later without touching the kit.
+- **The kit:** heavy and straightforward. He walks the kaiju down.
+  - **Up close:** the combo (three swings on a beat). Every third close move is the Stomp instead, a shockwave along the street that a jump clears.
+  - **Mid range:** the Butt Slam every fourth move: a crouch, a hop to where the kaiju stood, a slam on landing.
+  - **At range:** the Fission Beam out of his jaws. It's aimed, then swept after the kaiju at `beamTurn`, and it stops at the first building (which burns). Cover is how you live.
+  - **Plate charge:** landed hits and buildings he brings down fill it, and so does a feeder (card 9, `RivalEnv.feed`). A full plate makes the next beam the big one (wider, harder, longer), which spends it.
+  - **Atom Rave:** once, below `raveBelow`, or when the finale says so (`RivalEnv.raveReady`). Beams fan out of his plates and each stops at a building. A Heavy breaks the charge.
+- **Tokyo** still has `boss:'Atomotitan'`, so its arena gets the kit too until the Tokyo rework.
+- **Retargeted tests:** the Kaiban, Belial and Myrmex boss tests used Atomotitan as their "boss with no kit" example; they use Mogurodon now.
