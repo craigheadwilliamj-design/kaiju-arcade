@@ -1,11 +1,11 @@
 // M4 conventional-HP rival: shared temporary moveset so the campaign is playable.
 // M5 replaces this with individual kaiju attacks, stages and Ultimate behavior.
 import {groundAt} from './terrain.ts';
-import {CAMPAIGN as P,CONFIG as C,KAIBAN_BOSS as KB,TLEZCATL_BOSS as TB,BELIAL_BOSS as BB,MYRMEX_BOSS as MB,SARGATHOTH_BOSS as SB,EMPIRE as EM} from './config.ts';
-import {partHit,solidParts} from './hitbox.ts';
+import {CAMPAIGN as P,CONFIG as C,KAIBAN_BOSS as KB,TLEZCATL_BOSS as TB,BELIAL_BOSS as BB,MYRMEX_BOSS as MB,SARGATHOTH_BOSS as SB,ATOMOTITAN_BOSS as AB,EMPIRE as EM} from './config.ts';
+import {partHit,solidParts,circleHits} from './hitbox.ts';
 import {overlaps,solid,damageBuilding} from './rules.ts';import type {Building} from './rules.ts';
 import {segmentHits} from './military.ts';import type {Rect} from './military.ts';
-export type Rival=Rect&{hp:number,maxHP:number,dead:boolean,face:number,turn:number,cooldown:number,windup:number,attack:'melee'|'ranged'|'shotgun'|'stampede'|'jet'|'lob'|'dive'|'erupt'|'vomit'|'pounce'|'back'|'deluge'|'submerge'|'sting'|'bomb'|'hop'|'swarm'|'line'|'undertow'|'verdant',stagger:number,kb:number,shots:{x:number,y:number,vx:number,life:number}[],
+export type Rival=Rect&{hp:number,maxHP:number,dead:boolean,face:number,turn:number,cooldown:number,windup:number,attack:'melee'|'ranged'|'shotgun'|'stampede'|'jet'|'lob'|'dive'|'erupt'|'vomit'|'pounce'|'back'|'deluge'|'submerge'|'sting'|'bomb'|'hop'|'swarm'|'line'|'undertow'|'verdant'|'combo'|'stomp'|'butt'|'beam'|'rave',stagger:number,kb:number,shots:{x:number,y:number,vx:number,life:number}[],
  // The Golden Gate finale (src/game.ts): `dormant` = waiting in the fog, untouchable; `hidden` = vanished into the fog (untargetable);
  // `retreats` = at 0 health it retreats instead of falling (`retreating`, then `retreated` once gone, which also sets `dead`); `alpha` = how visible it is.
  dormant?:boolean,hidden?:boolean,retreats?:boolean,retreating?:boolean,retreated?:boolean,alpha?:number,
@@ -40,7 +40,13 @@ export type Rival=Rect&{hp:number,maxHP:number,dead:boolean,face:number,turn:num
  // `torn`); `wet` = he stands in water (the game says so through RivalEnv); `verdant` = the Eruption is spent; `snareT` the snare timer and `snareReq` the
  // snares he wants laid this frame (world x; the game lays them, his cap applies); `ktangle` = Tangled on the KAIJU; `bloom` = the eruption's burst, for drawing.
  sarg?:boolean,sline?:SLine|null,full?:boolean,anchor?:number,anchorT?:number,anchorDmg?:number,tornCool?:number,torn?:number,anchors?:number,wet?:boolean,
- verdant?:boolean,snareT?:number,snareReq?:number[],ktangle?:{stacks:number,t:number},bloom?:{x:number,y:number,t:number}|null};
+ verdant?:boolean,snareT?:number,snareReq?:number[],ktangle?:{stacks:number,t:number},bloom?:{x:number,y:number,t:number}|null,
+ // Atomotitan's boss moves (ATOMOTITAN_BOSS): `atom` switches them on; `swing` = a combo under way (`n` swings left, `t` to the next); `hop` = a Butt Slam hop in the
+ // air; `abeam` = the Fission Beam firing (origin, unit direction, `len` to where it stopped, `t` left, `full` the big one, `hits` the last tick per target); `rave` = Atom
+ // Rave firing (`t` left, its beams for drawing); `raved` = the Rave is spent; `plate` = plate charge 0..1; `wave` = the Stomp's shockwave, for drawing; `fed` = a
+ // feeder is pouring into his plates this frame (the game says so through RivalEnv; for drawing).
+ atom?:boolean,swing?:{n:number,t:number}|null,hop?:{t:number,x0:number,x1:number,y0:number,y1:number}|null,abeam?:ABeam|null,rave?:{t:number,beams:{ox:number,oy:number,dx:number,dy:number,len:number}[],hits:Map<object,number>}|null,raved?:boolean,plate?:number,wave?:{x:number,y:number,t:number}|null,fed?:boolean};
+export type ABeam={ox:number,oy:number,dx:number,dy:number,len:number,t:number,full:boolean,stop:boolean,hits:Map<object,number>};
 export type SLine={x:number,y:number,dx:number,dy:number,len:number,back:boolean,hit:boolean};
 // Myrmex: a post he can stand on (`air` = a spot in the sky; `b` = the building whose roof it is); a flight between posts or down onto the street; a bomb; a cloud; a drone.
 export type MPost={x0:number,x1:number,y:number,air?:boolean,b?:Building|null};
@@ -62,34 +68,39 @@ export type RivalEnv={burnOff?:boolean,flood?:{surface:number,crusts:Crust[]}|nu
  // Myrmex's hover floor (the Tour Eiffel finale): the surface his air posts hang over at x, in place of the street. Unset = the street.
  floor?:((x:number)=>number)|null,
  // Sargathoth: he stands in water (he anchors, and heals while anchored).
- wet?:boolean};
+ wet?:boolean,
+ // Atomotitan (HKG card 9's feeders): plate charge poured in per second by a live feeder, and whether the finale has unlocked Atom Rave (its last phase).
+ feed?:number,raveReady?:boolean};
 export type Flame={t:number,tick:number,mx:number,my:number,angle:number,len:number,street:number|null,hit:boolean};
 export type Glob={x:number,y:number,vx:number,vy:number,grav:number,floor:number,damage:number,size:number,pool:number,poolSeconds:number,life:number};
 export type Pool={x:number,w:number,y:number,life:number,max:number,damage:number,fire?:boolean};
 export type Rock={x:number,y:number,vx:number,vy:number,life:number};
-export function createRival(worldWidth:number,city:number,boss=''):Rival{const hp=P.bossHP*(1+city*.1)*(boss==='Belial'?BB.hpScale:boss==='Myrmex'?MB.hpScale:boss==='Sargathoth'?SB.hpScale:1);return {x:worldWidth-250,y:groundAt(worldWidth-250+P.bossWidth/2)-P.bossHeight,w:P.bossWidth,h:P.bossHeight,hp,maxHP:hp,dead:false,face:-1,turn:0,cooldown:1.5,windup:0,attack:'melee',stagger:0,kb:0,shots:[],...(boss==='Kaiban'?{kaiban:true,rocks:[],charge:null,combo:0,streak:0}:{}),...(boss==='Tlézcatl'?{tlez:true,flame:null,globs:[],pools:[],dive:null,ring:null,combo:0,erupted:false}:{}),...(boss==='Sargathoth'?{sarg:true,sline:null,full:false,anchor:0,anchorT:0,anchorDmg:0,tornCool:0,torn:0,anchors:0,verdant:false,snareT:0,snareReq:[],ktangle:{stacks:0,t:0},bloom:null,combo:0}:{}),...(boss==='Belial'?{belial:true,spew:null,leap:null,puddles:[],drops:[],rain:null,ring:null,combo:0,deluged:false,kcorr:{stacks:0,expo:0,touched:false},press:0,struck:false,backCool:0,under:0,crust:null,acidTick:0}:{}),...(boss==='Myrmex'?{myrmex:true,perch:null,flight:null,bombs:[],clouds:[],drones:[],swarmed:false,kpois:{stacks:0,t:0,tick:0},hopT:0,hopTo:null,roost:null,beat:0,cloudT:0,legT:0,clock:0}:{})};}
+export function createRival(worldWidth:number,city:number,boss=''):Rival{const hp=P.bossHP*(1+city*.1)*(boss==='Belial'?BB.hpScale:boss==='Myrmex'?MB.hpScale:boss==='Sargathoth'?SB.hpScale:boss==='Atomotitan'&&atomKit?AB.hpScale:1);return {x:worldWidth-250,y:groundAt(worldWidth-250+P.bossWidth/2)-P.bossHeight,w:P.bossWidth,h:P.bossHeight,hp,maxHP:hp,dead:false,face:-1,turn:0,cooldown:1.5,windup:0,attack:'melee',stagger:0,kb:0,shots:[],...(boss==='Kaiban'?{kaiban:true,rocks:[],charge:null,combo:0,streak:0}:{}),...(boss==='Tlézcatl'?{tlez:true,flame:null,globs:[],pools:[],dive:null,ring:null,combo:0,erupted:false}:{}),...(boss==='Sargathoth'?{sarg:true,sline:null,full:false,anchor:0,anchorT:0,anchorDmg:0,tornCool:0,torn:0,anchors:0,verdant:false,snareT:0,snareReq:[],ktangle:{stacks:0,t:0},bloom:null,combo:0}:{}),...(boss==='Belial'?{belial:true,spew:null,leap:null,puddles:[],drops:[],rain:null,ring:null,combo:0,deluged:false,kcorr:{stacks:0,expo:0,touched:false},press:0,struck:false,backCool:0,under:0,crust:null,acidTick:0}:{}),...(boss==='Atomotitan'&&atomKit?{atom:true,swing:null,hop:null,abeam:null,rave:null,raved:false,plate:0,wave:null,combo:0}:{}),...(boss==='Myrmex'?{myrmex:true,perch:null,flight:null,bombs:[],clouds:[],drones:[],swarmed:false,kpois:{stacks:0,t:0,tick:0},hopT:0,hopTo:null,roost:null,beat:0,cloudT:0,legT:0,clock:0}:{})};}
 function clearKaiban(r:Rival){if(r.kaiban){r.rocks=[];r.charge=null;}if(r.tlez){r.flame=null;r.globs=[];r.pools=[];r.dive=null;r.ring=null;}if(r.belial){if(r.leap||r.under)r.y=groundAt(r.x+r.w/2)-r.h;r.spew=null;r.leap=null;r.puddles=[];r.drops=[];r.rain=null;r.ring=null;r.under=0;r.crust=null;r.press=0;r.struck=false;r.kcorr={stacks:0,expo:0,touched:false};}
  if(r.sarg){r.sline=null;r.anchor=0;r.anchorDmg=0;r.snareReq=[];r.ktangle={stacks:0,t:0};r.bloom=null;}
+ if(r.atom){if(r.hop)r.y=groundAt(r.x+r.w/2)-r.h;r.swing=null;r.hop=null;r.abeam=null;r.rave=null;r.wave=null;}
  if(r.myrmex){r.flight=null;r.bombs=[];r.clouds=[];r.drones=[];r.hopTo=null;r.beat=0;r.cloudT=0;r.kpois={stacks:0,t:0,tick:0};if(r.dead){r.perch=null;r.roost=null;r.y=groundAt(r.x+r.w/2)-r.h;}}}
 const erupting=(r:Rival)=>!!r.tlez&&r.attack==='erupt'&&r.windup>0;
 export function hitRival(r:Rival,damage:number,source='player',strength=0,direction=1){if(r.dead||r.retreating||r.dormant||r.hidden||(r.under??0)>0||source!=='player'||damage<=0)return 0;
  const anchored=!!r.sarg&&(r.anchor??0)>0;if(anchored)damage*=1-SB.holdfastResistance;const actual=Math.min(r.hp-Math.min(r.hp,r.hpFloor??0),damage);if(actual<=0)return 0;r.hp-=actual;if(r.belial)r.struck=true;if(r.hp<=0&&r.retreats){r.hp=0;r.retreating=true;r.windup=0;r.shots=[];r.kb=0;clearKaiban(r);}else if(r.hp<=0){r.dead=true;r.windup=0;r.shots=[];r.kb=0;clearKaiban(r);}else if(erupting(r)){if(strength>=TB.eruptBreak){r.windup=0;r.stagger=Math.max(r.stagger,TB.eruptStagger);r.cooldown=TB.eruptStagger+TB.eruptCooldown;r.kb=direction*strength*.4;}}
  else if(r.belial&&r.attack==='deluge'&&r.windup>0){if(strength>=BB.delugeBreak){r.windup=0;r.stagger=Math.max(r.stagger,BB.delugeStagger);r.cooldown=BB.delugeStagger+BB.delugeCooldown;r.kb=direction*strength*.4;}}
+ else if(r.atom&&r.attack==='rave'&&r.windup>0){if(strength>=AB.raveBreak){r.windup=0;r.stagger=Math.max(r.stagger,AB.raveStagger);r.cooldown=AB.raveStagger+1;}}
  else if(r.sarg&&r.attack==='verdant'&&r.windup>0&&strength>=SB.eruptBreak){r.windup=0;r.stagger=Math.max(r.stagger,SB.eruptStagger);r.cooldown=SB.eruptStagger+1;}
  else if(anchored){r.anchorDmg=(r.anchorDmg??0)+actual;if(r.anchorDmg>=SB.holdfastBreak)tearHoldfast(r);}
  else if(r.myrmex&&r.attack==='swarm'&&r.windup>0){if(strength>=MB.swarmBreak){r.windup=0;r.stagger=Math.max(r.stagger,MB.swarmStagger);r.cooldown=MB.swarmStagger+MB.swarmCooldown;}}
- else if(strength>=150&&!r.charge&&!r.flame&&!r.dive&&!r.leap&&!r.spew&&!r.flight){r.stagger=Math.max(r.stagger,.3);r.windup=0;r.kb=direction*strength*.4;}return actual;}
+ else if(strength>=150&&!r.charge&&!r.flame&&!r.dive&&!r.leap&&!r.spew&&!r.flight&&!r.hop&&!r.abeam&&!r.rave){r.stagger=Math.max(r.stagger,.3);r.windup=0;r.kb=direction*strength*.4;}return actual;}
 export function tickRival(r:Rival,dt:number,player:Rect,worldWidth:number,buildings:Building[],env:RivalEnv={}){
  const hits:{damage:number,strength:number,direction:number}[]=[];if(r.dead||r.retreating)return hits;
  const desired=player.x+player.w/2>=r.x+r.w/2?1:-1;
  // Belial: how long the kaiju has crowded him (within claw range), reset once it backs off.
  if(r.belial){r.backCool=Math.max(0,(r.backCool??0)-dt);if(Math.abs(player.x+player.w/2-r.x-r.w/2)<P.bossRange+r.w){r.press=(r.press??0)+dt;}else{r.press=0;r.struck=false;}}
  // Kaiban locks his facing for a Stampede (the bellow shows the lane, the charge runs down it).
- if(r.charge||r.flame||r.dive||(r.attack==='stampede'&&r.windup>0)||(r.tlez&&r.attack!=='melee'&&r.windup>0)||r.spew||r.leap||r.flight||((r.belial||r.myrmex||r.sarg)&&r.attack!=='melee'&&r.windup>0)||r.sline){r.turn=0;}
+ if(r.charge||r.flame||r.dive||(r.attack==='stampede'&&r.windup>0)||(r.tlez&&r.attack!=='melee'&&r.windup>0)||r.spew||r.leap||r.flight||((r.belial||r.myrmex||r.sarg||r.atom)&&r.attack!=='melee'&&r.windup>0)||r.sline||r.hop||r.abeam||r.rave||r.swing){r.turn=0;}
  else if(desired!==r.face){r.turn+=dt;if(r.turn>=P.bossTurnDelay){r.face=desired;r.turn=0;}}else r.turn=0;
  r.cooldown=Math.max(0,r.cooldown-dt);r.stagger=Math.max(0,r.stagger-dt);
  if(r.myrmex){tickMyrmex(r,dt,player,worldWidth,buildings,env,hits);return hits;}
  if(r.sarg){tickSarg(r,dt,player,worldWidth,env,hits);return hits;}
+ if(r.atom){tickAtom(r,dt,player,worldWidth,buildings,env,hits);return hits;}
  if(r.belial&&!r.leap&&(r.under??0)<=0)r.y=standY(r,env);
  if(r.stagger<=0){
  if(r.windup>0){r.windup=Math.max(0,r.windup-dt);if(r.windup===0){
@@ -524,3 +535,71 @@ function tickSarg(r:Rival,dt:number,player:Rect,worldWidth:number,env:RivalEnv,h
  const frac=r.hp/r.maxHP,above=r.y-(player.y+player.h);
  const move:Rival['attack']|null=!r.verdant&&frac<SB.eruptBelow?'verdant':dx<=SB.undertowRange?'undertow':dx>=SB.lineMin&&dx<=SB.lineRange&&above<=SB.lineAirReach?'line':null;
  if(move)beginSarg(r,move);}
+
+// ---- Atomotitan's boss kit (HKG card 7; ATOMOTITAN_BOSS) ----
+// The kit is on for any Atomotitan boss; `setAtomKit(false)` puts the shared moveset back (tests only).
+let atomKit=true;export function setAtomKit(on:boolean){atomKit=on;}
+export function atomTelegraph(move:Rival['attack']){return move==='combo'?AB.comboTelegraph:move==='stomp'?AB.stompTelegraph:move==='butt'?AB.hopTelegraph:move==='beam'?AB.beamTelegraph:move==='rave'?AB.raveCharge:P.bossTelegraph;}
+export function beginAtom(r:Rival,move:Rival['attack'],player?:Rect){r.attack=move;r.windup=atomTelegraph(move);if(move==='rave')r.raved=true;if(move==='butt'&&player)r.mark=player.x+player.w/2;}
+// His jaws: the front of the box, high.
+export function atomMouth(r:Rival):[number,number]{return [r.x+r.w/2+r.face*r.w*.62,r.y+r.h*.22];}
+export function feedPlate(r:Rival,n:number){if(!r.atom)return;r.plate=Math.max(0,Math.min(1,(r.plate??0)+n));}
+// March a beam out from (ox, oy) along (dx, dy): it stops at the street or the first building (returned).
+function march(ox:number,oy:number,dx:number,dy:number,R:number,rad:number,buildings:Building[]){let len=R,wall:Building|null=null;
+ for(let d=0;d<=R;d+=10){const x=ox+dx*d,y=oy+dy*d;if(y>=groundAt(x)-2){len=d;break;}wall=buildings.find(b=>solid(b)&&b.hpNow>0&&circleHits(b,x,y,rad))??null;if(wall){len=d;break;}}
+ return {len,wall};}
+const segRect=(ox:number,oy:number,dx:number,dy:number,len:number,rad:number,q:Rect)=>{for(let d=0;d<=len;d+=10){const x=ox+dx*d,y=oy+dy*d,nx=Math.max(q.x,Math.min(x,q.x+q.w)),ny=Math.max(q.y,Math.min(y,q.y+q.h));if((x-nx)**2+(y-ny)**2<=rad*rad)return true;}return false;};
+function beamHit(r:Rival,b:ABeam,o:object,tick:number){const last=b.hits.get(o)??-9;const now=(r.clock??0);if(now-last<tick)return false;b.hits.set(o,now);return true;}
+function tickAtom(r:Rival,dt:number,player:Rect,worldWidth:number,buildings:Building[],env:RivalEnv,hits:Hit[]){
+ r.clock=(r.clock??0)+dt;const pcx=player.x+player.w/2,rc=r.x+r.w/2,toward=pcx>=rc?1:-1,dx=Math.abs(pcx-rc),grounded=player.y+player.h>=groundAt(pcx)-6;
+ r.fed=(env.feed??0)>0;if(env.feed)feedPlate(r,env.feed*dt);
+ if(r.wave){r.wave.t+=dt;if(r.wave.t>.5)r.wave=null;}
+ const topple=(b:Building)=>{if(b.hpNow<=0)feedPlate(r,AB.plateTopple);};
+ // The hop in the air: an arc to the mark, the slam on landing.
+ if(r.hop){const h=r.hop;h.t+=dt;const k=Math.min(1,h.t/AB.hopTime);r.x=h.x0+(h.x1-h.x0)*k;r.y=h.y0+(h.y1-h.y0)*k-Math.sin(k*Math.PI)*AB.hopHeight;
+  if(k>=1){r.hop=null;r.y=groundAt(r.x+r.w/2)-r.h;const cx=r.x+r.w/2;r.wave={x:cx,y:r.y+r.h,t:0};
+   if(Math.abs(pcx-cx)<=AB.buttRadius+player.w/2&&player.y+player.h>r.y+r.h-AB.buttRadius){hits.push({damage:AB.buttDamage,strength:AB.buttKnock,direction:pcx>=cx?1:-1});feedPlate(r,AB.plateHit);}
+   for(const b of buildings)if(solid(b)&&b.hpNow>0&&b.x<cx+AB.buttRadius&&b.x+b.w>cx-AB.buttRadius){damageBuilding(b,AB.beamBuilding*2,'impact');topple(b);}
+   r.stagger=AB.hopRecover;r.cooldown=AB.hopRecover+.4;}
+  return;}
+ // The beam: swept after the kaiju, stopped by the first building.
+ const bm=r.abeam;if(bm){bm.t-=dt;[bm.ox,bm.oy]=atomMouth(r);const want=Math.atan2(player.y+player.h*.5-bm.oy,pcx-bm.ox),now=Math.atan2(bm.dy,bm.dx);let da=want-now;while(da>Math.PI)da-=2*Math.PI;while(da<-Math.PI)da+=2*Math.PI;
+  const turn=AB.beamTurn*Math.PI/180*dt,a=now+Math.max(-turn,Math.min(turn,da));bm.dx=Math.cos(a);bm.dy=Math.sin(a);
+  const rad=AB.beamWidth*(bm.full?AB.fullWidth:1)/2,{len,wall}=march(bm.ox,bm.oy,bm.dx,bm.dy,AB.beamRange,rad,buildings);bm.len=len;bm.stop=len<AB.beamRange;
+  if(wall&&beamHit(r,bm,wall,AB.beamTick)){damageBuilding(wall,AB.beamBuilding*(bm.full?AB.fullDamage:1),'impact');topple(wall);}
+  if(segRect(bm.ox,bm.oy,bm.dx,bm.dy,len,rad+4,player)&&beamHit(r,bm,player,AB.beamTick))hits.push({damage:AB.beamDamage*(bm.full?AB.fullDamage:1),strength:AB.beamKnock,direction:Math.sign(bm.dx)||1});
+  if(bm.t<=0){r.abeam=null;r.stagger=AB.beamRecover;r.cooldown=AB.beamRecover+AB.beamCooldown;}
+  return;}
+ // Atom Rave: beams fanned out of his plates, swinging; each stops at the first building.
+ const rv=r.rave;if(rv){rv.t-=dt;const el=AB.raveTime-rv.t,ox=rc,oy=r.y+r.h*.2;rv.beams=[];
+  for(let i=0;i<AB.raveBeams;i++){const base=-90+(i-(AB.raveBeams-1)/2)*(150/(AB.raveBeams-1)),a=(base+AB.raveSweep*Math.sin(el*1.7+i*1.3))*Math.PI/180,ddx=Math.cos(a),ddy=Math.sin(a)+.0001;
+   const {len,wall}=march(ox,oy,ddx,ddy,AB.raveRange,AB.raveWidth/2,buildings);rv.beams.push({ox,oy,dx:ddx,dy:ddy,len});
+   const key=`b${i}`;if(wall){const now=r.clock??0;if(now-(rv.hits.get(wall)??-9)>=AB.raveTick){rv.hits.set(wall,now);damageBuilding(wall,AB.beamBuilding,'impact');topple(wall);}}
+   if(segRect(ox,oy,ddx,ddy,len,AB.raveWidth/2+4,player)){const now=r.clock??0;if(now-(rv.hits.get(player)??-9)>=AB.raveTick){rv.hits.set(player,now);hits.push({damage:AB.raveDamage,strength:AB.beamKnock,direction:toward});}}void key;}
+  if(rv.t<=0){r.rave=null;r.stagger=AB.raveRecover;r.cooldown=AB.raveRecover+1;}
+  return;}
+ // The combo: swings on a beat.
+ const sw=r.swing;if(sw){sw.t-=dt;if(sw.t<=0){sw.n--;sw.t=AB.comboGap;const box={x:r.face>0?r.x+r.w*.5:r.x+r.w*.5-AB.comboReach,y:r.y,w:AB.comboReach,h:r.h};
+   if(overlaps(box,player)){hits.push({damage:AB.comboDamage,strength:AB.comboKnock,direction:r.face});feedPlate(r,AB.plateHit);}
+   for(const b of buildings){const p=solid(b)&&b.hpNow>0?partHit(b,box,true):null;if(p){damageBuilding(b,AB.beamBuilding,'impact');topple(b);break;}}
+   if(sw.n<=0){r.swing=null;r.stagger=AB.comboRecover;r.cooldown=AB.comboRecover+AB.comboCooldown;}}
+  return;}
+ if(r.stagger>0)return;
+ if(r.windup>0){r.windup=Math.max(0,r.windup-dt);if(r.windup>0)return;
+  if(r.attack==='combo')r.swing={n:AB.comboHits,t:0};
+  else if(r.attack==='stomp'){const cx=rc;r.wave={x:cx,y:r.y+r.h,t:0};if(dx<=AB.stompReach+player.w/2&&grounded){hits.push({damage:AB.stompDamage,strength:AB.stompKnock,direction:toward});feedPlate(r,AB.plateHit);}
+   for(const b of buildings)if(solid(b)&&b.hpNow>0&&b.kind==='tiny'&&b.x<cx+AB.stompReach&&b.x+b.w>cx-AB.stompReach)damageBuilding(b,b.hpNow,'impact');r.stagger=AB.stompRecover;r.cooldown=AB.stompRecover+.4;}
+  else if(r.attack==='butt'){const mx=Math.max(0,Math.min(worldWidth-r.w,(r.mark??pcx)-r.w/2));r.hop={t:0,x0:r.x,x1:mx,y0:r.y,y1:groundAt(mx+r.w/2)-r.h};}
+  else if(r.attack==='beam'){const full=(r.plate??0)>=1;if(full)r.plate=0;const [ox,oy]=atomMouth(r),a=Math.atan2(player.y+player.h*.5-oy,pcx-ox);
+   r.abeam={ox,oy,dx:Math.cos(a),dy:Math.sin(a),len:0,t:full?AB.fullTime:AB.beamTime,full,stop:false,hits:new Map()};}
+  else if(r.attack==='rave')r.rave={t:AB.raveTime,beams:[],hits:new Map()};
+  return;}
+ // He walks the kaiju down; he never walks through a building (he shoulders into it).
+ if(dx>AB.comboRange*.8){let nx=r.x+toward*AB.walk*dt;for(const b of buildings){const p=solid(b)&&b.hpNow>0?partHit(b,{x:nx,y:r.y,w:r.w,h:r.h},true):null;if(p){nx=toward>0?p.x-r.w:p.x+p.w;if(r.cooldown<=0){damageBuilding(b,AB.beamBuilding*2,'impact');topple(b);}break;}}
+  if(overlaps({x:nx,y:r.y,w:r.w,h:r.h},player))nx=r.x;r.x=Math.max(0,Math.min(worldWidth-r.w,nx));}
+ r.y=groundAt(r.x+r.w/2)-r.h;
+ if(r.cooldown>0)return;
+ const frac=r.hp/r.maxHP,n=(r.combo??0)+1;
+ const rave=!r.raved&&(env.raveReady??frac<AB.raveBelow);
+ const move:Rival['attack']|null=rave?'rave':dx<=AB.comboRange+r.w/2?(n%AB.stompEvery===0?'stomp':'combo'):dx>=AB.hopMin&&dx<=AB.hopMax&&n%AB.hopEvery===0?'butt':dx>=AB.beamMin?'beam':null;
+ if(move){r.combo=n;beginAtom(r,move,player);}}

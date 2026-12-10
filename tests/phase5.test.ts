@@ -4,7 +4,7 @@ import {setTerrain,groundAt,bedAt,addMound,moundAt} from '../src/terrain.ts';
 import {CONFIG as C,TWISTS as TW,RIVER} from '../src/config.ts';
 import {emptyPermanent,PERMANENT_KEY,CAMPAIGN} from '../src/campaign.ts';import {cityIndexOf} from '../src/levels.ts';
 // The five original cities, in their old order (San Francisco now leads the campaign ahead of them).
-const ORIGINAL=['nyc-classic','mex-classic','par-classic','hkg','tyo','syd-classic'];
+const ORIGINAL=['nyc-classic','mex-classic','par-classic','hkg-classic','tyo','syd-classic'];
 
 test('rubble mounds raise the ground (not the street under them) with sloped sides',()=>{
  setTerrain(null);addMound(100,200,30,.3);assert.equal(moundAt(150),30);assert.equal(groundAt(150),C.ground-30);assert.equal(bedAt(150),C.ground,'the street is still under it');
@@ -77,7 +77,7 @@ test('real loop: only levels that opt in sink: a slam in the Zócalo sinks nothi
 test('real loop: only levels that opt in have catacombs: a slam on Île de la Cité opens nothing, one in Montparnasse caves into the ossuary',async()=>{
  const {LEVELS}=await import('../src/levels.ts');const par=LEVELS[cityIndexOf('par')];assert.deepEqual(par.filter(b=>b.catacombs).map(b=>b.name),['Montparnasse and the Catacombs'],'Montparnasse is the one reworked level with the catacombs');
  assert.ok(LEVELS[cityIndexOf('par-classic')].every(b=>b.catacombs===true),'every par-classic block keeps them');
- for(const id of ['sfo','nyc','mex','hkg','tyo','syd','nyc-classic','mex-classic','syd-classic'])assert.ok(LEVELS[cityIndexOf(id)].every(b=>!b.catacombs),`${id} has no catacombs`);
+ for(const id of ['sfo','nyc','mex','hkg','tyo','syd','nyc-classic','mex-classic','syd-classic','hkg-classic'])assert.ok(LEVELS[cityIndexOf(id)].every(b=>!b.catacombs),`${id} has no catacombs`);
  for(const [name,caves] of [['Île de la Cité',false],['Montparnasse and the Catacombs',true]] as const){
   const h=await bootCampaign(.75,{city:'par',kaiju:'Belial'});
   try{assert.ok(h.test().goto(par.findIndex(b=>b.name===name)));h.step(20);slam(h);assert.equal(h.state().pits.length>0,caves,`${name}: ${h.state().pits.length} pits`);}

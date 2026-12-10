@@ -231,15 +231,16 @@ test('Chapultepec water: the lake is over a Stage 2 head and wading depth at Sta
  assert.equal(bandAt(lake,BODY(2)),'deep');assert.equal(bandAt(lake,BODY(3)),'wading');assert.equal(bandAt(CHA.start!,BODY(2)),'dry');assert.equal(bandAt(CHA.crystal!,BODY(2)),'dry');setTerrain(null);
 });
 
-test('real loop: a Stage 2 kaiju is stopped at the lake and a Stage 3 one wades across to the east exit',async()=>{
+test('real loop: a Stage 2 kaiju is stopped at the lake and a Stage 3 one wades across to the east exit (Heavying the boom down: HKG card 2b)',async()=>{
  const lake=CHA.water![0],W=levelWidth(CHA);
  {const h=await boot(5,lake[0]-sc(200));
   try{h.test().growTo(2);h.step(2);h.test().shield(0);assert.equal(h.state().stage,2);h.down('KeyD');let drowned=false;for(let n=0;n<60*10&&!drowned;n++){h.step(1);const s=h.state();drowned=s.band==='deep'||s.drowning!==null;}h.up('KeyD');
    assert.ok(drowned||h.state().x<lake[1],'it does not walk across: deep water, or a drowning');}
   finally{h.release();h.cleanup();}}
  {const h=await boot(5,lake[0]-sc(200));
-  try{h.test().growTo(3);h.step(2);assert.equal(h.state().stage,3);h.test().shield(0);h.down('KeyD');let wading=false,safe=true;for(let n=0;n<60*40&&h.state().x<lake[1]+40;n++){h.step(1);const s=h.state();wading=wading||s.band==='wading';if(s.drowning!==null)safe=false;}h.up('KeyD');
-   assert.ok(wading&&safe,'wading, never drowning');assert.ok(h.state().x>=lake[1]-10,'across the lake');assert.ok(h.state().x<W);}
+  try{h.test().growTo(3);h.step(2);assert.equal(h.state().stage,3);h.test().shield(0);h.down('KeyD');let wading=false,safe=true;for(let n=0;n<60*40&&h.state().x<lake[1]+40;n++){h.step(1);const s=h.state();wading=wading||s.band==='wading';if(s.drowning!==null)safe=false;
+    const bm=s.booms?.[0];if(bm&&!bm.down&&s.x+s.width>=bm.box.x-6&&s.canAct&&s.cooldown<=0&&!s.charging)h.tap('KeyK');}h.up('KeyD');
+   assert.ok(wading&&safe,'wading, never drowning');assert.equal(h.state().booms[0].down,true,'the boom is down');assert.ok(h.state().x>=lake[1]-10,'across the lake');assert.ok(h.state().x<W);}
   finally{h.release();h.cleanup();}}
 });
 

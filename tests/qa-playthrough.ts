@@ -26,7 +26,10 @@ function fightBlock(){
   // (west to The Fault / Hudson Yards; east is the secret Alcatraz / Coney Island).
   const lv=LEVELS[s.cityIndex]?.[s.blockIndex],route=lv?.exits&&(['west','east'] as const).find(side=>{const to=LEVELS[s.cityIndex].find(b=>b.name===lv.exits![side]);return to&&!to.secret;});
   if(s.exitOpen&&route)goal=route==='west'?0:s.worldWidth-s.width;
-  if(s.rival){target=s.rival;goal=target.x-s.width-25;}
+  // Central's feeder finale (HKG card 9): with Atomotitan held at a break by a standing feeder tower, go and fell the tower (from its west side) instead.
+  const fdr=s.feedState?.feeder,held=fdr&&s.finaleState?.woke&&s.rivalState&&!s.rivalState.retreating&&s.rivalState.hp<=s.feedState.floor+1;
+  if(held){target={x:fdr.x,y:fdr.base-fdr.h,w:fdr.w,h:fdr.h,hp:fdr.hp};goal=fdr.x-s.width-25;}
+  else if(s.rival){target=s.rival;goal=target.x-s.width-25;}
   // A crystal formation comes before a stronghold's objective: the Wharf's cutter sits past deep water that only the Stage 3 lift opens.
   else if(formation){target=formation;goal=target.x-s.width-25;}
   else if(s.objectiveHP>0){const o=s.objective;target={x:o.x-o.w/2,y:435-o.h,w:o.w,h:o.h,hp:s.objectiveHP};goal=target.x-s.width-25;}
@@ -44,7 +47,8 @@ function fightBlock(){
   // ground, about 670px at Stage 3 against a tank's 320). Hold just outside their reach and slam them before wading in: a volley
   // mid-bay would shrink the kaiju below the stage it needs to stay afloat.
   const ahead=goal>s.x?1:-1,edge=ahead>0?s.x+s.width:s.x,gap=(u:any)=>(u.x-edge)*ahead;
-  const shore=s.inWater?s.military.filter((u:any)=>u.hp>0&&u.y>370&&['tank','apc','artillery','soldier'].includes(u.type)&&gap(u)>0&&gap(u)<620):[];
+  // Not from the seabed (Sargathoth walks the bottom under the boats: standing there is standing under the depth charges, so he walks on).
+  const shore=s.inWater&&!s.seabed?s.military.filter((u:any)=>u.hp>0&&u.y>370&&['tank','apc','artillery','soldier'].includes(u.type)&&gap(u)>0&&gap(u)<620):[];
   if(shore.length&&Math.min(...shore.map(gap))>380){
    h.up('KeyA');h.up('KeyD');if(s.face!==ahead){h.down(ahead>0?'KeyD':'KeyA');h.step();h.up('KeyA');h.up('KeyD');}
    if(s.canAct&&s.rangedCooldown<=0&&s.cooldown<=0)h.tap('KeyL');h.step(6);continue;}
@@ -100,12 +104,15 @@ function fightBlock(){
   if(threat)facing=Math.sign(threat.x+threat.w/2-px)||1;
   if(s.canAct&&s.cooldown<=0){
    if(s.face!==facing){h.up('KeyA');h.up('KeyD');h.down(facing>0?'KeyD':'KeyA');h.step();h.up('KeyA');h.up('KeyD');}
-   h.tap('KeyK');
+   // Swimming (HKG card 2) refuses a Heavy: swing light from the water.
+   h.tap(s.swimming?'KeyJ':'KeyK');
   }
   h.step(6);
   const after=h.state();if(Math.abs(after.x-lastX)<.1)stuck++;else stuck=0;lastX=after.x;
   // Stuck against something: hop it. Belial (Paris) can't stand in the fire for ten seconds at Stage 1, so he tries much sooner.
   if(stuck>(after.activeKaiju==='Belial'?20:100)&&after.canAct){h.tap('Space');stuck=0;}
+  // Swimming against a quay wall or a hull (HKG card 2): breach up onto it straight away.
+  else if(after.swimming&&stuck>4&&after.canAct){h.tap('Space');stuck=0;}
  }
  h.release();const s=h.state();rows.push({city:s.cityIndex+1,code:s.cityCode,block:s.blockIndex+1,kind:s.blockKind,stage:s.stage,...(s.blockKind==='boss'?{evolutionSeconds:evolutions}:{}),seconds:Math.round((h.frames()-startFrames)/60),mode:s.mode,hp:Math.round(s.hp),damage:Math.round(s.damageTaken),destruction:Math.round(s.destruction*100),score:s.score,x:Math.round(s.x),objectiveHP:s.objectiveHP,bossHP:s.bossHP});console.log(JSON.stringify(rows.at(-1)));
  assert.ok(['results','conquered'].includes(s.mode),`City ${s.cityIndex+1} block ${s.blockIndex+1}: ${s.mode} x=${s.x} quota=${s.destruction} hp=${s.hp}`);

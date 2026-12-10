@@ -13,7 +13,7 @@ const run=(r:Rival,seconds:number,p:{x:number,y:number,w:number,h:number},b:any[
 const spec=(x:number,w:number,extra:object={})=>({x,w,h:220,hp:300,value:100,kind:'medium' as const,label:'',color:'#888',...extra});
 
 test('only a Kaiban boss gets the Kaiban moves; every boss without a kit keeps the shared moveset (Belial and Myrmex have their own: tests/belial-boss.test.ts, tests/myrmex-boss.test.ts)',()=>{
- const o=createRival(W,0,'Atomotitan'),d=createRival(W,0),b=createRival(W,0,'Belial');assert.ok(!o.kaiban&&!d.kaiban&&!b.kaiban&&!o.rocks&&!o.charge&&!b.rocks&&!b.charge);
+ const o=createRival(W,0,'Mogurodon'),d=createRival(W,0),b=createRival(W,0,'Belial');assert.ok(!o.kaiban&&!d.kaiban&&!b.kaiban&&!o.rocks&&!o.charge&&!b.rocks&&!b.charge);
  const k=createRival(W,0,'Kaiban');assert.ok(k.kaiban);assert.deepEqual(k.rocks,[]);assert.equal(k.charge,null);
  o.x=2500;o.cooldown=0;const seen=new Set<string>();for(let n=0;n<40;n++){tickRival(o,.05,player(2900),W,[]);seen.add(o.attack);o.windup=0;o.cooldown=0;}
  assert.ok([...seen].every(a=>a==='melee'||a==='ranged'),`shared moves only (${[...seen]})`);

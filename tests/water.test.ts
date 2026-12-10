@@ -6,7 +6,7 @@ import type {DrownEvent} from '../src/water.ts';
 import {createCombat,receiveHit} from '../src/combat.ts';
 import {createMilitary,spawnUnit,tickMilitary,hitUnit,captureUnit,spawnSquad,navigable,NAVAL_UNITS} from '../src/military.ts';
 import {WATER_DRILL,WATER_LAKE,WATER_STEPS,DRILL_BLOCK,LEVELS,cityIndexOf} from '../src/levels.ts';
-import {CONFIG as C,COMBAT as B,WATER as W,RIVER,UNIT_CONFIG,MILITARY} from '../src/config.ts';
+import {CONFIG as C,COMBAT as B,WATER as W,SWIM,RIVER,UNIT_CONFIG,MILITARY} from '../src/config.ts';
 import {emptyPermanent,PERMANENT_KEY} from '../src/campaign.ts';
 
 const height=(stage:number)=>C.playerHeight*B.stageScale[stage-1];
@@ -43,8 +43,8 @@ test('water drill block: opt-in bands, the deep tunnel and boats; no other block
  const [la,lz]=WATER_LAKE;assert.ok(b.buildings.every(x=>x.x>lz),'nothing stands in or west of the lake');
  assert.ok(b.subway![0][1]<la,'the subway line runs under the open street west of the lake');
  loadDrill();try{for(const x of b.boats!)assert.ok(navigable(x+UNIT_CONFIG.boat.w/2),`boat at ${x} is on water deep enough`);}finally{setTerrain(null);}
- // The SF Act 1 levels opt in to the water/tunnel systems (phase 3), and so do New York's Battery (NYC Act 1: it starts in the harbour) and Hudson Yards (NYC Act 3: the rail yard is a deep tunnel), and Paris' Île de la Cité (PAR Act 1: it starts in the Seine) the Louvre (PAR Act 2: the Seine between quays) and Versailles (the secret level: the Grand Canal), and Sydney's Circular Quay (the cove), Harbour Bridge (the harbour under the deck), Darling Harbour (the bay), Woolloomooloo (the finger wharf's bay), Garden Island (the basin and the bay), Bondi (the surf) and the Opera House (the harbour, and its tide); every other block is unchanged.
- for(const blk of [DRILL_BLOCK,...LEVELS.flat().filter(b=>!SF_ACT1.includes(b.name)&&!['Bay Bridge','Golden Gate','Alcatraz','The Battery','Hudson Yards','Coney Island','Central Park','Chapultepec','Estadio Azteca','Xochimilco','Île de la Cité','The Louvre and the Tuileries','Versailles','Circular Quay','Sydney Harbour Bridge','Darling Harbour and Pyrmont','Kings Cross and Woolloomooloo','Garden Island','Bondi','Sydney Opera House'].includes(b.name))]){assert.ok(!blk.bands&&!blk.tunnel&&!blk.boats,`${blk.name} is unchanged`);}
+ // The SF Act 1 levels opt in to the water/tunnel systems (phase 3), and so do New York's Battery (NYC Act 1: it starts in the harbour) and Hudson Yards (NYC Act 3: the rail yard is a deep tunnel), and Paris' Île de la Cité (PAR Act 1: it starts in the Seine) the Louvre (PAR Act 2: the Seine between quays) and Versailles (the secret level: the Grand Canal), and Sydney's Circular Quay (the cove), and Hong Kong's Yau Ma Tei Typhoon Shelter (HK Act 1: it starts in the water), Harbour Bridge (the harbour under the deck), Darling Harbour (the bay), Woolloomooloo (the finger wharf's bay), Garden Island (the basin and the bay), Bondi (the surf) and the Opera House (the harbour, and its tide); every other block is unchanged.
+ for(const blk of [DRILL_BLOCK,...LEVELS.flat().filter(b=>!SF_ACT1.includes(b.name)&&!['Bay Bridge','Golden Gate','Alcatraz','The Battery','Hudson Yards','Coney Island','Central Park','Chapultepec','Estadio Azteca','Xochimilco','Île de la Cité','The Louvre and the Tuileries','Versailles','Circular Quay','Sydney Harbour Bridge','Darling Harbour and Pyrmont','Kings Cross and Woolloomooloo','Garden Island','Bondi','Sydney Opera House','Yau Ma Tei Typhoon Shelter','Kwai Chung Container Terminals','Victoria Harbour, Signal No. 8','Admiralty','Central','Cheung Chau'].includes(b.name))]){assert.ok(!blk.bands&&!blk.tunnel&&!blk.boats,`${blk.name} is unchanged`);}
  assert.equal(RIVER.deepPitDepth-RIVER.deepTunnelRoof,80,'about 80px inside the deep tunnel');
  assert.ok(RIVER.deepPitDepth-RIVER.deepTunnelRoof>height(1),'a Stage 1 kaiju stands up in it');
  assert.ok(C.jumpVelocity**2/(2*C.gravity)>=RIVER.deepPitDepth,'and can jump back out of a deep pit');
@@ -122,39 +122,33 @@ test('real loop: the water drill loads its lake, boats and deep tunnel; the comb
  finally{e.release();e.cleanup();}
 });
 
-test('real loop: Stage 1 walks in from dry to shallows to wading, slower each band, no running, and stops at the drop-off',async()=>{
+test('real loop: Stage 1 walks in from dry to shallows to wading to a swim (HKG card 2: the drop-off is gone), slower each band, no running',async()=>{
  const h=await waterDrill();
- try{const speed:Record<string,number[]>={},seen:string[]=[];h.down('KeyD');let last=h.state();
-  for(let n=0;n<1100;n++){h.step();const s=h.state();if(s.grounded&&last.grounded&&s.band===last.band&&centre(s)>centre(last))(speed[s.band]??=[]).push(centre(s)-centre(last));
-   if(seen[seen.length-1]!==s.band)seen.push(s.band);assert.notEqual(s.drowning,'sink','never walks off into deep water');last=s;}
-  const stop=centre(last);
-  assert.deepEqual(seen,['dry','shallows','wading'],'the bands in order, never over its head');
-  assert.ok(stop<2730&&stop>2690,`stopped at the edge of the 56 step (${Math.round(stop)})`);
+ try{h.test().shield(1e9);const speed:Record<string,number[]>={},seen:string[]=[];h.down('KeyD');let last=h.state(),deepFor=0;
+  for(let n=0;n<1600&&deepFor<90;n++){h.step();const s=h.state();if(s.grounded&&last.grounded&&s.band===last.band&&centre(s)>centre(last))(speed[s.band]??=[]).push(centre(s)-centre(last));
+   if(seen[seen.length-1]!==s.band)seen.push(s.band);assert.equal(s.drowning,null,'never drowns');if(s.band==='deep'){deepFor++;assert.equal(s.swimming,true,'over its head it swims');}last=s;}
+  assert.deepEqual(seen,['dry','shallows','wading','deep'],'the bands in order, then over its head');
   const med=(a:number[])=>[...a].sort((p,q)=>p-q)[a.length>>1];
   assert.ok(Math.abs(med(speed.shallows)/med(speed.dry)-W.shallowSlow)<.03,'shallows: slight slow');
   assert.ok(Math.abs(med(speed.wading)/med(speed.dry)-W.wadeSlow)<.03,'wading: real slow');
-  h.down('ShiftLeft');h.step(5);assert.equal(h.state().running,false,'no running while wading');h.up('ShiftLeft');
-  // A jump from the wading step is lower than one on dry land.
+  const swim=SWIM.speeds[last.activeKaiju]??SWIM.speed;assert.ok(Math.abs(med(speed.deep)/med(speed.dry)-swim)<.03,`swimming: slower still (${(med(speed.deep)/med(speed.dry)).toFixed(2)} vs ${swim})`);
+  h.down('ShiftLeft');h.step(5);assert.equal(h.state().running,false,'no running while swimming');h.up('ShiftLeft');h.up('KeyD');
+  // Back to the wading step: a jump there is lower than one on dry land.
+  h.down('KeyA');for(let n=0;n<600&&h.state().band!=='wading';n++)h.step();for(let n=0;n<20;n++)h.step();h.up('KeyA');h.step(10);
   const rise=()=>{const y0=h.state().y;let top=y0;h.tap('Space');for(let n=0;n<60;n++){h.step();top=Math.min(top,h.state().y);}return y0-top;};
-  h.up('KeyD');h.step(10);const wet=rise();
+  assert.equal(h.state().band,'wading');const wet=rise();
   h.down('KeyA');h.step(500);h.up('KeyA');assert.equal(h.state().band,'dry');const dry=rise();
   assert.ok(wet<dry*.7,`wading jump ${Math.round(wet)} vs dry ${Math.round(dry)}`);}
  finally{h.release();h.cleanup();}
 });
 
-test('real loop: hopping off the drop-off drowns Stage 1: back to safe ground, respawn flashing, then the penalty',async()=>{
+test('real loop: hopping off the old drop-off is a swim for Stage 1: no drowning, no penalty, no respawn; a breach gets it back out',async()=>{
  const h=await waterDrill();
- try{h.down('KeyD');h.step(1000);let s=h.state();assert.equal(s.band,'wading');const safe=s.safeX;assert.ok(safe+s.width<WATER_LAKE[0]+12,'safe spot is on the dry street');
-  h.tap('Space');const phases:string[]=[];let atRespawn:any=null,afterPenalty:any=null,prev=h.state();
-  for(let n=0;n<240;n++){h.step();s=h.state();if(phases[phases.length-1]!==s.drowning)phases.push(s.drowning);
-   if(s.drowning==='mercy'&&prev.drowning==='slide')atRespawn={...s,hpBefore:prev.hp};
-   if(atRespawn&&!afterPenalty&&s.drowning===null&&prev.drowning==='mercy')afterPenalty={...s,hpBefore:prev.hp};prev=s;}
-  h.up('KeyD');
-  assert.deepEqual(phases,[null,'sink','slide','mercy',null]);
-  assert.ok(atRespawn,'respawned');assert.equal(atRespawn.x,safe,'at the last safe ground');assert.equal(atRespawn.band,'dry');assert.ok(atRespawn.grounded);
-  assert.equal(atRespawn.hp,atRespawn.hpBefore,'no damage at the respawn itself');assert.ok(atRespawn.mercy>0,'invincibility frames from the respawn');
-  assert.ok(afterPenalty,'penalty applied');assert.ok(Math.abs(afterPenalty.hpBefore-afterPenalty.hp-W.penalty)<1e-9,'then the HP penalty');
-  assert.ok(afterPenalty.mercy>0,'still flashing after the penalty');}
+ try{h.test().shield(1e9);h.down('KeyD');for(let n=0;n<1600&&h.state().band!=='deep';n++)h.step();h.up('KeyD');let s=h.state();const hp=s.hp,x=s.x;
+  for(let n=0;n<240;n++){h.step();s=h.state();assert.equal(s.drowning,null);}
+  assert.equal(s.swimming,true);assert.ok(s.hp>=hp,'no penalty');assert.ok(Math.abs(s.x-x)<2,'not carried anywhere');
+  h.down('KeyA');for(let n=0;n<60*8&&h.state().band==='deep';n++){h.step();if(h.state().swimming&&n%30===0)h.tap('Space');}h.up('KeyA');
+  assert.notEqual(h.state().band,'deep','back out of the deep water');}
  finally{h.release();h.cleanup();}
 });
 

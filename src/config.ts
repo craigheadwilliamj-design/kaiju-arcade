@@ -390,6 +390,84 @@ export const WATER = {
  // else patrol. A wreck that goes into the water sinks out of sight over wreckSink seconds.
  boatMinDepth:16,boatFloat:.35,boatSight:620,wreckSink:1.1,
 };
+// Swimming (HKG rework card 2, game-wide, docs/HKG_REWORK.md "Water"): on a block with `bands`, water over the kaiju's head is a swim, not a drowning.
+// A swimmer floats with its feet `sink` x its standing height under the surface (the same depth where the water stops being a wade, WATER.deep, so walking
+// in is continuous): that float line is a floor it moves along at `speed` x its walking speed (per kaiju, `speeds`), never running. It can't Heavy, Pound,
+// dive, grab or crouch; light and ranged work. Space is a breach: a jump at `breach` x the normal jump (not the wading cut) that gets it up onto a deck or
+// the shore. A shore or deck more than `climbOut` x its height above the float line is a wall to a swimmer: breach onto it. `bob` px, `bobSpeed` rad/s: the
+// drawn body bobs (art only). A body below the float line (a deep plunge) rises to it at `rise` px/s. The water's surface hides the body below it (the water front, WATER.frontAlpha). Troops and vehicles still drown and sink.
+// Rising acid (the Azteca's `finale.flood`) is not water: it keeps the old drowning.
+// `seabed`: kaiju that don't float. They sink and walk the bed at `seabedSpeed` x their walking speed, out of the swim rules (they may do anything they
+// could do on the street) and never drown; a breach jump off the bed is `seabedBreach` x the normal jump. The camera follows one down only as far as keeps its feet within `seabedView` screen px below the street line.
+export const SWIM = {
+ sink:.65,breach:1,climbOut:.3,bob:2.5,bobSpeed:2.6,rise:520,
+ speed:.5,speeds:{Atomotitan:.62,Myrmex:.4,Kaiban:.45} as Record<string,number>,
+ seabed:['Sargathoth'],seabedSpeed:.85,seabedBreach:1.1,seabedView:40,
+};
+
+// Gates on the water now that every kaiju swims (HKG card 2b). Opt-in per level (`ebb`, `booms` on BlockDef, src/levels.ts).
+// EBB: an ebb current across a stretch of over-your-head water. It pushes anything in deep water that isn't standing (swimming, the
+// seabed walker, a jump off either) `push` x the walking speed the span's way: faster than any kaiju swims (SWIM.speeds tops out
+// at .62) or walks the bed, so it carries a Stage 2 back to the shore. A kaiju that wades it (its feet on the bed, its head out)
+// stands in it untouched. `streaks` drift marks per screen, drawn at `streakSpeed` px/s.
+export const EBB = {push:1.1,streaks:9,streakSpeed:150};
+// BOOM: a barrier across a lake: a 'fence' (posts and chain-link) or a 'boom' (chained boats). It stops a body from the bed to
+// `height` px above the surface (a Stage 2 breach clears about 70) and breaks only to `hits` Heavy strikes thrown standing in the water
+// (wading or shallower): a swimmer can't Heavy, the seabed walker is too low to get a footing. Myrmex's wings
+// are soaked while he swims (`wetWings` in src/game.ts), so he can't wing it over; a barrier sits past his longest glide off the shore.
+export const BOOM = {height:130,hits:2,width:14,shake:8};
+
+// HKG card 3: the seabed. While a seabed kaiju (SWIM.seabed) is on the bed, a military hit that lands more than `cover` px under the surface is
+// absorbed by the water (a splash, no damage): surface guns and ground troops can't reach him, though what sticks out above the surface can be hit.
+// The look: the water's front layer thins to `frontAlpha` so he reads, `shafts` light shafts slant down through it, `bubbles` per second rise off him,
+// and his walk kicks up `silt` puffs per second. The Kelp Line also reaches up from the bed to the hulls at the surface (naval units and boats);
+// reeling one in drags it under (`dragDamage` to a naval unit; a boat sinks).
+export const SEABED = {cover:6,frontAlpha:.5,shafts:5,bubbles:3,silt:14,dragDamage:400};
+// Depth charges: what reaches him down there. A naval unit within `sight` px of him (horizontally) throws one every `types[type].every` s (`first` s after he goes
+// under), at most `cap` out at once: it arcs (`flight` s, under `gravity`) to the surface over where he was, so the splash is his warning. It sinks at `sink` px/s, its fuse set to the depth he was at when it dropped (or the bed), and bursts for
+// `types[type].damage` (knockback `knock`; a police launch's are a nuisance, a gunboat's hit like its shells) within `radius` px x sqrt(stage scale) of his middle. Swimmers caught in a burst take it too.
+export const DEPTH = {sight:380,first:1.2,cap:4,flight:.8,gravity:900,sink:120,knock:140,radius:70,
+ types:{boat:{every:4.5,damage:3},gunboat:{every:3.6,damage:10},destroyer:{every:2.6,damage:12}} as Record<string,{every:number,damage:number}>};
+
+// Hong Kong card 4, the blackout (opt-in: BlockDef `blackout`, only the HK route sets it). 1: the Act 1 neon flickers pink (cosmetic). 2: live substations
+// and powered upright poles throw arcs every `arc.every` s (a `warn` s crackle first) at the nearest troop, vehicle or the kaiju in `reach` (`wet` when the
+// target stands in water or rain; a pole's own `pole` cycle and reach: dry, only what brushes it; wet, the whole street); neutral, so the army is hurt as much as the kaiju. A tangled substation is smothered. 3: on top of that, a live substation
+// blows on its own every `auto.every` s (`auto.warn` s of warning), leaving a pink crystal that arcs until broken. 4: lights out, every grid dark.
+export const BLACKOUT = {neon:'#ff5fa8',glow:'#ff3f8f',period:2.6,pulse:.32,
+ arc:{every:4.2,warn:.9,reach:170,wet:290,damage:7,unitDamage:45,stun:.7,knock:90,sight:620,height:150},
+ pole:{every:6,reach:60,wet:200},auto:{first:10,every:20,warn:3},crystal:{hp:160,every:3.4,reach:200,damage:9}};
+
+// Hong Kong card 5, Act 1 (opt-in: BlockDef `junks`, the building tag `bamboo`, BlockDef `neon`).
+// Junks: rafts of fishing junks moored hull to hull `gap` apart. Kelp Line one and reel it: the whole raft swings in with it, its crews are pitched into the
+// water, and a police launch it sweeps into takes `ram`.
+export const JUNK = {gap:4,ram:40};
+// Bamboo scaffolding: Sargathoth climbs it at full speed (SARG.climbSpeed elsewhere). Reeled, the sheet peels off and drops across the street toward him as
+// a net `net` px long that Tangles every troop and car under it for `netSeconds`. Fire grows `fireGrow` x as fast up a wrapped building.
+export const BAMBOO = {net:300,netSeconds:6,fireGrow:3};
+// Neon signs hang over the street on steel frames. Reeled, one is torn down: it lands for `damage` within `radius`, then lies live for `live` s, burning
+// troops within `reach` (`wetReach` on a wet street) every `tick` s for `burn` with a `stun`.
+export const NEON = {w:110,h:46,fallG:1400,damage:45,radius:60,live:4,tick:.4,burn:12,stun:.5,reach:50,wetReach:120};
+
+// Hong Kong card 6, Act 2 (opt-in: the building deco `boxes`, BlockDef `harbourTunnel`, `ferries`).
+// Container stacks: `h` px a box, `w` wide. Kelp Line a stack and reel to pull it over toward him; a falling stack topples the next like a tower (HK domino).
+export const BOXES = {w:84,h:34,hp:12,value:90,colors:['#c0392b','#2f6f8f','#c9a441','#4f7d4a','#d9822b','#7a4a8a']};
+// The Cross-Harbour Tunnel: reinforcements drive up out of the portal every `every` s (`cap` alive from it at once, cycling `roster`) unless `jam` or more
+// wrecked, flattened or Tangled cars lie within `zone` px of the mouth.
+export const PORTAL = {every:8,cap:10,jam:2,zone:110,w:150,roster:['apc','soldier','tank','soldier'] as const};
+// Gridlock: in a jam of `chain` or more cars, a car that burns (a wreck's fire or a blast) goes up after `fuse` s, a blast of `damage` within `radius`
+// that lights the next car within `gap` down the line.
+export const GRIDLOCK = {chain:3,gap:120,fuse:1,radius:80,damage:40};
+// Star Ferries: rideable at Stage 2 (`carries`) across the harbour.
+export const FERRY = {carries:2};
+// HK card 8, Act 3. The Mid-Levels escalator (BlockDef `escalator`): a covered moving walkway up the hill that carries anything standing on it at `speed` px/s;
+// `sections` stretches of `hp` each (a broken one stops and what is on it slides back down at `slide`); the drive housing at its top end (`drive` w,h) reverses it
+// when a heavy hit lands on it (`reverseCool` s between turns).
+export const ESCALATOR = {speed:150,sections:6,hp:70,slide:170,drive:{w:70,h:56},reverseCool:2.5,canopy:38};
+// Admiralty's stray beams (BlockDef `stray`): Atomotitan out in the harbour lances his Fission Beam across the level. Every `every` s (`first` s for the first) a pink
+// sightline shows for `warn` s, aimed at the kaiju, then the beam fires for `fire` s, sweeping `sweep` degrees down through the aim. It pierces buildings built
+// with no more than `cut` hp (they come down) and stops at the first sturdier one (`wall` damage every `tick`); troops and aircraft on it take `unitDamage`, the kaiju `damage` once.
+// He stands `wade` px deep at the waterline, facing the city; the beam leaves his jaws.
+export const STRAY = {first:6,every:9,warn:1.3,fire:1.1,sweep:16,width:14,range:2600,cut:260,wall:20,tick:.15,unitDamage:240,damage:14,knock:120,wade:110};
 
 // Rivers, bridges, subways and armories (phase 3; wired up in src/game.ts, ground handling in src/terrain.ts).
 export const RIVER = {
@@ -986,7 +1064,8 @@ export const XOCHI = {
  // the deck is a one-way floor and the boat moves the rider with it. A ridden boat motors `drift` px/s the way the rider faces, plus the band's current (so a
  // Stage 2 kaiju can cross water over its head). A heavier kaiju standing on it swamps it. Corrosion (`sinkStacks` from the stream, puddles or a Deluge drop) or
  // a heavy hit (a slam, a Pounce, a thrown car) sinks it over `sinkSeconds` s, dropping the rider in.
- rideStage:2,ride:{drift:46,sinkStacks:2,sinkSeconds:1.4},
+ // HKG card 2: a ridden boat motors at `drift` (raised from 46: rides were slower than wading); a boat with its own `carries` stage overrides rideStage. The rider's own hits never sink its boat, nor the one it left `leftGrace` s ago (a dive back onto it).
+ rideStage:2,ride:{drift:80,sinkStacks:2,sinkSeconds:1.4,leftGrace:1.5},
 };
 
 // Sargathoth (docs/SARGATHOTH_KIT.md). Frond Lash is his light combo: reach is the shared melee reach times lashReach[combo-1], and the
@@ -1340,6 +1419,31 @@ export const SARGATHOTH_BOSS = {hpScale:1.15,walk:28,holdGround:420,
  // TANGLED on the kaiju (HUD pips): up to `tangleMax` stacks; each slows its walk by `tangleSlow` and its attacks (their cooldown runs `tangleSlow` slower). Not damage.
  // `tangleSeconds` s after the last dose a stack wears off, then another every `tangleStep` s.
  tangleMax:3,tangleSlow:.18,tangleSeconds:2.5,tangleStep:.8};
+// Central's feeder finale (HKG card 9, BlockDef `finale.feeders`): a live feeder tower pours `rate` plate charge a second into Atomotitan; with the next break's
+// feeder still standing he can't be driven under that break's health. He comes up out of the harbour over `emerge` s; at 0 health he wades back out east at
+// `retreatSpeed` px/s, fading over `retreatFade` s. A break heals the kaiju `breakHeal`.
+export const FEEDER = {rate:.12,emerge:1.8,retreatSpeed:90,retreatFade:3,breakHeal:15,wakeShake:10};
+// Atomotitan as a boss (HKG card 7, src/rival.ts `atom`): heavy and straightforward. He walks the kaiju down at `walk` px/s.
+export const ATOMOTITAN_BOSS = {hpScale:1.2,walk:62,
+ // UP CLOSE, THE COMBO: within `comboRange` px a `comboTelegraph` s wind-up, then `comboHits` swings `comboGap` s apart (claw, claw, chomp), each on the
+ // `comboReach` px in front of him: `comboDamage` and a `comboKnock` shove. Every `stompEvery`-th close move is the STOMP instead: `stompTelegraph` s with the
+ // foot up, then a shockwave along the street `stompReach` px both ways (a kaiju on the ground takes `stompDamage` and `stompKnock`; one in the air is clear).
+ comboRange:150,comboTelegraph:.45,comboHits:3,comboGap:.22,comboReach:150,comboDamage:5,comboKnock:110,comboRecover:.5,comboCooldown:.7,
+ stompEvery:3,stompTelegraph:.7,stompReach:280,stompDamage:9,stompKnock:220,stompRecover:.7,
+ // MID RANGE, THE BUTT SLAM: with the kaiju `hopMin` to `hopMax` px off, every `hopEvery`-th move: `hopTelegraph` s crouch, a hop of `hopTime` s (`hopHeight` px)
+ // to where the kaiju stood at take-off, and a slam on landing: `buttDamage`, `buttKnock` within `buttRadius` px. Then `hopRecover` s.
+ hopMin:240,hopMax:600,hopEvery:4,hopTelegraph:.55,hopTime:.75,hopHeight:180,buttRadius:170,buttDamage:12,buttKnock:260,hopRecover:.9,
+ // AT RANGE, THE FISSION BEAM: past `beamMin` px a `beamTelegraph` s charge (the plates light), then the beam out of his jaws for `beamTime` s, aimed at the kaiju and
+ // swept after it at `beamTurn` deg/s. It stops at the first building (the building takes `beamBuilding` a tick) and never passes one; on the kaiju it ticks
+ // `beamDamage` every `beamTick` s with a `beamKnock` shove. Then `beamRecover` s and `beamCooldown` s.
+ beamMin:300,beamTelegraph:.9,beamTime:1.5,beamTurn:30,beamRange:1500,beamWidth:22,beamTick:.15,beamDamage:3,beamKnock:60,beamBuilding:30,beamRecover:.8,beamCooldown:2.2,
+ // PLATE CHARGE (0..1): a landed hit adds `plateHit`, a building his beam or his body brings down `plateTopple`, a feeder (card 9) feeds it. A full plate makes the
+ // next beam the big one: `fullWidth` x as wide, `fullDamage` x the damage, `fullTime` s long; it spends the plate.
+ plateHit:.12,plateTopple:.25,fullWidth:1.8,fullDamage:1.6,fullTime:2.2,
+ // ATOM RAVE: once, below `raveBelow` of his health (in a finale, in the last phase). `raveCharge` s hunched (a Heavy of `raveBreak` or more strength breaks it:
+ // `raveStagger` s), then `raveTime` s of `raveBeams` beams fanned out of his plates, each swinging `raveSweep` degrees; each stops at the first building and ticks
+ // `raveDamage` every `raveTick` s on the kaiju. Then `raveRecover` s.
+ raveBelow:.25,raveCharge:1.4,raveTime:2.6,raveBeams:5,raveSweep:40,raveRange:1100,raveWidth:16,raveDamage:3,raveTick:.15,raveBreak:200,raveStagger:2,raveRecover:1.5};
 
 // Bondi's surf (SYD rework card 8; BlockDef `surf`, `icebergs`). Every `every` s a SET of `waves` waves rolls in, `gap` s apart. Each starts at the far edge
 // of the level's water band (the break) and runs west up the beach at `speed` px/s until it is `reach` px past the band's west end (the shoreline), then
@@ -1388,3 +1492,12 @@ export const OPERA = {
  // The sails' art: shell height over each sail's top, px.
  shell:150,
 };
+// HK card 10, Cheung Chau. Bun towers (BlockDef `buns`): a bamboo cone `w` x `h` (authored) with `hp`. Reeled (or brought down any other way) it
+// spills `count` buns that roll off in the way it fell at `spill` (± `spread`), speeding up downhill (`gravity` x the slope) and slowing on the flat
+// (`friction` per s). A bun at `minBowl` or faster bowls a ground unit over (`damage` x speed/`ref`, capped at 1.5x; `knock`, `stun`) and keeps `keep`
+// of its speed. Below `stop` it comes to rest and is gone after `rest` s.
+export const BUNS = {w:62,h:300,hp:60,value:400,count:14,spill:300,spread:120,gravity:900,friction:.15,minBowl:80,ref:260,damage:60,knock:160,stun:1.4,keep:.8,stop:12,rest:4,r:9};
+// The piu sik parade (BlockDef `parade:[x0,x1]`): floats roll from x0 to x1 (either way) at `speed`, one every `every` s (the first after `first`),
+// at most `cap` at once. Each is `w` wide with its deck `deck` above the street, has `hp`, and carries `crew` units of `rider`. The kaiju can ride one
+// (any stage: it's a flatbed); boarding one pitches its crew off (`pitch` damage, stunned).
+export const PIU_SIK = {speed:55,every:13,first:3,cap:2,w:170,deck:66,hp:140,crew:2,rider:'police',pitch:25,stun:1.6,colors:['#d9443a','#e5b52e','#2f8fbf','#cf4f9a']};
