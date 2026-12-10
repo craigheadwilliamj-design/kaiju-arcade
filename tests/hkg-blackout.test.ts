@@ -13,11 +13,11 @@ const bo=(h:any)=>h.state().blackout;
 function midPoles(h:any,far:number){const s=bo(h),poles=s.sources.filter((p:any)=>p.kind==='pole').map((p:any)=>p.x).sort((a:number,b:number)=>a-b),subs=s.subs.filter(Boolean).map((b:any)=>b.x);
  for(let i=1;i<poles.length;i++){const m=(poles[i-1]+poles[i])/2;if(poles[i]-poles[i-1]<400&&subs.every((x:number)=>Math.abs(x-m)>far))return m;}throw Error('no spot');}
 
-test('data: the plan\'s states per level, two grids and two substations each, poles; no other city opts in',()=>{
+test('data: the plan\'s states per level, two grids and two substations each (Central three: its finale puts them out band by band), poles; no other city opts in',()=>{
  const want:Record<string,number>={'Yau Ma Tei Typhoon Shelter':1,'Temple Street':1,'Nathan Road':1,'Kwai Chung Container Terminals':2,'Tsim Sha Tsui':2,
-  'Victoria Harbour, Signal No. 8':2,'The Mid-Levels':3,'Admiralty':3,'Central':4,'Cheung Chau':1};
- for(const b of levels){assert.equal(b.blackout,want[b.name],b.name);assert.equal(b.grids?.length,2,b.name);assert.ok((b.poles?.length??0)>=(b.name.startsWith('Victoria Harbour')?4:10),b.name);
-  const subs=b.buildings.filter(x=>x.role==='substation');assert.equal(subs.length,2,b.name);
+  'Victoria Harbour, Signal No. 8':2,'The Mid-Levels':3,'Admiralty':3,'Central':2,'Cheung Chau':1};
+ for(const b of levels){assert.equal(b.blackout,want[b.name],b.name);const ng=b.name==='Central'?3:2;assert.equal(b.grids?.length,ng,b.name);assert.ok((b.poles?.length??0)>=(b.name.startsWith('Victoria Harbour')?4:10),b.name);
+  const subs=b.buildings.filter(x=>x.role==='substation');assert.equal(subs.length,ng,b.name);
   for(const [g0,g1] of b.grids!)assert.equal(subs.filter(x=>x.x+x.w/2>=g0&&x.x+x.w/2<g1).length,1,`${b.name}: one substation a grid`);}
  assert.deepEqual(levels.filter(b=>b.lightsOut).map(b=>b.name),['Admiralty']);
  const hb=levels[at('Victoria Harbour, Signal No. 8')],sc=hb.grids![1][1]/(hb.screens*960);assert.ok(hb.poles!.every(x=>x<1600*sc||x>9250*sc),'no poles out over the harbour');
@@ -86,9 +86,9 @@ test('state 3: a substation blows on its own after a warning, darkens its grid a
  }finally{h.release();h.cleanup();}
 });
 
-test('state 4: Central is lights out; Admiralty goes dark when the Convention Centre falls',async()=>{
+test('state 4: lights out kills every grid; Admiralty goes dark when the Convention Centre falls (Central goes dark band by band: tests/hkg-finale.test.ts)',async()=>{
  let h=await level('hkg','Central');
- try{const s=bo(h);assert.equal(s.state,4);assert.deepEqual(s.power,[false,false]);assert.equal(s.lightsOut,1);
+ try{let s=bo(h);assert.equal(s.state,2);assert.deepEqual(s.power,[true,true,true],'Central starts lit');h.test().setBlackout(4);h.step(2);s=bo(h);assert.equal(s.state,4);assert.deepEqual(s.power,[false,false,false]);
   assert.equal(s.sources.filter((p:any)=>p.kind!=='crystal').length,0,'a dead grid throws nothing');h.step(60*3);assert.equal(bo(h).neon,false);
  }finally{h.release();h.cleanup();}
  h=await level('hkg','Admiralty');

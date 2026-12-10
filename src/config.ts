@@ -1419,6 +1419,10 @@ export const SARGATHOTH_BOSS = {hpScale:1.15,walk:28,holdGround:420,
  // TANGLED on the kaiju (HUD pips): up to `tangleMax` stacks; each slows its walk by `tangleSlow` and its attacks (their cooldown runs `tangleSlow` slower). Not damage.
  // `tangleSeconds` s after the last dose a stack wears off, then another every `tangleStep` s.
  tangleMax:3,tangleSlow:.18,tangleSeconds:2.5,tangleStep:.8};
+// Central's feeder finale (HKG card 9, BlockDef `finale.feeders`): a live feeder tower pours `rate` plate charge a second into Atomotitan; with the next break's
+// feeder still standing he can't be driven under that break's health. He comes up out of the harbour over `emerge` s; at 0 health he wades back out east at
+// `retreatSpeed` px/s, fading over `retreatFade` s. A break heals the kaiju `breakHeal`.
+export const FEEDER = {rate:.12,emerge:1.8,retreatSpeed:90,retreatFade:3,breakHeal:15,wakeShake:10};
 // Atomotitan as a boss (HKG card 7, src/rival.ts `atom`): heavy and straightforward. He walks the kaiju down at `walk` px/s.
 export const ATOMOTITAN_BOSS = {hpScale:1.2,walk:62,
  // UP CLOSE, THE COMBO: within `comboRange` px a `comboTelegraph` s wind-up, then `comboHits` swings `comboGap` s apart (claw, claw, chomp), each on the

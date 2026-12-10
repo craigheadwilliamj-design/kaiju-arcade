@@ -56,7 +56,7 @@ test('Sydney landmark shapes: the Opera House sails and Sydney Tower have sound 
 // nothing else about either city moved).
 test('every other city is unchanged by Sydney (pinned data hashes); Hong Kong and Tokyo changed only boss and arena name',()=>{
  const hash=(c:unknown,l:unknown)=>createHash('sha256').update(JSON.stringify([c,l])).digest('hex').slice(0,16);
- const pins:Record<string,string>={sfo:'446c99c059a28154',nyc:'0104bfe600b5f113',mex:'374a15b3fd9cf538',par:'98a6f1c4f315393f',hkg:'1a97664c0c6cbc31',tyo:'672acd4b9f59803b','nyc-classic':'5f48ba99179897a7',syd:'ca5cfb61b889d6c6'};
+ const pins:Record<string,string>={sfo:'446c99c059a28154',nyc:'0104bfe600b5f113',mex:'374a15b3fd9cf538',par:'98a6f1c4f315393f',hkg:'ca46055cda7068e7',tyo:'672acd4b9f59803b','nyc-classic':'5f48ba99179897a7',syd:'ca5cfb61b889d6c6'};
  for(const [id,pin] of Object.entries(pins)){const i=cityIndexOf(id);assert.equal(hash(CITIES[i],LEVELS[i]),pin,id);}
  // HKG card 2b added the opt-in water gates (`ebb`, `booms`) to San Francisco, New York and Mexico City: strip them and the old pins come back.
  for(const [id,pin] of [['sfo','3821996d89f9ea38'],['nyc','1cad94c8ae45aeff'],['mex','ffbbefc5d6245652']]){const i=cityIndexOf(id);assert.equal(hash(CITIES[i],LEVELS[i].map(({ebb,booms,...b})=>b)),pin,`${id} without the water gates`);}

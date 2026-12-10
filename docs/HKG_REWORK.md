@@ -378,3 +378,15 @@ Other water to watch in play (the bot walks past most of it): Sydney's wharf col
   - **Atom Rave:** once, below `raveBelow`, or when the finale says so (`RivalEnv.raveReady`). Beams fan out of his plates and each stops at a building. A Heavy breaks the charge.
 - **Tokyo** still has `boss:'Atomotitan'`, so its arena gets the kit too until the Tokyo rework.
 - **Retargeted tests:** the Kaiban, Belial and Myrmex boss tests used Atomotitan as their "boss with no kit" example; they use Mogurodon now.
+
+## Card 9: Central
+
+**Status: built.** `hkgCentral()` in `src/levels.ts`; `FEEDER` in `src/config.ts`; `setupFeed`, `tickFeedFinale`, `feedBreak`, `tickFeedRetreat` and `drawFeed` in `src/game.ts`; tests in `tests/hkg-finale.test.ts`. Opt-in through `finale.feeders` (and `finale.bands`).
+- **The layout:** the approach through Statue Square and the old Supreme Court, the army's last push. Then the towers: the Bank of China, the HSBC Building and IFC Two, with the harbour off the east end. Three grids, starting at blackout state 2 (the island is still lit when you arrive).
+- **The wake:** crossing `finale.wake` brings Atomotitan up out of the harbour with his full kit (card 7).
+- **Feeders:** `finale.feeders` names one tower per break (IFC Two, then the HSBC Building). A pink arc runs from the live feeder to his plates and fills them at `rate`.
+  - **A break needs both** his health at the break fraction (`hpFloor` holds him there) **and** that phase's feeder down. Whichever lands second triggers it. He heals `breakHeal`, the screen shakes, and the next feeder goes live.
+  - **The lights go out each break:** `finale.bands` names the grid that goes dark at each break (`bandsOut` masks it out of `gridNow`). The last break calls `lightsOut()`, so the final phase is full blackout with only his plates lit, and the finale tells him he may Rave (`RivalEnv.raveReady`).
+- **The end:** at 0 health his plates go out and he wades back into the harbour, fading as he goes (`retreatSpeed`, `retreatFade`). Then the city is conquered.
+- **Not yet:** the ferry piers, the skyline's lit and dark bands as separate art (the grids do the job for now), Holdfast near him.
+- **Pins:** `hkg` moved again. The terrain and water lists take Central. The blackout test now expects Central at state 2 with three grids, and the SF Act 3 test allows Central's finale because it has `feeders`.

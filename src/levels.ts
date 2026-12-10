@@ -186,7 +186,7 @@ export type BlockDef={name:string,screens:number,kind:'district'|'stronghold'|'b
  volcano?:1|2|3|4,volcanoOn?:'target',ashLate?:number,
  // Phase 5 (SF Act 3), all opt-in. See the notes below.
  cracks?:number[],gas?:boolean,fireCap?:number,elevatedDecks?:2,approach?:number,deckApproach?:number,
- finale?:{x:number,wake:number,breaks:number[],perches?:{x0:number,x1:number,h:number}[],tower?:number,crack?:number,flood?:true,legs?:[number,number,number,number][][],tide?:true,holdfast?:true},warships?:['gunboat'|'destroyer',number][],deckUnits?:[('tank'|'soldier'|'apc'|'artillery'|'emplacement'),number][],
+ finale?:{x:number,wake:number,breaks:number[],perches?:{x0:number,x1:number,h:number}[],tower?:number,crack?:number,flood?:true,legs?:[number,number,number,number][][],tide?:true,holdfast?:true,feeders?:number[],bands?:number[]},warships?:['gunboat'|'destroyer',number][],deckUnits?:[('tank'|'soldier'|'apc'|'artillery'|'emplacement'),number][],
  // Phase 6 (Alcatraz), all opt-in. `exitAt`: the destruction a district needs before its exits open (default CONFIG.exitThreshold).
  // `secretId`: clearing this secret level in the campaign unlocks it in Free Play and adds its gallery entry (src/campaign.ts).
  // `lore`: one results-screen line. `hazmat`: this level's soldiers are drawn in hazmat suits (a reskin, nothing else changes).
@@ -293,6 +293,9 @@ export type BlockDef={name:string,screens:number,kind:'district'|'stronghold'|'b
 // `finale`: a boss level's Kaiban finale (src/config.ts GATE): `x` where it waits, `wake` the x that wakes it, `breaks` the health fractions at which the deck gives way.
 // Opt-in climbing finale (NYC rework card 6, src/config.ts EMPIRE): `perches` the setback ledges up a tower, bottom first ([x0,x1] the standable x range, `h` the surface height
 // above the street); `tower` the x of the tower building (its west edge) whose setbacks give way at each break; `crack` the x the street splits at on the wake.
+// Opt-in feeder finale (HKG rework card 9, src/config.ts FEEDER; Central only): `feeders` the world x of each phase's feeder tower, one per break in order (the building
+// standing there); each break needs his health at its fraction AND that feeder torn down, either order. `bands` the grid index that goes dark at each break (the
+// last phase is lights out: every grid). He waits under the harbour at `x` and comes up at `wake`; at 0 health he wades back out (retreats).
 // Opt-in tide finale (SYD rework card 7, src/config.ts OPERA; the Opera House only): `tide` raises the level's one water band a step (OPERA.tide) at each break,
 // seawater that never hurts the kaiju; `holdfast` makes the first OPERA.tears breaks also need a holdfast torn since the last break (src/game.ts tickTideFinale).
 // Opt-in corrodable finale (PAR rework card 7, src/config.ts EIFFEL; Tour Eiffel only): `legs` the tower's sections, one per break in order, each a list of boxes
@@ -1808,8 +1811,8 @@ const hkgRep=(unit:string,n:number)=>Array(n).fill(unit).join(',');
 // `prep` reshapes the level (clearing a quay, a portal) before the substations go in. Card 4 (the blackout): every HK level has a west and an east grid with a substation each (it takes the place of the plain building nearest
 // two fifths of the way across the grid, clear of a stronghold's target) and a line of poles down the street (none out over the harbour).
 // `blackout` on each entry is the level's state (src/config.ts BLACKOUT).
-function hkgCity(name:string,screens:number,kind:BlockDef['kind'],pattern:string,landmarks:string[],growth:Growth,opts:{target?:number}={},prep:(b:BlockDef)=>BlockDef=b=>b):BlockDef{
- const W=screens*960,sea:[number,number]=name.startsWith('Victoria Harbour')?[1600,9250]:[W,W],grids:[number,number][]=[[0,W/2],[W/2,W]];
+function hkgCity(name:string,screens:number,kind:BlockDef['kind'],pattern:string,landmarks:string[],growth:Growth,opts:{target?:number,grids?:[number,number][],sea?:number}={},prep:(b:BlockDef)=>BlockDef=b=>b):BlockDef{
+ const W=screens*960,sea:[number,number]=name.startsWith('Victoria Harbour')?[1600,9250]:[opts.sea??W,W],grids:[number,number][]=opts.grids??[[0,W/2],[W/2,W]];
  let b=prep(cityLevel('hkg',name,screens,kind,pattern,landmarks,growth,opts));const sub=scaled({...BUILDING_PRESETS.S,x:0,label:'',color:'#7f8c88',role:'substation' as const});
  for(const [g0,g1] of grids){const at=sc(g0+(g1-g0)*.4),keep=opts.target===undefined?null:sc(opts.target);
   const pick=b.buildings.filter(x=>x.kind!=='tiny'&&!x.landmark&&x.x+x.w/2>=sc(g0)&&x.x+x.w/2<sc(g1)&&(keep===null||Math.abs(x.x+x.w/2-keep)>sc(700)))
@@ -1894,6 +1897,22 @@ function hkgAdmiralty():BlockDef{
  const ground:[number,number][]=[[0,G],[sc(SEA),G],[sc(SEA+120),G+200],[sc(W),G+200]];
  return {...b,ground,water:[[sc(SEA),sc(W),G+6]],bands:true,stray:sc(7400),street:b.street.filter(x=>x<sc(SEA-60)),cars:b.cars.filter(x=>x<sc(SEA-60)),poles:b.poles!.filter(x=>x<sc(SEA-60)),
   target:{x:sc(5600),label:'CONVENTION CENTRE',art:'command'},guard:true,police:true,air:[sc(2600),sc(4000)],blackout:3,lightsOut:true};}
+// ---- HK card 9: Central ----
+// Level 9. Central (boss): the last push through Statue Square past the old Supreme Court in the dark, then the harbourfront under the towers (the Bank of China,
+// the HSBC Building, IFC) with the ferry piers and the harbour off the east end. Three grids: the approach, the towers, the harbourfront. Atomotitan comes up out
+// of the harbour when the kaiju reaches the towers and plugs in: a lit tower feeds his plates each phase (IFC first, then HSBC), and each break needs the feeder
+// down as well as his health. Each break puts a band of the skyline out; the last phase is lights out, his plates the only light, and Atom Rave.
+const CEN={approach:2400,towers:4000,sea:4950,x:5150,wake:3100};
+function hkgCentral():BlockDef{
+ const G=CONFIG.ground,W=6*960;
+ let b=hkgCity('Central',6,'boss',`>300,m,s,_,L,_,m,s,_,h,_,>${CEN.approach+100},L,_,m,_,L,_,>${CEN.towers+150},L,_,s`,['OLD SUPREME COURT|twin','BANK OF CHINA|needle','HSBC BUILDING|tower','IFC TWO|tower'],{startStage:3,cap:3,tier:5},
+  {grids:[[0,CEN.approach],[CEN.approach,CEN.towers],[CEN.towers,W]],sea:CEN.sea},b=>clearClutter(b,[[CEN.sea-60,W]],true));
+ const ground:[number,number][]=[[0,G],[sc(CEN.sea),G],[sc(CEN.sea+120),G+200],[sc(W),G+200]];
+ const at=(label:string)=>{const t=b.buildings.find(x=>x.label===label)!;return t.x+t.w/2;};
+ return {...b,ground,water:[[sc(CEN.sea),sc(W),G+6]],bands:true,street:b.street.filter(x=>x<sc(CEN.sea-60)),cars:b.cars.filter(x=>x<sc(CEN.sea-60)),poles:b.poles!.filter(x=>x<sc(CEN.sea-60)),
+  finale:{x:sc(CEN.x),wake:sc(CEN.wake),breaks:[.66,.33],feeders:[at('IFC TWO'),at('HSBC BUILDING')],bands:[2,1]},police:true,guard:true,blackout:2,
+  // The army's last push through Statue Square, ahead of the wake.
+  units:[['soldier',sc(600)],['apc',sc(1000)],['tank',sc(1400)],['soldier',sc(1700)],['tank',sc(2100)],['artillery',sc(2500)],['helicopter',sc(1600),520]],air:[sc(1400)]};}
 const HONG_KONG:BlockDef[]=[
  // 1. Act 1 (Stage 1, cap 1). Yau Ma Tei Typhoon Shelter: up out of the water among the junk rafts, then ashore and into the tenements.
  hkgShelter(),
@@ -1912,8 +1931,8 @@ const HONG_KONG:BlockDef[]=[
  hkgMidLevels(),
  // 8. Admiralty: the Convention Centre is the army's field HQ; Atomotitan stands out in the harbour and his stray beams cross the level.
  hkgAdmiralty(),
- // 9. Central (boss): Statue Square, then the harbourfront under the towers. Atomotitan is the rival (shared moveset until his kit).
- {...hkgCity('Central',6,'boss',`h,l,x,_,l,h,x,_,h,l`,[],{startStage:3,cap:3,tier:5}),blackout:4},
+ // 9. Central (boss): Statue Square, then the harbourfront under the towers. Atomotitan comes up out of the harbour, plugged into the grid.
+ hkgCentral(),
  // Secret. Cheung Chau, reached from the harbour's west exit; rejoins the route at the Mid-Levels on the ferry into Central.
  {...hkgCity('Cheung Chau',5,'district',hkgRep('s,r,s,_',5),[],{startStage:3,cap:3,tier:5,secret:true}),
   after:'The Mid-Levels',secretId:'cheungchau',lore:'THE LAST FERRY OUT BEFORE THE STORM.',guard:true,police:true,blackout:1},

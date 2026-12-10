@@ -26,7 +26,10 @@ function fightBlock(){
   // (west to The Fault / Hudson Yards; east is the secret Alcatraz / Coney Island).
   const lv=LEVELS[s.cityIndex]?.[s.blockIndex],route=lv?.exits&&(['west','east'] as const).find(side=>{const to=LEVELS[s.cityIndex].find(b=>b.name===lv.exits![side]);return to&&!to.secret;});
   if(s.exitOpen&&route)goal=route==='west'?0:s.worldWidth-s.width;
-  if(s.rival){target=s.rival;goal=target.x-s.width-25;}
+  // Central's feeder finale (HKG card 9): with Atomotitan held at a break by a standing feeder tower, go and fell the tower (from its west side) instead.
+  const fdr=s.feedState?.feeder,held=fdr&&s.finaleState?.woke&&s.rivalState&&!s.rivalState.retreating&&s.rivalState.hp<=s.feedState.floor+1;
+  if(held){target={x:fdr.x,y:fdr.base-fdr.h,w:fdr.w,h:fdr.h,hp:fdr.hp};goal=fdr.x-s.width-25;}
+  else if(s.rival){target=s.rival;goal=target.x-s.width-25;}
   // A crystal formation comes before a stronghold's objective: the Wharf's cutter sits past deep water that only the Stage 3 lift opens.
   else if(formation){target=formation;goal=target.x-s.width-25;}
   else if(s.objectiveHP>0){const o=s.objective;target={x:o.x-o.w/2,y:435-o.h,w:o.w,h:o.h,hp:s.objectiveHP};goal=target.x-s.width-25;}

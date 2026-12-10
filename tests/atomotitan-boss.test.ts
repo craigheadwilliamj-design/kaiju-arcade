@@ -75,7 +75,7 @@ test('Atom Rave: once, low on health (or when the finale says), the charge break
 test('real loop: Central: Atomotitan is the boss with his kit, drawn from his Stage 1 strips; his beam stops at the towers',async()=>{
  const levels=LEVELS[cityIndexOf('hkg')],h=await bootCampaign(.75,{city:'nyc',kaiju:'Sargathoth'});
  try{h.test().gotoCity('hkg',levels.findIndex(b=>b.name==='Central'));h.step(30);h.test().clearUnits();h.test().shield(999);let s=h.state();assert.ok(s.rivalState?.atom,'his kit');
-  const rv=s.rivalState;h.test().teleport(Math.max(0,rv.x-900));h.step(5);h.test().rivalMove('beam');for(let n=0;n<120&&!h.state().rivalState.atom.beam;n++)h.step();
+  h.test().teleport(levels.find(b=>b.name==='Central')!.finale!.wake+80);h.step(60*3);const rv=h.state().rivalState;assert.equal(rv.dormant,false,'up out of the harbour');h.test().teleport(Math.max(0,rv.x-900));h.step(5);h.test().rivalMove('beam');for(let n=0;n<120&&!h.state().rivalState.atom.beam;n++)h.step();
   s=h.state();assert.ok(s.rivalState.atom.beam,'the beam fires');h.step(30);s=h.state();assert.ok(s.rivalState.atom.beam.len>0);
  }finally{h.release();h.cleanup();}
 });
