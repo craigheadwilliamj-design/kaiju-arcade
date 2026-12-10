@@ -429,6 +429,14 @@ export const SEABED = {cover:6,frontAlpha:.5,shafts:5,bubbles:3,silt:14,dragDama
 export const DEPTH = {sight:380,first:1.2,cap:4,flight:.8,gravity:900,sink:120,knock:140,radius:70,
  types:{boat:{every:4.5,damage:3},gunboat:{every:3.6,damage:10},destroyer:{every:2.6,damage:12}} as Record<string,{every:number,damage:number}>};
 
+// Hong Kong card 4, the blackout (opt-in: BlockDef `blackout`, only the HK route sets it). 1: the Act 1 neon flickers pink (cosmetic). 2: live substations
+// and powered upright poles throw arcs every `arc.every` s (a `warn` s crackle first) at the nearest troop, vehicle or the kaiju in `reach` (`wet` when the
+// target stands in water or rain; a pole's own `pole` cycle and reach: dry, only what brushes it; wet, the whole street); neutral, so the army is hurt as much as the kaiju. A tangled substation is smothered. 3: on top of that, a live substation
+// blows on its own every `auto.every` s (`auto.warn` s of warning), leaving a pink crystal that arcs until broken. 4: lights out, every grid dark.
+export const BLACKOUT = {neon:'#ff5fa8',glow:'#ff3f8f',period:2.6,pulse:.32,
+ arc:{every:4.2,warn:.9,reach:170,wet:290,damage:7,unitDamage:45,stun:.7,knock:90,sight:620,height:150},
+ pole:{every:6,reach:60,wet:200},auto:{first:10,every:20,warn:3},crystal:{hp:160,every:3.4,reach:200,damage:9}};
+
 // Rivers, bridges, subways and armories (phase 3; wired up in src/game.ts, ground handling in src/terrain.ts).
 export const RIVER = {
  // Wading: the kaiju moves at wadeSlow in water. Ground troops and vehicles in open water drown/sink (troops never walk in on their

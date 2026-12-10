@@ -284,3 +284,20 @@ Other water to watch in play (the bot walks past most of it): Sydney's wharf col
 - **The fixture:** the old five districts are `hkg-classic`, appended after `syd-classic` (no city index moved), off the campaign, out of Free Play and saves. With its id and name put back it reproduces the old `hkg` pin, and the card-2-era pin with Myrmex and "Myrmex Arena" put back too.
 - **Retargeted tests:** the `ORIGINAL` lists (`hkg` → `hkg-classic`), the campaign counts (`[9,9,9,9,9,9,5]`; Hong Kong's boss Atomotitan over nine levels), the data pins in `tests/sydney.test.ts` (new `hkg` pin, plus the classic checks), the terrain list (the three terraced HK districts now come last, with `hkg-classic`), the syd-classic mirror and the fire-gap check (against `hkg-classic`). Labels: 59 levels in the page header, README and QA report.
 - **Open questions taken at their proposals for now:** Central as the arena (Q1), Cheung Chau off the harbour's west exit (Q5, Q6), the Yau Ma Tei Police Station as the Act 1 target (Q7), 11 screens for the harbour (Q13). All of them are data in `HONG_KONG` and cheap to change.
+
+## Card 4: The blackout
+
+**Status: built.** `BLACKOUT` in `src/config.ts`, BlockDef `blackout` and `lightsOut`, the HK grids in `hkgCity()` (`src/levels.ts`), `tickBlackout`/`drawBlackout` in `src/game.ts`; tests in `tests/hkg-blackout.test.ts`.
+- **The grids:** every HK level has a west and an east grid. Each grid has a substation, which replaces the plain building nearest two fifths of the way across the grid and stays clear of a stronghold's target. A line of poles runs every 280 down the street, none out over the harbour. The old city-systems loop matched levels by name and was handing the new Nathan Road the classic one's poles, so it now skips `HONG_KONG`.
+- **States per level:** the Levels section's (1, 1, 1, 2, 2, 2, 3, 3→4, 4; Cheung Chau 1). Admiralty sets `lightsOut`: when its target falls, state 3 goes to 4.
+- **1, flicker:** cosmetic. Every `period` s the lit windows flash pink for `pulse` s, and a pink glow sits low on the eastern horizon (brighter in the pulse). Nothing arcs.
+- **2, arcs:** each source runs its own cycle (staggered by x) and only while within `arc.sight` of the kaiju, so off-screen grids stay quiet. Each arc gives a `warn` crackle first, then jumps to the nearest ground troop or the kaiju in reach. A target that jumps clear of `arc.height` is out of reach.
+  - **Substations:** reach 170 (290 wet).
+  - **Poles:** run their own `pole` cycle, reach 60 dry (only what brushes the pole) and 200 wet (the whole street). That's what makes rain and water the dangerous ground.
+  - **Wet means** rain in the mood, a target standing in water, or the kaiju swimming or in a water band.
+  - **Neutral:** troops take `unitDamage` with a stun, credited to nobody. The kaiju takes `damage` as an environment hit.
+  - **Kelp:** a Tangled substation or pole is smothered and fizzles.
+- **3, outages:** on top of the arcs, every `auto.every` s (the first after `auto.first`) the live substation nearest the kaiju overloads. The banner `SUBSTATION OVERLOADING` and sparks give `auto.warn` s of warning, then it blows with no points ("SUBSTATION BLOWN · … GRID DOWN"), and the grid goes dark through the usual blackout. A pink crystal growth (`arc`) is left in the wreck and arcs on its own `crystal` cycle until it's broken. It doesn't count toward the ambient growth cap.
+- **4, lights out:** every grid reads as unpowered (`gridNow()`), so radars, radios, billboards and wires are dead. The banner reads `LIGHTS OUT`, and only crystals still arc.
+- **HK windows** go dark with their grid even though the levels aren't `night` (the same draw as Times Square).
+- **Not yet:** a Kelp-reeled pole arcing where it lands, and arcs running along water bands. Both wait for card 6's flooded harbour, where there's water to test them on.
