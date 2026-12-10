@@ -61,7 +61,8 @@ export const CITIES:City[]=[
  {id:'par',name:'Paris',code:'PAR',kaiju:'Belial',boss:'Myrmex',difficulty:2,sky:'#a5bbca',haze:'#d7d6c0',colors:['#d8ccae','#cfc2a3','#e0d6bd','#c8bc9e'],signs:['CAFE','CINEMA','HOTEL','LIBRAIRIE'],
   mood:{top:'#9fb0bd',bottom:'#dcdbcf',far:'#a3acb2',mid:'#8b969c',near:'#6e7a80',win:'#efd9a0',lights:.25,sun:'#f4efe0'},style:'par',
   material:{debris:['#d8ccae','#bfb293','#e6dcc4'],slab:1.45},taxi:'#2b2f33',cars:['#7a8c99','#b9473b','#d6cdb5','#4b5d4f','#9aa0a6'],ink:'#33404a'},
- {id:'hkg',name:'Hong Kong',code:'HKG',boss:'Sargathoth',difficulty:3,sky:'#1c2740',haze:'#3b3f63',colors:['#c9c3b4','#a9b8b9','#d3b8a8','#9fb3a8'],signs:['MARKET','HOTEL','ARCADE','CAFE'],
+ // HKG rework: Sargathoth plays here, the final boss is Atomotitan (the next city's kaiju).
+ {id:'hkg',name:'Hong Kong',code:'HKG',kaiju:'Sargathoth',boss:'Atomotitan',difficulty:3,sky:'#1c2740',haze:'#3b3f63',colors:['#c9c3b4','#a9b8b9','#d3b8a8','#9fb3a8'],signs:['MARKET','HOTEL','ARCADE','CAFE'],
   mood:{top:'#0e1628',bottom:'#3a3460',far:'#1f2a44',mid:'#18223a',near:'#141c30',win:'#ffd36e',lights:1,sun:'#f2ecd6'},style:'hkg',
   material:{debris:['#bfe3f0','#c9c3b4','#8fb6c6'],slab:.8,glass:true},taxi:'#c2312b',cars:['#d8d8d8','#2b3440','#6b7f99','#a0332e','#e2c46a'],ink:'#dfe7f2'},
  {id:'tyo',name:'Tokyo',code:'TYO',boss:'Atomotitan',difficulty:4,sky:'#1c212d',haze:'#3a3550',colors:['#4d5a6e','#5d6a7a','#3f4b5c','#6c7480'],signs:['ARCADE','CAFE','HOTEL','MARKET'],
@@ -92,6 +93,12 @@ export const CITIES:City[]=[
  {id:'syd-classic',name:'Sydney (classic)',code:'SYD',boss:'Myrmex',difficulty:2.5,sky:'#7fb6dc',haze:'#d6e6ea',colors:['#d9b98a','#cfa877','#b8cdd6','#c9d8dc','#e2c99c'],signs:['CAFE','PUB','SURF','BOTTLE-O'],
   mood:{top:'#4f97d0',bottom:'#cfe7ef',far:'#8fb3c4',mid:'#6f93a3',near:'#4f6f7c',win:'#fff1c4',lights:.15,sun:'#fffbe6'},style:'syd',
   material:{debris:['#d9b98a','#b8cdd6','#e8dcc0'],slab:1,glass:true},taxi:'#f2c230',cars:['#f3f3ef','#2d5f8a','#b8bcc0','#c0392b','#2e3d36'],ink:'#1f3340'},
+
+ // The old Hong Kong districts, off the route: a test fixture city (tests boot it through kaijuTest.gotoCity). Not in CAMPAIGN, so it
+ // never reaches Free Play, the campaign map, records or progress. Appended after syd-classic so no city index moved.
+ {id:'hkg-classic',name:'Hong Kong (classic)',code:'HKG',boss:'Sargathoth',difficulty:3,sky:'#1c2740',haze:'#3b3f63',colors:['#c9c3b4','#a9b8b9','#d3b8a8','#9fb3a8'],signs:['MARKET','HOTEL','ARCADE','CAFE'],
+  mood:{top:'#0e1628',bottom:'#3a3460',far:'#1f2a44',mid:'#18223a',near:'#141c30',win:'#ffd36e',lights:1,sun:'#f2ecd6'},style:'hkg',
+  material:{debris:['#bfe3f0','#c9c3b4','#8fb6c6'],slab:.8,glass:true},taxi:'#c2312b',cars:['#d8d8d8','#2b3440','#6b7f99','#a0332e','#e2c46a'],ink:'#dfe7f2'},
 ];
 // `start`: open layouts set a mid-map spawn x; the player can roam both ways and leave by either end once the quota is met.
 // Blocks without it keep the classic west spawn and single eastern exit.
@@ -1773,18 +1780,54 @@ const SYDNEY:BlockDef[]=[
  // Secret. Bondi, reached from Hyde Park's east exit; rejoins the route at Kings Cross on the Eastern Suburbs line.
  sydBondi(),
 ];
-export const LEVELS:BlockDef[][]=[
- SAN_FRANCISCO,
- NEW_YORK,
- MEXICO_CITY,
- PARIS,
- [
+// The old Hong Kong districts, kept verbatim as the off-route fixture city 'hkg-classic' since the HKG rework (docs/HKG_REWORK.md).
+const HKG_CLASSIC:BlockDef[]=[
  terrain(district('hkg','Kowloon Streets',4,[[400,'s','tank'],[486,'n'],[553,'m','tank'],[668,'L','CHUNGKING MANSIONS|tower'],[1026,'h'],[1160,'s'],[1243,'x'],[1358,'m'],[2091,'h','radar'],[2224,'L','TIN HAU TEMPLE|pagoda'],[2425,'m','tank'],[2776,'m','tank'],[2895,'m','cache'],[3010,'m'],[3126,'L','LADIES MARKET|tower'],[3461,'n'],[3533,'s'],[3618,'s']],[210,830,1500,2000,2680,3300],[530,1130,1710,2310,2990,3620],'district',1920),[[0,0],[380,0],[872,0],[1012,22],[1484,22],[2077,44],[2551,44],[2762,66],[3330,66],[3447,88],[3840,88]]),
  terrain(district('hkg','Nathan Road',6,[[400,'m','cache'],[516,'m','tank'],[633,'l'],[789,'L','PENINSULA HOTEL|twin'],[1180,'s','tank'],[1263,'m'],[1381,'n'],[1451,'m'],[1859,'m'],[1979,'h','cache'],[2116,'h'],[2250,'h'],[3046,'m','tank'],[3165,'L','CLOCK TOWER|tower'],[3454,'m','tank'],[3885,'m'],[4001,'h'],[4135,'x','radar'],[4248,'s'],[4624,'m'],[4740,'L','ICC TOWER|needle'],[4995,'m'],[5350,'l'],[5503,'x'],[5614,'n']],[210,930,1570,2250,2930,3600,4340,5050,5660],[540,1240,1930,2560,3280,3990,4660,5360],'district',2880),[[0,0],[380,0],[993,0],[1166,22],[1577,22],[1845,44],[2394,44],[3032,66],[3580,66],[3871,88],[4342,88],[4610,88],[5121,88],[5336,88],[5760,88]]),
  district('hkg','Harbour Stronghold',8,[[400,'m'],[520,'l'],[677,'s'],[765,'n'],[836,'l'],[992,'h'],[1130,'h'],[1264,'l'],[1419,'s'],[1504,'h'],[1641,'l'],[1797,'m'],[1915,'l'],[2071,'h'],[2206,'m'],[2325,'x'],[2436,'h'],[2569,'s'],[2654,'m'],[2774,'l'],[2928,'m'],[3043,'s'],[3330,'b'],[3590,'b'],[3760,'b'],[4020,'b'],[4310,'b'],[4440,'h'],[4574,'s'],[4660,'l'],[4816,'n'],[4883,'x'],[4998,'m'],[5118,'l'],[5274,'h'],[5407,'h'],[5544,'x'],[5656,'s'],[5741,'s'],[5826,'m'],[5942,'x'],[6057,'s'],[6143,'h'],[6277,'m'],[6397,'s'],[6483,'m'],[6602,'h'],[6736,'x'],[6847,'m'],[6967,'l'],[7122,'l'],[7276,'m'],[7392,'m'],[7510,'n']],[200,1080,1950,2780,4550,5400,6270,7150],[640,1500,2380,3180,4530,5380,6240,7100],'stronghold'),
  terrain(district('hkg','Victoria Assault',8,[[400,'m','cache'],[517,'m','tank'],[636,'l'],[790,'s','tank'],[1100,'L','BANK OF CHINA|needle'],[1403,'m'],[1766,'h','cache'],[1903,'l'],[2058,'x'],[2174,'h'],[2568,'h'],[2706,'n'],[2778,'s'],[2862,'L','IFC TWO|tower'],[3133,'m'],[3251,'m'],[3367,'x'],[3483,'m'],[3968,'h'],[4105,'l'],[4262,'h'],[4397,'h'],[4825,'L','HSBC BUILDING|tower'],[5065,'s','tank'],[5150,'x'],[5465,'m','tank'],[5582,'h'],[5716,'x','radar'],[5830,'l'],[6259,'s'],[6342,'l'],[6497,'l'],[6651,'L','CENTRAL PLAZA|needle'],[6997,'x'],[7111,'l'],[7264,'m'],[7384,'h']],[220,980,1690,2380,3070,3810,4500,5240,6010,6680,7440],[590,1300,2010,2730,3420,4130,4900,5600,6300,7080],'district',3840),[[0,0],[380,0],[884,0],[1086,22],[1529,22],[1752,44],[2318,44],[2554,66],[3609,66],[3954,88],[4541,88],[4811,88],[5272,88],[5451,88],[5994,88],[6245,88],[6855,88],[6983,88],[7680,88]]),
  district('hkg','Sargathoth Arena',4,[[520,'l'],[980,'m'],[1400,'h'],[1840,'t'],[2220,'s'],[2620,'l'],[3080,'m'],[3490,'s']],[350,850,1280,2100,2950,3370],[380,1260,2070,2940],'boss'),
- ],
+];
+// ---- Hong Kong (HKG rework scaffold, docs/HKG_REWORK.md) ----
+// Nine route levels plus the secret Cheung Chau, as placeholders drawn with cityLevel() and the existing presets. Names, screens, kind,
+// growth, exits and the rejoin are final; the layouts and each level's one new mechanic come in the later cards. Sargathoth plays here,
+// Atomotitan is the boss. Dense and tall: tenement rows, towers, low market blocks.
+const HKG_ROW='h,m,s,_,h,l,m,_,s,h,_',HKG_TALL='l,h,x,_,h,l,_,x,m,_',HKG_LOW='s,m,r,s,_';
+const hkgRep=(unit:string,n:number)=>Array(n).fill(unit).join(',');
+const HONG_KONG:BlockDef[]=[
+ // 1. Act 1 (Stage 1, cap 1). Yau Ma Tei Typhoon Shelter: ashore among the junks, then into the tenements (card 5 puts the start in the water).
+ {...cityLevel('hkg','Yau Ma Tei Typhoon Shelter',7,'district',hkgRep(HKG_LOW,6),[],{startStage:1,cap:1,tier:1}),police:true},
+ // 2. Temple Street: the night market, the old Yau Ma Tei Police Station is the police command post.
+ {...cityLevel('hkg','Temple Street',7,'stronghold',hkgRep(HKG_ROW,4),[],{startStage:1,cap:1,tier:2},{target:4000}),
+  target:{x:sc(4000),label:'YAU MA TEI POLICE STATION',art:'command'},police:true,air:[sc(3000)]},
+ // 3. Nathan Road: the Golden Mile up through Mong Kok; the crystal at Mong Kok lifts the cap to 2.
+ {...cityLevel('hkg','Nathan Road',7,'district',`${HKG_ROW},${hkgRep(HKG_TALL,3)}`,[],{startStage:1,cap:1,capLift:2,tier:2}),crystal:sc(3900),guard:true,police:true,air:[sc(3000)]},
+ // 4. Act 2 (Stage 2, cap 2). Kwai Chung Container Terminals.
+ {...cityLevel('hkg','Kwai Chung Container Terminals',7,'district',hkgRep(HKG_LOW,5),[],{startStage:2,cap:2,tier:2}),guard:true,police:true,air:[sc(2400),sc(4800)]},
+ // 5. Tsim Sha Tsui: the army holds the point; the old Marine Police Headquarters is the target.
+ {...cityLevel('hkg','Tsim Sha Tsui',8,'stronghold',hkgRep(HKG_ROW,5),[],{startStage:2,cap:2,tier:3},{target:6000}),
+  target:{x:sc(6000),label:'MARINE POLICE HQ',art:'command'},guard:true,police:true,air:[sc(2600)]},
+ // 6. Victoria Harbour, Signal No. 8: the crossing (card 6 floods it). The crystal mid-harbour lifts the cap to 3. The east exit leads on
+ // to the Mid-Levels (the main route); the west exit, back to the Outlying Islands pier, leads to the secret Cheung Chau.
+ {...cityLevel('hkg','Victoria Harbour, Signal No. 8',11,'district',`${hkgRep(HKG_LOW,3)},>3000,=,=,=,>7200,=,=,>9000,${hkgRep(HKG_ROW,2)}`,[],{startStage:2,cap:2,capLift:3,tier:3}),
+  start:sc(1400),crystal:sc(5400),guard:true,exits:{west:'Cheung Chau',east:'The Mid-Levels'}},
+ // 7. Act 3 (Stage 3, cap 3). The Mid-Levels: Sheung Wan, then up the hill on the escalator.
+ {...cityLevel('hkg','The Mid-Levels',8,'district',hkgRep(HKG_TALL,6),[],{startStage:3,cap:3,tier:4}),guard:true,police:true,air:[sc(2600),sc(4400),sc(6400)]},
+ // 8. Admiralty: the Convention Centre is the army's field HQ.
+ {...cityLevel('hkg','Admiralty',8,'stronghold',`${hkgRep(HKG_TALL,3)},${hkgRep(HKG_ROW,3)}`,[],{startStage:3,cap:3,tier:4},{target:5600}),
+  target:{x:sc(5600),label:'CONVENTION CENTRE',art:'command'},guard:true,police:true,air:[sc(2600),sc(4000)]},
+ // 9. Central (boss): Statue Square, then the harbourfront under the towers. Atomotitan is the rival (shared moveset until his kit).
+ cityLevel('hkg','Central',6,'boss',`h,l,x,_,l,h,x,_,h,l`,[],{startStage:3,cap:3,tier:5}),
+ // Secret. Cheung Chau, reached from the harbour's west exit; rejoins the route at the Mid-Levels on the ferry into Central.
+ {...cityLevel('hkg','Cheung Chau',5,'district',hkgRep('s,r,s,_',5),[],{startStage:3,cap:3,tier:5,secret:true}),
+  after:'The Mid-Levels',secretId:'cheungchau',lore:'THE LAST FERRY OUT BEFORE THE STORM.',guard:true,police:true},
+];
+export const LEVELS:BlockDef[][]=[
+ SAN_FRANCISCO,
+ NEW_YORK,
+ MEXICO_CITY,
+ PARIS,
+ HONG_KONG,
  [
  railway(district('tyo','Shinjuku District',4,[[400,'m','cache'],[515,'h'],[650,'L','METROPOLITAN GOVT|twin'],[854,'S'],[1161,'x'],[1274,'n'],[1345,'x'],[1456,'m','cache'],[2024,'x'],[2137,'L','KABUKICHO TOWER|tower'],[2410,'x','radar'],[2532,'S'],[2774,'l'],[2927,'m','tank'],[3047,'m','tank'],[3166,'L','HANAZONO SHRINE|pagoda'],[3474,'m'],[3592,'m']],[190,840,1490,2130,2830,3470],[470,1180,1860,2460,3150],'district',1920),300,3500),
  railway(district('tyo','Chuo Corridor',6,[[400,'m','cache'],[519,'x'],[634,'m','tank'],[751,'s','tank'],[845,'F'],[1106,'L','TOKYO STATION|dome'],[1307,'l'],[1460,'m','cache'],[1586,'S'],[1833,'l'],[1989,'n'],[2058,'h'],[2192,'x'],[2575,'l'],[3003,'m','tank'],[3121,'L','GINZA WAKO|tower'],[3549,'m','tank'],[3669,'l'],[3823,'n'],[3891,'x','radar'],[4013,'S'],[4256,'n'],[4326,'m'],[4444,'l'],[4602,'l'],[4766,'F'],[4986,'L','KABUKI-ZA|pagoda'],[5228,'m'],[5348,'s']],[220,960,1690,2370,3070,3790,4510,5250],[620,1300,2010,2760,3390,4150,4880,5570],'district',2880),300,5400),
@@ -1797,6 +1840,7 @@ export const LEVELS:BlockDef[][]=[
  MEX_CLASSIC,
  PAR_CLASSIC,
  SYD_CLASSIC,
+ HKG_CLASSIC,
 ];
 // City systems for every city's open blocks (and Midtown): a west and an east grid and, outside Paris (cables run underground there),
 // a line of power poles down the street. Their substations, fuel stations, radars and rooftop tanks are in the entries above.

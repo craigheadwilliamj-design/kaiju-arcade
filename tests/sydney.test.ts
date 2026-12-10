@@ -24,7 +24,7 @@ test('Sydney is appended after nyc-classic and sits on the route after Paris: in
 });
 
 test('the old Sydney districts (syd-classic) mirror Hong Kong: five districts at 4/6/8/8/4, the same kinds and slots, its own landmarks, junk and power',()=>{
- const syd=LEVELS[SYC],hk=LEVELS[cityIndexOf('hkg')];
+ const syd=LEVELS[SYC],hk=LEVELS[cityIndexOf('hkg-classic')];
  assert.deepEqual(syd.map(b=>b.name),['The Rocks','George Street','Barangaroo Bastion','Harbour Bridge Assault','Myrmex Arena']);
  assert.deepEqual(syd.map(b=>b.screens),[4,6,8,8,4]);assert.deepEqual(syd.map(b=>b.kind),hk.map(b=>b.kind));
  assert.deepEqual(syd.map(b=>b.start!==undefined),hk.map(b=>b.start!==undefined));assert.deepEqual(syd.map(b=>!!b.grids),hk.map(b=>!!b.grids));
@@ -56,7 +56,7 @@ test('Sydney landmark shapes: the Opera House sails and Sydney Tower have sound 
 // nothing else about either city moved).
 test('every other city is unchanged by Sydney (pinned data hashes); Hong Kong and Tokyo changed only boss and arena name',()=>{
  const hash=(c:unknown,l:unknown)=>createHash('sha256').update(JSON.stringify([c,l])).digest('hex').slice(0,16);
- const pins:Record<string,string>={sfo:'446c99c059a28154',nyc:'0104bfe600b5f113',mex:'374a15b3fd9cf538',par:'98a6f1c4f315393f',hkg:'356aa6c01e5bfa81',tyo:'672acd4b9f59803b','nyc-classic':'5f48ba99179897a7',syd:'ca5cfb61b889d6c6'};
+ const pins:Record<string,string>={sfo:'446c99c059a28154',nyc:'0104bfe600b5f113',mex:'374a15b3fd9cf538',par:'98a6f1c4f315393f',hkg:'0b415a4a5eabd2a6',tyo:'672acd4b9f59803b','nyc-classic':'5f48ba99179897a7',syd:'ca5cfb61b889d6c6'};
  for(const [id,pin] of Object.entries(pins)){const i=cityIndexOf(id);assert.equal(hash(CITIES[i],LEVELS[i]),pin,id);}
  // HKG card 2b added the opt-in water gates (`ebb`, `booms`) to San Francisco, New York and Mexico City: strip them and the old pins come back.
  for(const [id,pin] of [['sfo','3821996d89f9ea38'],['nyc','1cad94c8ae45aeff'],['mex','ffbbefc5d6245652']]){const i=cityIndexOf(id);assert.equal(hash(CITIES[i],LEVELS[i].map(({ebb,booms,...b})=>b)),pin,`${id} without the water gates`);}
@@ -65,10 +65,13 @@ test('every other city is unchanged by Sydney (pinned data hashes); Hong Kong an
  // Likewise par-classic is the old Paris: put back its id and name, strip the opt-in `catacombs`, and the old par pin comes back.
  assert.equal(hash({...CITIES[cityIndexOf('par-classic')],id:'par',name:'Paris'},LEVELS[cityIndexOf('par-classic')].map(({catacombs,...b})=>b)),'990f83d9c463c3ec','par-classic is the old par');
  // And syd-classic is the old Sydney: put back its id and name and the old syd pin comes back.
+ // Since the HKG rework, hkg-classic is the old Hong Kong: put back its id and name and the old hkg pin comes back.
+ assert.equal(hash({...CITIES[cityIndexOf('hkg-classic')],id:'hkg',name:'Hong Kong'},LEVELS[cityIndexOf('hkg-classic')]),'356aa6c01e5bfa81','hkg-classic is the old hkg');
  assert.equal(hash({...CITIES[SYC],id:'syd',name:'Sydney'},LEVELS[SYC]),'c48377034c91970d','syd-classic is the old syd');
  const before:Record<string,[string,string,string]>={hkg:['Myrmex','Myrmex Arena','632e028bbec24fc1'],tyo:['Sargathoth','Sargathoth Arena','62f20fc8576f066d']};
- for(const [id,[boss,arena,pin]] of Object.entries(before)){const i=cityIndexOf(id);assert.equal(hash({...CITIES[i],boss},LEVELS[i].map((b,k)=>k===4?{...b,name:arena}:b)),pin,`${id} before card 3`);}
- assert.deepEqual([LEVELS[cityIndexOf('hkg')][4].name,LEVELS[cityIndexOf('tyo')][4].name],['Sargathoth Arena','Atomotitan Arena']);
+ // (Hong Kong's card-3 data now lives in hkg-classic: put back its id and name as well.)
+ for(const [id,[boss,arena,pin]] of Object.entries(before)){const i=cityIndexOf(id==='hkg'?'hkg-classic':id),back=id==='hkg'?{id:'hkg',name:'Hong Kong'}:{};assert.equal(hash({...CITIES[i],...back,boss},LEVELS[i].map((b,k)=>k===4?{...b,name:arena}:b)),pin,`${id} before card 3`);}
+ assert.deepEqual([LEVELS[cityIndexOf('hkg-classic')][4].name,LEVELS[cityIndexOf('tyo')][4].name],['Sargathoth Arena','Atomotitan Arena']);
 });
 
 // Two neighbours of a building, one on each side, both within the ordinary fire reach.
@@ -93,10 +96,10 @@ test('real loop: embers jump one gap downwind in Sydney and never do in Hong Kon
   for(let k=0;k<solid.length;k++){const c=solid[k],nb=solid[k+dir],back=solid[k-dir];if(!nb)continue;const gap=dir>0?nb.x-(c.x+c.w):c.x-(nb.x+nb.w);
    const backGap=back?(dir>0?c.x-(back.x+back.w):back.x-(c.x+c.w)):Infinity;if(gap>=FI.reach&&gap<TW.emberReach&&backGap>=FI.reach&&!c.landmark)return {from:c.i,to:nb.i};}return null;};
  const run=async(city:string,block:number,dir:number)=>{const h=await bootCampaign(.75,{city});
-  try{if(city!=='syd-classic')h.test().goto(block);else h.test().gotoCity('syd-classic',block);h.test().shield(600);h.step(10);const s=h.state();const j=jump(s,dir);assert.ok(j,`${city}: a gap to jump`);h.test().torch(j!.from);
+  try{if(!city.endsWith('-classic'))h.test().goto(block);else h.test().gotoCity(city,block);h.test().shield(600);h.step(10);const s=h.state();const j=jump(s,dir);assert.ok(j,`${city}: a gap to jump`);h.test().torch(j!.from);
    let caught=false;for(let n=0;n<60*45&&!caught;n++){h.step();caught=h.state().blazeList.includes(j!.to);}return {caught,wind:h.state().wind};}finally{h.release();h.cleanup();}};
  const syd=await run('syd-classic',1,-1);assert.equal(syd.wind,-1,'George Street blows west');assert.ok(syd.caught,'embers carried the fire over the gap');
- const hk=await run('hkg',1,-1);assert.equal(hk.wind,0,'no wind in Hong Kong');assert.equal(hk.caught,false,'a gap stops the fire in Hong Kong');
+ const hk=await run('hkg-classic',1,-1);assert.equal(hk.wind,0,'no wind in Hong Kong');assert.equal(hk.caught,false,'a gap stops the fire in Hong Kong');
 });
 
 test('the wind twist is on only where a level sets it (the old Sydney districts), in its authored direction per level',async()=>{
