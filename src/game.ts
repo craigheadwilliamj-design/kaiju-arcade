@@ -963,6 +963,8 @@ function tickHk2(dt:number){
    if([...portal.units].filter(u=>u.hp>0).length<PORTAL.cap){const type=PORTAL.roster[portal.n++%PORTAL.roster.length],u=spawnUnit(military,type,portal.x+PORTAL.w/2);portal.units.add(u);hk2Stats.spawned++;
     burst(portal.x+PORTAL.w/2,groundAt(portal.x)-20,'#9a9a8a',8);}}}}
  // Gridlock: a burning wreck beside a jam of GRIDLOCK.chain or more lights the nearest jammed car; each goes up after its fuse and lights the next.
+ // Gridlock is Tsim Sha Tsui's (the level with the tunnel portal); every other level skips it.
+ if(!portal)return;
  glScan-=dt;if(glScan<=0){glScan=.2;const jam=[...jammedCars()];
   if(jam.length>=GRIDLOCK.chain){const fires=vehicles.filter(v=>(v.burn??0)>0&&(v.state==='wreck'||v.state==='flat')||glLit.has(v)&&glLit.get(v)!<=0);
    for(const f of fires){const next=jam.filter(v=>!glLit.has(v)&&Math.max(v.x-(f.x+f.w),f.x-(v.x+v.w))<GRIDLOCK.gap).sort((p,q)=>Math.abs(p.x-f.x)-Math.abs(q.x-f.x))[0];if(next)glLit.set(next,GRIDLOCK.fuse);}}}
@@ -2930,7 +2932,7 @@ function archTopAt(x:number){let y:number|null=null;for(const s of slopes)if(s.l
 // Where a growth stands: the big crystal on a bridge with an arch sits on the arch; everything else on the ground.
 function growthFloor(g:{x:number,big?:boolean}){if(g.big&&hangers.length)return archTopAt(g.x)??groundAt(g.x);
  // HK card 6: a formation grown through a barge (a wharf deck over the harbour) stands on its deck while the deck holds.
- if(g.big&&block.wharves){const sp=spans.find(s=>s.alive&&g.x>=s.x0&&g.x<s.x1);if(sp)return sp.y;}return groundAt(g.x);}
+ if(g.big&&block.wharves&&block.ferries){const sp=spans.find(s=>s.alive&&g.x>=s.x0&&g.x<s.x1);if(sp)return sp.y;}return groundAt(g.x);}
 // A slam or heavy landing on a wharf: the span under the feet goes at once.
 function wharfSlam(x0:number,x1:number,feet:number){if(!block.wharves)return;for(const s of spans)if(s.alive&&Math.abs(s.y-feet)<8&&s.x0<x1&&s.x1>x0)hitSpan(s,s.hp,false,(Math.max(s.x0,x0)+Math.min(s.x1,x1))/2);}
 function hangerBox(g:Hanger){const top=archTopAt(g.x)??(spans[0]?.y??C.ground)-HANGER.arch.rise,y=spans[0]?.y??C.ground;return {x:g.x-HANGER.w/2,y:top,w:HANGER.w,h:Math.max(10,y-top)};}
