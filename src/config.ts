@@ -459,6 +459,15 @@ export const PORTAL = {every:8,cap:10,jam:2,zone:110,w:150,roster:['apc','soldie
 export const GRIDLOCK = {chain:3,gap:120,fuse:1,radius:80,damage:40};
 // Star Ferries: rideable at Stage 2 (`carries`) across the harbour.
 export const FERRY = {carries:2};
+// HK card 8, Act 3. The Mid-Levels escalator (BlockDef `escalator`): a covered moving walkway up the hill that carries anything standing on it at `speed` px/s;
+// `sections` stretches of `hp` each (a broken one stops and what is on it slides back down at `slide`); the drive housing at its top end (`drive` w,h) reverses it
+// when a heavy hit lands on it (`reverseCool` s between turns).
+export const ESCALATOR = {speed:150,sections:6,hp:70,slide:170,drive:{w:70,h:56},reverseCool:2.5,canopy:38};
+// Admiralty's stray beams (BlockDef `stray`): Atomotitan out in the harbour lances his Fission Beam across the level. Every `every` s (`first` s for the first) a pink
+// sightline shows for `warn` s, aimed at the kaiju, then the beam fires for `fire` s, sweeping `sweep` degrees down through the aim. It pierces buildings built
+// with no more than `cut` hp (they come down) and stops at the first sturdier one (`wall` damage every `tick`); troops and aircraft on it take `unitDamage`, the kaiju `damage` once.
+// He stands `wade` px deep at the waterline, facing the city; the beam leaves his jaws.
+export const STRAY = {first:6,every:9,warn:1.3,fire:1.1,sweep:16,width:14,range:2600,cut:260,wall:20,tick:.15,unitDamage:240,damage:14,knock:120,wade:110};
 
 // Rivers, bridges, subways and armories (phase 3; wired up in src/game.ts, ground handling in src/terrain.ts).
 export const RIVER = {

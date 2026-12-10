@@ -220,7 +220,10 @@ export type BlockDef={name:string,screens:number,kind:'district'|'stronghold'|'b
  // HK card 5 (src/config.ts JUNK, NEON): rafts of moored junks [x0, x1], neon signs over the street [x, height above it].
  junks?:[number,number][],neon?:[number,number][],
  // HK card 6 (src/config.ts PORTAL, FERRY): the Cross-Harbour Tunnel's portal (reinforcements), Star Ferries afloat.
- harbourTunnel?:number,ferries?:number[]};
+ harbourTunnel?:number,ferries?:number[],
+ // HK card 8 (src/config.ts ESCALATOR, STRAY): `escalator` [x0, x1, dir] world x, the walkway runs x0..x1 and carries toward dir (+1 east, -1 west), its drive housing at the
+ // end it carries toward; `stray` the x where Atomotitan stands out in the harbour (his beams come from there).
+ escalator?:[number,number,number],stray?:number};
 // Mexico City Act 3 (MEX rework card 6), opt-in. `seepsAuto`: the level's `seeps` burst on their own every ACID.auto.every s after a warning, no slam needed, one after another in the order of the list (the counterpart
 // of `ventsAuto`). `rock` [x0,x1] ranges of volcanic ground (src/config.ts ROCK): Tlézcatl's lava pools on it last longer and spread wider; drawn as dark broken rock. `sinkholes` [x0,x1] marked
 // stretches of street (drawn cracked) that cave into a pit under a heavy landing and take what stands on them (src/config.ts SINKHOLE); never traps the kaiju. `tren` [x0,x1] the Tren Ligero's surface
@@ -1871,6 +1874,26 @@ function hkgHarbour():BlockDef{
   street:b.street.filter(x=>x<sc(E[0]-60)||x>sc(E[1]+60)),cars:b.cars.filter(x=>x<sc(E[0]-60)||x>sc(E[1]+60)),
   ferries:[sc(E[0]+10),sc(6200),sc(8800)],boats:[sc(3800),sc(6600)],warships:[['gunboat',sc(4000)],['gunboat',sc(7900)],['destroyer',sc(6400)]],
   moodRamp:[[0,STORM]],start:sc(1400),crystal:sc(5400),guard:true,exits:{west:'Cheung Chau',east:'The Mid-Levels'},blackout:2};}
+// ---- HK card 8, Act 3: the island ----
+// Level 7. The Mid-Levels: Sheung Wan's dried-seafood streets (bamboo on the tenements), then the hillside, with the covered escalator running up it to
+// the towers on the terrace above. It carries whatever stands on it uphill (him included); stomp a section and it stops, and what is on it slides back
+// down; a heavy hit on the drive housing at the top reverses it, and it brings the troops on it down to him.
+const ML={hill:[2950,5650] as [number,number],rise:170};
+function hkgMidLevels():BlockDef{
+ const [h0,h1]=ML.hill;
+ let b=hkgCity('The Mid-Levels',8,'district',`${hkgRep('h:bamboo,m,s,_,l,h:bamboo,_,m,s,_',2)},>${h1+250},${hkgRep(HKG_TALL,2)}`,[],{startStage:3,cap:3,tier:4},{},b=>clearClutter(b,[[h0-100,h1+200]],true));
+ b=terrain(b,[[0,0],[h0,0],[h1,ML.rise],[8*960,ML.rise]]);
+ return {...b,escalator:[sc(h0+60),sc(h1-40),1],street:b.street.filter(x=>x<sc(h0-100)||x>sc(h1+200)),cars:b.cars.filter(x=>x<sc(h0-100)||x>sc(h1+200)),
+  guard:true,police:true,air:[sc(2600),sc(4400),sc(6400)],blackout:3,
+  units:[['soldier',sc(3900)],['soldier',sc(4500)],['apc',sc(5100)],['soldier',sc(5400)],['tank',sc(6100)]]};}
+// Level 8. Admiralty: the towers, then the Convention Centre on the harbour (the army's field HQ, the target), with the harbour off the east end where
+// Atomotitan stands in the water. His stray beams lance across the level from there (`stray`). When the Convention Centre falls the lights go out.
+function hkgAdmiralty():BlockDef{
+ const G=CONFIG.ground,W=8*960,SEA=6950;
+ let b=hkgCity('Admiralty',8,'stronghold',`${hkgRep(HKG_TALL,3)},${hkgRep(HKG_ROW,3)}`,[],{startStage:3,cap:3,tier:4},{target:5600},b=>clearClutter(b,[[SEA-60,W]],true));
+ const ground:[number,number][]=[[0,G],[sc(SEA),G],[sc(SEA+120),G+200],[sc(W),G+200]];
+ return {...b,ground,water:[[sc(SEA),sc(W),G+6]],bands:true,stray:sc(7400),street:b.street.filter(x=>x<sc(SEA-60)),cars:b.cars.filter(x=>x<sc(SEA-60)),poles:b.poles!.filter(x=>x<sc(SEA-60)),
+  target:{x:sc(5600),label:'CONVENTION CENTRE',art:'command'},guard:true,police:true,air:[sc(2600),sc(4000)],blackout:3,lightsOut:true};}
 const HONG_KONG:BlockDef[]=[
  // 1. Act 1 (Stage 1, cap 1). Yau Ma Tei Typhoon Shelter: up out of the water among the junk rafts, then ashore and into the tenements.
  hkgShelter(),
@@ -1886,10 +1909,9 @@ const HONG_KONG:BlockDef[]=[
  // to the Mid-Levels (the main route); the west exit, back to the Outlying Islands pier, leads to the secret Cheung Chau.
  hkgHarbour(),
  // 7. Act 3 (Stage 3, cap 3). The Mid-Levels: Sheung Wan, then up the hill on the escalator.
- {...hkgCity('The Mid-Levels',8,'district',hkgRep(HKG_TALL,6),[],{startStage:3,cap:3,tier:4}),guard:true,police:true,air:[sc(2600),sc(4400),sc(6400)],blackout:3},
- // 8. Admiralty: the Convention Centre is the army's field HQ.
- {...hkgCity('Admiralty',8,'stronghold',`${hkgRep(HKG_TALL,3)},${hkgRep(HKG_ROW,3)}`,[],{startStage:3,cap:3,tier:4},{target:5600}),
-  target:{x:sc(5600),label:'CONVENTION CENTRE',art:'command'},guard:true,police:true,air:[sc(2600),sc(4000)],blackout:3,lightsOut:true},
+ hkgMidLevels(),
+ // 8. Admiralty: the Convention Centre is the army's field HQ; Atomotitan stands out in the harbour and his stray beams cross the level.
+ hkgAdmiralty(),
  // 9. Central (boss): Statue Square, then the harbourfront under the towers. Atomotitan is the rival (shared moveset until his kit).
  {...hkgCity('Central',6,'boss',`h,l,x,_,l,h,x,_,h,l`,[],{startStage:3,cap:3,tier:5}),blackout:4},
  // Secret. Cheung Chau, reached from the harbour's west exit; rejoins the route at the Mid-Levels on the ferry into Central.

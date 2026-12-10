@@ -345,3 +345,23 @@ Other water to watch in play (the bot walks past most of it): Sydney's wharf col
   - **Not yet:** typhoon gusts and flying debris (`GUST`), the tunnel tube on the bed, waves across the decks, ferries on a schedule. Card 4's leftovers wait on the gusts: a reeled pole arcing where it lands, and arcs running along the water.
 - **Test hooks:** `jamAt` (snarled traffic), `burnAt` (a burning wreck) and `flattenAt`.
 - **Pins:** `hkg` moved again. The blackout data test allows the harbour fewer poles (it's mostly water), and the scaffold's no-water check also exempts Kwai Chung and the harbour.
+
+## Card 8: Act 3, levels 7 and 8
+
+**Status: built.** `hkgMidLevels()` and `hkgAdmiralty()` in `src/levels.ts`; `ESCALATOR` and `STRAY` in `src/config.ts`; `setupHk3`/`tickHk3`, `strikeHk3` and the draws in `src/game.ts`; tests in `tests/hkg-act3.test.ts`. Everything is opt-in (`escalator`, `stray`).
+- **Card 7 comes after this one.** Admiralty only needs Atomotitan's look, not his kit, so Act 3's levels went first.
+- **The Mid-Levels:**
+  - **Sheung Wan** first, with bamboo on the tenements. Then the hillside: a clear slope rising 170 (authored) to the terrace of towers at the top. Buildings only stand on the flat.
+  - **The escalator** (`escalator:[x0,x1,dir]`) runs the length of the slope. It's a covered walkway in `ESCALATOR.sections` sections that carries anything standing on it (the kaiju and ground troops) at `speed`.
+  - **Breaking it:** a stomp (Pound, dive) or a Heavy breaks a section. What stands on a broken section slides back downhill at `slide`. Light attacks don't touch it, so fighting on it doesn't wreck it by accident.
+  - **The drive housing** at the top: a Heavy on it reverses the escalator (`reverseCool` between turns). It carries the troops on it down to him, and him down with them.
+- **Admiralty:**
+  - **The layout:** the towers, then the Convention Centre (the target, still `art:'command'`), then the harbour off the east end.
+  - **Atomotitan** stands in the water there, wading, facing the city (`stray`). It's his approved Stage 1 art at boss size (`ATOM_SCALE`), which is the answer to open question 9: the boss borrows Stage 1, so no new strips are needed before the fight.
+  - **Stray beams** (`STRAY`): every `every` s a pink sightline shows from his jaws to the kaiju's middle for `warn` s. Then the beam fires for `fire` s, sweeping down through the mark into the street.
+  - **What it hits:** it pierces buildings built with no more than `cut` hp (they come down) and stops at the first sturdier one, which takes `wall` damage per tick. Troops and aircraft on it take `unitDamage`; the kaiju takes `damage`, once per beam. Cover is a building that's sturdy and taller than most of him.
+  - **The target** takes wall damage when the beam crosses it, so sweeping it through the garrison and the Convention Centre pays.
+  - **Lights out:** when the target falls the blackout goes to state 4 (card 4).
+- **Not yet:** the Peak Tram's line on the skyline, the dried-seafood shopfronts, `art:'convention'`, the `garrison`. The escalator doesn't carry vehicles.
+- **Test hooks:** `strayNow`, `breakEsc(i)`, `reverseEsc()`.
+- **Pins:** `hkg` moved again. The terrain, water and scaffold lists take the Mid-Levels (ground) and Admiralty (ground and water).
