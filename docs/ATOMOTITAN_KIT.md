@@ -181,12 +181,14 @@ also keeps him clearly his own monster rather than a blue-beam lookalike. No oth
   tucked pose" prompt: seed 5 let the tail flatten as if standing). Land: 8 frames at 24 fps from that pose to the base (`--last` the
   base), frames 1-2 (repeats of the peak) cut, 7 kept: slam, squash, stand. All bottom-aligned. Eyes: `fix_eye.py --radius 12
   --max-err 2500` then `atomotitan_eye.py --box 40,140,150,236`; landing frame 3 painted by hand.
-- **Crouch (approved):** a compact braced squat, head up. PixelLab only sank him 12-17% on every prompt (Stage 1 drops 23%; the crouch
-  hitbox is ~55% of standing) and an image edit asking for a deeper squat made him taller. So the low key is rigged:
-  `tools/atomotitan_s2_crouch_key.py` (seed 1's lowest frame, legs squashed 14px below row 150), 98px standing to 67px. Down: PixelLab
-  from the base, `--last` that key (seed 6), the first 7 of 9 frames at 22 fps. Hold: a 4-frame breathing loop at 6 fps from the key
-  (`--last` itself, seed 6). Up: down reversed. Bottom-aligned. Eyes: `fix_eye.py` with the base, `atomotitan_eye.py --box
-  80,160,150,236`; the hold's frames 1-3 tracked from its own frame 0 (`--region 130,155,180,210`). The key is the Stomp's start.
+- **Crouch (approved, second version):** bent knees and a forward lean. The first version squashed the legs of PixelLab's lowest frame
+  (`tools/atomotitan_s2_crouch_key.py`) and the designer rejected it as a hydraulic press. Now the Stage 3 method: PixelLab
+  `/animate-with-skeleton-v3` from the base pasted at y=64 in 256x256, 8 scripted skeletons from
+  `tools/atomotitan_s2_crouch_poses.py 34 6 30 8 22` (feet planted, hips down 34 and back 6, knees folded forward by 2-bone IK, chest down
+  30 and forward 8, head down 22; PixelLab follows about half). Seed 2 (seed 1 curled the tail up): 98px to 71px, haunches down, knees
+  forward, tail out along the street. Down 8 @22, hold a 5-frame breathing loop @6 (PixelLab seed 3 on the low pose, `--last` itself; seeds
+  6 and 1 twitched the head, and a 4-frame cut popped at the loop), up the down strip reversed. Bottom-aligned; eyes via
+  `fix_eye.py --ref atomotitan-s2.png --region 85,120,170,205 --radius 35`. The hold's first frame is the Stomp's start.
 - **Attack base:** the Stage 2 base shifted to x=20 (93px in front of the snout): `AT2_LEFT={scale:143/256,anchor:20+128*143/256}`.
 - **Light 1, double claw swipe (approved):** 8 PixelLab frames at 20 fps (seed 4) from the x=20 base, `--last` itself: both claws up
   high, then a lunging rake with a tan swoosh, impact frame 4. Seed 1 painted dark swooshes over his head.
@@ -220,9 +222,11 @@ also keeps him clearly his own monster rather than a blue-beam lookalike. No oth
   - Mouth points (AT2_LEFT frame px, front of the snout between the teeth, each checked zoomed): start (162,105); loop
     (162,105) (156,105) (155,102) (158,104); aims (166,118) (162,105) (154,109) (146,103).
   - Eyes: `fix_eye.py` and `atomotitan_eye.py --box` as on the light combo.
-- **Stomp (approved):** `pound`, 13 frames at 16 fps, `AT2_NATIVE`, impact frame 7. PixelLab seed 2 from the crouch hold's first
-  frame to the base. Specks removed (max 60), eyes fixed on 10-12 with `fix_eye.py --only`, frame 9 painted, pinholes filled,
-  bottom-aligned.
+- **Stomp (approved, regenerated with the new crouch):** `pound`, 13 frames at 16 fps, `AT2_NATIVE`, **impact frame 8**. PixelLab seed 2
+  (12 frames) from the new crouch hold's first frame to the base: he rises out of the crouch (2-3), lifts the front foot 35px (4-7) and
+  stamps it on frame 8, then settles. Seed 1's lift was weak and curled the tail. Specks removed (max 60) and a dust wisp attached to the
+  foot on frame 8 erased; eyes via `fix_eye.py` on all frames but 8 (PixelLab kept its eye) and 9 (its reddish eye recoloured by hand).
+  Bottom-aligned, pinholes filled.
 - **Butt slam (approved):** `dive` (4 frames at 24 fps) and `slamLand` (8 frames at 16 fps), `AT2_NATIVE`.
   Key: the jump's hang frame (jump-air 0) lifted 40px, tail rigged under the rump with
   `atomotitan_s2_tailraise.py --angles=105 --split 118 --px 120 --py 108 --root 40 --tail-top 98 --hipy 110`. Dive: PixelLab seed 2

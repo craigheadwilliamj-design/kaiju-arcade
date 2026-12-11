@@ -87,8 +87,8 @@ const ATOMOTITAN_S2:Form={width:120,borrow:true,anims:{idle:{src:'assets/atomoti
   jumpLand:{src:'assets/atomotitan-s2-jump-land.png',frames:7,fps:24,once:true,...AT2_NATIVE},
   // crouch: down to a compact braced squat (seed 6, to a leg-squashed key: tools/atomotitan_s2_crouch_key.py), a breathing hold made
   // from that key, and up = down reversed. Bottom-aligned; 98px standing to 67px low.
-  crouchDown:{src:'assets/atomotitan-s2-crouch-down.png',frames:7,fps:22,once:true,...AT2_NATIVE},crouch:{src:'assets/atomotitan-s2-crouch.png',frames:4,fps:6,...AT2_NATIVE},
-  crouchUp:{src:'assets/atomotitan-s2-crouch-up.png',frames:7,fps:22,once:true,...AT2_NATIVE},
+  crouchDown:{src:'assets/atomotitan-s2-crouch-down.png',frames:8,fps:22,once:true,...AT2_NATIVE},crouch:{src:'assets/atomotitan-s2-crouch.png',frames:5,fps:6,...AT2_NATIVE},
+  crouchUp:{src:'assets/atomotitan-s2-crouch-up.png',frames:8,fps:22,once:true,...AT2_NATIVE},
   // light combo (AT2_LEFT): double claw swipe (seed 4), chomp (seed 1, jaws snap shut on frame 6), hip-swing tail smack (rigged impact
   // pose, tools/atomotitan_s2_tailswing.py, held 2 frames between a PixelLab wind-up and recovery).
   light1:{src:'assets/atomotitan-s2-light1.png',frames:8,fps:20,once:true,impact:4,...AT2_LEFT},light2:{src:'assets/atomotitan-s2-light2.png',frames:12,fps:24,once:true,impact:6,...AT2_LEFT},
@@ -106,7 +106,7 @@ const ATOMOTITAN_S2:Form={width:120,borrow:true,anims:{idle:{src:'assets/atomoti
   beamAim:{src:'assets/atomotitan-s2-beam-aim.png',frames:4,fps:10,once:true,...AT2_LEFT,angles:[-30,0,20,35],mouth:[[166,118],[162,105],[154,109],[146,103]]},
   rangedStand:{src:'assets/atomotitan-s2-ranged-stand.png',frames:13,fps:18,once:true,impact:5,...AT2_LEFT},
   // Stomp (crouch + light): rises out of the crouch, lifts the near foot and stamps it down on frame 7.
-  pound:{src:'assets/atomotitan-s2-stomp.png',frames:13,fps:16,once:true,impact:7,...AT2_NATIVE},
+  pound:{src:'assets/atomotitan-s2-stomp.png',frames:13,fps:16,once:true,impact:8,...AT2_NATIVE},
   // Butt slam: the jump's hang frame drawn 40px up with the tail rigged under his rump; lands seat-first on it and stands.
   dive:{src:'assets/atomotitan-s2-dive.png',frames:4,fps:24,once:true,...AT2_NATIVE},slamLand:{src:'assets/atomotitan-s2-slam-land.png',frames:8,fps:16,once:true,...AT2_NATIVE},
   // Bite grab: head down to the street (frame 4), jaws shut and back up; the prop waits at the bite spot until frame 5.

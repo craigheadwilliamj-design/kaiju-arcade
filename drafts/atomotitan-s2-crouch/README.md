@@ -1,4 +1,4 @@
-# Atomotitan Stage 2 crouch redo (awaiting review)
+# Atomotitan Stage 2 crouch redo (approved, in the game with the regenerated stomp)
 
 The crouch in the game squashed the legs of PixelLab's lowest frame (`tools/atomotitan_s2_crouch_key.py`): a hydraulic press, not a
 crouch (designer). This is the Stage 3 method: PixelLab `/animate-with-skeleton-v3` from the base pasted at y=64 in 256x256, with 8
@@ -12,4 +12,4 @@ along the street.
 - `crouch.gif` the new one (idle, down, hold, up, idle); `crouch-old.gif` the one in the game now, for comparison.
 - Knock-on: the Stage 2 stomp (`atomotitan-s2-stomp.png`) was generated from the old crouch hold's first frame, and a stomp starts from
   the crouch, so with this crouch the stomp's first frame jumps from the new low pose to the old squashed one. It needs regenerating
-  from the new hold (same recipe: PixelLab seed 2, hold frame 0 to the base) once this is approved.
+  from the new hold: done, `stomp.png` (impact frame 8, see the kit doc).
