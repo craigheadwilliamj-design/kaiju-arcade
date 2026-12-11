@@ -256,3 +256,16 @@ also keeps him clearly his own monster rather than a blue-beam lookalike. No oth
   jaws at (153,97) aimed at -60, the tail tip at (40,172)), chosen at Stage 2; `ravePoint`'s headless fallback uses AT2_LEFT there.
   Previewed off-game with `tools/atomotitan_s2_rave_preview.py` (the draft strips with the game's plate glow and beams, at its
   timing). The strips must sit inside `anims`: loose on the form, Stage 2 borrows Stage 1's Ultimate (a test checks this).
+
+## Stage 3 art (started)
+
+- **Look:** the full-grown form. Still upright like Stage 2, but bulkier and more muscled: an olive-brown hide banded with dark
+  stripes, a tan ribbed belly running down the tail, the yellow eye, the jaws open, and big glowing **crystal-magenta plates**
+  (no longer rust orange) climbing from the tail tip to the back of the head, each faceted with smaller crystal shards.
+- **Base:** the designer's art keyed with `tools/key_render.py --square` (it came with a real alpha channel; grid 11.040 x 11.040.
+  The unforced y period locked onto a harmonic and made him 193 rows tall). A 131x90 sprite at x=62, feet on row 191 of a
+  256x192 frame, ratio 1.456 against the art's 1.442: `AT3_NATIVE={scale:131/256,anchor:62+128*131/256}`. 131 is the art's own
+  pixel grid; the in-game size comes from `stageScale`, not the strip resolution.
+- **Plate glow needs a Stage 3 rule:** `plateLayer`'s colour test (`r>120, r-g>45, g<130, b<100`, tuned for the rust plates)
+  picks up most of the tan belly here and skips the bright crystal facets. Before Stage 3 is registered, the Stage 3 form needs its
+  own plate test (magenta: `r>150, b>60, r-g>60` catches the 1146 plate pixels on the base) or the belly will light up as the gauge.
