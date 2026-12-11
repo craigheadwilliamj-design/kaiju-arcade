@@ -25,10 +25,14 @@ crystal row inside).
 
 ## Crouch and light combo (awaiting review)
 
-- **Crouch** (`AT3_NATIVE`): PixelLab only sank him 9% (100px to 91), so the low key (`crouch-key.png`) is seed 6's lowest frame with
-  `tools/atomotitan_s2_crouch_key.py --hip 150 --drop 14`: 77px, a 23% drop like Stage 1. More drop flattened the tail, which lies low on
-  this form. `crouch-down.png` 7 @22 (seed 6 base to key, first 7 of 9 frames: frame 6 reaches the key), `crouch.png` a 4-frame
-  breathing hold @6 on the key (seed 6), `crouch-up.png` the down strip reversed. Bottom-aligned, eyes via `fix_eye.py`.
+- **Crouch** (`AT3_NATIVE`), second version. The first squashed the legs of PixelLab's lowest frame (the Stage 2 crouch-key rig):
+  designer's note, "he needs to bend his knees and body, not be put in a hydraulic press". Now a real pose: PixelLab
+  `/animate-with-skeleton-v3` from the base (pasted at y=64 in 256x256) with 8 scripted skeletons from
+  `tools/atomotitan_s3_crouch_poses.py 34 6 30 8 22`: feet planted, hips down 34px and back 6, knees solved by 2-bone IK so they fold
+  forward, chest and arms down 30 and forward 8, head down 22. PixelLab follows about half of it (and of a 22px version, only 12%), so
+  the skeleton overshoots on purpose. Seed 2 (seed 1 went to 83px): 100px to 80px, haunches down, knees forward, body leaning out over
+  them, jaws closing. `crouch-down.png` 8 @22, `crouch.png` a 4-frame breathing hold @6 on the low pose (PixelLab seed 6, `--last`
+  itself), `crouch-up.png` the down strip reversed. Bottom-aligned, eyes via `fix_eye.py --radius 30`.
 - **Attack base:** the Stage 3 base shifted to x=20 (`AT3_LEFT={scale:142/256,anchor:20+128*142/256}`), 94px in front of the snout.
 - **Light 1, double claw swipe** (`light1.png`, 8 @20, impact 4): seed 4, `--last` itself. Both arms up high (2-3), then a lunging rake.
 - **Light 2, chomp** (`light2.png`, 12 @24, **impact 8**): seed 2 (seed 1 painted magenta speed streaks tangled into the plates). Rears
