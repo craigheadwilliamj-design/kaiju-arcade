@@ -268,4 +268,5 @@ also keeps him clearly his own monster rather than a blue-beam lookalike. No oth
   pixel grid; the in-game size comes from `stageScale`, not the strip resolution.
 - **Plate glow needs a Stage 3 rule:** `plateLayer`'s colour test (`r>120, r-g>45, g<130, b<100`, tuned for the rust plates)
   picks up most of the tan belly here and skips the bright crystal facets. Before Stage 3 is registered, the Stage 3 form needs its
-  own plate test (magenta: `r>150, b>60, r-g>60` catches the 1146 plate pixels on the base) or the belly will light up as the gauge.
+  own plate test or the belly will light up as the gauge. A hue test works: `r>110, b-g>20, r-g>50` (magenta has blue over green, tan
+  and the red mouth don't) takes the 1132 plate pixels on the base, facets included, and nothing else.
