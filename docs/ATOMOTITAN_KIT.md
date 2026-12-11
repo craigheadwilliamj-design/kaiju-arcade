@@ -278,5 +278,16 @@ also keeps him clearly his own monster rather than a blue-beam lookalike. No oth
   (`--radius 10`), pinholes filled, bottom-aligned, then `tools/atomotitan_s2_bob.py --phase 11` (otherwise the Stage 2 defaults):
   the back foot plants on frame 10 and the front on frame 23, one frame later than Stage 2, so the body dips 3px on frames 11 and 23,
   rises 2px on 5 and 17, and pitches forward onto each planted foot. Head lags 1 frame, tail 2.
+- **Run (approved):** `run`, 24 PixelLab frames at 24 fps (seed 3, `--last` the base), prompt "fast sprint: body pitched far forward,
+  head low and thrust ahead, big bounding strides with both feet briefly off the ground, knees driving high, tail held straight out
+  level behind". The first roll ("upright pounding strides", Stage 2's wording) barely differed from the walk. Not bottom-aligned.
+  Eye: `fix_eye.py --radius 45` (same ref and region as the idle).
+- **Dash (approved):** `dash`, 24 frames at 24 fps (seed 7, `--last` the base): drops into a near-horizontal bull-rush and comes back up.
+  Played once through on a double-tap dash, then `run`, as on Stage 2. Eye: `fix_eye.py --radius 45 --offset 15:43,45` (frame 15
+  tracked onto the body).
+- **Jump (approved):** rise 9 @24 (seed 5 from the base: three-frame crouch, launch, legs tucked, tail swinging down); air 4 @8 (seed 3,
+  a hang loop on the rise's last frame, `--last` itself, "hold the tucked pose"); land 7 @24 (seed 5, that pose to the base, frames 1-2
+  cut as repeats of the peak). All bottom-aligned *before* the eye fix: the raised peak sat 90px up the frame, out of `fix_eye.py`'s
+  reach, and bottom-aligned it tracks with `--radius 45`.
 - **Plate glow:** the plates are rust-orange again, so `plateLayer` finds them as on Stages 1-2 and lights them crystal magenta; the pink
   crystal row is left as it is.

@@ -11,7 +11,7 @@ crystal row inside).
 - `walk.png` / `walk.gif`: 24-frame PixelLab two-step cycle at 20 fps (seed 4, `--last` the base). Eye restored as the idle
   (`--radius 10`), pinholes filled, bottom-aligned. Body bob added with `tools/atomotitan_s2_bob.py --phase 11`.
 
-## Run, dash, jump (awaiting review)
+## Run, dash, jump (approved, in the game)
 
 - `run.png` / `run.gif`: 24 PixelLab frames at 24 fps (seed 3, `--last` the base), prompt "fast sprint: body pitched far forward,
   head low and thrust ahead, big bounding strides...". The first roll ("upright pounding strides") barely differed from the walk.
