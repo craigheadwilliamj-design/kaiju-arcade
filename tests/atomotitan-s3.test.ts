@@ -1,0 +1,15 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';
+import {animDuration,SPRITES} from '../src/presentation.ts';
+// Atomotitan Stage 3 (docs/ATOMOTITAN_KIT.md): its own idle and bobbing walk; every other move plays the Stage 2 strip, spread into
+// the form because `borrow` only reaches the base form (Stage 1, the low dinosaur).
+test('Stage 3 form registers its own idle (8 @8) and walk (24 @20) on the 142px base',()=>{
+ const s3=SPRITES.Atomotitan.stages![3];
+ for(const [a,f,fps] of [['idle',8,8],['walk',24,20]] as [string,number,number][]){
+  assert.match(s3.anims[a]?.src??'',new RegExp(`atomotitan-s3-${a}`),a);assert.equal(animDuration('Atomotitan',a,3),f/fps,a);
+  assert.equal(s3.anims[a].scale,142/256,a);assert.equal(s3.anims[a].anchor,57+128*142/256,a);}
+});
+test('Stage 3 plays Stage 2 strips (not Stage 1) for every move it has not drawn yet',()=>{
+ const s2=SPRITES.Atomotitan.stages![2],s3=SPRITES.Atomotitan.stages![3];
+ for(const a of Object.keys(s2.anims))if(a!=='idle'&&a!=='walk')assert.equal(s3.anims[a],s2.anims[a],a);
+ assert.ok(s3.borrow);
+});

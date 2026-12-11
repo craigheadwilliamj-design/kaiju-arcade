@@ -3912,8 +3912,9 @@ const RAVE_BEAMS_S2:RaveBeam[]=[
  {p:[98,150],base:-160,amp:40,ph:0,spd:1},{p:[103,135],base:-132,amp:40,ph:1.3,spd:1},{p:[107,121],base:-104,amp:40,ph:2.6,spd:1},
  {p:[122,108],base:-76,amp:40,ph:3.9,spd:1},{p:[137,107],base:-48,amp:40,ph:5.2,spd:1},
  {p:RAVE_MOUTH_S2,base:-60,amp:70,ph:.5,spd:1.1,jaw:true},{p:[40,172],base:170,amp:35,ph:2,spd:.9}];
-const raveS2=()=>combat.stage===2;
-// A frame point as an offset from the feet (framePoint); headless (no art) from AT1_LEFT's numbers (AT2_LEFT's at Stage 2).
+// Stage 3 plays Stage 2's Ultimate strips until it has its own, so it fires from the Stage 2 points too.
+const raveS2=()=>combat.stage>=2;
+// A frame point as an offset from the feet (framePoint); headless (no art) from AT1_LEFT's numbers (AT2_LEFT's at Stages 2-3).
 function ravePoint(anim:string,t:number,p:[number,number]):[number,number]{const [a,k]=raveS2()?[20+128*143/256,120/143]:[102.5,120/165];return framePoint(activeKaiju,anim,t,combat.stage,p)??[(p[0]-a)*k,-(191-p[1])*k];}
 function raveGlow(){const r=rave;if(!r||combat.ultimateTime<=0)return null;return r.fired?1:Math.min(1,(B.ultimateDuration-combat.ultimateTime)/B.raveCharge);}
 function tickRave(dt:number,w:number,h:number){const r=rave!,el=B.ultimateDuration-combat.ultimateTime,s=scale(combat),g=Math.sqrt(s);

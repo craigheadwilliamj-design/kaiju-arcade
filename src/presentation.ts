@@ -131,6 +131,14 @@ const ATOMOTITAN_S2:Form={width:120,borrow:true,anims:{idle:{src:'assets/atomoti
   ultRoar:{src:'assets/atomotitan-s2-ult-roar.png',frames:4,fps:16,once:true,impact:3,...AT2_LEFT,mouth:[[175,134],[153,97],[153,97],[153,97]]},
   ultPound:{src:'assets/atomotitan-s2-ult-pound.png',frames:4,fps:12,...AT2_LEFT,mouth:[[153,97],[151,96],[153,97],[151,96]]},
   ultSettle:{src:'assets/atomotitan-s2-ult-settle.png',frames:5,fps:12,once:true,...AT2_LEFT}}};
+// Atomotitan Stage 3 strips: the atomotitan-s3 base still, the designer's second render keyed with tools/key_render.py --period 10
+// --outline 2,2,2 (a 142x100 hunched upright dinosaur at x=57, feet on row 191 of a 256x192 frame).
+const AT3_NATIVE={scale:142/256,anchor:57+128*142/256};
+// Atomotitan Stage 3 form (in progress): breathing idle and the bobbing walk so far. Every other move plays Stage 2's strip (spread in
+// here, since `borrow` only reaches the base form, Stage 1); `borrow` still covers anything Stage 2 lacks.
+const ATOMOTITAN_S3:Form={width:120,borrow:true,anims:{...ATOMOTITAN_S2.anims,
+  idle:{src:'assets/atomotitan-s3-idle.png',frames:8,fps:8,...AT3_NATIVE},
+  walk:{src:'assets/atomotitan-s3-walk.png',frames:24,fps:20,...AT3_NATIVE}}};
 // Sargathoth Stage 1 attack strips: generated from that base halved to 118px (PixelLab inputs cap at 256, so there is no room to shift
 // the full-size one for reach) and shifted to x=24. Scale is half the native one, so the mound draws at the same size as the idle.
 const SG1_LEFT={scale:118/256,anchor:24+128*118/256};
@@ -1161,7 +1169,7 @@ export const SPRITES:Record<string,Form&{stages?:Record<number,Form>}>={
   heavySlam:{src:'assets/sargathoth-s1-heavy-slam.png',frames:9,fps:18,once:true,impact:3,...SG1_LEFT}},
   stages:{2:SARGATHOTH_S2,3:SARGATHOTH_S3}},
  // Atomotitan (tokusatsu atomic dinosaur). Stage 1 so far: idle, walk, run, jump (a steep rear-up) crouch (braced, head up) and the light combo (double claw swipe, chomp, hip-swing tail smack). Everything else falls back to the idle until it is animated;
- // see docs/ATOMOTITAN_KIT.md. Stage 2 is ATOMOTITAN_S2 (borrowing this form for undrawn moves); Stage 3 draws this form until its art lands.
+ // see docs/ATOMOTITAN_KIT.md. Stage 2 is ATOMOTITAN_S2 (borrowing this form for undrawn moves); Stage 3 is ATOMOTITAN_S3 (Stage 2's strips for undrawn moves).
  'Atomotitan':{width:120,anims:{idle:{src:'assets/atomotitan-s1-idle.png',frames:9,fps:8,...AT1_NATIVE},walk:{src:'assets/atomotitan-s1-walk.png',frames:24,fps:20,...AT1_NATIVE},
   run:{src:'assets/atomotitan-s1-run.png',frames:24,fps:24,...AT1_NATIVE},
   jumpRise:{src:'assets/atomotitan-s1-jump-rise.png',frames:9,fps:24,once:true,...AT1_NATIVE},jumpAir:{src:'assets/atomotitan-s1-jump-air.png',frames:4,fps:8,...AT1_NATIVE},
@@ -1207,7 +1215,7 @@ export const SPRITES:Record<string,Form&{stages?:Record<number,Form>}>={
  ultRoar:{src:'assets/atomotitan-s1-ult-roar.png',frames:4,fps:16,once:true,impact:3,...AT1_LEFT,mouth:[[187.8,149.8],[183.8,127.3],[172.3,113.3],[168,110]]},
  ultPound:{src:'assets/atomotitan-s1-ult-pound.png',frames:4,fps:12,...AT1_LEFT,mouth:[[168,110],[167.3,108.3],[166.3,107.3],[166.8,107.8]]},
  ultSettle:{src:'assets/atomotitan-s1-ult-settle.png',frames:5,fps:12,once:true,...AT1_LEFT}},
-  stages:{2:ATOMOTITAN_S2}},
+  stages:{2:ATOMOTITAN_S2,3:ATOMOTITAN_S3}},
 };
 // Resolves the form drawn for a kaiju at a stage (stage omitted = base form).
 function form(name:string,stage?:number):Form|undefined{const s=SPRITES[name];return s&&((stage&&s.stages?.[stage])||s);}

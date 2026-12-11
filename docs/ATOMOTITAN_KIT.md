@@ -267,6 +267,16 @@ also keeps him clearly his own monster rather than a blue-beam lookalike. No oth
   so the measured period had no clear peak; 10 matches the tooth size and spacing and keys cleanly. The render's outline is the same pure
   black as its background, so the key ate the outer outline; `--outline` puts a 1px near-black ring back round the silhouette. A 142x100
   sprite at x=57, feet on row 191 of a 256x192 frame, ratio 1.42 against the art's 1.41:
-  `AT3_NATIVE={scale:142/256,anchor:57+128*142/256}` once strips land. Not registered in `SPRITES` yet (designer review first).
+  `AT3_NATIVE={scale:142/256,anchor:57+128*142/256}`.
+- **Form:** `ATOMOTITAN_S3` in `src/presentation.ts`, `stages:{3:...}` on `SPRITES.Atomotitan`. `borrow` only reaches the base form
+  (Stage 1, the low dinosaur), so the form spreads in `ATOMOTITAN_S2.anims` and overrides them: every move not drawn yet plays the
+  Stage 2 strip (with its own AT2 scale/anchor), and `borrow` covers anything Stage 2 lacks. Atom Rave uses `RAVE_BEAMS_S2` at
+  Stage 3 too (`raveS2` is stage >= 2) until Stage 3 has its own Ultimate.
+- **Idle (approved):** an 8-frame PixelLab breathing loop at 8 fps (seed 0). Eye restored with `fix_eye.py --ref atomotitan-s3.png
+  --region 88,118,165,205 --radius 8`, then `fill_pinholes.py`.
+- **Walk (approved):** a 24-frame PixelLab two-step cycle at 20 fps (seed 4, `--last` the base so it loops). Eye fixed as the idle
+  (`--radius 10`), pinholes filled, bottom-aligned, then `tools/atomotitan_s2_bob.py --phase 11` (otherwise the Stage 2 defaults):
+  the back foot plants on frame 10 and the front on frame 23, one frame later than Stage 2, so the body dips 3px on frames 11 and 23,
+  rises 2px on 5 and 17, and pitches forward onto each planted foot. Head lags 1 frame, tail 2.
 - **Plate glow:** the plates are rust-orange again, so `plateLayer` finds them as on Stages 1-2 and lights them crystal magenta; the pink
   crystal row is left as it is.
