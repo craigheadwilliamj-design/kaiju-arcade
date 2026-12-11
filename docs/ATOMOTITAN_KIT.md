@@ -256,3 +256,18 @@ also keeps him clearly his own monster rather than a blue-beam lookalike. No oth
   jaws at (153,97) aimed at -60, the tail tip at (40,172)), chosen at Stage 2; `ravePoint`'s headless fallback uses AT2_LEFT there.
   Previewed off-game with `tools/atomotitan_s2_rave_preview.py` (the draft strips with the game's plate glow and beams, at its
   timing). The strips must sit inside `anims`: loose on the form, Stage 2 borrows Stage 1's Ultimate (a test checks this).
+
+## Stage 3 art (started)
+
+- **Look:** the crystals have taken him over. Upright like Stage 2 but heavier and hunched: olive-gold hide, the dorsal plates now
+  crystal magenta (the invasion crystals' colour) in a dense double row from the tail tip to the back of the head, a tan ribbed belly,
+  big clawed hands held forward, jaws open, yellow eye.
+- **Base:** the designer's art (`tools/atomotitan-s3-render.webp`) keyed with `tools/key_render.py --period 13.11x12.98 --outline 2,2,2`.
+  The measured grid locked onto the half period (6.565, a 208px sprite with doubled pixels); 13.11 x 12.98 is the strongest peak per
+  axis and gives clean single cells. The render's outline is the same pure black as its background, so the key ate the outer outline;
+  `--outline` puts a 1px near-black ring back round the silhouette. A 106x81 sprite at x=75, feet on row 191 of a 256x192 frame,
+  ratio 1.31 against the art's 1.33: `AT3_NATIVE={scale:106/256,anchor:75+128*106/256}` once strips land.
+  Not registered in `SPRITES` yet (designer review first).
+- **Plate glow:** `plateLayer` finds plates by rust-orange colour (`b<100`), so it will not see the Stage 3 pink plates, and recolouring
+  pink plates to the crystal ramp would barely show anyway. Stage 3's charge read needs a designer call (e.g. plates brighten to the
+  white-pink highlight, or pulse) before it is built.
