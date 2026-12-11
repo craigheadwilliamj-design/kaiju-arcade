@@ -1,5 +1,5 @@
 import {test} from 'node:test';import assert from 'node:assert/strict';
-import {animDuration,SPRITES} from '../src/presentation.ts';
+import {animDuration,animImpact,SPRITES} from '../src/presentation.ts';
 // Atomotitan Stage 3 (docs/ATOMOTITAN_KIT.md): its own idle and bobbing walk; every other move plays the Stage 2 strip, spread into
 // the form because `borrow` only reaches the base form (Stage 1, the low dinosaur).
 test('Stage 3 form registers its own idle (8 @8) and walk (24 @20) on the 142px base',()=>{
@@ -14,7 +14,15 @@ test('Stage 3 form registers its own run and dash (24 @24) and jump (rise 9 @24,
   assert.match(s3.anims[a]?.src??'',new RegExp(`atomotitan-s3-${file}\\.png`),a);assert.equal(animDuration('Atomotitan',a,3),f/fps,a);
   assert.equal(s3.anims[a].anchor,57+128*142/256,a);}
 });
-const OWN=['idle','walk','run','dash','jumpRise','jumpAir','jumpLand'];
+test('Stage 3 form registers its own crouch (down 8 @22, hold 4 @6, up 8 @22) and light combo on the x=20 attack base',()=>{
+ const s3=SPRITES.Atomotitan.stages![3];
+ for(const [a,file,f,fps] of [['crouchDown','crouch-down',8,22],['crouch','crouch',4,6],['crouchUp','crouch-up',8,22]] as [string,string,number,number][]){
+  assert.match(s3.anims[a]?.src??'',new RegExp(`atomotitan-s3-${file}\\.png`),a);assert.equal(animDuration('Atomotitan',a,3),f/fps,a);}
+ for(const [a,f,fps,imp] of [['light1',8,20,4],['light2',12,24,8],['light3',13,20,3]] as [string,number,number,number][]){
+  assert.match(s3.anims[a]?.src??'',new RegExp(`atomotitan-s3-${a}`),a);assert.equal(animDuration('Atomotitan',a,3),f/fps,a);
+  assert.equal(animImpact('Atomotitan',a,3),imp/fps,a);assert.equal(s3.anims[a].anchor,20+128*142/256,a);}
+});
+const OWN=['idle','walk','run','dash','jumpRise','jumpAir','jumpLand','crouchDown','crouch','crouchUp','light1','light2','light3'];
 test('Stage 3 plays Stage 2 strips (not Stage 1) for every move it has not drawn yet',()=>{
  const s2=SPRITES.Atomotitan.stages![2],s3=SPRITES.Atomotitan.stages![3];
  for(const a of Object.keys(s2.anims))if(!OWN.includes(a))assert.equal(s3.anims[a],s2.anims[a],a);

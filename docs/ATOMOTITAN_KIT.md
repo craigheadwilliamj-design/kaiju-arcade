@@ -289,5 +289,25 @@ also keeps him clearly his own monster rather than a blue-beam lookalike. No oth
   a hang loop on the rise's last frame, `--last` itself, "hold the tucked pose"); land 7 @24 (seed 5, that pose to the base, frames 1-2
   cut as repeats of the peak). All bottom-aligned *before* the eye fix: the raised peak sat 90px up the frame, out of `fix_eye.py`'s
   reach, and bottom-aligned it tracks with `--radius 45`.
+- **Crouch (approved):** bent knees, not a squash. The first try squashed the legs of PixelLab's lowest frame (the Stage 2 crouch-key
+  rig) and the designer rejected it: "he needs to bend his knees and body, not be put in a hydraulic press". It is PixelLab
+  `/animate-with-skeleton-v3` (`tools/pixellab_skeleton.py`) from the base pasted at y=64 in a 256x256 frame, with 8 scripted skeletons
+  from `tools/atomotitan_s3_crouch_poses.py 34 6 30 8 22`: feet planted, hips down 34px and back 6, knees placed by 2-bone IK (standing
+  bone lengths) so they fold forward, chest and arms down 30 and forward 8, head down 22. PixelLab follows only about half of a skeleton
+  (a 22px version sank him 12%), so the poses overshoot on purpose. Seed 2: 100px to 80px, haunches down, knees forward, body leaning out
+  over them, jaws closing. Down 8 @22 (rows 64-255 of the output), hold a 4-frame breathing loop @6 (PixelLab seed 6 on the low pose,
+  `--last` itself), up the down strip reversed. Bottom-aligned; eyes via `fix_eye.py --radius 30`.
+- **Attack base:** the Stage 3 base shifted to x=20 (94px in front of the snout): `AT3_LEFT={scale:142/256,anchor:20+128*142/256}`.
+- **Light 1, double claw swipe (approved):** 8 PixelLab frames at 20 fps (seed 4) from the x=20 base, `--last` itself: both arms up high
+  (2-3), then a lunging rake, impact frame 4.
+- **Light 2, chomp (approved):** 12 frames at 24 fps (seed 2; seed 1 painted magenta speed streaks tangled into the plates): rears back
+  with the jaws gaping up (1-5), lunges open (6-7), snaps shut on **frame 8, the impact** (two frames later than Stage 2's 6), pulls back.
+  The reared head was out of `fix_eye.py`'s reach and `atomotitan_eye.py` picked mouth pixels, so the eye is painted by hand on 1-7
+  (2px, ~13px behind the snout under the skull line).
+- **Light 3, tail smack (approved):** impact pose from `tools/atomotitan_s2_tailswing.py --pivot 92 --split 86 --hipy 150 --tail-top 143
+  --stub 70` (frame 6), rump rounded with `tools/atomotitan_s2_rump.py --cx 92 --cy 162 --rx 14 --ry 18 --cut 86`. The lowest back plate
+  straddles the cut row (143 keeps most of it on the body; 157 leaves the tail's plates behind), so its sliced bottom is outlined to read
+  as the plate's edge. Wind-up: seed 4, base to the key, frames 1-2 (frame 3 painted an orange swoosh). Recovery: seed 1, key to base,
+  8 frames. Strip: rest, wind-up x2, impact x2, recovery x8: 13 frames at 20 fps, impact frame 3.
 - **Plate glow:** the plates are rust-orange again, so `plateLayer` finds them as on Stages 1-2 and lights them crystal magenta; the pink
   crystal row is left as it is.

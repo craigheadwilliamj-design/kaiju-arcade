@@ -134,14 +134,20 @@ const ATOMOTITAN_S2:Form={width:120,borrow:true,anims:{idle:{src:'assets/atomoti
 // Atomotitan Stage 3 strips: the atomotitan-s3 base still, the designer's second render keyed with tools/key_render.py --period 10
 // --outline 2,2,2 (a 142x100 hunched upright dinosaur at x=57, feet on row 191 of a 256x192 frame).
 const AT3_NATIVE={scale:142/256,anchor:57+128*142/256};
-// Atomotitan Stage 3 form (in progress): breathing idle, the bobbing walk, the sprint, the bull-rush dash and the jump so far. Every other move plays Stage 2's strip (spread in
+// Atomotitan Stage 3 attack strips: the same base shifted to x=20, leaving 94px in front of the snout for lunges and the tail smack.
+const AT3_LEFT={scale:142/256,anchor:20+128*142/256};
+// Atomotitan Stage 3 form (in progress): breathing idle, the bobbing walk, the sprint, the bull-rush dash, the jump, the bent-knee crouch and the light combo so far. Every other move plays Stage 2's strip (spread in
 // here, since `borrow` only reaches the base form, Stage 1); `borrow` still covers anything Stage 2 lacks.
 const ATOMOTITAN_S3:Form={width:120,borrow:true,anims:{...ATOMOTITAN_S2.anims,
   idle:{src:'assets/atomotitan-s3-idle.png',frames:8,fps:8,...AT3_NATIVE},
   walk:{src:'assets/atomotitan-s3-walk.png',frames:24,fps:20,...AT3_NATIVE},
   run:{src:'assets/atomotitan-s3-run.png',frames:24,fps:24,...AT3_NATIVE},dash:{src:'assets/atomotitan-s3-dash.png',frames:24,fps:24,...AT3_NATIVE},
   jumpRise:{src:'assets/atomotitan-s3-jump-rise.png',frames:9,fps:24,once:true,...AT3_NATIVE},jumpAir:{src:'assets/atomotitan-s3-jump-air.png',frames:4,fps:8,...AT3_NATIVE},
-  jumpLand:{src:'assets/atomotitan-s3-jump-land.png',frames:7,fps:24,once:true,...AT3_NATIVE}}};
+  jumpLand:{src:'assets/atomotitan-s3-jump-land.png',frames:7,fps:24,once:true,...AT3_NATIVE},
+  crouchDown:{src:'assets/atomotitan-s3-crouch-down.png',frames:8,fps:22,once:true,...AT3_NATIVE},crouch:{src:'assets/atomotitan-s3-crouch.png',frames:4,fps:6,...AT3_NATIVE},
+  crouchUp:{src:'assets/atomotitan-s3-crouch-up.png',frames:8,fps:22,once:true,...AT3_NATIVE},
+  light1:{src:'assets/atomotitan-s3-light1.png',frames:8,fps:20,once:true,impact:4,...AT3_LEFT},light2:{src:'assets/atomotitan-s3-light2.png',frames:12,fps:24,once:true,impact:8,...AT3_LEFT},
+  light3:{src:'assets/atomotitan-s3-light3.png',frames:13,fps:20,once:true,impact:3,...AT3_LEFT}}};
 // Sargathoth Stage 1 attack strips: generated from that base halved to 118px (PixelLab inputs cap at 256, so there is no room to shift
 // the full-size one for reach) and shifted to x=24. Scale is half the native one, so the mound draws at the same size as the idle.
 const SG1_LEFT={scale:118/256,anchor:24+128*118/256};

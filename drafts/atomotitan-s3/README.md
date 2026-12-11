@@ -23,7 +23,7 @@ crystal row inside).
   bottom-aligned before the eye fix (the raised peak was out of fix_eye's reach), then `fix_eye.py --radius 45`.
   `jump.gif` plays rise, the hang loop twice, landing, idle. Bottom-aligned, so he stays on the ground in the GIF: in the game physics lifts him.
 
-## Crouch and light combo (awaiting review)
+## Crouch and light combo (approved, in the game)
 
 - **Crouch** (`AT3_NATIVE`), second version. The first squashed the legs of PixelLab's lowest frame (the Stage 2 crouch-key rig):
   designer's note, "he needs to bend his knees and body, not be put in a hydraulic press". Now a real pose: PixelLab
