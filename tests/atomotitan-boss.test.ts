@@ -1,9 +1,10 @@
 // Atomotitan as a boss (HKG rework card 7; ATOMOTITAN_BOSS in src/config.ts, the `atom` branch of src/rival.ts). Heavy and straightforward: he walks the kaiju
 // down, combos it up close (every third close move a Stomp along the street), hops onto it with the Butt Slam from mid range, and fires the Fission Beam at range,
 // swept after the kaiju and stopped by the first building. Hits and toppled buildings fill his plates; a full plate makes the next beam the big one. Atom Rave once,
-// low on health (or when a finale says so). His art is his approved Stage 1 strips at boss size. Pure checks first, then the real loop in Hong Kong's Central.
+// low on health (or when a finale says so). His art is his approved Stage 3 strips (his final form) at boss size, and his beam and Rave come out of the jaws
+// and plates where the art has them. Pure checks first, then the real loop in Hong Kong's Central.
 import {test} from 'node:test';import assert from 'node:assert/strict';
-import {createRival,hitRival,tickRival,beginAtom,atomTelegraph,feedPlate} from '../src/rival.ts';import type {Rival,RivalEnv} from '../src/rival.ts';
+import {createRival,hitRival,tickRival,beginAtom,atomTelegraph,feedPlate,atomMouth} from '../src/rival.ts';import type {Rival,RivalEnv} from '../src/rival.ts';
 import {CONFIG as C,CAMPAIGN as P,ATOMOTITAN_BOSS as AB} from '../src/config.ts';
 import {createBuildings} from '../src/rules.ts';
 import {LEVELS,cityIndexOf} from '../src/levels.ts';
@@ -72,7 +73,14 @@ test('Atom Rave: once, low on health (or when the finale says), the charge break
  const f=atom(),pf=player(2500,300);beginAtom(f,'rave');run(f,AB.raveCharge+.05,pf);assert.equal(f.rave?.beams.length,AB.raveBeams);const hits=run(f,AB.raveTime,pf);assert.ok(f.rave===null);assert.ok(hits.length>=2,`the fan caught a kaiju over him (${hits.length})`);
 });
 
-test('real loop: Central: Atomotitan is the boss with his kit, drawn from his Stage 1 strips; his beam stops at the towers',async()=>{
+test('the beam and the Rave come out of where the art puts his jaws and plates (mouthAt/raveAt, feet-relative facing right); unset, from his box',()=>{
+ const r=atom(2500,-1),box=atomMouth(r);assert.ok(box[1]>r.y&&box[1]<r.y+r.h,'box fallback');
+ r.mouthAt=[100,-300];assert.deepEqual(atomMouth(r),[r.x+r.w/2-100,r.y+r.h-300]);r.face=1;assert.deepEqual(atomMouth(r),[r.x+r.w/2+100,r.y+r.h-300]);
+ r.raveAt=[-40,-250];beginAtom(r,'rave');run(r,AB.raveCharge+.1,player(2500-900));assert.ok(r.rave!.beams.length>0);
+ for(const b of r.rave!.beams){assert.equal(b.ox,r.x+r.w/2-40);assert.equal(b.oy,r.y+r.h-250);}
+});
+
+test('real loop: Central: Atomotitan is the boss with his kit, drawn from his Stage 3 strips; his beam stops at the towers',async()=>{
  const levels=LEVELS[cityIndexOf('hkg')],h=await bootCampaign(.75,{city:'nyc',kaiju:'Sargathoth'});
  try{h.test().gotoCity('hkg',levels.findIndex(b=>b.name==='Central'));h.step(30);h.test().clearUnits();h.test().shield(999);let s=h.state();assert.ok(s.rivalState?.atom,'his kit');
   h.test().teleport(levels.find(b=>b.name==='Central')!.finale!.wake+80);h.step(60*3);const rv=h.state().rivalState;assert.equal(rv.dormant,false,'up out of the harbour');h.test().teleport(Math.max(0,rv.x-900));h.step(5);h.test().rivalMove('beam');for(let n=0;n<120&&!h.state().rivalState.atom.beam;n++)h.step();

@@ -44,8 +44,9 @@ export type Rival=Rect&{hp:number,maxHP:number,dead:boolean,face:number,turn:num
  // Atomotitan's boss moves (ATOMOTITAN_BOSS): `atom` switches them on; `swing` = a combo under way (`n` swings left, `t` to the next); `hop` = a Butt Slam hop in the
  // air; `abeam` = the Fission Beam firing (origin, unit direction, `len` to where it stopped, `t` left, `full` the big one, `hits` the last tick per target); `rave` = Atom
  // Rave firing (`t` left, its beams for drawing); `raved` = the Rave is spent; `plate` = plate charge 0..1; `wave` = the Stomp's shockwave, for drawing; `fed` = a
- // feeder is pouring into his plates this frame (the game says so through RivalEnv; for drawing).
- atom?:boolean,swing?:{n:number,t:number}|null,hop?:{t:number,x0:number,x1:number,y0:number,y1:number}|null,abeam?:ABeam|null,rave?:{t:number,beams:{ox:number,oy:number,dx:number,dy:number,len:number}[],hits:Map<object,number>}|null,raved?:boolean,plate?:number,wave?:{x:number,y:number,t:number}|null,fed?:boolean};
+ // feeder is pouring into his plates this frame (the game says so through RivalEnv; for drawing). `mouthAt`/`raveAt`: where the art puts his jaws and his
+ // plates, offsets from the middle of his feet facing right, set by the game from the strips (unset: from his box).
+ mouthAt?:[number,number],raveAt?:[number,number],atom?:boolean,swing?:{n:number,t:number}|null,hop?:{t:number,x0:number,x1:number,y0:number,y1:number}|null,abeam?:ABeam|null,rave?:{t:number,beams:{ox:number,oy:number,dx:number,dy:number,len:number}[],hits:Map<object,number>}|null,raved?:boolean,plate?:number,wave?:{x:number,y:number,t:number}|null,fed?:boolean};
 export type ABeam={ox:number,oy:number,dx:number,dy:number,len:number,t:number,full:boolean,stop:boolean,hits:Map<object,number>};
 export type SLine={x:number,y:number,dx:number,dy:number,len:number,back:boolean,hit:boolean};
 // Myrmex: a post he can stand on (`air` = a spot in the sky; `b` = the building whose roof it is); a flight between posts or down onto the street; a bomb; a cloud; a drone.
@@ -542,7 +543,7 @@ let atomKit=true;export function setAtomKit(on:boolean){atomKit=on;}
 export function atomTelegraph(move:Rival['attack']){return move==='combo'?AB.comboTelegraph:move==='stomp'?AB.stompTelegraph:move==='butt'?AB.hopTelegraph:move==='beam'?AB.beamTelegraph:move==='rave'?AB.raveCharge:P.bossTelegraph;}
 export function beginAtom(r:Rival,move:Rival['attack'],player?:Rect){r.attack=move;r.windup=atomTelegraph(move);if(move==='rave')r.raved=true;if(move==='butt'&&player)r.mark=player.x+player.w/2;}
 // His jaws: the front of the box, high.
-export function atomMouth(r:Rival):[number,number]{return [r.x+r.w/2+r.face*r.w*.62,r.y+r.h*.22];}
+export function atomMouth(r:Rival):[number,number]{const m=r.mouthAt;return m?[r.x+r.w/2+r.face*m[0],r.y+r.h+m[1]]:[r.x+r.w/2+r.face*r.w*.62,r.y+r.h*.22];}
 export function feedPlate(r:Rival,n:number){if(!r.atom)return;r.plate=Math.max(0,Math.min(1,(r.plate??0)+n));}
 // March a beam out from (ox, oy) along (dx, dy): it stops at the street or the first building (returned).
 function march(ox:number,oy:number,dx:number,dy:number,R:number,rad:number,buildings:Building[]){let len=R,wall:Building|null=null;
@@ -571,7 +572,7 @@ function tickAtom(r:Rival,dt:number,player:Rect,worldWidth:number,buildings:Buil
   if(bm.t<=0){r.abeam=null;r.stagger=AB.beamRecover;r.cooldown=AB.beamRecover+AB.beamCooldown;}
   return;}
  // Atom Rave: beams fanned out of his plates, swinging; each stops at the first building.
- const rv=r.rave;if(rv){rv.t-=dt;const el=AB.raveTime-rv.t,ox=rc,oy=r.y+r.h*.2;rv.beams=[];
+ const rv=r.rave;if(rv){rv.t-=dt;const el=AB.raveTime-rv.t,q=r.raveAt,ox=q?r.x+r.w/2+r.face*q[0]:rc,oy=q?r.y+r.h+q[1]:r.y+r.h*.2;rv.beams=[];
   for(let i=0;i<AB.raveBeams;i++){const base=-90+(i-(AB.raveBeams-1)/2)*(150/(AB.raveBeams-1)),a=(base+AB.raveSweep*Math.sin(el*1.7+i*1.3))*Math.PI/180,ddx=Math.cos(a),ddy=Math.sin(a)+.0001;
    const {len,wall}=march(ox,oy,ddx,ddy,AB.raveRange,AB.raveWidth/2,buildings);rv.beams.push({ox,oy,dx:ddx,dy:ddy,len});
    const key=`b${i}`;if(wall){const now=r.clock??0;if(now-(rv.hits.get(wall)??-9)>=AB.raveTick){rv.hits.set(wall,now);damageBuilding(wall,AB.beamBuilding,'impact');topple(wall);}}

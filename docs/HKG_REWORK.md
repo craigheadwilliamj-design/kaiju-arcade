@@ -357,7 +357,7 @@ Other water to watch in play (the bot walks past most of it): Sydney's wharf col
   - **The drive housing** at the top: a Heavy on it reverses the escalator (`reverseCool` between turns). It carries the troops on it down to him, and him down with them.
 - **Admiralty:**
   - **The layout:** the towers, then the Convention Centre (the target, still `art:'command'`), then the harbour off the east end.
-  - **Atomotitan** stands in the water there, wading, facing the city (`stray`). It's his approved Stage 1 art at boss size (`ATOM_SCALE`), which is the answer to open question 9: the boss borrows Stage 1, so no new strips are needed before the fight.
+  - **Atomotitan** stands in the water there, wading, facing the city (`stray`). It's his final form, the approved Stage 3 art at boss size (`ATOM_STAGE`, `ATOM_SCALE`), as in the fight (open question 9).
   - **Stray beams** (`STRAY`): every `every` s a pink sightline shows from his jaws to the kaiju's middle for `warn` s. Then the beam fires for `fire` s, sweeping down through the mark into the street.
   - **What it hits:** it pierces buildings built with no more than `cut` hp (they come down) and stops at the first sturdier one, which takes `wall` damage per tick. Troops and aircraft on it take `unitDamage`; the kaiju takes `damage`, once per beam. Cover is a building that's sturdy and taller than most of him.
   - **The target** takes wall damage when the beam crosses it, so sweeping it through the garrison and the Convention Centre pays.
@@ -369,7 +369,13 @@ Other water to watch in play (the bot walks past most of it): Sydney's wharf col
 ## Card 7: Atomotitan's boss kit
 
 **Status: built.** `ATOMOTITAN_BOSS` in `src/config.ts`; the `atom` branch of `src/rival.ts` (`tickAtom`, `beginAtom`, `atomTelegraph`, `atomMouth`, `feedPlate`); the draw, his strips and his debug state in `src/game.ts`; tests in `tests/atomotitan-boss.test.ts`.
-- **Art (open question 9):** his approved Stage 1 strips at boss size (`ATOM_SCALE`): idle, walk, the light combo, heavy rear/slam, crouch, jump, slam landing, beam charge and loop, Ult charge and roar. No new strips, so nothing waits on art approval. Stage 2/3 art can replace them later without touching the kit.
+- **Art (open question 9):** his final form, the approved Stage 3 strips at boss size (`ATOM_STAGE=3`, `ATOM_SCALE=4.6`: the same height on
+  screen as the Stage 1 boss at 6, since the Stage 3 art is taller for its length): idle, walk, the light combo, heavy rear/slam, the
+  stomp (`pound`, wound up to its impact frame over the telegraph and played on through the shockwave), crouch, jump, slam landing, beam
+  charge and loop, Ult charge, roar and pound (the roar, then the pound loop while the Rave fires). His beam comes out of the jaws (the
+  beam loop's `mouth`) and the Rave out of his plates (the middle plate of `RAVE_BEAMS_S3`): the game sets `mouthAt`/`raveAt` on the
+  rival from the art every frame; without art loaded (tests) they fall back to his box. (Stage 1, the first version, put both near his
+  feet: the box points sat far below the drawn head.)
 - **The kit:** heavy and straightforward. He walks the kaiju down.
   - **Up close:** the combo (three swings on a beat). Every third close move is the Stomp instead, a shockwave along the street that a jump clears.
   - **Mid range:** the Butt Slam every fourth move: a crouch, a hop to where the kaiju stood, a slam on landing.
