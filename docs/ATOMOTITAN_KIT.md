@@ -313,5 +313,11 @@ also keeps him clearly his own monster rather than a blue-beam lookalike. No oth
   straddles the cut row (143 keeps most of it on the body; 157 leaves the tail's plates behind), so its sliced bottom is outlined to read
   as the plate's edge. Wind-up: seed 4, base to the key, frames 1-2 (frame 3 painted an orange swoosh). Recovery: seed 1, key to base,
   8 frames. Strip: rest, wind-up x2, impact x2, recovery x8: 13 frames at 20 fps, impact frame 3.
+- **Heavy, charged tail swing (approved):** all PixelLab (a rigged tail-raise was rejected: the tail hid behind the big plates, the
+  rotated plates went sawtooth, the rig cut the back toes off and the slam was a hard cut). Raised key: the last frame of a free 8-frame
+  "heaves the thick tail up high behind" (seed 2; its path spun him, so only that frame is kept). `heavyRear` 5 @10: seed 1, base to the
+  key ("slowly lifts the thick tail up high behind the body"). `heavyHold` 4 @10: seed 1 strain loop. `heavySlam` 13 @16, impact frame 3:
+  seed 1 from the key to the tail smack's impact pose (the swing down and round), the impact pose x2, then light 3's recovery. Eyes via
+  `fix_eye.py --radius 30`. The heavy hit lands on release, so the drawn smack trails it by 3/16 s (Stage 2's slam hits on frame 1).
 - **Plate glow:** the plates are rust-orange again, so `plateLayer` finds them as on Stages 1-2 and lights them crystal magenta; the pink
   crystal row is left as it is.

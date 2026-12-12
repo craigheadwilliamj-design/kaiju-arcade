@@ -44,7 +44,7 @@ crystal row inside).
   outlined. Strip: rest, wind-up x2 (seed 4 frames 1-2; frame 3 painted an orange swoosh), impact x2, recovery x8 (seed 1, key to base).
 - GIFs: `crouch.gif` (idle, down, hold, up, idle), `light1/2/3.gif`, and `light-combo.gif` (the three hits back to back).
 
-## Heavy, charged tail swing (awaiting review, second version)
+## Heavy, charged tail swing (approved second version, in the game)
 
 First version (rigged raise with `atomotitan_s2_tailraise.py`) rejected: the raised tail hid behind the big plates, the rotated plates
 turned into a sawtooth, the rig cut the back foot's toes off with the tail, and the slam was a hard cut. All PixelLab now, no rig:
@@ -56,3 +56,14 @@ turned into a sawtooth, the rig cut the back foot's toes off with the tail, and 
   down and round to the front), the impact pose x2, then the tail smack's 8-frame recovery. A free slam to the base (seed 1) painted
   explosions and sparks and was dropped.
 - Eyes via `fix_eye.py --radius 30`; feet checked on every frame. `heavy.gif`: rest, heave, strain x3, slam, rest.
+
+## Tail smack impact redraw (awaiting review)
+
+The rigged impact pose (rotated tail, sliced plate) is replaced with one PixelLab drew:
+- Impact key: frame 4 of a free 8-frame "sweeps the long thick tail forward under the body so the tail tip lashes out in front of the
+  feet" from the x=20 base (seed 1): wide planted stance, the tail lashed out long in front. Its frames 2-3 are the swing into it.
+- Recovery: seed 1, key to the x=20 base, 8 frames (the tail draws in under him and comes back out behind).
+- `light3-v2.png` 13 @20, impact frame 3: rest, swing x2, impact x2, recovery x8 (same timing as the current light 3).
+- `heavy-slam-v2.png` 13 @16, impact frame 3: seed 1 from the heavy's raised key to the new impact key (the tail comes down, then whips
+  round under him), the impact x2, the same recovery.
+- Eyes via `fix_eye.py --radius 30` on every frame. Previews: `light3-v2.gif`, `heavy-v2.gif` (rest, heave, strain x3, slam, rest).
