@@ -125,3 +125,27 @@ Stage 2's v3 method (he climbs face up, belly, hands and feet on the wall):
 - Anchors as Stage 2 with Stage 3's scale: cling 191 - 24 x 142/120 = 162.6; grab eases 128.0 to 162.6; mantle eases 196.7 to 128.0
   (`mantle()` moves the box 0.6 x 48 x 142/120 = 34.1 frame px onto the roof).
 - `climb.gif`: stand, grab, climb with a wall punch, mantle onto the roof, with the anchors applied.
+
+## Fission Beam (awaiting approval)
+
+Stage 2's recipe on the x=20 base (`AT3_LEFT`). No prompt says "beam"; every frame checked for fire-coloured pixels and loose specks
+(none: the only yellow is the eye, plus the base's own claw tones on start frame 0).
+- Key: image edit of the base cropped at row 88 (seed 4), head level in profile, jaws extremely wide, pasted back at y=88.
+- `beam-start.png` 9 @14, impact frame 3: seed 3, base to key ("braces the legs, draws the head back with the jaws shut, then thrusts
+  the head forward level and opens the jaws extremely wide"). Frame 3 is head back, jaws shut: the charge pose. Seed 2 painted red
+  specks off the jaws; seed 1 opened by frame 3.
+- `beam-charge.png` 4 @10: seed 1 strain loop from start frame 3 (`--last` itself). Seed 2 turned his belly to the camera.
+- `beam-loop.png` 4 @16: seed 1 recoil shudder, key to key.
+- `beam-end.png` 8 @14: seed 5, key to base, first frame dropped. The first prompt (seeds 1-2) held the jaws open and snapped them
+  shut in one frame; "slowly closes the jaws a little more each frame..." closes them over three.
+- `beam-aim.png` 4 frames for -30/0/+20/+35 degrees. PixelLab image edits on the row-88 crop hunched his whole body over (down) or gave
+  him a giraffe neck (up), and moved the body between aims, so the aims are rigged from the key with
+  `tools/atomotitan_s2_headaim.py`: up and level with `--px 140 --py 124 --root 24 --x0 138 --y1 125 --fill-x 141`; down with the
+  pivot at the back of the skull (`--px 140 --py 112 --root 20 --fill-x 144`), since about the throat the head swung off the neck.
+- `ranged-stand.png` 13 @18, impact 5: start 0,2,4,6,8, loop 0-3, end 1,3,5,7.
+- Eyes: PixelLab's dull ones on start 1-4, end 6-8 (strip frames 5-7) and all charge frames; the yellow eye placed by template-matching
+  the head against a frame that has it (start frame 0, the key, start frame 3 for the charge) and checked zoomed.
+- Mouth points (front of the jaw gap): start (155,112); loop (155,112) (154,111) (154,112) (153,111); aims (153,115) (155,112)
+  (150,110) (148,108).
+- `beam.gif`: charge (start to frame 3, charge loop), release, fire loop, an aim sweep, end, then the ranged shot. The magenta line is
+  a stand-in from the mouth points; the game draws the real beam.
