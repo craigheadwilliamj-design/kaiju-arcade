@@ -337,6 +337,12 @@ also keeps him clearly his own monster rather than a blue-beam lookalike. No oth
 - **Throw (approved):** `throw` 8 @18, `AT3_LEFT`. Key: PixelLab image edit of the row-88 crop (seed 1), head tossed up and back,
   jaws open (no "throw"/"fling" words). In: seed 1 base to key, frames 1-4 (dip, whip, toss); its detached swoosh arcs on frame 3
   removed with `remove_specks.py`. Out: seed 1 key to base, frames 1-4. Eyes: `fix_eye.py` on 0 and 7, dull ones recoloured on 1-4.
+- **Climb (approved):** `climbGrab` 5 @20, `climb` 8 @13, `climbPunch` 8 @24 (impact 5), `climbMantle` 9 @20, all `AT3_NATIVE`.
+  Loop: skeleton-v3 from jump-air frame 0 with the Stage 2 climb poses as they are (`tools/atomotitan_s3_climb_poses.py`), seed 2;
+  wall side x 191-192 on every frame. Grab: seed 1 base to the loop's frame 0. Punch: cling, a PixelLab wind-up (fist back by the
+  head), an image-edit impact key (fist straight into the wall at chest height), two recovery frames. Mantle: seed 1 cling to base.
+  Anchors with Stage 3's scale: cling 162.6, grab eases 128.0 to 162.6, mantle 196.7 to 128.0. Eyes checked on every frame
+  (`fix_eye.py` where it matched, PixelLab's dull eye pixels recoloured where it did not).
 - **Plate glow:** the plates are rust-orange again, so `plateLayer` finds them as on Stages 1-2 and lights them crystal magenta; the pink
   crystal row is left as it is.
 

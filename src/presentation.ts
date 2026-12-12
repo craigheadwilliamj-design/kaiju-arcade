@@ -157,7 +157,12 @@ const ATOMOTITAN_S3:Form={width:120,borrow:true,anims:{...ATOMOTITAN_S2.anims,
   grab:{src:'assets/atomotitan-s3-grab.png',frames:9,fps:22,once:true,bite:true,...AT3_LEFT,hold:[[154,177],[154,177],[154,177],[154,177],[154,177],[153,170],[157,152],[157,129],[150,109]]},
   carry:{src:'assets/atomotitan-s3-idle.png',frames:8,fps:8,bite:true,...AT3_NATIVE,hold:[[187,109],[187,109],[187,108],[186,107],[185,106],[185,106],[186,107],[186,108]]},
   carryWalk:{src:'assets/atomotitan-s3-walk.png',frames:24,fps:20,bite:true,...AT3_NATIVE,hold:[[188,112],[188,112],[188,111],[187,109],[186,107],[186,105],[186,105],[186,104],[186,106],[187,108],[188,111],[188,111],[188,112],[188,112],[188,110],[187,107],[186,105],[186,103],[186,102],[186,102],[186,105],[187,107],[188,110],[188,112]]},
-  throw:{src:'assets/atomotitan-s3-throw.png',frames:8,fps:18,once:true,...AT3_LEFT}}};
+  throw:{src:'assets/atomotitan-s3-throw.png',frames:8,fps:18,once:true,...AT3_LEFT},
+  // Climb (Stage 2's v3 method): clinging, his wall side is frame x 191; anchor 191 - 24 x 142/120 puts it on the box edge.
+  climbGrab:{src:'assets/atomotitan-s3-climb-grab.png',frames:5,fps:20,once:true,...AT3_NATIVE,anchor:[128.0, 136.7, 145.3, 153.9, 162.6]},
+  climb:{src:'assets/atomotitan-s3-climb.png',frames:8,fps:13,...AT3_NATIVE,anchor:162.6},
+  climbPunch:{src:'assets/atomotitan-s3-climb-punch.png',frames:8,fps:24,once:true,impact:5,...AT3_NATIVE,anchor:162.6},
+  climbMantle:{src:'assets/atomotitan-s3-climb-mantle.png',frames:9,fps:20,once:true,...AT3_NATIVE,anchor:[196.7, 188.1, 179.5, 170.9, 162.3, 153.8, 145.2, 136.6, 128.0]}}};
 // Sargathoth Stage 1 attack strips: generated from that base halved to 118px (PixelLab inputs cap at 256, so there is no room to shift
 // the full-size one for reach) and shifted to x=24. Scale is half the native one, so the mound draws at the same size as the idle.
 const SG1_LEFT={scale:118/256,anchor:24+128*118/256};

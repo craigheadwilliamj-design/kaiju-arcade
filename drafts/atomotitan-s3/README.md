@@ -111,7 +111,7 @@ key, frames 1-4 (head dips on 1-2, whips up on 3, the toss on 4); seeds 2 and 3 
 detached swoosh arcs, removed with `remove_specks.py` (only that frame touched). Out: seed 1 key to base, frames 1-4. Eyes:
 `fix_eye.py` on frames 0 and 7, PixelLab's dull eye pixels recoloured on 1-4, its own on 5-6. `throw.gif`: carry idle, throw (the stand-in car leaves on the toss), base.
 
-## Climb (awaiting review)
+## Climb (approved, in the game)
 
 Stage 2's v3 method (he climbs face up, belly, hands and feet on the wall):
 - `climb.png` loop 8 @13, `AT3_NATIVE`: PixelLab /animate-with-skeleton-v3 from jump-air frame 0 at y=64, the Stage 2 climb poses as

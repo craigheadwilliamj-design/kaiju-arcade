@@ -46,7 +46,14 @@ test('Stage 3 bite grab and carry: own strips, a hold point per frame, carried i
 test('Stage 3 throw: 8 frames @18 on the x=20 attack base',()=>{
  const a=SPRITES.Atomotitan.stages![3].anims.throw;assert.match(a.src,/atomotitan-s3-throw\.png/);assert.equal(animDuration('Atomotitan','throw',3),8/18);assert.equal(a.anchor,20+128*142/256);
 });
-const OWN=['idle','walk','run','dash','jumpRise','jumpAir','jumpLand','crouchDown','crouch','crouchUp','light1','light2','light3','heavyRear','heavyHold','heavySlam','pound','dive','slamLand','grab','carry','carryWalk','throw'];
+test('Stage 3 climb: own loop, grab, wall punch (impact 5) and mantle, clinging with the wall side on the box edge',()=>{
+ const a=SPRITES.Atomotitan.stages![3].anims,cl=Math.round((191-24*142/120)*10)/10;
+ for(const [k,file,f,fps] of [['climbGrab','climb-grab',5,20],['climb','climb',8,13],['climbPunch','climb-punch',8,24],['climbMantle','climb-mantle',9,20]] as [string,string,number,number][]){
+  assert.match(a[k].src,new RegExp(`atomotitan-s3-${file}\\.png`),k);assert.equal(animDuration('Atomotitan',k,3),f/fps,k);}
+ assert.equal(a.climb.anchor,cl);assert.equal(a.climbPunch.anchor,cl);assert.equal(animImpact('Atomotitan','climbPunch',3),5/24);
+ const g=a.climbGrab.anchor as number[],m=a.climbMantle.anchor as number[];assert.equal(g.length,5);assert.equal(g[4],cl);assert.equal(m.length,9);assert.equal(m[8],128);
+});
+const OWN=['idle','walk','run','dash','jumpRise','jumpAir','jumpLand','crouchDown','crouch','crouchUp','light1','light2','light3','heavyRear','heavyHold','heavySlam','pound','dive','slamLand','grab','carry','carryWalk','throw','climbGrab','climb','climbPunch','climbMantle'];
 test('Stage 3 plays Stage 2 strips (not Stage 1) for every move it has not drawn yet',()=>{
  const s2=SPRITES.Atomotitan.stages![2],s3=SPRITES.Atomotitan.stages![3];
  for(const a of Object.keys(s2.anims))if(!OWN.includes(a))assert.equal(s3.anims[a],s2.anims[a],a);
