@@ -53,7 +53,14 @@ test('Stage 3 climb: own loop, grab, wall punch (impact 5) and mantle, clinging 
  assert.equal(a.climb.anchor,cl);assert.equal(a.climbPunch.anchor,cl);assert.equal(animImpact('Atomotitan','climbPunch',3),5/24);
  const g=a.climbGrab.anchor as number[],m=a.climbMantle.anchor as number[];assert.equal(g.length,5);assert.equal(g[4],cl);assert.equal(m.length,9);assert.equal(m[8],128);
 });
-const OWN=['idle','walk','run','dash','jumpRise','jumpAir','jumpLand','crouchDown','crouch','crouchUp','light1','light2','light3','heavyRear','heavyHold','heavySlam','pound','dive','slamLand','grab','carry','carryWalk','throw','climbGrab','climb','climbPunch','climbMantle'];
+test('Stage 3 Fission Beam: own start (impact 3 = charge pose), charge, loop, end, four aims and ranged cut on the x=20 base',()=>{
+ const a=SPRITES.Atomotitan.stages![3].anims;
+ for(const [k,file,f,fps] of [['beamStart','beam-start',9,14],['beamLoop','beam-loop',4,16],['beamEnd','beam-end',8,14],['beamCharge','beam-charge',4,10],['beamAim','beam-aim',4,10],['rangedStand','ranged-stand',13,18]] as [string,string,number,number][]){
+  assert.match(a[k].src,new RegExp(`atomotitan-s3-${file}\\.png`),k);assert.equal(animDuration('Atomotitan',k,3),f/fps,k);assert.equal(a[k].anchor,20+128*142/256,k);}
+ assert.equal(animImpact('Atomotitan','beamStart',3),3/14);assert.equal(animImpact('Atomotitan','rangedStand',3),5/18);
+ assert.deepEqual((a.beamAim as any).angles,[-30,0,20,35]);assert.equal((a.beamAim as any).mouth.length,4);assert.equal((a.beamLoop as any).mouth.length,4);
+});
+const OWN=['idle','walk','run','dash','jumpRise','jumpAir','jumpLand','crouchDown','crouch','crouchUp','light1','light2','light3','heavyRear','heavyHold','heavySlam','pound','dive','slamLand','grab','carry','carryWalk','throw','climbGrab','climb','climbPunch','climbMantle','beamStart','beamLoop','beamEnd','beamCharge','beamAim','rangedStand'];
 test('Stage 3 plays Stage 2 strips (not Stage 1) for every move it has not drawn yet',()=>{
  const s2=SPRITES.Atomotitan.stages![2],s3=SPRITES.Atomotitan.stages![3];
  for(const a of Object.keys(s2.anims))if(!OWN.includes(a))assert.equal(s3.anims[a],s2.anims[a],a);

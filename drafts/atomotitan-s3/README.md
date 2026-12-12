@@ -126,7 +126,7 @@ Stage 2's v3 method (he climbs face up, belly, hands and feet on the wall):
   (`mantle()` moves the box 0.6 x 48 x 142/120 = 34.1 frame px onto the roof).
 - `climb.gif`: stand, grab, climb with a wall punch, mantle onto the roof, with the anchors applied.
 
-## Fission Beam (awaiting approval)
+## Fission Beam (approved, in the game)
 
 Stage 2's recipe on the x=20 base (`AT3_LEFT`). No prompt says "beam"; every frame checked for fire-coloured pixels and loose specks
 (none: the only yellow is the eye, plus the base's own claw tones on start frame 0).

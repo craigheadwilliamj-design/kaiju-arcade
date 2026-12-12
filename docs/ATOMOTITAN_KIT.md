@@ -343,6 +343,13 @@ also keeps him clearly his own monster rather than a blue-beam lookalike. No oth
   head), an image-edit impact key (fist straight into the wall at chest height), two recovery frames. Mantle: seed 1 cling to base.
   Anchors with Stage 3's scale: cling 162.6, grab eases 128.0 to 162.6, mantle 196.7 to 128.0. Eyes checked on every frame
   (`fix_eye.py` where it matched, PixelLab's dull eye pixels recoloured where it did not).
+- **Fission Beam (approved):** `beamStart` 9 @14 (impact 3), `beamCharge` 4 @10, `beamLoop` 4 @16, `beamEnd` 8 @14, `beamAim` 4
+  (-30/0/+20/+35), `rangedStand` 13 @18 (impact 5), all `AT3_LEFT`. Key: image edit of the base cropped at row 88 (seed 4). Start
+  seed 3 (frame 3 head back, jaws shut, the charge pose); charge seed 1 from it; loop seed 1; end seed 5 with "slowly closes the jaws a
+  little more each frame..." (the plain prompt snapped them shut in one frame). Aims are PixelLab too: image edits hunched him or
+  stretched the neck, and the head-rotation rig sank his head into his shoulders looking up, so up is a free head-tilt animation from
+  the key (seed 1, frames 1-2) and down a dip (seed 1, frame 8) then a chin tuck from there (seed 1, frame 1). Mouth points: start
+  (155,112); loop (155,112) (154,111) (154,112) (153,111); aims (159,124) (155,112) (153,104) (150,96). No fire pixels in the art.
 - **Plate glow:** the plates are rust-orange again, so `plateLayer` finds them as on Stages 1-2 and lights them crystal magenta; the pink
   crystal row is left as it is.
 

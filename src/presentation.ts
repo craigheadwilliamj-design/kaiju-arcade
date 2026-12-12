@@ -162,7 +162,15 @@ const ATOMOTITAN_S3:Form={width:120,borrow:true,anims:{...ATOMOTITAN_S2.anims,
   climbGrab:{src:'assets/atomotitan-s3-climb-grab.png',frames:5,fps:20,once:true,...AT3_NATIVE,anchor:[128.0, 136.7, 145.3, 153.9, 162.6]},
   climb:{src:'assets/atomotitan-s3-climb.png',frames:8,fps:13,...AT3_NATIVE,anchor:162.6},
   climbPunch:{src:'assets/atomotitan-s3-climb-punch.png',frames:8,fps:24,once:true,impact:5,...AT3_NATIVE,anchor:162.6},
-  climbMantle:{src:'assets/atomotitan-s3-climb-mantle.png',frames:9,fps:20,once:true,...AT3_NATIVE,anchor:[196.7, 188.1, 179.5, 170.9, 162.3, 153.8, 145.2, 136.6, 128.0]}}};
+  climbMantle:{src:'assets/atomotitan-s3-climb-mantle.png',frames:9,fps:20,once:true,...AT3_NATIVE,anchor:[196.7, 188.1, 179.5, 170.9, 162.3, 153.8, 145.2, 136.6, 128.0]},
+  // Fission Beam (drafts/atomotitan-s3/README.md): Stage 2's recipe on the x=20 base. Start frame 3 (head back, jaws shut) is the charge
+  // pose; the four aims are PixelLab frames (head tipped back for +20/+35, leaning in with the chin tucked for -30).
+  beamStart:{src:'assets/atomotitan-s3-beam-start.png',frames:9,fps:14,once:true,impact:3,...AT3_LEFT,mouth:[155,112]},
+  beamLoop:{src:'assets/atomotitan-s3-beam-loop.png',frames:4,fps:16,...AT3_LEFT,mouth:[[155,112],[154,111],[154,112],[153,111]]},
+  beamEnd:{src:'assets/atomotitan-s3-beam-end.png',frames:8,fps:14,once:true,...AT3_LEFT},
+  beamCharge:{src:'assets/atomotitan-s3-beam-charge.png',frames:4,fps:10,...AT3_LEFT},
+  beamAim:{src:'assets/atomotitan-s3-beam-aim.png',frames:4,fps:10,once:true,...AT3_LEFT,angles:[-30,0,20,35],mouth:[[159,124],[155,112],[153,104],[150,96]]},
+  rangedStand:{src:'assets/atomotitan-s3-ranged-stand.png',frames:13,fps:18,once:true,impact:5,...AT3_LEFT}}};
 // Sargathoth Stage 1 attack strips: generated from that base halved to 118px (PixelLab inputs cap at 256, so there is no room to shift
 // the full-size one for reach) and shifted to x=24. Scale is half the native one, so the mound draws at the same size as the idle.
 const SG1_LEFT={scale:118/256,anchor:24+128*118/256};
