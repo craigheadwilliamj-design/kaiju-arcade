@@ -28,7 +28,7 @@ import {createRival,hitRival,tickRival,surfaceBelow,lavaPool,beginBelial,belialT
 import type {Rival} from './rival.ts';
 import {hitParts,solidParts,partHit,hitsBox,partAt,circleHits,topAt,roofUnder,nearestPart,clipParts,shapeParts,resetParts} from './hitbox.ts';
 import type {HitPart,Part} from './hitbox.ts';
-import {moveList,hudScore,ROSTER,ENDINGS,INTRO_DURATION,INTRO_SCENES,introScene,selectable,validFreePlay,canViewEnding,endingFor,loadPresentationArt,loadKaijuArt,loadBossArt,hasSprite,hasAnim,framePoint,holdPoint,holdBite,aimTime,spinFrom,animDuration,animImpact,drawSilhouette,drawMenuBackdrop,drawIntro,drawEnding} from './presentation.ts';
+import {SPRITES,moveList,hudScore,ROSTER,ENDINGS,INTRO_DURATION,INTRO_SCENES,introScene,selectable,validFreePlay,canViewEnding,endingFor,loadPresentationArt,loadKaijuArt,loadBossArt,hasSprite,hasAnim,framePoint,holdPoint,holdBite,aimTime,spinFrom,animDuration,animImpact,drawSilhouette,drawMenuBackdrop,drawIntro,drawEnding} from './presentation.ts';
 import type {FreePlayChoice} from './presentation.ts';
 import {createTouch,touchDevice} from './touch.ts';
 const canvas=document.querySelector<HTMLCanvasElement>('#game')!;
@@ -3913,10 +3913,20 @@ const RAVE_BEAMS_S2:RaveBeam[]=[
  {p:[98,150],base:-160,amp:40,ph:0,spd:1},{p:[103,135],base:-132,amp:40,ph:1.3,spd:1},{p:[107,121],base:-104,amp:40,ph:2.6,spd:1},
  {p:[122,108],base:-76,amp:40,ph:3.9,spd:1},{p:[137,107],base:-48,amp:40,ph:5.2,spd:1},
  {p:RAVE_MOUTH_S2,base:-60,amp:70,ph:.5,spd:1.1,jaw:true},{p:[40,172],base:170,amp:35,ph:2,spd:.9}];
-// Stage 3 plays Stage 2's Ultimate strips until it has its own, so it fires from the Stage 2 points too.
-const raveS2=()=>combat.stage>=2;
-// A frame point as an offset from the feet (framePoint); headless (no art) from AT1_LEFT's numbers (AT2_LEFT's at Stages 2-3).
-function ravePoint(anim:string,t:number,p:[number,number]):[number,number]{const [a,k]=raveS2()?[20+128*143/256,120/143]:[102.5,120/165];return framePoint(activeKaiju,anim,t,combat.stage,p)??[(p[0]-a)*k,-(191-p[1])*k];}
+// Stage 3 (its own art, AT3_LEFT space, the roar key: head thrown straight up): five plates hips to shoulders, the jaws, the tail tip.
+const RAVE_MOUTH_S3:[number,number]=[154,96];
+const RAVE_BEAMS_S3:RaveBeam[]=[
+ {p:[92,150],base:-160,amp:40,ph:0,spd:1},{p:[100,137],base:-132,amp:40,ph:1.3,spd:1},{p:[112,124],base:-104,amp:40,ph:2.6,spd:1},
+ {p:[125,113],base:-76,amp:40,ph:3.9,spd:1},{p:[140,112],base:-48,amp:40,ph:5.2,spd:1},
+ {p:RAVE_MOUTH_S3,base:-65,amp:70,ph:.5,spd:1.1,jaw:true},{p:[50,168],base:170,amp:35,ph:2,spd:.9}];
+const RAVE_SET:Record<number,{beams:RaveBeam[],mouth:[number,number],a:number,k:number}>={
+ 1:{beams:RAVE_BEAMS,mouth:RAVE_MOUTH,a:102.5,k:120/165},2:{beams:RAVE_BEAMS_S2,mouth:RAVE_MOUTH_S2,a:20+128*143/256,k:120/143},
+ 3:{beams:RAVE_BEAMS_S3,mouth:RAVE_MOUTH_S3,a:20+128*142/256,k:120/142}};
+// Stage 3 fires from its own points only once it has its own roar strip (until then it plays Stage 2's, so it uses Stage 2's points).
+const raveOwnS3=()=>/-s3-/.test(SPRITES.Atomotitan?.stages?.[3]?.anims.ultRoar?.src??'');
+const raveSet=()=>RAVE_SET[Math.max(1,Math.min(combat.stage>=3&&!raveOwnS3()?2:3,combat.stage))];
+// A frame point as an offset from the feet (framePoint); headless (no art) from the stage's attack-base numbers (AT1/2/3_LEFT).
+function ravePoint(anim:string,t:number,p:[number,number]):[number,number]{const {a,k}=raveSet();return framePoint(activeKaiju,anim,t,combat.stage,p)??[(p[0]-a)*k,-(191-p[1])*k];}
 function raveGlow(){const r=rave;if(!r||combat.ultimateTime<=0)return null;return r.fired?1:Math.min(1,(B.ultimateDuration-combat.ultimateTime)/B.raveCharge);}
 function tickRave(dt:number,w:number,h:number){const r=rave!,el=B.ultimateDuration-combat.ultimateTime,s=scale(combat),g=Math.sqrt(s);
  if(!r.fired){const p=Math.min(1,el/B.raveCharge);shake=Math.max(shake,1+p*3);beamSparks(p);
@@ -3924,9 +3934,9 @@ function tickRave(dt:number,w:number,h:number){const r=rave!,el=B.ultimateDurati
   r.fired=true;r.t0=el;shake=Math.max(shake,14);freeze(.06);}
  const settle=animDuration(activeKaiju,'ultSettle',combat.stage)||.4;
  if(combat.ultimateTime<=settle){r.beams=[];if(!r.flared){r.flared=true;raveFlare(w,h);}return;}
- const [anim,t]=currentAnim(),m=holdPoint(activeKaiju,anim,t,combat.stage,'mouth'),m0=ravePoint(anim,t,raveS2()?RAVE_MOUTH_S2:RAVE_MOUTH),sx=m?m[0]-m0[0]:0,sy=m?m[1]-m0[1]:0;
+ const [anim,t]=currentAnim(),m=holdPoint(activeKaiju,anim,t,combat.stage,'mouth'),m0=ravePoint(anim,t,raveSet().mouth),sx=m?m[0]-m0[0]:0,sy=m?m[1]-m0[1]:0;
  const tt=el-r.t0,R=B.raveRange*g,dm=damageMultiplier(combat),kb=B.beamKnockback[1]*(combat.superTime>0?B.superKnockback:1);shake=Math.max(shake,4);
- r.beams=(raveS2()?RAVE_BEAMS_S2:RAVE_BEAMS).map((b,i)=>{const q=ravePoint(anim,t,b.p),a=(b.base+b.amp*Math.sin(tt*B.raveSweep*b.spd+b.ph))*Math.PI/180,rad=(b.jaw?B.raveJawWidth:B.raveWidth)*g/2;
+ r.beams=raveSet().beams.map((b,i)=>{const q=ravePoint(anim,t,b.p),a=(b.base+b.amp*Math.sin(tt*B.raveSweep*b.spd+b.ph))*Math.PI/180,rad=(b.jaw?B.raveJawWidth:B.raveWidth)*g/2;
   const ox=player.x+w/2+player.face*(q[0]+sx)*s,oy=player.y+h+C.spriteDrop+(q[1]+sy)*s,dx=player.face*Math.cos(a),dy=Math.sin(a),dir=Math.sign(dx)||player.face;
   const full=R*Math.min(1,tt/.08),pts:number[][]=[];let len=full,wall:typeof buildings[number]|null=null,stop=false;
   for(let d=0;d<=full;d+=8){const x=ox+dx*d,y=oy+dy*d;if(y>=groundAt(x)-2){len=d;stop=true;break;}
