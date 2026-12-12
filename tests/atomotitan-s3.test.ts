@@ -37,7 +37,13 @@ test('Stage 3 butt slam: dive 4 @24 and landing 8 @16 on the native base',()=>{
  for(const [k,file,f,fps] of [['dive','dive',4,24],['slamLand','slam-land',8,16]] as [string,string,number,number][]){
   assert.match(a[k].src,new RegExp(`atomotitan-s3-${file}\\.png`));assert.equal(animDuration('Atomotitan',k,3),f/fps,k);assert.equal(a[k].anchor,57+128*142/256,k);}
 });
-const OWN=['idle','walk','run','dash','jumpRise','jumpAir','jumpLand','crouchDown','crouch','crouchUp','light1','light2','light3','heavyRear','heavyHold','heavySlam','pound','dive','slamLand'];
+test('Stage 3 bite grab and carry: own strips, a hold point per frame, carried in the jaws',()=>{
+ const a=SPRITES.Atomotitan.stages![3].anims;
+ assert.match(a.grab.src,/atomotitan-s3-grab\.png/);assert.equal(animDuration('Atomotitan','grab',3),9/22);assert.equal(a.grab.anchor,20+128*142/256);
+ assert.match(a.carry.src,/atomotitan-s3-idle\.png/);assert.match(a.carryWalk.src,/atomotitan-s3-walk\.png/);
+ for(const k of ['grab','carry','carryWalk']){assert.ok(a[k].bite,k);assert.equal((a[k] as any).hold.length,a[k].frames,k);}
+});
+const OWN=['idle','walk','run','dash','jumpRise','jumpAir','jumpLand','crouchDown','crouch','crouchUp','light1','light2','light3','heavyRear','heavyHold','heavySlam','pound','dive','slamLand','grab','carry','carryWalk'];
 test('Stage 3 plays Stage 2 strips (not Stage 1) for every move it has not drawn yet',()=>{
  const s2=SPRITES.Atomotitan.stages![2],s3=SPRITES.Atomotitan.stages![3];
  for(const a of Object.keys(s2.anims))if(!OWN.includes(a))assert.equal(s3.anims[a],s2.anims[a],a);

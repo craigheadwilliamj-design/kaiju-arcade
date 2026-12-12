@@ -90,7 +90,7 @@ All PixelLab, no rig (Stage 2's key was a tail rig):
   seated frames landed on the thigh, so those use the raw art.
 - `butt-slam.gif`: base, jump, hang, dive, the seated drop, landing, base.
 
-## Bite grab and carry (awaiting review)
+## Bite grab and carry (approved, in the game)
 
 - `grab.png` 9 @22, `AT3_LEFT`, `bite`: Stage 2's method. Key: PixelLab image edit of the x=20 base cropped at row 88 (seed 1; seed 2
   painted dirt), "head lowered all the way down to the street ahead of its front feet, jaws wide open". Dip: seed 1 base to key
@@ -102,3 +102,12 @@ All PixelLab, no rig (Stage 2's key was a tail rig):
   were borrowing Stage 2's idle and walk art.
 - Walk frame 9 was missing its eye (empty socket) in the approved walk; painted back at (184-185, 101).
 - `grab.gif`: base, grab, carry idle x2, carry walk, with a stand-in car at the hold points (the game draws the real prop).
+
+## Throw (awaiting review)
+
+`throw.png` 8 @18, `AT3_LEFT`, Stage 2's recipe. Key: PixelLab image edit of the x=20 base cropped at row 88 (seed 1), "head tossed
+sharply up and back, snout pointing up at the sky, jaws wide open, body leaning back" (no "throw"/"fling" words). In: seed 1 base to
+key, frames 1-4 (head dips on 1-2, whips up on 3, the toss on 4); seeds 2 and 3 were no better (3 never dipped). Its frame 3 painted
+detached swoosh arcs, removed with `remove_specks.py` (only that frame touched). Out: seed 1 key to base, frames 1-4. Eyes:
+`fix_eye.py` on 0 and 7 (as frames 4 and 8 of the strip: 0-based 0 and 7), PixelLab's dull eye pixels recoloured on 1-4, its own
+on 5-6. `throw.gif`: carry idle, throw (the stand-in car leaves on the toss), base.

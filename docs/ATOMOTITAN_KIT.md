@@ -329,6 +329,11 @@ also keeps him clearly his own monster rather than a blue-beam lookalike. No oth
   legs out front. Landing: that seat set on the ground, then seed 4 to the base, worded step by step ("rocks forward off the curled
   tail, swings the legs down under the body, plants both feet, then pushes up to standing"), frames 0, 2-8. Eyes: PixelLab's own on
   the seated frames, `fix_eye.py` on landing 5-7.
+- **Bite grab and carry (approved):** `grab` 9 @22, `AT3_LEFT`, `bite`. Key: PixelLab image edit of the x=20 base cropped at row 88
+  (seed 1), snout down at the street, jaws open. Dip seed 1 base to key (0-4), lift seed 1 key to base jaws shut (5-8). Eyes: PixelLab's
+  own where it kept them, `fix_eye.py` on 1 and 8, dull ones recoloured on 2-3. `hold`: bite spot (154,177) on 0-4, then
+  (153,170) (157,152) (157,129) (150,109). `carry`/`carryWalk` use Stage 3's idle and walk, `hold` = eye + (3, 7). Walk frame 9's
+  missing eye was painted back at (184-185, 101).
 - **Plate glow:** the plates are rust-orange again, so `plateLayer` finds them as on Stages 1-2 and lights them crystal magenta; the pink
   crystal row is left as it is.
 
