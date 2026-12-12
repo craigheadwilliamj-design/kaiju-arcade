@@ -43,3 +43,13 @@ crystal row inside).
   `tools/atomotitan_s2_rump.py --cx 92 --cy 162 --rx 14 --ry 18 --cut 86`, and the lowest back plate's cut bottom (sliced at row 143)
   outlined. Strip: rest, wind-up x2 (seed 4 frames 1-2; frame 3 painted an orange swoosh), impact x2, recovery x8 (seed 1, key to base).
 - GIFs: `crouch.gif` (idle, down, hold, up, idle), `light1/2/3.gif`, and `light-combo.gif` (the three hits back to back).
+
+## Heavy, charged tail swing (awaiting review)
+
+A club, not a whip, as on Stages 1-2 (`AT3_LEFT`).
+- Raised pose: `tools/atomotitan_s2_tailraise.py --angles=-50 --lean=-3 --split 86 --px 90 --py 160 --root 75 --tail-top 143` on the x=20
+  base: the real tail bent up 50 degrees, spread along its length so it arcs (PixelLab grows the tail when it raises it itself).
+- `heavy-rear.png` 5 @10: PixelLab seed 1, x=20 base to the raised pose (the slow heave). `heavy-hold.png` 4 @10: seed 1 strain loop on it.
+- `heavy-slam.png` 13 @16, impact frame 1: the last hold frame, a hard cut into the tail smack's impact pose held 4 frames, then the
+  smack's 8-frame recovery. No in-betweens on the slam, so the tail never bends like a whip; the game's dust and shake sell the hit.
+- Eyes via `fix_eye.py --radius 20`. `heavy.gif`: rest, heave, strain x3, slam, rest.
