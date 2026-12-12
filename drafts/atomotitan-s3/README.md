@@ -67,3 +67,12 @@ The rigged impact pose (rotated tail, sliced plate) is replaced with one PixelLa
 - `heavy-slam-v2.png` 13 @16, impact frame 3: seed 1 from the heavy's raised key to the new impact key (the tail comes down, then whips
   round under him), the impact x2, the same recovery.
 - Eyes via `fix_eye.py --radius 30` on every frame. Previews: `light3-v2.gif`, `heavy-v2.gif` (rest, heave, strain x3, slam, rest).
+
+## Stomp (awaiting review)
+
+`stomp.png` 13 @16, `AT3_NATIVE`, **impact frame 8** (Stage 2's timing): PixelLab seed 4, 12 frames from the crouch hold's first frame
+to the base ("rises up out of the crouch, lifts the near hind foot high, then stamps it down hard onto the ground, then settles into
+standing"). He rises (1-4), lifts the front foot high (5-7), stamps on 8, settles. Seeds 1-3 lifted the foot less (seed 1 squashed
+flat after the stamp). PixelLab buried the stamping foot in a dust puff on 8 and streaked dust round it on 9: specks removed (max 60)
+and frame 10's clean planted foot grafted onto 8 (+3px) and 9 (+2px) to line up with each leg. Eyes via `fix_eye.py` on 2-12 (0 is the
+crouch hold as it is; 1 kept PixelLab's eye). Bottom-aligned, pinholes filled. `stomp.gif`: crouch hold, stomp, base.
