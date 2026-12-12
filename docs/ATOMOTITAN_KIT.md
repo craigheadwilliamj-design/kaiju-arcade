@@ -359,6 +359,10 @@ also keeps him clearly his own monster rather than a blue-beam lookalike. No oth
 - **Plate glow:** the plates are rust-orange again, so `plateLayer` finds them as on Stages 1-2 and lights them crystal magenta; the pink
   crystal row is left as it is.
 
+- **Boss and stray (in the game):** Atomotitan the Hong Kong boss and the stray wading in Admiralty's harbour draw from the Stage 3
+  strips at `ATOM_SCALE` 4.6 (docs/HKG_REWORK.md). No new art: the boss's stomp plays `pound`, the Rave plays `ultRoar` then
+  `ultPound`, and the beam and Rave come out of the art's jaws and plates.
+
 ## Tail smack and heavy slam, redrawn on every stage (approved, in the game)
 
 Stage 3's PixelLab tail smack (a free tail-swing roll from the x=20 attack base for the impact key and swing, a PixelLab recovery to the
