@@ -77,7 +77,7 @@ flat after the stamp). PixelLab buried the stamping foot in a dust puff on 8 and
 and frame 10's clean planted foot grafted onto 8 (+3px) and 9 (+2px) to line up with each leg. Eyes via `fix_eye.py` on 2-12 (0 is the
 crouch hold as it is; 1 kept PixelLab's eye). Bottom-aligned, pinholes filled. `stomp.gif`: crouch hold, stomp, base.
 
-## Butt slam (awaiting review)
+## Butt slam (approved, in the game)
 
 All PixelLab, no rig (Stage 2's key was a tail rig):
 - `dive.png` 4 @24, `AT3_NATIVE`: a free 8-frame "in mid-air leans back into a sitting pose, curls the thick tail forward underneath the
@@ -89,3 +89,16 @@ All PixelLab, no rig (Stage 2's key was a tail rig):
 - Eyes: PixelLab kept them on dive 0-3 and landing 0-4 (1px ones widened to 2px); `fix_eye.py` on landing 5-7. Its pastes on the
   seated frames landed on the thigh, so those use the raw art.
 - `butt-slam.gif`: base, jump, hang, dive, the seated drop, landing, base.
+
+## Bite grab and carry (awaiting review)
+
+- `grab.png` 9 @22, `AT3_LEFT`, `bite`: Stage 2's method. Key: PixelLab image edit of the x=20 base cropped at row 88 (seed 1; seed 2
+  painted dirt), "head lowered all the way down to the street ahead of its front feet, jaws wide open". Dip: seed 1 base to key
+  (frames 0-4, jaws open on 3-4); lift: seed 1 key to base, "snaps the jaws shut ... lifts the head back up" (frames 5-8, shut from 5).
+  Bottom-aligned. Eyes: PixelLab's own on 0 and 4-7 (frame 7's widened to 2px), `fix_eye.py` on 1 and 8, its dull orange ones
+  recoloured on 2-3 (`fix_eye.py`'s pastes on the bent-over frames landed on his back).
+- `hold`: grab holds the bite spot (154,177) on 0-4, then the jaws by hand: (153,170) (157,152) (157,129) (150,109). `carry` and
+  `carryWalk` reuse Stage 3's own idle and walk, `hold` = his eye + (3, 7) per frame (inside the open mouth, as on Stage 2); they
+  were borrowing Stage 2's idle and walk art.
+- Walk frame 9 was missing its eye (empty socket) in the approved walk; painted back at (184-185, 101).
+- `grab.gif`: base, grab, carry idle x2, carry walk, with a stand-in car at the hold points (the game draws the real prop).

@@ -324,6 +324,11 @@ also keeps him clearly his own monster rather than a blue-beam lookalike. No oth
   first frame to the base; rises (1-4), lifts the front foot high (5-7), stamps on 8, settles. PixelLab buried the foot in a dust puff on
   8 and streaked dust on 9: specks removed (max 60) and frame 10's planted foot grafted onto 8 (+3px) and 9 (+2px). Eyes via `fix_eye.py`
   on 2-12. Bottom-aligned, pinholes filled.
+- **Butt slam (approved):** `dive` 4 @24 and `slamLand` 8 @16, `AT3_NATIVE`, all PixelLab (no tail rig). Dive: seed 3 of a free
+  8-frame sit-back from the jump's hang frame lifted 40px, frames 2/4/6/8: he tips back onto the tail curled under him like a sled,
+  legs out front. Landing: that seat set on the ground, then seed 4 to the base, worded step by step ("rocks forward off the curled
+  tail, swings the legs down under the body, plants both feet, then pushes up to standing"), frames 0, 2-8. Eyes: PixelLab's own on
+  the seated frames, `fix_eye.py` on landing 5-7.
 - **Plate glow:** the plates are rust-orange again, so `plateLayer` finds them as on Stages 1-2 and lights them crystal magenta; the pink
   crystal row is left as it is.
 

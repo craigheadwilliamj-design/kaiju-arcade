@@ -32,7 +32,12 @@ test('Stage 3 stomp: 13 frames @16 on the native base, the foot lands on frame 8
  const p=SPRITES.Atomotitan.stages![3].anims.pound;assert.match(p.src,/atomotitan-s3-stomp\.png/);assert.equal(animDuration('Atomotitan','pound',3),13/16);
  assert.equal(animImpact('Atomotitan','pound',3),8/16);assert.equal(p.anchor,57+128*142/256);
 });
-const OWN=['idle','walk','run','dash','jumpRise','jumpAir','jumpLand','crouchDown','crouch','crouchUp','light1','light2','light3','heavyRear','heavyHold','heavySlam','pound'];
+test('Stage 3 butt slam: dive 4 @24 and landing 8 @16 on the native base',()=>{
+ const a=SPRITES.Atomotitan.stages![3].anims;
+ for(const [k,file,f,fps] of [['dive','dive',4,24],['slamLand','slam-land',8,16]] as [string,string,number,number][]){
+  assert.match(a[k].src,new RegExp(`atomotitan-s3-${file}\\.png`));assert.equal(animDuration('Atomotitan',k,3),f/fps,k);assert.equal(a[k].anchor,57+128*142/256,k);}
+});
+const OWN=['idle','walk','run','dash','jumpRise','jumpAir','jumpLand','crouchDown','crouch','crouchUp','light1','light2','light3','heavyRear','heavyHold','heavySlam','pound','dive','slamLand'];
 test('Stage 3 plays Stage 2 strips (not Stage 1) for every move it has not drawn yet',()=>{
  const s2=SPRITES.Atomotitan.stages![2],s3=SPRITES.Atomotitan.stages![3];
  for(const a of Object.keys(s2.anims))if(!OWN.includes(a))assert.equal(s3.anims[a],s2.anims[a],a);
