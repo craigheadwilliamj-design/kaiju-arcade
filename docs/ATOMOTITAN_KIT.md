@@ -181,12 +181,14 @@ also keeps him clearly his own monster rather than a blue-beam lookalike. No oth
   tucked pose" prompt: seed 5 let the tail flatten as if standing). Land: 8 frames at 24 fps from that pose to the base (`--last` the
   base), frames 1-2 (repeats of the peak) cut, 7 kept: slam, squash, stand. All bottom-aligned. Eyes: `fix_eye.py --radius 12
   --max-err 2500` then `atomotitan_eye.py --box 40,140,150,236`; landing frame 3 painted by hand.
-- **Crouch (approved):** a compact braced squat, head up. PixelLab only sank him 12-17% on every prompt (Stage 1 drops 23%; the crouch
-  hitbox is ~55% of standing) and an image edit asking for a deeper squat made him taller. So the low key is rigged:
-  `tools/atomotitan_s2_crouch_key.py` (seed 1's lowest frame, legs squashed 14px below row 150), 98px standing to 67px. Down: PixelLab
-  from the base, `--last` that key (seed 6), the first 7 of 9 frames at 22 fps. Hold: a 4-frame breathing loop at 6 fps from the key
-  (`--last` itself, seed 6). Up: down reversed. Bottom-aligned. Eyes: `fix_eye.py` with the base, `atomotitan_eye.py --box
-  80,160,150,236`; the hold's frames 1-3 tracked from its own frame 0 (`--region 130,155,180,210`). The key is the Stomp's start.
+- **Crouch (approved, second version):** bent knees and a forward lean. The first version squashed the legs of PixelLab's lowest frame
+  (`tools/atomotitan_s2_crouch_key.py`) and the designer rejected it as a hydraulic press. Now the Stage 3 method: PixelLab
+  `/animate-with-skeleton-v3` from the base pasted at y=64 in 256x256, 8 scripted skeletons from
+  `tools/atomotitan_s2_crouch_poses.py 34 6 30 8 22` (feet planted, hips down 34 and back 6, knees folded forward by 2-bone IK, chest down
+  30 and forward 8, head down 22; PixelLab follows about half). Seed 2 (seed 1 curled the tail up): 98px to 71px, haunches down, knees
+  forward, tail out along the street. Down 8 @22, hold a 5-frame breathing loop @6 (PixelLab seed 3 on the low pose, `--last` itself; seeds
+  6 and 1 twitched the head, and a 4-frame cut popped at the loop), up the down strip reversed. Bottom-aligned; eyes via
+  `fix_eye.py --ref atomotitan-s2.png --region 85,120,170,205 --radius 35`. The hold's first frame is the Stomp's start.
 - **Attack base:** the Stage 2 base shifted to x=20 (93px in front of the snout): `AT2_LEFT={scale:143/256,anchor:20+128*143/256}`.
 - **Light 1, double claw swipe (approved):** 8 PixelLab frames at 20 fps (seed 4) from the x=20 base, `--last` itself: both claws up
   high, then a lunging rake with a tan swoosh, impact frame 4. Seed 1 painted dark swooshes over his head.
@@ -220,9 +222,11 @@ also keeps him clearly his own monster rather than a blue-beam lookalike. No oth
   - Mouth points (AT2_LEFT frame px, front of the snout between the teeth, each checked zoomed): start (162,105); loop
     (162,105) (156,105) (155,102) (158,104); aims (166,118) (162,105) (154,109) (146,103).
   - Eyes: `fix_eye.py` and `atomotitan_eye.py --box` as on the light combo.
-- **Stomp (approved):** `pound`, 13 frames at 16 fps, `AT2_NATIVE`, impact frame 7. PixelLab seed 2 from the crouch hold's first
-  frame to the base. Specks removed (max 60), eyes fixed on 10-12 with `fix_eye.py --only`, frame 9 painted, pinholes filled,
-  bottom-aligned.
+- **Stomp (approved, regenerated with the new crouch):** `pound`, 13 frames at 16 fps, `AT2_NATIVE`, **impact frame 8**. PixelLab seed 2
+  (12 frames) from the new crouch hold's first frame to the base: he rises out of the crouch (2-3), lifts the front foot 35px (4-7) and
+  stamps it on frame 8, then settles. Seed 1's lift was weak and curled the tail. Specks removed (max 60) and a dust wisp attached to the
+  foot on frame 8 erased; eyes via `fix_eye.py` on all frames but 8 (PixelLab kept its eye) and 9 (its reddish eye recoloured by hand).
+  Bottom-aligned, pinholes filled.
 - **Butt slam (approved):** `dive` (4 frames at 24 fps) and `slamLand` (8 frames at 16 fps), `AT2_NATIVE`.
   Key: the jump's hang frame (jump-air 0) lifted 40px, tail rigged under the rump with
   `atomotitan_s2_tailraise.py --angles=105 --split 118 --px 120 --py 108 --root 40 --tail-top 98 --hipy 110`. Dive: PixelLab seed 2
@@ -256,3 +260,112 @@ also keeps him clearly his own monster rather than a blue-beam lookalike. No oth
   jaws at (153,97) aimed at -60, the tail tip at (40,172)), chosen at Stage 2; `ravePoint`'s headless fallback uses AT2_LEFT there.
   Previewed off-game with `tools/atomotitan_s2_rave_preview.py` (the draft strips with the game's plate glow and beams, at its
   timing). The strips must sit inside `anims`: loose on the form, Stage 2 borrows Stage 1's Ultimate (a test checks this).
+
+## Stage 3 art (started)
+
+- **Look:** bigger and heavier than Stage 2: upright, hunched forward with big clawed hands held out, olive hide, tan ribbed belly,
+  jaws open, yellow eye. The rust-orange plates are huge now, and the pink invasion crystals have grown up through them: a jagged
+  crystal row fills the inside of each plate from the tail tip to the back of the head.
+- **Base:** the designer's second render (`tools/atomotitan-s3-render.webp`; the first had all-pink plates) keyed with
+  `tools/key_render.py --period 10 --outline 2,2,2`. The render's pixel grid is uneven (tooth spacing wanders between 1.3 and 2 cells),
+  so the measured period had no clear peak; 10 matches the tooth size and spacing and keys cleanly. The render's outline is the same pure
+  black as its background, so the key ate the outer outline; `--outline` puts a 1px near-black ring back round the silhouette. A 142x100
+  sprite at x=57, feet on row 191 of a 256x192 frame, ratio 1.42 against the art's 1.41:
+  `AT3_NATIVE={scale:142/256,anchor:57+128*142/256}`.
+- **Form:** `ATOMOTITAN_S3` in `src/presentation.ts`, `stages:{3:...}` on `SPRITES.Atomotitan`. `borrow` only reaches the base form
+  (Stage 1, the low dinosaur), so the form spreads in `ATOMOTITAN_S2.anims` and overrides them: every move not drawn yet plays the
+  Stage 2 strip (with its own AT2 scale/anchor), and `borrow` covers anything Stage 2 lacks. Atom Rave picks its beam table per
+  stage (`RAVE_SET`); Stage 3 uses its own `RAVE_BEAMS_S3` once its own roar strip is in (it is).
+- **Idle (approved):** an 8-frame PixelLab breathing loop at 8 fps (seed 0). Eye restored with `fix_eye.py --ref atomotitan-s3.png
+  --region 88,118,165,205 --radius 8`, then `fill_pinholes.py`.
+- **Walk (approved):** a 24-frame PixelLab two-step cycle at 20 fps (seed 4, `--last` the base so it loops). Eye fixed as the idle
+  (`--radius 10`), pinholes filled, bottom-aligned, then `tools/atomotitan_s2_bob.py --phase 11` (otherwise the Stage 2 defaults):
+  the back foot plants on frame 10 and the front on frame 23, one frame later than Stage 2, so the body dips 3px on frames 11 and 23,
+  rises 2px on 5 and 17, and pitches forward onto each planted foot. Head lags 1 frame, tail 2.
+- **Run (approved):** `run`, 24 PixelLab frames at 24 fps (seed 3, `--last` the base), prompt "fast sprint: body pitched far forward,
+  head low and thrust ahead, big bounding strides with both feet briefly off the ground, knees driving high, tail held straight out
+  level behind". The first roll ("upright pounding strides", Stage 2's wording) barely differed from the walk. Not bottom-aligned.
+  Eye: `fix_eye.py --radius 45` (same ref and region as the idle).
+- **Dash (approved):** `dash`, 24 frames at 24 fps (seed 7, `--last` the base): drops into a near-horizontal bull-rush and comes back up.
+  Played once through on a double-tap dash, then `run`, as on Stage 2. Eye: `fix_eye.py --radius 45 --offset 15:43,45` (frame 15
+  tracked onto the body).
+- **Jump (approved):** rise 9 @24 (seed 5 from the base: three-frame crouch, launch, legs tucked, tail swinging down); air 4 @8 (seed 3,
+  a hang loop on the rise's last frame, `--last` itself, "hold the tucked pose"); land 7 @24 (seed 5, that pose to the base, frames 1-2
+  cut as repeats of the peak). All bottom-aligned *before* the eye fix: the raised peak sat 90px up the frame, out of `fix_eye.py`'s
+  reach, and bottom-aligned it tracks with `--radius 45`.
+- **Crouch (approved):** bent knees, not a squash. The first try squashed the legs of PixelLab's lowest frame (the Stage 2 crouch-key
+  rig) and the designer rejected it: "he needs to bend his knees and body, not be put in a hydraulic press". It is PixelLab
+  `/animate-with-skeleton-v3` (`tools/pixellab_skeleton.py`) from the base pasted at y=64 in a 256x256 frame, with 8 scripted skeletons
+  from `tools/atomotitan_s3_crouch_poses.py 34 6 30 8 22`: feet planted, hips down 34px and back 6, knees placed by 2-bone IK (standing
+  bone lengths) so they fold forward, chest and arms down 30 and forward 8, head down 22. PixelLab follows only about half of a skeleton
+  (a 22px version sank him 12%), so the poses overshoot on purpose. Seed 2: 100px to 80px, haunches down, knees forward, body leaning out
+  over them, jaws closing. Down 8 @22 (rows 64-255 of the output), hold a 4-frame breathing loop @6 (PixelLab seed 6 on the low pose,
+  `--last` itself), up the down strip reversed. Bottom-aligned; eyes via `fix_eye.py --radius 30`.
+- **Attack base:** the Stage 3 base shifted to x=20 (94px in front of the snout): `AT3_LEFT={scale:142/256,anchor:20+128*142/256}`.
+- **Light 1, double claw swipe (approved):** 8 PixelLab frames at 20 fps (seed 4) from the x=20 base, `--last` itself: both arms up high
+  (2-3), then a lunging rake, impact frame 4.
+- **Light 2, chomp (approved):** 12 frames at 24 fps (seed 2; seed 1 painted magenta speed streaks tangled into the plates): rears back
+  with the jaws gaping up (1-5), lunges open (6-7), snaps shut on **frame 8, the impact** (two frames later than Stage 2's 6), pulls back.
+  The reared head was out of `fix_eye.py`'s reach and `atomotitan_eye.py` picked mouth pixels, so the eye is painted by hand on 1-7
+  (2px, ~13px behind the snout under the skull line).
+- **Light 3, tail smack (approved, redrawn):** all PixelLab. Impact key: frame 4 of a free 8-frame "sweeps the long thick tail forward
+  under the body so the tail tip lashes out in front of the feet" from the x=20 base (seed 1): wide planted stance, the tail lashed out
+  long in front; its frames 2-3 are the swing in. Recovery: seed 1, key to the base, 8 frames. Strip: rest, swing x2, impact x2,
+  recovery x8: 13 frames at 20 fps, impact frame 3. (The first version's rigged pose, `atomotitan_s2_tailswing.py` with a sliced plate,
+  was replaced: "so much better".)
+- **Heavy, charged tail swing (approved):** all PixelLab (a rigged tail-raise was rejected: the tail hid behind the big plates, the
+  rotated plates went sawtooth, the rig cut the back toes off and the slam was a hard cut). Raised key: the last frame of a free 8-frame
+  "heaves the thick tail up high behind" (seed 2; its path spun him, so only that frame is kept). `heavyRear` 5 @10: seed 1, base to the
+  key ("slowly lifts the thick tail up high behind the body"). `heavyHold` 4 @10: seed 1 strain loop. `heavySlam` 13 @16, impact frame 3:
+  seed 1 from the key to the redrawn tail smack's impact pose (the tail comes down, then whips round under him), the impact pose x2,
+  then light 3's recovery. Eyes via
+  `fix_eye.py --radius 30`. The hit waits for the smack frame (see Heavy hit timing).
+- **Stomp (approved):** `pound`, 13 frames at 16 fps, `AT3_NATIVE`, impact frame 8: PixelLab seed 4 (12 frames) from the crouch hold's
+  first frame to the base; rises (1-4), lifts the front foot high (5-7), stamps on 8, settles. PixelLab buried the foot in a dust puff on
+  8 and streaked dust on 9: specks removed (max 60) and frame 10's planted foot grafted onto 8 (+3px) and 9 (+2px). Eyes via `fix_eye.py`
+  on 2-12. Bottom-aligned, pinholes filled.
+- **Butt slam (approved):** `dive` 4 @24 and `slamLand` 8 @16, `AT3_NATIVE`, all PixelLab (no tail rig). Dive: seed 3 of a free
+  8-frame sit-back from the jump's hang frame lifted 40px, frames 2/4/6/8: he tips back onto the tail curled under him like a sled,
+  legs out front. Landing: that seat set on the ground, then seed 4 to the base, worded step by step ("rocks forward off the curled
+  tail, swings the legs down under the body, plants both feet, then pushes up to standing"), frames 0, 2-8. Eyes: PixelLab's own on
+  the seated frames, `fix_eye.py` on landing 5-7.
+- **Bite grab and carry (approved):** `grab` 9 @22, `AT3_LEFT`, `bite`. Key: PixelLab image edit of the x=20 base cropped at row 88
+  (seed 1), snout down at the street, jaws open. Dip seed 1 base to key (0-4), lift seed 1 key to base jaws shut (5-8). Eyes: PixelLab's
+  own where it kept them, `fix_eye.py` on 1 and 8, dull ones recoloured on 2-3. `hold`: bite spot (154,177) on 0-4, then
+  (153,170) (157,152) (157,129) (150,109). `carry`/`carryWalk` use Stage 3's idle and walk, `hold` = eye + (3, 7). Walk frame 9's
+  missing eye was painted back at (184-185, 101).
+- **Throw (approved):** `throw` 8 @18, `AT3_LEFT`. Key: PixelLab image edit of the row-88 crop (seed 1), head tossed up and back,
+  jaws open (no "throw"/"fling" words). In: seed 1 base to key, frames 1-4 (dip, whip, toss); its detached swoosh arcs on frame 3
+  removed with `remove_specks.py`. Out: seed 1 key to base, frames 1-4. Eyes: `fix_eye.py` on 0 and 7, dull ones recoloured on 1-4.
+- **Climb (approved):** `climbGrab` 5 @20, `climb` 8 @13, `climbPunch` 8 @24 (impact 5), `climbMantle` 9 @20, all `AT3_NATIVE`.
+  Loop: skeleton-v3 from jump-air frame 0 with the Stage 2 climb poses as they are (`tools/atomotitan_s3_climb_poses.py`), seed 2;
+  wall side x 191-192 on every frame. Grab: seed 1 base to the loop's frame 0. Punch: cling, a PixelLab wind-up (fist back by the
+  head), an image-edit impact key (fist straight into the wall at chest height), two recovery frames. Mantle: seed 1 cling to base.
+  Anchors with Stage 3's scale: cling 162.6, grab eases 128.0 to 162.6, mantle 196.7 to 128.0. Eyes checked on every frame
+  (`fix_eye.py` where it matched, PixelLab's dull eye pixels recoloured where it did not).
+- **Fission Beam (approved):** `beamStart` 9 @14 (impact 3), `beamCharge` 4 @10, `beamLoop` 4 @16, `beamEnd` 8 @14, `beamAim` 4
+  (-30/0/+20/+35), `rangedStand` 13 @18 (impact 5), all `AT3_LEFT`. Key: image edit of the base cropped at row 88 (seed 4). Start
+  seed 3 (frame 3 head back, jaws shut, the charge pose); charge seed 1 from it; loop seed 1; end seed 5 with "slowly closes the jaws a
+  little more each frame..." (the plain prompt snapped them shut in one frame). Aims are PixelLab too: image edits hunched him or
+  stretched the neck, and the head-rotation rig sank his head into his shoulders looking up, so up is a free head-tilt animation from
+  the key (seed 1, frames 1-2) and down a dip (seed 1, frame 8) then a chin tuck from there (seed 1, frame 1). Mouth points: start
+  (155,112); loop (155,112) (154,111) (154,112) (153,111); aims (159,124) (155,112) (153,104) (150,96). No fire pixels in the art.
+- **Atom Rave (approved):** `ultCharge` 9 @18, `ultRoar` 4 @16 (impact 3), `ultPound` 4 @12, `ultSettle` 5 @12, all `AT3_LEFT`, all
+  PixelLab. Crunch key: image edit of the crouch hold shifted to x=20, cropped at row 88 (seed 1). Charge seed 1 base to crunch. Roar:
+  a step-by-step rise ("first lifts the chest...", seed 2, 8 frames) from the crunch to the throw key, cut to frames 4, 6, 7, 8 (the
+  plain prompt jumped up in one frame). Pound: seed 1 tremble on the throw key. Settle: the throw's frames 4-7 plus the base.
+  `mouth` = eye + (8, -7). Beams: `RAVE_BEAMS_S3` (plates (92,150) (100,137) (112,124) (125,113) (140,112), jaws (154,96) at -65,
+  tail tip (50,168)). Previewed with `tools/atomotitan_s3_rave_preview.py`.
+- **Plate glow:** the plates are rust-orange again, so `plateLayer` finds them as on Stages 1-2 and lights them crystal magenta; the pink
+  crystal row is left as it is.
+
+## Tail smack and heavy slam, redrawn on every stage (approved, in the game)
+
+Stage 3's PixelLab tail smack (a free tail-swing roll from the x=20 attack base for the impact key and swing, a PixelLab recovery to the
+base, a PixelLab slam from the heavy's raised key) replaced the rigged smack on Stages 1 and 2 as well; recipe and seeds in
+`drafts/atomotitan-tailsmack/README.md`. Every stage now plays `light3` 13 @20 and `heavySlam` 13 @16, both smacking on frame 3
+(Stage 1's light 3 was 12 @20, impact 2; both slams were a hard cut into the impact pose, impact 1).
+
+**Heavy hit timing:** Atomotitan's heavy no longer hits on key release. Releasing starts `heavySlam` and queues the strike, which lands
+on the slam's impact frame (3/16 s later), the same path Sargathoth's Undertow uses (`undertow` in `game.ts`). Stagger or death in that
+window drops the hit. Tested in `tests/atomotitan-heavy-timing.test.ts`.

@@ -14,9 +14,9 @@ test('Stage 2 form registers its own jump (rise 9 @24, air 4 @8, land 7 @24)',()
  for(const [a,f,fps] of [['jumpRise',9,24],['jumpAir',4,8],['jumpLand',7,24]] as [string,number,number][]){
   assert.match(s2.anims[a]?.src??'',/atomotitan-s2-jump-/,a);assert.equal(animDuration('Atomotitan',a,2),f/fps,a);}
 });
-test('Stage 2 form registers its own crouch (down 7 @22, hold 4 @6, up 7 @22)',()=>{
+test('Stage 2 form registers its own crouch (down 8 @22, hold 5 @6, up 8 @22; bent knees from scripted skeleton poses)',()=>{
  const s2=SPRITES.Atomotitan.stages![2];
- for(const [a,f,fps] of [['crouchDown',7,22],['crouch',4,6],['crouchUp',7,22]] as [string,number,number][]){
+ for(const [a,f,fps] of [['crouchDown',8,22],['crouch',5,6],['crouchUp',8,22]] as [string,number,number][]){
   assert.match(s2.anims[a]?.src??'',/atomotitan-s2-crouch/,a);assert.equal(animDuration('Atomotitan',a,2),f/fps,a);}
 });
 test('Stage 2 form registers its own light combo on the x=20 attack base',()=>{
@@ -29,7 +29,7 @@ test('Stage 2 form registers its own heavy (rear 5 @10, hold 4 @10, slam 13 @16 
  const s2=SPRITES.Atomotitan.stages![2];
  for(const [a,f,fps] of [['heavyRear',5,10],['heavyHold',4,10],['heavySlam',13,16]] as [string,number,number][]){
   assert.match(s2.anims[a]?.src??'',/atomotitan-s2-heavy-/,a);assert.equal(animDuration('Atomotitan',a,2),f/fps,a);}
- assert.equal(animImpact('Atomotitan','heavySlam',2),1/16);
+ assert.equal(animImpact('Atomotitan','heavySlam',2),3/16);
 });
 test('Stage 2 form registers its own Fission Beam with mouth points',()=>{
  const s2=SPRITES.Atomotitan.stages![2];
@@ -44,7 +44,7 @@ test('Stage 2 form registers its own stomp, butt slam, bite grab, carry and thro
  const s2=SPRITES.Atomotitan.stages![2];
  for(const [a,f,fps,src] of [['pound',13,16,'stomp'],['dive',4,24,'dive'],['slamLand',8,16,'slam-land'],['grab',9,22,'grab'],['carry',8,8,'idle'],['carryWalk',24,20,'walk'],['throw',8,18,'throw']] as [string,number,number,string][]){
   assert.match(s2.anims[a]?.src??'',new RegExp(`atomotitan-s2-${src}\\.png`),a);assert.equal(animDuration('Atomotitan',a,2),f/fps,a);}
- assert.equal(animImpact('Atomotitan','pound',2),7/16);
+ assert.equal(animImpact('Atomotitan','pound',2),8/16,'the regenerated stomp lands on frame 8');
  for(const a of ['grab','carry','carryWalk']){assert.equal(s2.anims[a].bite,true,a);assert.equal(s2.anims[a].hold.length,s2.anims[a].frames,a);}
  assert.equal(s2.anims.grab.anchor,20+128*143/256);assert.equal(s2.anims.throw.anchor,20+128*143/256);
 });

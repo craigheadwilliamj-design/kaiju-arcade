@@ -87,8 +87,8 @@ const ATOMOTITAN_S2:Form={width:120,borrow:true,anims:{idle:{src:'assets/atomoti
   jumpLand:{src:'assets/atomotitan-s2-jump-land.png',frames:7,fps:24,once:true,...AT2_NATIVE},
   // crouch: down to a compact braced squat (seed 6, to a leg-squashed key: tools/atomotitan_s2_crouch_key.py), a breathing hold made
   // from that key, and up = down reversed. Bottom-aligned; 98px standing to 67px low.
-  crouchDown:{src:'assets/atomotitan-s2-crouch-down.png',frames:7,fps:22,once:true,...AT2_NATIVE},crouch:{src:'assets/atomotitan-s2-crouch.png',frames:4,fps:6,...AT2_NATIVE},
-  crouchUp:{src:'assets/atomotitan-s2-crouch-up.png',frames:7,fps:22,once:true,...AT2_NATIVE},
+  crouchDown:{src:'assets/atomotitan-s2-crouch-down.png',frames:8,fps:22,once:true,...AT2_NATIVE},crouch:{src:'assets/atomotitan-s2-crouch.png',frames:5,fps:6,...AT2_NATIVE},
+  crouchUp:{src:'assets/atomotitan-s2-crouch-up.png',frames:8,fps:22,once:true,...AT2_NATIVE},
   // light combo (AT2_LEFT): double claw swipe (seed 4), chomp (seed 1, jaws snap shut on frame 6), hip-swing tail smack (rigged impact
   // pose, tools/atomotitan_s2_tailswing.py, held 2 frames between a PixelLab wind-up and recovery).
   light1:{src:'assets/atomotitan-s2-light1.png',frames:8,fps:20,once:true,impact:4,...AT2_LEFT},light2:{src:'assets/atomotitan-s2-light2.png',frames:12,fps:24,once:true,impact:6,...AT2_LEFT},
@@ -96,7 +96,7 @@ const ATOMOTITAN_S2:Form={width:120,borrow:true,anims:{idle:{src:'assets/atomoti
   // heavy, charged tail swing (AT2_LEFT): rear to a rigged raised-tail club (tools/atomotitan_s2_tailraise.py, seed 1), a strain hold
   // from it, and the slam: a hard cut into the tail smack's impact pose held 4 frames, then its recovery (no in-betweens, no whip).
   heavyRear:{src:'assets/atomotitan-s2-heavy-rear.png',frames:5,fps:10,once:true,...AT2_LEFT},heavyHold:{src:'assets/atomotitan-s2-heavy-hold.png',frames:4,fps:10,...AT2_LEFT},
-  heavySlam:{src:'assets/atomotitan-s2-heavy-slam.png',frames:13,fps:16,once:true,impact:1,...AT2_LEFT},
+  heavySlam:{src:'assets/atomotitan-s2-heavy-slam.png',frames:13,fps:16,once:true,impact:3,...AT2_LEFT},
   // Fission Beam: start draws the head back jaws shut (impact frame 3), then throws them wide; charge holds the drawn-back pose; loop
   // shakes while it fires; end closes back to standing; aim is the key's head and neck rotated (tools/atomotitan_s2_headaim.py).
   beamStart:{src:'assets/atomotitan-s2-beam-start.png',frames:9,fps:14,once:true,impact:3,...AT2_LEFT,mouth:[162,105]},
@@ -106,7 +106,7 @@ const ATOMOTITAN_S2:Form={width:120,borrow:true,anims:{idle:{src:'assets/atomoti
   beamAim:{src:'assets/atomotitan-s2-beam-aim.png',frames:4,fps:10,once:true,...AT2_LEFT,angles:[-30,0,20,35],mouth:[[166,118],[162,105],[154,109],[146,103]]},
   rangedStand:{src:'assets/atomotitan-s2-ranged-stand.png',frames:13,fps:18,once:true,impact:5,...AT2_LEFT},
   // Stomp (crouch + light): rises out of the crouch, lifts the near foot and stamps it down on frame 7.
-  pound:{src:'assets/atomotitan-s2-stomp.png',frames:13,fps:16,once:true,impact:7,...AT2_NATIVE},
+  pound:{src:'assets/atomotitan-s2-stomp.png',frames:13,fps:16,once:true,impact:8,...AT2_NATIVE},
   // Butt slam: the jump's hang frame drawn 40px up with the tail rigged under his rump; lands seat-first on it and stands.
   dive:{src:'assets/atomotitan-s2-dive.png',frames:4,fps:24,once:true,...AT2_NATIVE},slamLand:{src:'assets/atomotitan-s2-slam-land.png',frames:8,fps:16,once:true,...AT2_NATIVE},
   // Bite grab: head down to the street (frame 4), jaws shut and back up; the prop waits at the bite spot until frame 5.
@@ -131,6 +131,53 @@ const ATOMOTITAN_S2:Form={width:120,borrow:true,anims:{idle:{src:'assets/atomoti
   ultRoar:{src:'assets/atomotitan-s2-ult-roar.png',frames:4,fps:16,once:true,impact:3,...AT2_LEFT,mouth:[[175,134],[153,97],[153,97],[153,97]]},
   ultPound:{src:'assets/atomotitan-s2-ult-pound.png',frames:4,fps:12,...AT2_LEFT,mouth:[[153,97],[151,96],[153,97],[151,96]]},
   ultSettle:{src:'assets/atomotitan-s2-ult-settle.png',frames:5,fps:12,once:true,...AT2_LEFT}}};
+// Atomotitan Stage 3 strips: the atomotitan-s3 base still, the designer's second render keyed with tools/key_render.py --period 10
+// --outline 2,2,2 (a 142x100 hunched upright dinosaur at x=57, feet on row 191 of a 256x192 frame).
+const AT3_NATIVE={scale:142/256,anchor:57+128*142/256};
+// Atomotitan Stage 3 attack strips: the same base shifted to x=20, leaving 94px in front of the snout for lunges and the tail smack.
+const AT3_LEFT={scale:142/256,anchor:20+128*142/256};
+// Atomotitan Stage 3 form (in progress): breathing idle, the bobbing walk, the sprint, the bull-rush dash, the jump, the bent-knee crouch and the light combo so far. Every other move plays Stage 2's strip (spread in
+// here, since `borrow` only reaches the base form, Stage 1); `borrow` still covers anything Stage 2 lacks.
+const ATOMOTITAN_S3:Form={width:120,borrow:true,anims:{...ATOMOTITAN_S2.anims,
+  idle:{src:'assets/atomotitan-s3-idle.png',frames:8,fps:8,...AT3_NATIVE},
+  walk:{src:'assets/atomotitan-s3-walk.png',frames:24,fps:20,...AT3_NATIVE},
+  run:{src:'assets/atomotitan-s3-run.png',frames:24,fps:24,...AT3_NATIVE},dash:{src:'assets/atomotitan-s3-dash.png',frames:24,fps:24,...AT3_NATIVE},
+  jumpRise:{src:'assets/atomotitan-s3-jump-rise.png',frames:9,fps:24,once:true,...AT3_NATIVE},jumpAir:{src:'assets/atomotitan-s3-jump-air.png',frames:4,fps:8,...AT3_NATIVE},
+  jumpLand:{src:'assets/atomotitan-s3-jump-land.png',frames:7,fps:24,once:true,...AT3_NATIVE},
+  crouchDown:{src:'assets/atomotitan-s3-crouch-down.png',frames:8,fps:22,once:true,...AT3_NATIVE},crouch:{src:'assets/atomotitan-s3-crouch.png',frames:4,fps:6,...AT3_NATIVE},
+  crouchUp:{src:'assets/atomotitan-s3-crouch-up.png',frames:8,fps:22,once:true,...AT3_NATIVE},
+  light1:{src:'assets/atomotitan-s3-light1.png',frames:8,fps:20,once:true,impact:4,...AT3_LEFT},light2:{src:'assets/atomotitan-s3-light2.png',frames:12,fps:24,once:true,impact:8,...AT3_LEFT},
+  light3:{src:'assets/atomotitan-s3-light3.png',frames:13,fps:20,once:true,impact:3,...AT3_LEFT},
+  heavyRear:{src:'assets/atomotitan-s3-heavy-rear.png',frames:5,fps:10,once:true,...AT3_LEFT},heavyHold:{src:'assets/atomotitan-s3-heavy-hold.png',frames:4,fps:10,...AT3_LEFT},
+  heavySlam:{src:'assets/atomotitan-s3-heavy-slam.png',frames:13,fps:16,once:true,impact:3,...AT3_LEFT},
+  pound:{src:'assets/atomotitan-s3-stomp.png',frames:13,fps:16,once:true,impact:8,...AT3_NATIVE},
+  dive:{src:'assets/atomotitan-s3-dive.png',frames:4,fps:24,once:true,...AT3_NATIVE},slamLand:{src:'assets/atomotitan-s3-slam-land.png',frames:8,fps:16,once:true,...AT3_NATIVE},
+  // Bite grab: snout down at the street (frames 3-4), jaws shut from 5; the prop waits at the bite spot until then.
+  // carry and carryWalk reuse Stage 3's idle and walk; `hold` is the jaws, his eye + (3, 7) per frame.
+  grab:{src:'assets/atomotitan-s3-grab.png',frames:9,fps:22,once:true,bite:true,...AT3_LEFT,hold:[[154,177],[154,177],[154,177],[154,177],[154,177],[153,170],[157,152],[157,129],[150,109]]},
+  carry:{src:'assets/atomotitan-s3-idle.png',frames:8,fps:8,bite:true,...AT3_NATIVE,hold:[[187,109],[187,109],[187,108],[186,107],[185,106],[185,106],[186,107],[186,108]]},
+  carryWalk:{src:'assets/atomotitan-s3-walk.png',frames:24,fps:20,bite:true,...AT3_NATIVE,hold:[[188,112],[188,112],[188,111],[187,109],[186,107],[186,105],[186,105],[186,104],[186,106],[187,108],[188,111],[188,111],[188,112],[188,112],[188,110],[187,107],[186,105],[186,103],[186,102],[186,102],[186,105],[187,107],[188,110],[188,112]]},
+  throw:{src:'assets/atomotitan-s3-throw.png',frames:8,fps:18,once:true,...AT3_LEFT},
+  // Climb (Stage 2's v3 method): clinging, his wall side is frame x 191; anchor 191 - 24 x 142/120 puts it on the box edge.
+  climbGrab:{src:'assets/atomotitan-s3-climb-grab.png',frames:5,fps:20,once:true,...AT3_NATIVE,anchor:[128.0, 136.7, 145.3, 153.9, 162.6]},
+  climb:{src:'assets/atomotitan-s3-climb.png',frames:8,fps:13,...AT3_NATIVE,anchor:162.6},
+  climbPunch:{src:'assets/atomotitan-s3-climb-punch.png',frames:8,fps:24,once:true,impact:5,...AT3_NATIVE,anchor:162.6},
+  climbMantle:{src:'assets/atomotitan-s3-climb-mantle.png',frames:9,fps:20,once:true,...AT3_NATIVE,anchor:[196.7, 188.1, 179.5, 170.9, 162.3, 153.8, 145.2, 136.6, 128.0]},
+  // Fission Beam (drafts/atomotitan-s3/README.md): Stage 2's recipe on the x=20 base. Start frame 3 (head back, jaws shut) is the charge
+  // pose; the four aims are PixelLab frames (head tipped back for +20/+35, leaning in with the chin tucked for -30).
+  beamStart:{src:'assets/atomotitan-s3-beam-start.png',frames:9,fps:14,once:true,impact:3,...AT3_LEFT,mouth:[155,112]},
+  beamLoop:{src:'assets/atomotitan-s3-beam-loop.png',frames:4,fps:16,...AT3_LEFT,mouth:[[155,112],[154,111],[154,112],[153,111]]},
+  beamEnd:{src:'assets/atomotitan-s3-beam-end.png',frames:8,fps:14,once:true,...AT3_LEFT},
+  beamCharge:{src:'assets/atomotitan-s3-beam-charge.png',frames:4,fps:10,...AT3_LEFT},
+  beamAim:{src:'assets/atomotitan-s3-beam-aim.png',frames:4,fps:10,once:true,...AT3_LEFT,angles:[-30,0,20,35],mouth:[[159,124],[155,112],[153,104],[150,96]]},
+  rangedStand:{src:'assets/atomotitan-s3-ranged-stand.png',frames:13,fps:18,once:true,impact:5,...AT3_LEFT},
+  // Atom Rave (drafts/atomotitan-s3/README.md): ultCharge sinks him into a crunch while the plates fill; ultRoar rises step by step
+  // and throws the head straight up, beams on impact frame 3 (the game's RAVE_BEAMS_S3); ultPound trembles; ultSettle is the throw's
+  // way out. `mouth` is the open jaws, the eye + (8, -7).
+  ultCharge:{src:'assets/atomotitan-s3-ult-charge.png',frames:9,fps:18,once:true,...AT3_LEFT},
+  ultRoar:{src:'assets/atomotitan-s3-ult-roar.png',frames:4,fps:16,once:true,impact:3,...AT3_LEFT,mouth:[[169,130],[182,130],[180,100],[154,96]]},
+  ultPound:{src:'assets/atomotitan-s3-ult-pound.png',frames:4,fps:12,...AT3_LEFT,mouth:[[154,96],[153,95],[154,96],[153,95]]},
+  ultSettle:{src:'assets/atomotitan-s3-ult-settle.png',frames:5,fps:12,once:true,...AT3_LEFT}}};
 // Sargathoth Stage 1 attack strips: generated from that base halved to 118px (PixelLab inputs cap at 256, so there is no room to shift
 // the full-size one for reach) and shifted to x=24. Scale is half the native one, so the mound draws at the same size as the idle.
 const SG1_LEFT={scale:118/256,anchor:24+128*118/256};
@@ -1161,7 +1208,7 @@ export const SPRITES:Record<string,Form&{stages?:Record<number,Form>}>={
   heavySlam:{src:'assets/sargathoth-s1-heavy-slam.png',frames:9,fps:18,once:true,impact:3,...SG1_LEFT}},
   stages:{2:SARGATHOTH_S2,3:SARGATHOTH_S3}},
  // Atomotitan (tokusatsu atomic dinosaur). Stage 1 so far: idle, walk, run, jump (a steep rear-up) crouch (braced, head up) and the light combo (double claw swipe, chomp, hip-swing tail smack). Everything else falls back to the idle until it is animated;
- // see docs/ATOMOTITAN_KIT.md. Stage 2 is ATOMOTITAN_S2 (borrowing this form for undrawn moves); Stage 3 draws this form until its art lands.
+ // see docs/ATOMOTITAN_KIT.md. Stage 2 is ATOMOTITAN_S2 (borrowing this form for undrawn moves); Stage 3 is ATOMOTITAN_S3 (Stage 2's strips for undrawn moves).
  'Atomotitan':{width:120,anims:{idle:{src:'assets/atomotitan-s1-idle.png',frames:9,fps:8,...AT1_NATIVE},walk:{src:'assets/atomotitan-s1-walk.png',frames:24,fps:20,...AT1_NATIVE},
   run:{src:'assets/atomotitan-s1-run.png',frames:24,fps:24,...AT1_NATIVE},
   jumpRise:{src:'assets/atomotitan-s1-jump-rise.png',frames:9,fps:24,once:true,...AT1_NATIVE},jumpAir:{src:'assets/atomotitan-s1-jump-air.png',frames:4,fps:8,...AT1_NATIVE},
@@ -1169,9 +1216,9 @@ export const SPRITES:Record<string,Form&{stages?:Record<number,Form>}>={
   crouchDown:{src:'assets/atomotitan-s1-crouch-down.png',frames:6,fps:22,once:true,...AT1_NATIVE},crouch:{src:'assets/atomotitan-s1-crouch.png',frames:4,fps:6,...AT1_NATIVE},
   crouchUp:{src:'assets/atomotitan-s1-crouch-up.png',frames:6,fps:22,once:true,...AT1_NATIVE},
   light1:{src:'assets/atomotitan-s1-light1.png',frames:8,fps:20,once:true,impact:4,...AT1_LEFT},light2:{src:'assets/atomotitan-s1-light2.png',frames:12,fps:24,once:true,impact:4,...AT1_LEFT},
-  light3:{src:'assets/atomotitan-s1-light3.png',frames:12,fps:20,once:true,impact:2,...AT1_LEFT},
+  light3:{src:'assets/atomotitan-s1-light3.png',frames:13,fps:20,once:true,impact:3,...AT1_LEFT},
    heavyRear:{src:'assets/atomotitan-s1-heavy-rear.png',frames:5,fps:10,once:true,...AT1_LEFT},heavyHold:{src:'assets/atomotitan-s1-heavy-hold.png',frames:4,fps:10,...AT1_LEFT},
-   heavySlam:{src:'assets/atomotitan-s1-heavy-slam.png',frames:13,fps:16,once:true,impact:1,...AT1_LEFT},
+   heavySlam:{src:'assets/atomotitan-s1-heavy-slam.png',frames:13,fps:16,once:true,impact:3,...AT1_LEFT},
    // Fission Beam: start into the jaws-wide firing pose (impact = the charge frame: head drawn back, held while L charges), a recoil loop
    // while it fires, end back to standing. `mouth` is where the beam leaves.
    beamStart:{src:'assets/atomotitan-s1-beam-start.png',frames:9,fps:14,once:true,impact:3,...AT1_LEFT,mouth:[178,129]},beamLoop:{src:'assets/atomotitan-s1-beam-loop.png',frames:4,fps:16,...AT1_LEFT,mouth:[[178,129],[177,129],[174,129],[176,129]]},
@@ -1207,7 +1254,7 @@ export const SPRITES:Record<string,Form&{stages?:Record<number,Form>}>={
  ultRoar:{src:'assets/atomotitan-s1-ult-roar.png',frames:4,fps:16,once:true,impact:3,...AT1_LEFT,mouth:[[187.8,149.8],[183.8,127.3],[172.3,113.3],[168,110]]},
  ultPound:{src:'assets/atomotitan-s1-ult-pound.png',frames:4,fps:12,...AT1_LEFT,mouth:[[168,110],[167.3,108.3],[166.3,107.3],[166.8,107.8]]},
  ultSettle:{src:'assets/atomotitan-s1-ult-settle.png',frames:5,fps:12,once:true,...AT1_LEFT}},
-  stages:{2:ATOMOTITAN_S2}},
+  stages:{2:ATOMOTITAN_S2,3:ATOMOTITAN_S3}},
 };
 // Resolves the form drawn for a kaiju at a stage (stage omitted = base form).
 function form(name:string,stage?:number):Form|undefined{const s=SPRITES[name];return s&&((stage&&s.stages?.[stage])||s);}
