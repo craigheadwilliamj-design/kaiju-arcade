@@ -57,7 +57,7 @@ turned into a sawtooth, the rig cut the back foot's toes off with the tail, and 
   explosions and sparks and was dropped.
 - Eyes via `fix_eye.py --radius 30`; feet checked on every frame. `heavy.gif`: rest, heave, strain x3, slam, rest.
 
-## Tail smack impact redraw (awaiting review)
+## Tail smack impact redraw (approved, in the game as light3 / heavySlam)
 
 The rigged impact pose (rotated tail, sliced plate) is replaced with one PixelLab drew:
 - Impact key: frame 4 of a free 8-frame "sweeps the long thick tail forward under the body so the tail tip lashes out in front of the

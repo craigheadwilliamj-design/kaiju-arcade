@@ -308,16 +308,17 @@ also keeps him clearly his own monster rather than a blue-beam lookalike. No oth
   with the jaws gaping up (1-5), lunges open (6-7), snaps shut on **frame 8, the impact** (two frames later than Stage 2's 6), pulls back.
   The reared head was out of `fix_eye.py`'s reach and `atomotitan_eye.py` picked mouth pixels, so the eye is painted by hand on 1-7
   (2px, ~13px behind the snout under the skull line).
-- **Light 3, tail smack (approved):** impact pose from `tools/atomotitan_s2_tailswing.py --pivot 92 --split 86 --hipy 150 --tail-top 143
-  --stub 70` (frame 6), rump rounded with `tools/atomotitan_s2_rump.py --cx 92 --cy 162 --rx 14 --ry 18 --cut 86`. The lowest back plate
-  straddles the cut row (143 keeps most of it on the body; 157 leaves the tail's plates behind), so its sliced bottom is outlined to read
-  as the plate's edge. Wind-up: seed 4, base to the key, frames 1-2 (frame 3 painted an orange swoosh). Recovery: seed 1, key to base,
-  8 frames. Strip: rest, wind-up x2, impact x2, recovery x8: 13 frames at 20 fps, impact frame 3.
+- **Light 3, tail smack (approved, redrawn):** all PixelLab. Impact key: frame 4 of a free 8-frame "sweeps the long thick tail forward
+  under the body so the tail tip lashes out in front of the feet" from the x=20 base (seed 1): wide planted stance, the tail lashed out
+  long in front; its frames 2-3 are the swing in. Recovery: seed 1, key to the base, 8 frames. Strip: rest, swing x2, impact x2,
+  recovery x8: 13 frames at 20 fps, impact frame 3. (The first version's rigged pose, `atomotitan_s2_tailswing.py` with a sliced plate,
+  was replaced: "so much better".)
 - **Heavy, charged tail swing (approved):** all PixelLab (a rigged tail-raise was rejected: the tail hid behind the big plates, the
   rotated plates went sawtooth, the rig cut the back toes off and the slam was a hard cut). Raised key: the last frame of a free 8-frame
   "heaves the thick tail up high behind" (seed 2; its path spun him, so only that frame is kept). `heavyRear` 5 @10: seed 1, base to the
   key ("slowly lifts the thick tail up high behind the body"). `heavyHold` 4 @10: seed 1 strain loop. `heavySlam` 13 @16, impact frame 3:
-  seed 1 from the key to the tail smack's impact pose (the swing down and round), the impact pose x2, then light 3's recovery. Eyes via
+  seed 1 from the key to the redrawn tail smack's impact pose (the tail comes down, then whips round under him), the impact pose x2,
+  then light 3's recovery. Eyes via
   `fix_eye.py --radius 30`. The heavy hit lands on release, so the drawn smack trails it by 3/16 s (Stage 2's slam hits on frame 1).
 - **Plate glow:** the plates are rust-orange again, so `plateLayer` finds them as on Stages 1-2 and lights them crystal magenta; the pink
   crystal row is left as it is.
