@@ -152,3 +152,20 @@ Stage 2's recipe on the x=20 base (`AT3_LEFT`). No prompt says "beam"; every fra
   (153,104) (150,96).
 - `beam.gif`: charge (start to frame 3, charge loop), release, fire loop, an aim sweep, end, then the ranged shot. The magenta line is
   a stand-in from the mouth points; the game draws the real beam.
+
+## Atom Rave (awaiting approval)
+
+Stage 2's recipe on the x=20 base (`AT3_LEFT`), all PixelLab:
+- Crunch key (`ult-crunch-key.png`): image edit of the crouch hold's first frame shifted to x=20, cropped at row 88 (seed 1): "low on
+  its haunches, torso curled forward over its knees like a crunch, back arched high, head tucked down". Seed 2 put the snout on the
+  ground; 3-4 were taller.
+- `ult-charge.png` 9 @18: seed 1, base to the crunch key (seed 2 dropped in one frame, seed 3 painted specks).
+- `ult-roar.png` 4 @16, impact 3: crunch to the throw key. The first prompt jumped from the crouch to upright in one frame on every seed;
+  "rises step by step out of the crouch: first lifts the chest..." (seed 2, 8 frames) rises cleanly, cut to frames 4, 6, 7, 8.
+- `ult-pound.png` 4 @12: seed 1 tremble loop on the throw key.
+- `ult-settle.png` 5 @12: the approved throw strip's frames 4-7 (its way out, eyes already fixed) plus the base.
+- Eyes: template-matched from the base on charge 1-2 and from the throw key on roar 3 and pound; PixelLab's dull eye pixels
+  recoloured on charge 3-4 and roar 2.
+- Beams (`RAVE_BEAMS_S3`, frame px on the roar key, head thrown straight up): plates (92,150) (100,137) (112,124) (125,113) (140,112),
+  jaws (154,96) = the eye + (8,-7) aimed at -65, tail tip (50,168).
+- `rave.gif`: `tools/atomotitan_s3_rave_preview.py`, the strips with the game's plate glow, beams and final flare at the game's timing.
