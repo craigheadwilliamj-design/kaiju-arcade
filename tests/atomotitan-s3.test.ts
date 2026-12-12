@@ -43,7 +43,10 @@ test('Stage 3 bite grab and carry: own strips, a hold point per frame, carried i
  assert.match(a.carry.src,/atomotitan-s3-idle\.png/);assert.match(a.carryWalk.src,/atomotitan-s3-walk\.png/);
  for(const k of ['grab','carry','carryWalk']){assert.ok(a[k].bite,k);assert.equal((a[k] as any).hold.length,a[k].frames,k);}
 });
-const OWN=['idle','walk','run','dash','jumpRise','jumpAir','jumpLand','crouchDown','crouch','crouchUp','light1','light2','light3','heavyRear','heavyHold','heavySlam','pound','dive','slamLand','grab','carry','carryWalk'];
+test('Stage 3 throw: 8 frames @18 on the x=20 attack base',()=>{
+ const a=SPRITES.Atomotitan.stages![3].anims.throw;assert.match(a.src,/atomotitan-s3-throw\.png/);assert.equal(animDuration('Atomotitan','throw',3),8/18);assert.equal(a.anchor,20+128*142/256);
+});
+const OWN=['idle','walk','run','dash','jumpRise','jumpAir','jumpLand','crouchDown','crouch','crouchUp','light1','light2','light3','heavyRear','heavyHold','heavySlam','pound','dive','slamLand','grab','carry','carryWalk','throw'];
 test('Stage 3 plays Stage 2 strips (not Stage 1) for every move it has not drawn yet',()=>{
  const s2=SPRITES.Atomotitan.stages![2],s3=SPRITES.Atomotitan.stages![3];
  for(const a of Object.keys(s2.anims))if(!OWN.includes(a))assert.equal(s3.anims[a],s2.anims[a],a);

@@ -156,7 +156,8 @@ const ATOMOTITAN_S3:Form={width:120,borrow:true,anims:{...ATOMOTITAN_S2.anims,
   // carry and carryWalk reuse Stage 3's idle and walk; `hold` is the jaws, his eye + (3, 7) per frame.
   grab:{src:'assets/atomotitan-s3-grab.png',frames:9,fps:22,once:true,bite:true,...AT3_LEFT,hold:[[154,177],[154,177],[154,177],[154,177],[154,177],[153,170],[157,152],[157,129],[150,109]]},
   carry:{src:'assets/atomotitan-s3-idle.png',frames:8,fps:8,bite:true,...AT3_NATIVE,hold:[[187,109],[187,109],[187,108],[186,107],[185,106],[185,106],[186,107],[186,108]]},
-  carryWalk:{src:'assets/atomotitan-s3-walk.png',frames:24,fps:20,bite:true,...AT3_NATIVE,hold:[[188,112],[188,112],[188,111],[187,109],[186,107],[186,105],[186,105],[186,104],[186,106],[187,108],[188,111],[188,111],[188,112],[188,112],[188,110],[187,107],[186,105],[186,103],[186,102],[186,102],[186,105],[187,107],[188,110],[188,112]]}}};
+  carryWalk:{src:'assets/atomotitan-s3-walk.png',frames:24,fps:20,bite:true,...AT3_NATIVE,hold:[[188,112],[188,112],[188,111],[187,109],[186,107],[186,105],[186,105],[186,104],[186,106],[187,108],[188,111],[188,111],[188,112],[188,112],[188,110],[187,107],[186,105],[186,103],[186,102],[186,102],[186,105],[187,107],[188,110],[188,112]]},
+  throw:{src:'assets/atomotitan-s3-throw.png',frames:8,fps:18,once:true,...AT3_LEFT}}};
 // Sargathoth Stage 1 attack strips: generated from that base halved to 118px (PixelLab inputs cap at 256, so there is no room to shift
 // the full-size one for reach) and shifted to x=24. Scale is half the native one, so the mound draws at the same size as the idle.
 const SG1_LEFT={scale:118/256,anchor:24+128*118/256};

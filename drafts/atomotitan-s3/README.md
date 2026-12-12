@@ -103,10 +103,25 @@ All PixelLab, no rig (Stage 2's key was a tail rig):
 - Walk frame 9 was missing its eye (empty socket) in the approved walk; painted back at (184-185, 101).
 - `grab.gif`: base, grab, carry idle x2, carry walk, with a stand-in car at the hold points (the game draws the real prop).
 
-## Throw (awaiting review)
+## Throw (approved, in the game)
 
 `throw.png` 8 @18, `AT3_LEFT`, Stage 2's recipe. Key: PixelLab image edit of the x=20 base cropped at row 88 (seed 1), "head tossed
 sharply up and back, snout pointing up at the sky, jaws wide open, body leaning back" (no "throw"/"fling" words). In: seed 1 base to
 key, frames 1-4 (head dips on 1-2, whips up on 3, the toss on 4); seeds 2 and 3 were no better (3 never dipped). Its frame 3 painted
 detached swoosh arcs, removed with `remove_specks.py` (only that frame touched). Out: seed 1 key to base, frames 1-4. Eyes:
 `fix_eye.py` on frames 0 and 7, PixelLab's dull eye pixels recoloured on 1-4, its own on 5-6. `throw.gif`: carry idle, throw (the stand-in car leaves on the toss), base.
+
+## Climb (awaiting review)
+
+Stage 2's v3 method (he climbs face up, belly, hands and feet on the wall):
+- `climb.png` loop 8 @13, `AT3_NATIVE`: PixelLab /animate-with-skeleton-v3 from jump-air frame 0 at y=64, the Stage 2 climb poses as
+  they are (`tools/atomotitan_s3_climb_poses.py`; the Stage 2 joints fit the Stage 3 hang frame), seed 2, same action prompt. Every
+  frame's wall side reaches x 191-192 (seed 1 pushed 3px into the wall, seed 3 sat 1-2px off it). PixelLab kept the eye on all 8.
+- `climb-grab.png` 5 @20: seed 1, base to the loop's frame 0. Eyes: `fix_eye.py` on 1, dull eye pixels recoloured on 2-3.
+- `climb-punch.png` 8 @24, impact frame 5: cling, wind-up (seed 1 of a cling-to-cling punch, frames 1-4: far fist pulled back by the
+  head), the impact key (image edit of the cling, seed 1: fist driven straight into the wall at chest height, reaching x 201 like
+  Stage 2's 213), then seed 1 key-to-cling frames 2-3. The plain PixelLab punches never extended the arm.
+- `climb-mantle.png` 9 @20: seed 1, cling to the base (no ledge lines). Eyes: `fix_eye.py` on 7-8, dull pixels recoloured on 6.
+- Anchors as Stage 2 with Stage 3's scale: cling 191 - 24 x 142/120 = 162.6; grab eases 128.0 to 162.6; mantle eases 196.7 to 128.0
+  (`mantle()` moves the box 0.6 x 48 x 142/120 = 34.1 frame px onto the roof).
+- `climb.gif`: stand, grab, climb with a wall punch, mantle onto the roof, with the anchors applied.

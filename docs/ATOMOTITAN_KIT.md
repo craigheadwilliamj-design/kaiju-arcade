@@ -334,6 +334,9 @@ also keeps him clearly his own monster rather than a blue-beam lookalike. No oth
   own where it kept them, `fix_eye.py` on 1 and 8, dull ones recoloured on 2-3. `hold`: bite spot (154,177) on 0-4, then
   (153,170) (157,152) (157,129) (150,109). `carry`/`carryWalk` use Stage 3's idle and walk, `hold` = eye + (3, 7). Walk frame 9's
   missing eye was painted back at (184-185, 101).
+- **Throw (approved):** `throw` 8 @18, `AT3_LEFT`. Key: PixelLab image edit of the row-88 crop (seed 1), head tossed up and back,
+  jaws open (no "throw"/"fling" words). In: seed 1 base to key, frames 1-4 (dip, whip, toss); its detached swoosh arcs on frame 3
+  removed with `remove_specks.py`. Out: seed 1 key to base, frames 1-4. Eyes: `fix_eye.py` on 0 and 7, dull ones recoloured on 1-4.
 - **Plate glow:** the plates are rust-orange again, so `plateLayer` finds them as on Stages 1-2 and lights them crystal magenta; the pink
   crystal row is left as it is.
 
