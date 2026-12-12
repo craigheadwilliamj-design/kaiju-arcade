@@ -170,7 +170,14 @@ const ATOMOTITAN_S3:Form={width:120,borrow:true,anims:{...ATOMOTITAN_S2.anims,
   beamEnd:{src:'assets/atomotitan-s3-beam-end.png',frames:8,fps:14,once:true,...AT3_LEFT},
   beamCharge:{src:'assets/atomotitan-s3-beam-charge.png',frames:4,fps:10,...AT3_LEFT},
   beamAim:{src:'assets/atomotitan-s3-beam-aim.png',frames:4,fps:10,once:true,...AT3_LEFT,angles:[-30,0,20,35],mouth:[[159,124],[155,112],[153,104],[150,96]]},
-  rangedStand:{src:'assets/atomotitan-s3-ranged-stand.png',frames:13,fps:18,once:true,impact:5,...AT3_LEFT}}};
+  rangedStand:{src:'assets/atomotitan-s3-ranged-stand.png',frames:13,fps:18,once:true,impact:5,...AT3_LEFT},
+  // Atom Rave (drafts/atomotitan-s3/README.md): ultCharge sinks him into a crunch while the plates fill; ultRoar rises step by step
+  // and throws the head straight up, beams on impact frame 3 (the game's RAVE_BEAMS_S3); ultPound trembles; ultSettle is the throw's
+  // way out. `mouth` is the open jaws, the eye + (8, -7).
+  ultCharge:{src:'assets/atomotitan-s3-ult-charge.png',frames:9,fps:18,once:true,...AT3_LEFT},
+  ultRoar:{src:'assets/atomotitan-s3-ult-roar.png',frames:4,fps:16,once:true,impact:3,...AT3_LEFT,mouth:[[169,130],[182,130],[180,100],[154,96]]},
+  ultPound:{src:'assets/atomotitan-s3-ult-pound.png',frames:4,fps:12,...AT3_LEFT,mouth:[[154,96],[153,95],[154,96],[153,95]]},
+  ultSettle:{src:'assets/atomotitan-s3-ult-settle.png',frames:5,fps:12,once:true,...AT3_LEFT}}};
 // Sargathoth Stage 1 attack strips: generated from that base halved to 118px (PixelLab inputs cap at 256, so there is no room to shift
 // the full-size one for reach) and shifted to x=24. Scale is half the native one, so the mound draws at the same size as the idle.
 const SG1_LEFT={scale:118/256,anchor:24+128*118/256};

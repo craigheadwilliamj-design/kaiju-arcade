@@ -60,7 +60,13 @@ test('Stage 3 Fission Beam: own start (impact 3 = charge pose), charge, loop, en
  assert.equal(animImpact('Atomotitan','beamStart',3),3/14);assert.equal(animImpact('Atomotitan','rangedStand',3),5/18);
  assert.deepEqual((a.beamAim as any).angles,[-30,0,20,35]);assert.equal((a.beamAim as any).mouth.length,4);assert.equal((a.beamLoop as any).mouth.length,4);
 });
-const OWN=['idle','walk','run','dash','jumpRise','jumpAir','jumpLand','crouchDown','crouch','crouchUp','light1','light2','light3','heavyRear','heavyHold','heavySlam','pound','dive','slamLand','grab','carry','carryWalk','throw','climbGrab','climb','climbPunch','climbMantle','beamStart','beamLoop','beamEnd','beamCharge','beamAim','rangedStand'];
+test('Stage 3 Atom Rave: own charge, roar (impact 3), pound and settle inside anims, on the x=20 base',()=>{
+ const a=SPRITES.Atomotitan.stages![3].anims;
+ for(const [k,file,f,fps] of [['ultCharge','ult-charge',9,18],['ultRoar','ult-roar',4,16],['ultPound','ult-pound',4,12],['ultSettle','ult-settle',5,12]] as [string,string,number,number][]){
+  assert.match(a[k].src,new RegExp(`atomotitan-s3-${file}\\.png`),k);assert.equal(animDuration('Atomotitan',k,3),f/fps,k);assert.equal(a[k].anchor,20+128*142/256,k);}
+ assert.equal(animImpact('Atomotitan','ultRoar',3),3/16);assert.equal((a.ultRoar as any).mouth.length,4);assert.equal((a.ultPound as any).mouth.length,4);
+});
+const OWN=['idle','walk','run','dash','jumpRise','jumpAir','jumpLand','crouchDown','crouch','crouchUp','light1','light2','light3','heavyRear','heavyHold','heavySlam','pound','dive','slamLand','grab','carry','carryWalk','throw','climbGrab','climb','climbPunch','climbMantle','beamStart','beamLoop','beamEnd','beamCharge','beamAim','rangedStand','ultCharge','ultRoar','ultPound','ultSettle'];
 test('Stage 3 plays Stage 2 strips (not Stage 1) for every move it has not drawn yet',()=>{
  const s2=SPRITES.Atomotitan.stages![2],s3=SPRITES.Atomotitan.stages![3];
  for(const a of Object.keys(s2.anims))if(!OWN.includes(a))assert.equal(s3.anims[a],s2.anims[a],a);

@@ -153,7 +153,7 @@ Stage 2's recipe on the x=20 base (`AT3_LEFT`). No prompt says "beam"; every fra
 - `beam.gif`: charge (start to frame 3, charge loop), release, fire loop, an aim sweep, end, then the ranged shot. The magenta line is
   a stand-in from the mouth points; the game draws the real beam.
 
-## Atom Rave (awaiting approval)
+## Atom Rave (approved, in the game)
 
 Stage 2's recipe on the x=20 base (`AT3_LEFT`), all PixelLab:
 - Crunch key (`ult-crunch-key.png`): image edit of the crouch hold's first frame shifted to x=20, cropped at row 88 (seed 1): "low on

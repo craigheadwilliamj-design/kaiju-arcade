@@ -274,8 +274,8 @@ also keeps him clearly his own monster rather than a blue-beam lookalike. No oth
   `AT3_NATIVE={scale:142/256,anchor:57+128*142/256}`.
 - **Form:** `ATOMOTITAN_S3` in `src/presentation.ts`, `stages:{3:...}` on `SPRITES.Atomotitan`. `borrow` only reaches the base form
   (Stage 1, the low dinosaur), so the form spreads in `ATOMOTITAN_S2.anims` and overrides them: every move not drawn yet plays the
-  Stage 2 strip (with its own AT2 scale/anchor), and `borrow` covers anything Stage 2 lacks. Atom Rave uses `RAVE_BEAMS_S2` at
-  Stage 3 too (`raveS2` is stage >= 2) until Stage 3 has its own Ultimate.
+  Stage 2 strip (with its own AT2 scale/anchor), and `borrow` covers anything Stage 2 lacks. Atom Rave picks its beam table per
+  stage (`RAVE_SET`); Stage 3 uses its own `RAVE_BEAMS_S3` once its own roar strip is in (it is).
 - **Idle (approved):** an 8-frame PixelLab breathing loop at 8 fps (seed 0). Eye restored with `fix_eye.py --ref atomotitan-s3.png
   --region 88,118,165,205 --radius 8`, then `fill_pinholes.py`.
 - **Walk (approved):** a 24-frame PixelLab two-step cycle at 20 fps (seed 4, `--last` the base so it loops). Eye fixed as the idle
@@ -350,6 +350,12 @@ also keeps him clearly his own monster rather than a blue-beam lookalike. No oth
   stretched the neck, and the head-rotation rig sank his head into his shoulders looking up, so up is a free head-tilt animation from
   the key (seed 1, frames 1-2) and down a dip (seed 1, frame 8) then a chin tuck from there (seed 1, frame 1). Mouth points: start
   (155,112); loop (155,112) (154,111) (154,112) (153,111); aims (159,124) (155,112) (153,104) (150,96). No fire pixels in the art.
+- **Atom Rave (approved):** `ultCharge` 9 @18, `ultRoar` 4 @16 (impact 3), `ultPound` 4 @12, `ultSettle` 5 @12, all `AT3_LEFT`, all
+  PixelLab. Crunch key: image edit of the crouch hold shifted to x=20, cropped at row 88 (seed 1). Charge seed 1 base to crunch. Roar:
+  a step-by-step rise ("first lifts the chest...", seed 2, 8 frames) from the crunch to the throw key, cut to frames 4, 6, 7, 8 (the
+  plain prompt jumped up in one frame). Pound: seed 1 tremble on the throw key. Settle: the throw's frames 4-7 plus the base.
+  `mouth` = eye + (8, -7). Beams: `RAVE_BEAMS_S3` (plates (92,150) (100,137) (112,124) (125,113) (140,112), jaws (154,96) at -65,
+  tail tip (50,168)). Previewed with `tools/atomotitan_s3_rave_preview.py`.
 - **Plate glow:** the plates are rust-orange again, so `plateLayer` finds them as on Stages 1-2 and lights them crystal magenta; the pink
   crystal row is left as it is.
 
