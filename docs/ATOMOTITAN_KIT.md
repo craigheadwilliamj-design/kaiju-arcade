@@ -319,6 +319,17 @@ also keeps him clearly his own monster rather than a blue-beam lookalike. No oth
   key ("slowly lifts the thick tail up high behind the body"). `heavyHold` 4 @10: seed 1 strain loop. `heavySlam` 13 @16, impact frame 3:
   seed 1 from the key to the redrawn tail smack's impact pose (the tail comes down, then whips round under him), the impact pose x2,
   then light 3's recovery. Eyes via
-  `fix_eye.py --radius 30`. The heavy hit lands on release, so the drawn smack trails it by 3/16 s (Stage 2's slam hits on frame 1).
+  `fix_eye.py --radius 30`. The hit waits for the smack frame (see Heavy hit timing).
 - **Plate glow:** the plates are rust-orange again, so `plateLayer` finds them as on Stages 1-2 and lights them crystal magenta; the pink
   crystal row is left as it is.
+
+## Tail smack and heavy slam, redrawn on every stage (approved, in the game)
+
+Stage 3's PixelLab tail smack (a free tail-swing roll from the x=20 attack base for the impact key and swing, a PixelLab recovery to the
+base, a PixelLab slam from the heavy's raised key) replaced the rigged smack on Stages 1 and 2 as well; recipe and seeds in
+`drafts/atomotitan-tailsmack/README.md`. Every stage now plays `light3` 13 @20 and `heavySlam` 13 @16, both smacking on frame 3
+(Stage 1's light 3 was 12 @20, impact 2; both slams were a hard cut into the impact pose, impact 1).
+
+**Heavy hit timing:** Atomotitan's heavy no longer hits on key release. Releasing starts `heavySlam` and queues the strike, which lands
+on the slam's impact frame (3/16 s later), the same path Sargathoth's Undertow uses (`undertow` in `game.ts`). Stagger or death in that
+window drops the hit. Tested in `tests/atomotitan-heavy-timing.test.ts`.

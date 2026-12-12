@@ -96,7 +96,7 @@ const ATOMOTITAN_S2:Form={width:120,borrow:true,anims:{idle:{src:'assets/atomoti
   // heavy, charged tail swing (AT2_LEFT): rear to a rigged raised-tail club (tools/atomotitan_s2_tailraise.py, seed 1), a strain hold
   // from it, and the slam: a hard cut into the tail smack's impact pose held 4 frames, then its recovery (no in-betweens, no whip).
   heavyRear:{src:'assets/atomotitan-s2-heavy-rear.png',frames:5,fps:10,once:true,...AT2_LEFT},heavyHold:{src:'assets/atomotitan-s2-heavy-hold.png',frames:4,fps:10,...AT2_LEFT},
-  heavySlam:{src:'assets/atomotitan-s2-heavy-slam.png',frames:13,fps:16,once:true,impact:1,...AT2_LEFT},
+  heavySlam:{src:'assets/atomotitan-s2-heavy-slam.png',frames:13,fps:16,once:true,impact:3,...AT2_LEFT},
   // Fission Beam: start draws the head back jaws shut (impact frame 3), then throws them wide; charge holds the drawn-back pose; loop
   // shakes while it fires; end closes back to standing; aim is the key's head and neck rotated (tools/atomotitan_s2_headaim.py).
   beamStart:{src:'assets/atomotitan-s2-beam-start.png',frames:9,fps:14,once:true,impact:3,...AT2_LEFT,mouth:[162,105]},
@@ -1188,9 +1188,9 @@ export const SPRITES:Record<string,Form&{stages?:Record<number,Form>}>={
   crouchDown:{src:'assets/atomotitan-s1-crouch-down.png',frames:6,fps:22,once:true,...AT1_NATIVE},crouch:{src:'assets/atomotitan-s1-crouch.png',frames:4,fps:6,...AT1_NATIVE},
   crouchUp:{src:'assets/atomotitan-s1-crouch-up.png',frames:6,fps:22,once:true,...AT1_NATIVE},
   light1:{src:'assets/atomotitan-s1-light1.png',frames:8,fps:20,once:true,impact:4,...AT1_LEFT},light2:{src:'assets/atomotitan-s1-light2.png',frames:12,fps:24,once:true,impact:4,...AT1_LEFT},
-  light3:{src:'assets/atomotitan-s1-light3.png',frames:12,fps:20,once:true,impact:2,...AT1_LEFT},
+  light3:{src:'assets/atomotitan-s1-light3.png',frames:13,fps:20,once:true,impact:3,...AT1_LEFT},
    heavyRear:{src:'assets/atomotitan-s1-heavy-rear.png',frames:5,fps:10,once:true,...AT1_LEFT},heavyHold:{src:'assets/atomotitan-s1-heavy-hold.png',frames:4,fps:10,...AT1_LEFT},
-   heavySlam:{src:'assets/atomotitan-s1-heavy-slam.png',frames:13,fps:16,once:true,impact:1,...AT1_LEFT},
+   heavySlam:{src:'assets/atomotitan-s1-heavy-slam.png',frames:13,fps:16,once:true,impact:3,...AT1_LEFT},
    // Fission Beam: start into the jaws-wide firing pose (impact = the charge frame: head drawn back, held while L charges), a recoil loop
    // while it fires, end back to standing. `mouth` is where the beam leaves.
    beamStart:{src:'assets/atomotitan-s1-beam-start.png',frames:9,fps:14,once:true,impact:3,...AT1_LEFT,mouth:[178,129]},beamLoop:{src:'assets/atomotitan-s1-beam-loop.png',frames:4,fps:16,...AT1_LEFT,mouth:[[178,129],[177,129],[174,129],[176,129]]},

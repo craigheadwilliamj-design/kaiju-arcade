@@ -1,4 +1,4 @@
-# Atomotitan Stage 1 and 2 tail smack, redrawn in the Stage 3 style (awaiting review)
+# Atomotitan Stage 1 and 2 tail smack, redrawn in the Stage 3 style (approved, in the game)
 
 All PixelLab, no rig, the same recipe as the approved Stage 3 v2 smack:
 - Impact key: a free 8-frame "sweeps the long thick tail forward under the body so the tail lashes out ... in front of the feet" from

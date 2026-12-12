@@ -349,7 +349,7 @@ type Wave={x:number,vx:number,life:number,max:number,damage:number,hits:Set<obje
 let tremor:{t:number,dir:number}|null=null;
 let poundDue:{t:number,strike:Strike}|null=null;
 // Sargathoth's Undertow: the heavy lands on the crash frame of the slam strip, not at release.
-let undertow:{t:number,strike:Strike}|null=null;
+let undertow:{t:number,strike:Strike}|null=null; // a heavy hit waiting for its slam's impact frame (Sargathoth's Undertow, Atomotitan's tail swing)
 // Kaiban's Debris Shotgun: the scoop waiting for its fling frame, and the rock chunks in flight (ballistic, stop on first hit).
 let debris:{t:number,dir:number}|null=null;
 type Rock={x:number,y:number,vx:number,vy:number,life:number,damage:number,knockback:number,spin:number,size:number,meteor?:boolean,ult?:boolean,bounces?:number};
@@ -3639,7 +3639,8 @@ function performStrike(strike:Strike|null,late=false){
  const w=bodyWidth(),h=bodyHeight(),y=player.y+h*.45;
  // Sargathoth on the ground: Undertow. The wave crests, then crashes; the hit and the surge leave on the crash frame.
  const undertowing=kind==='heavy'&&activeKaiju==='Sargathoth'&&player.grounded&&!clingTo;
- if(undertowing&&!late){const t=animImpact(activeKaiju,'heavySlam',combat.stage);if(t>0){undertow={t,strike};return;}}
+ // Atomotitan's heavy is a drawn tail swing: the hit waits for the smack frame (heavySlam's impact), like the Undertow's crash.
+ if((undertowing||kind==='heavy'&&activeKaiju==='Atomotitan'&&!clingTo)&&!late){const t=animImpact(activeKaiju,'heavySlam',combat.stage);if(t>0){undertow={t,strike};return;}}
  if(undertowing){const grow=Math.sqrt(scale(combat)),life=SARG.surgeRange*grow/SARG.surgeSpeed;
   waves.push({x:player.x+w/2+player.face*w*.6,vx:player.face*SARG.surgeSpeed,life,max:life,damage:damage*SARG.surgeDamage,hits:new Set(),ult:false,size:B.tremorSize*grow,knockback:B.tremorKnockback});
   if(strike.charge/B.maxCharge>=SARG.undertowSnareCharge)for(let i=0;i<SARG.undertowSnares;i++)placeSnare(player.x+w/2+player.face*(w*.6+(i+1)*SARG.undertowSnareSpacing*scale(combat)));}

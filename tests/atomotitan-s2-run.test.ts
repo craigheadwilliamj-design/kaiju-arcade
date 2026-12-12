@@ -29,7 +29,7 @@ test('Stage 2 form registers its own heavy (rear 5 @10, hold 4 @10, slam 13 @16 
  const s2=SPRITES.Atomotitan.stages![2];
  for(const [a,f,fps] of [['heavyRear',5,10],['heavyHold',4,10],['heavySlam',13,16]] as [string,number,number][]){
   assert.match(s2.anims[a]?.src??'',/atomotitan-s2-heavy-/,a);assert.equal(animDuration('Atomotitan',a,2),f/fps,a);}
- assert.equal(animImpact('Atomotitan','heavySlam',2),1/16);
+ assert.equal(animImpact('Atomotitan','heavySlam',2),3/16);
 });
 test('Stage 2 form registers its own Fission Beam with mouth points',()=>{
  const s2=SPRITES.Atomotitan.stages![2];
