@@ -109,5 +109,4 @@ All PixelLab, no rig (Stage 2's key was a tail rig):
 sharply up and back, snout pointing up at the sky, jaws wide open, body leaning back" (no "throw"/"fling" words). In: seed 1 base to
 key, frames 1-4 (head dips on 1-2, whips up on 3, the toss on 4); seeds 2 and 3 were no better (3 never dipped). Its frame 3 painted
 detached swoosh arcs, removed with `remove_specks.py` (only that frame touched). Out: seed 1 key to base, frames 1-4. Eyes:
-`fix_eye.py` on 0 and 7 (as frames 4 and 8 of the strip: 0-based 0 and 7), PixelLab's dull eye pixels recoloured on 1-4, its own
-on 5-6. `throw.gif`: carry idle, throw (the stand-in car leaves on the toss), base.
+`fix_eye.py` on frames 0 and 7, PixelLab's dull eye pixels recoloured on 1-4, its own on 5-6. `throw.gif`: carry idle, throw (the stand-in car leaves on the toss), base.
