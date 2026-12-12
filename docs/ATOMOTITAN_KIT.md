@@ -320,6 +320,10 @@ also keeps him clearly his own monster rather than a blue-beam lookalike. No oth
   seed 1 from the key to the redrawn tail smack's impact pose (the tail comes down, then whips round under him), the impact pose x2,
   then light 3's recovery. Eyes via
   `fix_eye.py --radius 30`. The hit waits for the smack frame (see Heavy hit timing).
+- **Stomp (approved):** `pound`, 13 frames at 16 fps, `AT3_NATIVE`, impact frame 8: PixelLab seed 4 (12 frames) from the crouch hold's
+  first frame to the base; rises (1-4), lifts the front foot high (5-7), stamps on 8, settles. PixelLab buried the foot in a dust puff on
+  8 and streaked dust on 9: specks removed (max 60) and frame 10's planted foot grafted onto 8 (+3px) and 9 (+2px). Eyes via `fix_eye.py`
+  on 2-12. Bottom-aligned, pinholes filled.
 - **Plate glow:** the plates are rust-orange again, so `plateLayer` finds them as on Stages 1-2 and lights them crystal magenta; the pink
   crystal row is left as it is.
 

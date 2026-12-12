@@ -28,7 +28,11 @@ test('Stage 3 form registers its own heavy (rear 5 @10, hold 4 @10, slam 13 @16 
   assert.match(s3.anims[a]?.src??'',new RegExp(`atomotitan-s3-${file}\\.png`),a);assert.equal(animDuration('Atomotitan',a,3),f/fps,a);assert.equal(s3.anims[a].anchor,20+128*142/256,a);}
  assert.equal(animImpact('Atomotitan','heavySlam',3),3/16);
 });
-const OWN=['idle','walk','run','dash','jumpRise','jumpAir','jumpLand','crouchDown','crouch','crouchUp','light1','light2','light3','heavyRear','heavyHold','heavySlam'];
+test('Stage 3 stomp: 13 frames @16 on the native base, the foot lands on frame 8',()=>{
+ const p=SPRITES.Atomotitan.stages![3].anims.pound;assert.match(p.src,/atomotitan-s3-stomp\.png/);assert.equal(animDuration('Atomotitan','pound',3),13/16);
+ assert.equal(animImpact('Atomotitan','pound',3),8/16);assert.equal(p.anchor,57+128*142/256);
+});
+const OWN=['idle','walk','run','dash','jumpRise','jumpAir','jumpLand','crouchDown','crouch','crouchUp','light1','light2','light3','heavyRear','heavyHold','heavySlam','pound'];
 test('Stage 3 plays Stage 2 strips (not Stage 1) for every move it has not drawn yet',()=>{
  const s2=SPRITES.Atomotitan.stages![2],s3=SPRITES.Atomotitan.stages![3];
  for(const a of Object.keys(s2.anims))if(!OWN.includes(a))assert.equal(s3.anims[a],s2.anims[a],a);

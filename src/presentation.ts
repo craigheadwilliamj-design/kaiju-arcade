@@ -149,7 +149,8 @@ const ATOMOTITAN_S3:Form={width:120,borrow:true,anims:{...ATOMOTITAN_S2.anims,
   light1:{src:'assets/atomotitan-s3-light1.png',frames:8,fps:20,once:true,impact:4,...AT3_LEFT},light2:{src:'assets/atomotitan-s3-light2.png',frames:12,fps:24,once:true,impact:8,...AT3_LEFT},
   light3:{src:'assets/atomotitan-s3-light3.png',frames:13,fps:20,once:true,impact:3,...AT3_LEFT},
   heavyRear:{src:'assets/atomotitan-s3-heavy-rear.png',frames:5,fps:10,once:true,...AT3_LEFT},heavyHold:{src:'assets/atomotitan-s3-heavy-hold.png',frames:4,fps:10,...AT3_LEFT},
-  heavySlam:{src:'assets/atomotitan-s3-heavy-slam.png',frames:13,fps:16,once:true,impact:3,...AT3_LEFT}}};
+  heavySlam:{src:'assets/atomotitan-s3-heavy-slam.png',frames:13,fps:16,once:true,impact:3,...AT3_LEFT},
+  pound:{src:'assets/atomotitan-s3-stomp.png',frames:13,fps:16,once:true,impact:8,...AT3_NATIVE}}};
 // Sargathoth Stage 1 attack strips: generated from that base halved to 118px (PixelLab inputs cap at 256, so there is no room to shift
 // the full-size one for reach) and shifted to x=24. Scale is half the native one, so the mound draws at the same size as the idle.
 const SG1_LEFT={scale:118/256,anchor:24+128*118/256};

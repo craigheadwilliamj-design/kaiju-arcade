@@ -68,7 +68,7 @@ The rigged impact pose (rotated tail, sliced plate) is replaced with one PixelLa
   round under him), the impact x2, the same recovery.
 - Eyes via `fix_eye.py --radius 30` on every frame. Previews: `light3-v2.gif`, `heavy-v2.gif` (rest, heave, strain x3, slam, rest).
 
-## Stomp (awaiting review)
+## Stomp (approved, in the game)
 
 `stomp.png` 13 @16, `AT3_NATIVE`, **impact frame 8** (Stage 2's timing): PixelLab seed 4, 12 frames from the crouch hold's first frame
 to the base ("rises up out of the crouch, lifts the near hind foot high, then stamps it down hard onto the ground, then settles into
@@ -76,3 +76,16 @@ standing"). He rises (1-4), lifts the front foot high (5-7), stamps on 8, settle
 flat after the stamp). PixelLab buried the stamping foot in a dust puff on 8 and streaked dust round it on 9: specks removed (max 60)
 and frame 10's clean planted foot grafted onto 8 (+3px) and 9 (+2px) to line up with each leg. Eyes via `fix_eye.py` on 2-12 (0 is the
 crouch hold as it is; 1 kept PixelLab's eye). Bottom-aligned, pinholes filled. `stomp.gif`: crouch hold, stomp, base.
+
+## Butt slam (awaiting review)
+
+All PixelLab, no rig (Stage 2's key was a tail rig):
+- `dive.png` 4 @24, `AT3_NATIVE`: a free 8-frame "in mid-air leans back into a sitting pose, curls the thick tail forward underneath the
+  body like a spring seat, legs tucked up in front, dropping seat-first" from the jump's hang frame lifted 40px (as Stage 2), seed 3,
+  frames 2/4/6/8: he tips back and ends sat on the tail curled under him, legs out front. Seeds 1, 2 and 4 balled him up.
+- `slam-land.png` 8 @16, `AT3_NATIVE`: that seat pose set on the ground, then seed 4 to the base ("rocks forward off the curled tail,
+  swings the legs down under the body, plants both feet, then pushes up to standing while the tail uncurls out behind"), frames
+  0, 2-8. The first landing prompt ("thuds down seat-first ... stands up", seeds 1-3) sat still and snapped up in one frame.
+- Eyes: PixelLab kept them on dive 0-3 and landing 0-4 (1px ones widened to 2px); `fix_eye.py` on landing 5-7. Its pastes on the
+  seated frames landed on the thigh, so those use the raw art.
+- `butt-slam.gif`: base, jump, hang, dive, the seated drop, landing, base.
