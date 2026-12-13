@@ -33,10 +33,23 @@ Status: **design in progress; nothing built, no art.** He's Tokyo's final boss (
 4. **The boots.** How long does a full tank last? (In the air: Ranged only, settled.) Does the fuel refill on the ground on its own, or from something?
 5. **The cannon.** Does it really cut through every building across the screen, or stop at the first one? Planted only, or can he fire it from the air?
 6. **The other slots (settled).** Pound, dive and grab as proposed; he climbs normally.
-7. **Stages.** Three forms like everyone else (with the boots, missiles or cannon coming online by stage?), or one machine that upgrades?
-8. **Water.** He's steel: does he sink and walk the bottom like Sargathoth, swim, or fly over it?
+7. **Stages (settled).** Three stages that work exactly like everyone else's (size, stats, `stage`, crystals, caps, the Act growth curve), presented as **Mark I, Mark II and Mark III** upgrades rather than evolutions. See "Marks" below.
+8. **Water (settled).** He swims (`water:'swim'`), propelling himself through the water on his thrusters. See "Water" below.
 9. **Ratings, colour and ending title.** Damage / Speed / Resistance / Range, his accent colour (gunmetal with crystal magenta from the reactor?), and his ending title.
 10. **Art.** A designer render first, keyed with `tools/key_render.py`, then strips in PixelLab with preview GIFs and approval before anything is registered, as for every kaiju. For the Tokyo boss, one boss-sized form is enough to start.
+
+## Marks (settled)
+
+- **Three stages, shown as upgrades.** Mechanically they're the same three stages every kaiju has: the same scale, stats, crystal growth, caps and soft floors. Only the presentation changes: he's refitted, not mutated.
+- **Labels.** Where the game says stage, he says Mark: the HUD's `STAGE 0n` reads `MARK I` / `MARK II` / `MARK III`, and the stage-up action text (`EVOLUTION · STAGE n` in `src/game.ts`, where a crystal lifts the stage) reads `UPGRADE · MARK II`. Route every stage label through one helper (`stageLabel(kaiju, stage)` in `src/presentation.ts`) so nothing prints a bare stage number for him.
+- **The stage-up effect.** Proposed: the usual crystal burst, plus sparks and a flash of welding light, so it reads as a refit. Draw-only.
+- **Art.** Each Mark is its own form (`stages[n]`, like every kaiju), drawn as the same machine upgraded: more armour plate, bigger guns and pods, a larger reactor. Mark I could be visibly a prototype (exposed frame, fewer plates).
+
+## Water (settled)
+
+- **He swims.** Roster `water:'swim'` with the other swimmers (`SWIM.speeds` gets an entry; proposed on the fast side, near Atomotitan's .62, since he's driven by thrusters).
+- **Barely an animation.** Proposed: the swim stand-in every swimmer already uses (the idle or walk strip sunk to the shoulders with a bob), plus a thruster wake drawn by the game behind him: a churn of white water and bubbles. No new strip needed.
+- **The boots and water.** Open: can he fly up out of the water on the boots (a lift-off instead of a breach), and does fuel refill while he's swimming?
 
 ## Rearming (settled; numbers and list provisional)
 
