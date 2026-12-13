@@ -1,6 +1,6 @@
 # Tokyo rework plan (campaign redesign, city 7, the last)
 
-**Status: draft for review.** Nothing is built. **The user settled the final boss: MechaKaiban**, a machine built by the military in Kaiban's image. He'll be playable eventually, with a kit the user is designing; for now he's a boss and a Free Play rival only. Tokyo is the last city, so the "next city's kaiju" rule had nothing to point at (HK open question 15). Instead the campaign ends against humanity's answer to the kaiju. The other fixed decisions are proposals; the open questions take their defaults unless the user says otherwise.
+**Status: draft for review.** Nothing is built. **The user settled the final boss: MechaKaiban**, a machine built by the military in Kaiban's image. He'll be playable eventually (his kit: `docs/MECHAKAIBAN_KIT.md`); for now he's a boss and a Free Play rival only. Tokyo is the last city, so the "next city's kaiju" rule had nothing to point at (HK open question 15). Instead the campaign ends against humanity's answer to the kaiju. The other fixed decisions are proposals; the open questions take their defaults unless the user says otherwise.
 
 Tokyo gets the treatment the other six cities got: nine route levels plus one secret level in three acts, its own playable kaiju and boss, per-level growth, and one new opt-in mechanic per level (a `BlockDef` field or config block). Today it is the five original districts: Shinjuku District, Chuo Corridor, Crystal Heart, Tokyo Final Offensive and Atomotitan Arena (4/6/8/8/4 screens, the elevated railway on blocks 1, 2 and 4). Its twist is the quake-proof tower (`quakeHeight`/`quakeBreak`/`quakeKeep`/`swaySeconds` in `TWISTS`, style `'tyo'`), plus rain on the mood.
 
@@ -11,7 +11,7 @@ Tokyo gets the treatment the other six cities got: nine route levels plus one se
 - **Boss: MechaKaiban (settled).** Tokyo sets `boss:'MechaKaiban'`.
   - **He's new.** He isn't in `ROSTER` or `KAIJU`, has no art and no kit. He needs a designer render keyed the usual way, boss strips, and `MECHAKAIBAN_BOSS` in `src/config.ts` with a `mecha` branch in `src/rival.ts`.
   - **Playable later, Free Play rival now (settled).** He'll join the roster as a playable kaiju once his player kit is designed (the user has ideas for it). Until then he's a rival-only identity: the Tokyo boss in the campaign, and a Free Play rival once Tokyo is conquered. Selection, endings and the gallery stay at seven for now. Build the identity so that promoting him to `ROSTER`/`KAIJU` later is adding an entry, not a rewrite.
-  - **His kit comes from the user.** Every other boss kit is the player's kit turned on the kaiju, so his boss kit waits on the user's kit ideas. The moves under level 9 (Kaiban's kit built in steel: missile spray, rocket fist, thruster Stampede, crystal cannon and the beam lock) are placeholders to be replaced or kept once the user's kit is in.
+  - **His kit is the user's** (`docs/MECHAKAIBAN_KIT.md`): normal melee, tap Ranged for the arm miniguns, hold Ranged to lock and fire a missile from a payload of 4 per block, hold Jump for rocket boots on a fuel gauge, and a chest beam cannon Ultimate that fires a massive Fission Beam straight across the screen. Every other boss kit is the player's kit turned on the kaiju, and his is too (level 9).
   - **Beating him unlocks no kaiju** for now. Conquering Tokyo is the campaign's end: the ending and gallery for the run's kaiju, as now. When he becomes playable, conquering Tokyo is the natural unlock.
   - Tokyo's arena stops being Atomotitan's. `ATOMOTITAN_BOSS` stays as it is (Central and Free Play). Free Play's rival default follows the city's boss (PR #204), so Tokyo would default to MechaKaiban once he's a valid rival (open question 1).
 - **Nine route levels plus one secret level**, on the shared growth curve:
@@ -121,19 +121,19 @@ Each heading gives screens / kind / growth `startStage-cap(capLift)` / military 
 **9. Tokyo Tower** (6 / boss / 3-3 / tier 5)
 - **The approach:** two screens through Shiba Park and the temple grounds below the tower, the army's last push, in the rain.
 - **The arena:** the foot of Tokyo Tower (`TOKYO TOWER|lattice`) with the city lit up behind. When the kaiju crosses the wake line the helicopters lower MechaKaiban in on cables and drop him.
-- **His fight (the boss kit card; placeholder until the user's kit is in):** Kaiban's kit, built in steel, picked by range like the other bosses:
-  - **Up close:** heavy steel punches (the shared melee, harder), and he can't be grabbed.
-  - **Mid range:** the **missile spray**, the counterpart of Kaiban's rock shotgun: a telegraph as the shoulder pods open, then a fan of missiles. The beam can shoot them down.
-  - **Far:** the **rocket fist**: a forearm fired on its own thrust that flies back to him. Hit it out of the air and he's one-armed until it's rebuilt.
-  - **The thruster Stampede:** Kaiban's head-down charge with rockets on its back: a longer lane, faster, wrecking every building in it, then winded while the thrusters cool. That's the opening.
-  - **The crystal cannon:** his chest reactor fires a beam made from the same crystal as Atomotitan's. If Atomotitan's beam meets it, they **lock**: a beam struggle where the plate charge each side brings decides who pushes through, and the loser takes the winner's beam.
-- **Breaks: win the lock.** Each break needs his health down to the break fraction **and** a beam lock won. Whichever lands second triggers the break, the counterpart of the Tour Eiffel's legs, the Opera House's holdfast and Central's feeders. Each break strips armour (the shoulder pods, an arm's plating, the chest cover), so he looks it.
-  - **The tower.** The lattice is the arena's centrepiece and the best cover. At the last break a missed cannon shot cuts its legs and it comes down across the arena.
-  - **Charge for the lock.** Going into a lock with empty plates loses it, so the fight is about building charge on his escorts and the buildings between cannon shots.
-  - **Other kaiju (Free Play).** Only Atomotitan has a beam to lock with. For anyone else, a heavy hit on the reactor while the cannon is charging counts as winning the lock (it's knocked off line and backfires).
-- **Reuses:** the `finale` machinery (`wake`, `breaks`), `KAIBAN_BOSS` as the starting point, the Fission Beam (`tickBeam`, `fireBeam`, `drawBeam`), the lattice landmark, the helicopters.
+- **His fight (the boss kit card):** his own kit (`docs/MECHAKAIBAN_KIT.md`) turned on the kaiju, picked by range like the other bosses:
+  - **Up close:** the hydraulic punch combo and the piston haymaker. He can't be grabbed.
+  - **Mid range:** minigun bursts. They stop at the first building but chew at it, so cover wears away the longer you hide behind it.
+  - **Missile locks:** a reticle settles on the kaiju (the telegraph), then one missile comes up out of the pod and homes in. He has the same **4-missile payload** as the player, reloaded at each break, so the pips on his pod say how many are left. The Fission Beam can shoot a missile down.
+  - **Rocket boots:** he takes off to reposition and fight from the air (minigun and missiles), the way Myrmex holds a post, until the fuel runs out and he has to land. Landed with an empty tank is the opening.
+  - **The chest beam cannon:** a massive Fission Beam straight across the screen, through every building in its line. It's what he fires at each break (below), so cover doesn't save you from it.
+- **Breaks: beat the cannon.** When his health reaches a break fraction it stops there: he lands, plants, the chest plates open and the reactor charges. The break happens when the cannon is beaten. If it fires instead, the kaiju takes it, he vents, and he tries again a little later. Each break strips armour (the shoulder pod, an arm's plating, the chest cover), so he looks it.
+  - **Atomotitan locks it.** His Fission Beam meeting the charging cannon locks the two beams: a struggle where the plate charge each side brings decides who pushes through, and the loser takes the winner's beam. Going into a lock with empty plates loses it, so the fight is about building charge on his escorts and the buildings between breaks.
+  - **Anyone else (Free Play)** beats it with a heavy hit on the reactor while it charges: it's knocked off line and backfires.
+  - **The tower.** The lattice is the arena's centrepiece. At the last break the cannon cuts its legs, whoever wins the lock, and it comes down across the arena.
+- **Reuses:** the `finale` machinery (`wake`, `breaks`), the Fission Beam (`tickBeam`, `fireBeam`, `drawBeam`), `MYRMEX_BOSS`'s post-and-hover logic for the boots, the lattice landmark, the helicopters.
 - **Finale:** no `retreats`. At 0 health the reactor fails and he topples. `conquerCity` conquers Tokyo, and the campaign's ending plays for the run's kaiju.
-- **New:** **MechaKaiban's boss kit** (its own card) and **a beam-lock finale**, an opt-in `finale.lock` break condition. Tests: HP alone never breaks, a won lock alone never breaks, both together do in either order, a lost lock damages the kaiju, the heavy-hit fallback works for a kaiju without a beam, and no other finale picks any of it up.
+- **New:** **MechaKaiban's boss kit** (its own card) and **a cannon finale**, an opt-in `finale.cannon` break condition. Tests: his health holds at a break fraction until the cannon is beaten; a won lock breaks him; a lost lock damages the kaiju and he tries again; a heavy hit on the reactor breaks him for a kaiju without a beam; the payload reloads at each break; and no other finale picks any of it up.
 
 ### Secret: Sumida River Fireworks (5 / district / 3-3 / tier 5, `secret:true`, `after:'The Shinkansen line'`)
 
@@ -149,10 +149,10 @@ Each heading gives screens / kind / growth `startStage-cap(capLift)` / military 
 
 ## Open questions
 
-1. **MechaKaiban's kit (settled in part).** He'll be playable eventually; for now he's the Tokyo boss and a Free Play rival only. The user has ideas for his kit. Open: the kit itself, whether he has stages like the others (three forms, or one machine that upgrades), his ending title, and whether the beam lock and the level 9 moves survive.
-2. **His art.** Needs a designer render (Kaiban's shape in armour plate, crystal reactor in the chest, magenta glow to match the crystal palette, or a colour of his own?), keyed with `tools/key_render.py`, then boss strips in PixelLab: idle, walk, punch, missile spray, rocket fist (fired and one-armed), thruster Stampede, cannon, damaged forms per break, the topple. Same rule as every strip: preview GIFs and approval before anything is registered. One form, boss-sized, no stages.
+1. **MechaKaiban's kit (core settled).** He'll be playable eventually; for now he's the Tokyo boss and a Free Play rival only. The user's core kit is in `docs/MECHAKAIBAN_KIT.md`: normal melee, tap Ranged for the miniguns, hold Ranged to lock a missile (4 per block), hold Jump for the rocket boots on a fuel gauge, and the chest beam cannon as the Ultimate. The rest (the missing move slots, stages, water, ratings, the ending title) is open there.
+2. **His art.** Needs a designer render (Kaiban's shape in armour plate, crystal reactor in the chest, magenta glow to match the crystal palette, or a colour of his own?), keyed with `tools/key_render.py`, then boss strips in PixelLab: idle, walk, the punch combo, the haymaker, minigun fire, the missile launch from the pod, take-off, flight and landing on the boots, the chest cannon (open, charge, fire), damaged forms per break, the topple. Same rule as every strip: preview GIFs and approval before anything is registered. One boss-sized form to start; stages wait on his player kit.
 3. **The walkers' art.** A new unit. Proposed: drawn by the game (geometric, like the other units), with a Kaiban silhouette. Or small strips from the MechaKaiban render.
-4. **The break condition.** Proposed: HP fraction plus a won beam lock. Simpler alternative: HP fractions only, with the lock as a damage move.
+4. **The break condition.** Proposed: his health holds at each break fraction until the chest cannon is beaten (Atomotitan locks it, anyone else heavy-hits the reactor). Simpler alternative: HP fractions only, with the cannon as a damage move.
 5. **Boss arena.** Proposed: the foot of Tokyo Tower, so the lattice can fall. Alternatives: the Odaiba waterfront with the project's base in the bay (bookends the city, but level 1 is there), or Shibuya crossing (the screens and the crowd, no landmark to fall).
 6. **How much rain.** Proposed: levels 1, 6 and 9. Rain makes the night city read as Tokyo but halves fire.
 7. **The secret.** Proposed: the Sumida fireworks. Alternatives: Hakone and Mount Fuji off the west end of the Shinkansen (hot springs, the volcanic vents at Owakudani, the ropeway), or the project's test range in the foothills (walkers on a firing range, the prototype MechaKaiban half-built in its gantry: a preview of the boss).
@@ -169,9 +169,9 @@ Each heading gives screens / kind / growth `startStage-cap(capLift)` / military 
 3. **Resonance:** `RESONANCE` on quake-proof towers, opt-in per level (so `tyo-classic`'s towers don't change).
 4. **Act 1:** Odaiba (`floodgates`), Shimbashi (`arches`, `art:'kidotai'`), Akihabara (`electric`, the crystal).
 5. **Act 2:** Shibuya (`scramble`), Shinjuku (resonance, `art:'tocho'`), the Shinkansen line (`SHINKANSEN`, the crystal, two exits).
-6. **MechaKaiban's art and boss kit:** the render, the strips (question 2), `MECHAKAIBAN_BOSS`, the `mecha` branch of `src/rival.ts`, built from the user's kit (question 1). Waits on that kit. His player kit is a later, separate plan (`docs/MECHAKAIBAN_KIT.md`).
+6. **MechaKaiban's art and boss kit:** the render, the strips (question 2), `MECHAKAIBAN_BOSS`, the `mecha` branch of `src/rival.ts`, built from his kit (`docs/MECHAKAIBAN_KIT.md`): punches, minigun, missile locks with the 4-missile payload, the boots, the chest cannon. His player kit (making him playable) is a later, separate card.
 7. **Act 3 levels 7–8:** Asakusa (`mast`), Ichigaya (`floodway`, `art:'ichigaya'`, the launch).
-8. **Tokyo Tower:** the boss level, `finale.lock`, the drop-in, the falling lattice, the ending.
+8. **Tokyo Tower:** the boss level, `finale.cannon`, the drop-in, the falling lattice, the ending.
 9. **The secret:** `FIREWORKS`, the festival.
 
-Order: card 1 first. Then 2, 3, 6 and 9 in parallel. Card 6 is the long pole (the kit, then the art), so settle the kit and start the render early. Card 8's break condition depends on what the kit has (a beam to lock with, or not). Card 4 needs 2 (state 1). Card 5 needs 2 and 3. Card 7 needs 2. Card 8 needs 2, 6 and 7.
+Order: card 1 first. Then 2, 3, 6 and 9 in parallel. Card 6 is the long pole (the kit, then the art), so start the render early. Card 6 builds from `docs/MECHAKAIBAN_KIT.md`; its open questions (the minigun, the lock, the boots, the cannon) need answers before the boss kit is tuned. Card 4 needs 2 (state 1). Card 5 needs 2 and 3. Card 7 needs 2. Card 8 needs 2, 6 and 7.
