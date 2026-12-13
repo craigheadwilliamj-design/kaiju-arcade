@@ -1559,3 +1559,24 @@ export const LOCK = {first:8,every:16,retry:7,side:1,paint:2.4,blockBreak:.5,hol
 // `rhythm` instead; each tick of a sustained beam or flame on it adds `tick`. Out of sway the meter bleeds `decay` a second. Full, its dampers fail
 // (`DAMPERS FAILED`): the next blow or tick lands in full, whatever its size, and brings it down. A tower whose dampers failed stays failed.
 export const RESONANCE = {hit:.12,rhythm:.25,tick:.04,decay:.1};
+
+// Tokyo card 4, Act 1 (all opt-in per level; docs/TYO_REWORK.md levels 1-3).
+// Odaiba's flood gates (BlockDef `floodgates`, buildings with deco 'floodgate'): steel gates holding back the bay. Closed, a gate is a wall
+// (`gate` w x h, hp). Broken, the bay pours through: the water spreads both ways along the street at `flood.spread` px/s up to `flood.reach` px
+// each side, `flood.depth` px deep, for `flood.life` s (draining over the last `flood.drain`). Every `flood.tick` s whatever is in it is washed
+// away from the gate: a ground troop or vehicle takes `flood.damage` (x`flood.heavy` for a heavy one, mass 3 and up) and is shoved `flood.push`
+// and stunned `flood.stun`; loose cars float off (punted `flood.carPush`); fires go out. The kaiju only gets wet. `gate.points` for each gate.
+// Shimbashi's railway arches (BlockDef `arches`, buildings with deco 'arch' under the elevated line): bars and shops built into the arches.
+// Broken, an arch lets the span over it sag (`arch.sag` of its health left); two broken side by side and both spans over them come down,
+// derailing any train on them and crushing whatever is under them (the freeway's crush). Troops shelter in the arches.
+// The Shimbashi riot-police depot (target art 'kidotai'): `depotW` x `depotH`.
+// Akihabara's Electric Town (buildings with `electric`): an electronics store hit shorts out (at most once every `electric.cool` s, `electric.charges`
+// times, then it's dark): sparks within `electric.reach` of the blow hurt every troop (`electric.damage`), stun everything mechanical
+// (`electric.stun`; walkers `electric.walkerStun`) and top up Atomotitan's plates by `electric.plate`.
+export const TYO1 = {
+ gate:{w:46,h:110,hp:150,points:1800,heat:10},
+ flood:{spread:520,reach:640,depth:16,life:12,drain:3,tick:.5,damage:9,heavy:2.5,push:240,stun:.9,carPush:90},
+ arch:{sag:.45,points:900,heat:6,dropPoints:2600},
+ depotW:180,depotH:86,
+ electric:{charges:3,cool:.7,reach:170,damage:30,stun:1.8,walkerStun:3.2,plate:.12,points:350},
+};

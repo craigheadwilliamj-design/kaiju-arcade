@@ -6,7 +6,9 @@ export type BuildingSpec={x:number,w:number,h:number,hp:number,value:number,kind
  // Sydney card 6 (src/config.ts KELP): overgrown from the harbour (more damage taken, snares wash up by it, a ring of snares when it falls).
  kelp?:true,comb?:boolean,
  // HK card 5 (src/config.ts BAMBOO): wrapped in bamboo scaffolding (the pattern tag `bamboo`).
- bamboo?:boolean};
+ bamboo?:boolean,
+ // TYO card 4 (src/config.ts TYO1): an Akihabara electronics store, which shorts out when it's hit.
+ electric?:boolean};
 // `parts`: the hitbox silhouette (src/hitbox.ts); omitted means one box, the whole footprint.
 // `prop`: street junk (a walk-through breakable: hot dog cart, trash can, taco stand, advertising column, café table, market stall,
 // vending machine), drawn per kind.
@@ -33,7 +35,7 @@ const NEW_YORK_BLOCK_ONE_AUTHORED:BuildingSpec[]=[
  {x:3460,w:100,h:122,hp:90,value:100,kind:'medium',label:'SHOP',color:'#b2826f'},
 ];
 
-import {OPERA,CONFIG,BUILDING_PRESETS,MAINS,SF,GAS,BRIDGE,GATE,EMPIRE,EIFFEL,CONEY,NYC2,NYC5,BULL,MEX1,MEX2,MEX3,LEAN,FLAG,TARP,ANGEL,STONE,AZTECA,XOCHI,PAR1,PAR2,PAR3,PAR4,DRAIN,HANGER,BOXES,PORTAL,BUNS} from './config.ts';
+import {OPERA,CONFIG,BUILDING_PRESETS,MAINS,SF,GAS,BRIDGE,GATE,EMPIRE,EIFFEL,CONEY,NYC2,NYC5,BULL,MEX1,MEX2,MEX3,LEAN,FLAG,TARP,ANGEL,STONE,AZTECA,XOCHI,PAR1,PAR2,PAR3,PAR4,DRAIN,HANGER,BOXES,PORTAL,BUNS,ELEVATED,TYO1} from './config.ts';
 import {shapeParts} from './hitbox.ts';
 import {VEHICLE_SPECS} from './vehicles.ts';
 import {profileFrom,profileY} from './terrain.ts';
@@ -123,7 +125,7 @@ export const CITIES:City[]=[
 // street damage, destructible only by deliberate force; the street round it is cleared into a plaza). Target art `fort` is Castle Clinton, `exchange` the NYSE command post. `spawn` x the kaiju starts at (like `start` but
 // without making the level a there-and-back with a west exit): The Battery starts in the harbour, over a `bands` water span with a seabed `ground` profile.
 export type BlockDef={name:string,screens:number,kind:'district'|'stronghold'|'boss',startStage?:1|2|3,cap?:1|2|3,capLift?:2|3,tier?:number,secret?:boolean,buildings:BuildingSpec[],street:number[],cars:number[],start?:number,grids?:[number,number][],poles?:number[],ground?:[number,number][],water?:[number,number,number][],bridge?:{x0:number,x1:number,spans:number,rise?:number,more?:[number,number,number][]},subway?:[number,number][],elevated?:[number,number],bands?:boolean,tunnel?:'deep',boats?:number[],wind?:1|-1,
- target?:{x:number,label:string,art:'clock'|'command'|'pyramid'|'cutter'|'fort'|'exchange'|'arena'|'terminal'|'palace'|'campo'|'mairie'|'nave'|'invalides'|'signal'|'townhall'|'fleetbase',scale?:number,launch?:boolean,iron?:boolean},pocket?:{x0:number,x1:number,hp:number},garage?:[number,number][],police?:boolean,air?:number[],swat?:number[],
+ target?:{x:number,label:string,art:'clock'|'command'|'pyramid'|'cutter'|'fort'|'exchange'|'arena'|'terminal'|'palace'|'campo'|'mairie'|'nave'|'invalides'|'signal'|'townhall'|'fleetbase'|'kidotai',scale?:number,launch?:boolean,iron?:boolean},pocket?:{x0:number,x1:number,hp:number},garage?:[number,number][],police?:boolean,air?:number[],swat?:number[],
  guard?:boolean,lanterns?:[number,number,number][],crystal?:number,streetcars?:number[],cablecars?:number[],trolleys?:number[],firetrucks?:number[],pier?:{x0:number,x1:number},
  // Phase 4 (SF Act 2), all opt-in. See the notes below.
  units?:[('police'|'patrol'|'soldier'|'helicopter'|'apc'|'tank'|'emplacement'|'artillery'),number,number?][],garrison?:[('police'|'patrol'|'soldier'|'helicopter'|'apc'|'tank'|'emplacement'|'artillery'),number][],cableLines?:[number,number][],tumble?:[number,number],
@@ -230,6 +232,8 @@ export type BlockDef={name:string,screens:number,kind:'district'|'stronghold'|'b
  mecha?:0|1|2|3|4,launch?:boolean,
  // TYO card 3 (src/config.ts RESONANCE): the quake-proof towers keep a resonance meter; full, the dampers fail.
  resonance?:boolean,
+ // TYO card 4 (src/config.ts TYO1): Odaiba's flood gates (the gates' x, each a building with deco 'floodgate'); Shimbashi's railway arches [x0, x1] (each a building with deco 'arch').
+ floodgates?:number[],arches?:[number,number][],
  // HK card 5 (src/config.ts JUNK, NEON): rafts of moored junks [x0, x1], neon signs over the street [x, height above it].
  junks?:[number,number][],neon?:[number,number][],
  // HK card 6 (src/config.ts PORTAL, FERRY): the Cross-Harbour Tunnel's portal (reinforcements), Star Ferries afloat.
@@ -1994,14 +1998,42 @@ const TYO_ROW='h,m,s,_,l,h,_,m,x,_',TYO_TALL='l,x,h,_,n,l,_,h,m,_',TYO_LOW='s,m,
 const tyoRep=(unit:string,n:number)=>Array(n).fill(unit).join(',');
 export const TYO_RAIN=['Odaiba','The Shinkansen line','Tokyo Tower'];
 const TYO_SECRET='Sumida River Fireworks',TYO_REJOIN='Asakusa and the Sumida';
+// ---- TYO card 4, Act 1: the bay (src/config.ts TYO1) ----
+// A building of the card's own (a flood gate, an arch) standing on the street at x: whatever else stood there (bar a landmark) makes way.
+function tyoPlace(b:BlockDef,add:BuildingSpec[]):BlockDef{const keep=b.buildings.filter(x=>x.landmark||!add.some(a=>x.x<a.x+a.w+12&&x.x+x.w>a.x-12));return {...b,buildings:[...keep,...add].sort((p,q)=>p.x-q.x)};}
+// Level 1. Odaiba: he comes ashore from Tokyo Bay (spawned swimming, the police boats working the water) onto the reclaimed land: the exhibition halls,
+// the TV station, the automated transit line on its guideway (the elevated line, an automated-train look). Three flood gates hold the bay back:
+// one in the sea wall where he comes ashore, two at the canal mouths further in. Rain.
+function tyoOdaiba():BlockDef{const G=CONFIG.ground,S=G+46,SHORE=2000,W=7*960;
+ let b=cityLevel('tyo','Odaiba',7,'district',`>${SHORE+300},w,s,_,r,K:TV STATION,_,s,w,_,${tyoRep(TYO_BAY,2)},w,r,_,${tyoRep(TYO_BAY,3)}`,[],{startStage:1,cap:1,tier:1});
+ b=clearClutter(b,[[0,SHORE+120]]);b={...b,street:b.street.filter(x=>x>sc(SHORE+120)),cars:b.cars.filter(x=>x>sc(SHORE+160))};
+ const gates=[SHORE+90,3700,5500].map(x=>sc(x)),g=TYO1.gate;
+ b=tyoPlace(b,gates.map(x=>({x:x-g.w/2,w:g.w,h:g.h,hp:g.hp,value:300,kind:'medium',label:'FLOOD GATE',color:'#6d7a80',deco:'floodgate'} as BuildingSpec)));
+ const ground:[number,number][]=[[0,S+70],[sc(1100),S+70],[sc(1260),S+16],[sc(SHORE-12),S+16],[sc(SHORE),G],[sc(W),G]];
+ return {...railway(b,SHORE+700,SHORE+3300),ground,water:[[0,sc(SHORE),S]],bands:true,spawn:sc(700),boats:[sc(400),sc(1500)],police:true,floodgates:gates,
+  units:[['police',sc(SHORE+500)],['patrol',sc(3200)],['police',sc(4200)],['patrol',sc(5000)],['police',sc(6000)]]};}
+// Level 2. Shimbashi: salaryman bars and shops built into the arches under the elevated line (break one and the span over it sags; two side by side
+// and the line comes down, with any train on it, on whatever sheltered under it), the riot police holding their bus depot. Night.
+function tyoShimbashi():BlockDef{
+ let b=cityLevel('tyo','Shimbashi',7,'stronghold',tyoRep(TYO_ARCH,4),[],{startStage:1,cap:1,tier:1},{target:4000});
+ const a=sc(500),P=ELEVATED.pillar,spans=[0,1,2,5,6,7].map(i=>a+i*P),arches:[number,number][]=spans.map(x=>[x+18,x+P-18]);
+ b=tyoPlace(b,arches.map(([x0,x1],i)=>({x:x0,w:x1-x0,h:ELEVATED.height-8,hp:120,value:220,kind:'medium',label:['BAR','YAKITORI','IZAKAYA','RAMEN','BAR','KARAOKE'][i%6],color:'#7a4a3a',deco:'arch'} as BuildingSpec)));
+ return {...railway(b,500,500+9*ELEVATED.pillar/CONFIG.cityScale),arches,night:true,target:{x:sc(4000),label:'RIOT POLICE DEPOT',art:'kidotai'},police:true,
+  units:arches.filter((_,i)=>i===2).map(([x0,x1])=>['police',(x0+x1)/2-8] as ['police',number])};}
+// Level 3. Akihabara: Electric Town. Electronics stores and arcades with signs stacked up every facade (they short out when hit: sparks through the
+// troops, a stun for anything mechanical, charge for his plates); the Chuo line crossing on its bridge. The crystal has grown up through an arcade
+// on the main street and lifts the cap to 2.
+function tyoAkihabara():BlockDef{
+ const b=cityLevel('tyo','Akihabara',7,'district',`${TYO_ARCH},${tyoRep(TYO_BAY,4)}`,[],{startStage:1,cap:1,capLift:2,tier:1});
+ let n=0;const buildings=b.buildings.map(x=>x.kind!=='tiny'&&!x.landmark&&x.x>sc(600)&&x.x<sc(6200)&&n++%3!==2?{...x,electric:true,label:x.label||'ELECTRIC'}:x);
+ return {...railway({...b,buildings},3600,4600),crystal:sc(2400),guard:true,police:true};}
 const TYO_LEVELS:BlockDef[]=[
  // 1. Act 1 (Stage 1, cap 1). Odaiba: ashore from the bay under the Rainbow Bridge (card 4 puts the start in the water and the flood gates in the sea wall).
- {...cityLevel('tyo','Odaiba',7,'district',tyoRep(TYO_BAY,6),[],{startStage:1,cap:1,tier:1}),police:true},
+ tyoOdaiba(),
  // 2. Shimbashi: the railway arches; the riot police hold a bus depot (art 'command' until card 4's 'kidotai').
- {...cityLevel('tyo','Shimbashi',7,'stronghold',tyoRep(TYO_ARCH,4),[],{startStage:1,cap:1,tier:1},{target:4000}),
-  target:{x:sc(4000),label:'RIOT POLICE DEPOT',art:'command'},police:true},
+ tyoShimbashi(),
  // 3. Akihabara: Electric Town; the crystal grown up through an arcade lifts the cap to 2.
- {...cityLevel('tyo','Akihabara',7,'district',`${TYO_ARCH},${tyoRep(TYO_BAY,4)}`,[],{startStage:1,cap:1,capLift:2,tier:1}),crystal:sc(2400),guard:true,police:true},
+ tyoAkihabara(),
  // 4. Act 2 (Stage 2, cap 2). Shibuya: the scramble crossing under the giant screens.
  {...cityLevel('tyo','Shibuya',7,'district',tyoRep(TYO_ROW,5),[],{startStage:2,cap:2,tier:2}),guard:true,police:true,air:[sc(2400),sc(4800)]},
  // 5. Shinjuku: the army's command post in the Metropolitan Government Building (art 'command' until card 5's 'tocho').
