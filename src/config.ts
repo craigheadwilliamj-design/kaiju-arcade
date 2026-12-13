@@ -158,6 +158,8 @@ export const UNIT_CONFIG = {
  destroyer:{hp:300,w:210,h:50,speed:20,range:1000,cooldown:6.2,points:1000,air:false,mass:14},
  // Paris Act 1: the CRS water-cannon truck (src/config.ts CANNON). A road unit that drives to `range`*.7, stops and hoses (no rounds: the game runs its jet).
  cannon:{hp:80,w:60,h:32,speed:70,range:240,cooldown:1,points:240,air:false,mass:3},
+ // Tokyo card 2: the prototype walker (src/config.ts WALKER). A slow, armoured steel frame in Kaiban's shape; never in a roster (the project fields it).
+ walker:{hp:170,w:36,h:48,speed:48,range:330,cooldown:2.6,points:450,air:false,mass:4},
 };
 
 export const WEAPON_CONFIG = {
@@ -1530,3 +1532,24 @@ export const MECHA = {tapTime:.18,
  cannonCharge:.7,cannonWidth:54,cannonDamage:34,cannonTick:.12,cannonBuilding:1.6,
  reload:.5,cookPops:4,cookGap:.4,cookDamage:45,cookRadius:120,
 };
+
+// Tokyo card 2, the project (opt-in: BlockDef `mecha`, only the TYO route sets it; docs/TYO_REWORK.md "The project schedule"). The military's
+// MechaKaiban is felt before he's seen. 1 rollout: every `rollout.every` s (`first` s for the first) a transporter hauls a shrouded shape across the
+// far skyline in `rollout.cross` s under searchlights, and the giant screens show the defence-force broadcast (cosmetic). 2 walkers: prototype walkers
+// (WALKER) join the response. 3 targeting: on top of that, MechaKaiban paints the kaiju from the bay (LOCK). 4 launch (a stronghold with `launch`
+// switches 3 to 4 when its target falls): sirens, every searchlight on the sky, the banner, and heavy-lift helicopters crossing toward the tower with
+// him slung under them every `launch.every` s, `launch.cross` s a pass; the walkers keep coming, the lock stops.
+export const PROJECT = {rollout:{first:4,every:24,cross:16},launch:{first:1,every:20,cross:14},broadcast:['DEFENCE FORCE','PROJECT MK','STAY INDOORS']};
+// Prototype walkers (military unit `walker`, UNIT_CONFIG.walker): half-size steel frames in Kaiban's shape. Never in a roster: from state 2 one walks in
+// from the edge of the view on the kaiju's side `first` s into the level, then every `every` s, at most `alive` at once and never over the squad cap.
+// Slow and armoured: a blow or a blast on one is x`armour` (a thrown prop, the beam and shots land in full). Up close (within `punch.reach` px of the
+// kaiju) a hydraulic punch: a `punch.windup` s wind-up (a hit interrupts it), then `punch.damage` with `punch.knock`. From further off the rocket fist:
+// a `fist.windup` s wind-up, then the fist flies at `fist.speed` (a rocket: interceptable). A kaiju at Stage `stage` and up grabs and throws one.
+export const WALKER = {first:6,every:15,alive:2,armour:.6,stage:2,
+ punch:{reach:40,windup:.6,damage:11,knock:260},fist:{windup:.9,speed:300,damage:12}};
+// The lock (state 3): every `every` s (`first` s for the first) MechaKaiban's targeting laser paints the kaiju from the bay: a red line from off the
+// `side` edge of the view (1 east), high up. It tracks him for `paint` s; if a building stands between him and the bay for `blockBreak` s in a row the
+// lock breaks (`retry` s until the next). Painted, the spot under him is locked for `hold` s (the reticle blinks), then a salvo of `salvo` missiles
+// comes in `gap` s apart at `speed` px/s, landing within `spread` px of the spot: each a blast of `damage` (`strength` knockback) within `radius`.
+// The missiles are rockets (interceptable): the Fission Beam, or anything else that stops a rocket, shoots them down.
+export const LOCK = {first:8,every:16,retry:7,side:1,paint:2.4,blockBreak:.5,hold:1.1,salvo:4,gap:.18,speed:560,spread:60,damage:10,radius:66,strength:240,originUp:520};

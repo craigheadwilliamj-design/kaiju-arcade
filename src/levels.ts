@@ -226,6 +226,8 @@ export type BlockDef={name:string,screens:number,kind:'district'|'stronghold'|'b
  ebb?:[number,number,-1|1][],booms?:[number,'fence'|'boom'][],
  // HK card 4 (src/config.ts BLACKOUT): the blackout state 0-4, and `lightsOut` switches a stronghold to 4 when its target falls.
  blackout?:0|1|2|3|4,lightsOut?:boolean,
+ // TYO card 2 (src/config.ts PROJECT, WALKER, LOCK): the project state 0-4, and `launch` switches a stronghold from 3 to 4 when its target falls.
+ mecha?:0|1|2|3|4,launch?:boolean,
  // HK card 5 (src/config.ts JUNK, NEON): rafts of moored junks [x0, x1], neon signs over the street [x, height above it].
  junks?:[number,number][],neon?:[number,number][],
  // HK card 6 (src/config.ts PORTAL, FERRY): the Cross-Harbour Tunnel's portal (reinforcements), Star Ferries afloat.
@@ -2019,7 +2021,11 @@ const TYO_LEVELS:BlockDef[]=[
   after:TYO_REJOIN,secretId:'sumida',lore:'THE FESTIVAL GOES ON UNDER THE FIREWORKS.',guard:true,police:true},
 ];
 // Rain per level (open question 6, proposed 1, 6 and 9): change TYO_RAIN to move it.
-const TOKYO:BlockDef[]=TYO_LEVELS.map(b=>TYO_RAIN.includes(b.name)?{...b,rain:true}:b);
+// The project schedule (card 2, src/config.ts PROJECT): 1 rollout in Act 1 and the secret (the festival goes on), 2 walkers in Act 2, 3 targeting
+// in Act 3 until Ichigaya's target falls (`launch`: then 4), 4 at Tokyo Tower.
+export const TYO_MECHA:Record<string,1|2|3|4>={'Odaiba':1,'Shimbashi':1,'Akihabara':1,'Shibuya':2,'Shinjuku':2,'The Shinkansen line':2,
+ [TYO_REJOIN]:3,'Ichigaya':3,'Tokyo Tower':4,[TYO_SECRET]:1};
+const TOKYO:BlockDef[]=TYO_LEVELS.map(b=>({...(TYO_RAIN.includes(b.name)?{...b,rain:true}:b),mecha:TYO_MECHA[b.name],...(b.name==='Ichigaya'?{launch:true}:{})}));
 export const LEVELS:BlockDef[][]=[
  SAN_FRANCISCO,
  NEW_YORK,

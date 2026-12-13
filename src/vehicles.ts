@@ -5,7 +5,7 @@ import {CONFIG as C,VEHICLES as V,UNIT_CONFIG as U,BUILDING_PRESETS as BP,FEEL a
 // Positions are world space with y as the top edge (resting on the street means y = ground - h). Lanes only change
 // where a grounded vehicle is drawn (lane 0 behind the kaiju's feet, lane 1 in front); gameplay collision is x/y only.
 // Civilian traffic kinds, plus props the kaiju can lift: captured military vehicles and small structures.
-export type VehicleKind='car'|'van'|'bus'|'patrol'|'apc'|'tank'|'artillery'|'stand'|'barrier'|'lamp'|'building'|'train'|'boat'|'tram'|'cablecar'|'firetruck'|'gunboat'|'destroyer'|'bull'|'ball'|'carriage'|'tether'|'wheel'|'coaster'|'pole'|'stone'|'trajinera'|'cannon';
+export type VehicleKind='car'|'van'|'bus'|'patrol'|'apc'|'tank'|'artillery'|'stand'|'barrier'|'lamp'|'building'|'train'|'boat'|'tram'|'cablecar'|'firetruck'|'gunboat'|'destroyer'|'bull'|'ball'|'carriage'|'tether'|'wheel'|'coaster'|'pole'|'stone'|'trajinera'|'cannon'|'walker';
 export type VehicleState='parked'|'driving'|'held'|'flying'|'wreck'|'flat'|'rolling'|'cable';
 export type Vehicle={id:number,kind:VehicleKind,x:number,y:number,w:number,h:number,vx:number,vy:number,angle:number,spin:number,
  state:VehicleState,color:string,lane:0|1,dir:number,speed:number,cruise:number,panic:0|1|2,rewarded:boolean,traffic:boolean,
@@ -31,6 +31,8 @@ export const VEHICLE_SPECS={
  artillery:{w:U.artillery.w,h:U.artillery.h,mass:U.artillery.mass,points:0},
  // Paris Act 1: a CRS water-cannon truck, captured or wrecked.
  cannon:{w:U.cannon.w,h:U.cannon.h,mass:U.cannon.mass,points:0},
+ // Tokyo card 2: a prototype walker, grabbed (Stage 2 and up) or wrecked.
+ walker:{w:U.walker.w,h:U.walker.h,mass:U.walker.mass,points:0},
  boat:{w:U.boat.w,h:U.boat.h,mass:U.boat.mass,points:0},
  gunboat:{w:U.gunboat.w,h:U.gunboat.h,mass:U.gunboat.mass,points:0},
  destroyer:{w:U.destroyer.w,h:U.destroyer.h,mass:U.destroyer.mass,points:0},
@@ -62,7 +64,7 @@ export const VEHICLE_SPECS={
 } as const;
 // Impact damage weight; defaults to mass. Lampposts hit harder than their weight because they spear.
 // Road vehicles: what explodes when thrown and wrecks with a bang.
-export const EXPLOSIVE=new Set<VehicleKind>(['car','van','bus','patrol','apc','tank','artillery','cannon','train','boat','gunboat','destroyer','tram','cablecar','firetruck','coaster']);
+export const EXPLOSIVE=new Set<VehicleKind>(['car','van','bus','patrol','apc','tank','artillery','cannon','walker','train','boat','gunboat','destroyer','tram','cablecar','firetruck','coaster']);
 export const CIVILIAN=new Set<VehicleKind>(['car','van','bus','tram','cablecar','firetruck','carriage']);
 // The kinds that can stay alight (opt-in: a wreck's `burn` is a visual countdown, this is a real, lasting state; see tickXochi in src/game.ts).
 export const BURNS=new Set<VehicleKind>(['trajinera']);
