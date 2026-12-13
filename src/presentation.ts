@@ -1347,12 +1347,16 @@ function plateLayer(src:string,img:HTMLImageElement,sx:number,sy:number,fw:numbe
  if(typeof document==='undefined'){plateCache.set(key,null);return null;}
  const c=document.createElement('canvas');c.width=Math.round(fw);c.height=fh;const g=c.getContext('2d',{willReadFrequently:true});if(!g){plateCache.set(key,null);return null;}
  g.drawImage(img,sx,sy,fw,fh,0,0,fw,fh);const d=g.getImageData(0,0,c.width,fh),p=d.data,on:number[]=[];let lo=1e9,hi=-1e9;
- for(let i=0;i<p.length;i+=4){const r=p[i],gg=p[i+1],b=p[i+2];if(p[i+3]>0&&r>120&&r-gg>45&&gg<130&&b<100){const q=i>>2,v=(q%c.width)-Math.floor(q/c.width);on.push(i,v);lo=Math.min(lo,v);hi=Math.max(hi,v);}}
+ for(let i=0;i<p.length;i+=4){const r=p[i],gg=p[i+1],b=p[i+2];if(isPlatePixel(r,gg,b,p[i+3])){const q=i>>2,v=(q%c.width)-Math.floor(q/c.width);on.push(i,v);lo=Math.min(lo,v);hi=Math.max(hi,v);}}
  const keep=new Uint8Array(p.length>>2);
  for(let n=0;n<on.length;n+=2){const i=on[n],u=hi>lo?(on[n+1]-lo)/(hi-lo):0;if(u<=lit/PLATE_SEGMENTS+1e-6){const lum=(p[i]+p[i+1]+p[i+2])/3,k=Math.max(0,Math.min(3,Math.floor((lum-50)/45)));
   [p[i],p[i+1],p[i+2]]=PLATE_RAMP[k];keep[i>>2]=1;}}
  for(let q=0;q<keep.length;q++)if(!keep[q])p[q*4+3]=0;
  g.putImageData(d,0,0);plateCache.set(key,c);return c;}
+// A plate pixel: strongly red-orange (red at least 1.9x green) with blue well under green. That takes the rust plates of Stages 1-2 and
+// the saturated orange of Stage 3, and leaves out Stage 3's salmon belly and tail underside (red ~1.7x green) and the pink inside the
+// jaws (blue about equal to green), which the old looser test lit magenta.
+export function isPlatePixel(r:number,g:number,b:number,a:number){return a>0&&r>110&&r>=1.9*g&&b<=.85*g;}
 let scratch:HTMLCanvasElement|null=null;
 // One frame of a strip, enlarged n times with hard pixel edges, on a reused scratch canvas. Null where there is no DOM (headless tests).
 function evenPixels(img:HTMLImageElement,sx:number,sy:number,fw:number,fh:number,n:number){

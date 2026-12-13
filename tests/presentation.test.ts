@@ -1,5 +1,5 @@
 import {test} from 'node:test';import assert from 'node:assert/strict';
-import {hudScore,ROSTER,ENDINGS,introScene,INTRO_DURATION,selectable,validFreePlay,unlockEnding,canViewEnding,endingFor,ART_SLOTS} from '../src/presentation.ts';
+import {hudScore,ROSTER,ENDINGS,introScene,INTRO_DURATION,selectable,validFreePlay,unlockEnding,canViewEnding,endingFor,ART_SLOTS,isPlatePixel} from '../src/presentation.ts';
 import {CITIES} from '../src/levels.ts';
 import {KAIJU,CAMPAIGN,emptyPermanent,newRun,conquerCity,readSaves,PERMANENT_KEY,routeLevels,campaignCityIndex} from '../src/campaign.ts';
 test('four static intro scenes span twelve seconds with bounded indices',()=>{assert.equal(INTRO_DURATION,12);assert.deepEqual([0,2.9,3,5.9,6,8.9,9,12,50,-1].map(introScene),[0,0,1,1,2,2,3,3,3,0]);});
@@ -59,4 +59,10 @@ test('sprite art loads per kaiju: boot fetches only base idles, a run fetches it
   assert.equal(art.hasAnim('Tlézcatl','walk',1),true);
   const again=asked.length;art.loadKaijuArt('Tlézcatl',2);await settle();assert.equal(asked.length,again,'asking again for the same kaiju fetches nothing twice');
  }finally{delete (globalThis as any).Image;}
+});
+
+test('Atomotitan plate glow: only the dorsal plates light, not Stage 3\'s salmon belly and tail underside or the inside of the jaws',()=>{
+ for(const [r,g,b] of [[133,63,49],[174,84,57],[129,59,45],[174,60,1],[239,86,1]])assert.ok(isPlatePixel(r,g,b,255),`plate ${r},${g},${b}`);
+ for(const [r,g,b] of [[185,107,69],[154,92,63],[209,126,81],[177,80,69],[165,73,69]])assert.ok(!isPlatePixel(r,g,b,255),`not a plate ${r},${g},${b}`);
+ assert.ok(!isPlatePixel(174,60,1,0),'transparent pixels never light');
 });
