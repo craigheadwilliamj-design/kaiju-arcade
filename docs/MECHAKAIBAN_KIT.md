@@ -6,6 +6,7 @@ Status: **design in progress; nothing built, no art.** He's Tokyo's final boss (
 
 - **The brief:** the military's own kaiju, a war machine built in Kaiban's shape. A gorilla brawler with an arsenal bolted on: he fights with his fists like Kaiban, and carries miniguns, missiles, rocket boots and a chest beam cannon.
 - **Ending title:** *Artificial Apex*.
+- **Colour:** gunmetal blue `#8ea4b8` (roster accent), with crystal magenta from the reactor and the cannon.
 - **Play pattern: brawl, gun, lock, fly.** Melee is normal: punches, and a thruster-boosted shoulder check for the Heavy. The guns live on the Ranged button (tap for the miniguns, hold for a missile lock). The missiles are a payload of 4 per block, so they're the thing you save. The boots give him flight on a fuel gauge.
 - **Campaign:** Tokyo final boss (`tyo`, the Tokyo Tower arena). Not in `ROSTER`/`KAIJU` yet: a rival-only identity until his player kit is built and he's promoted.
 
@@ -36,7 +37,7 @@ Status: **design in progress; nothing built, no art.** He's Tokyo's final boss (
 6. **The other slots (settled).** Pound, dive and grab as proposed; he climbs normally.
 7. **Stages (settled).** Three stages that work exactly like everyone else's (size, stats, `stage`, crystals, caps, the Act growth curve), presented as **Mark I, Mark II and Mark III** upgrades rather than evolutions. See "Marks" below.
 8. **Water (settled).** He swims (`water:'swim'`), propelling himself through the water on his thrusters. See "Water" below.
-9. **Ratings, colour and ending title.** Ending title: ***Artificial Apex*** (settled). Ratings from the designer's read, "slow, good ranged damage, tough": proposed **Damage 3 / Speed 2 / Resistance 4 / Range 5** (total 14, like Belial, Myrmex and Sargathoth; Resistance 5 if "tough" should match Kaiban and Sargathoth). Colour: his accent on the roster card, the selection screen and HUD (each kaiju has one: Atomotitan's is `#f291ca`); proposed gunmetal blue `#8ea4b8`.
+9. **Ratings, colour and ending title.** Ending title: ***Artificial Apex*** (settled). Ratings from the designer's read, "slow, good ranged damage, tough": proposed **Damage 3 / Speed 2 / Resistance 4 / Range 5** (total 14, like Belial, Myrmex and Sargathoth; Resistance 5 if "tough" should match Kaiban and Sargathoth). Colour: his accent on the roster card, the selection screen and HUD (each kaiju has one: Atomotitan's is `#f291ca`); gunmetal blue `#8ea4b8` (settled).
 10. **Art.** A designer render first, keyed with `tools/key_render.py`, then strips in PixelLab with preview GIFs and approval before anything is registered, as for every kaiju. For the Tokyo boss, one boss-sized form is enough to start.
 
 ## Marks (settled)
