@@ -54,11 +54,11 @@ test('Sydney landmark shapes: the Opera House sails and Sydney Tower have sound 
 // Every other city still produces the data it did before Sydney arrived. Route card 3 moved Hong Kong's and Tokyo's bosses and renamed
 // their arenas: their pins are the new data, and putting the old boss and arena name back reproduces the card-2 pins exactly (so
 // nothing else about either city moved).
-// Card 2: the project schedule (`mecha`, `launch`).
-const TYO_CARD_FIELDS=['mecha','launch'];
+// Card 2: the project schedule (`mecha`, `launch`); card 3: `resonance`.
+const TYO_CARD_FIELDS=['mecha','launch','resonance'];
 test('every other city is unchanged by Sydney (pinned data hashes); Hong Kong and Tokyo changed only boss and arena name',()=>{
  const hash=(c:unknown,l:unknown)=>createHash('sha256').update(JSON.stringify([c,l])).digest('hex').slice(0,16);
- const pins:Record<string,string>={sfo:'446c99c059a28154',nyc:'0104bfe600b5f113',mex:'374a15b3fd9cf538',par:'98a6f1c4f315393f',hkg:'53f92b13ea96db4b',tyo:'63a3219619cd9053','nyc-classic':'5f48ba99179897a7',syd:'ca5cfb61b889d6c6'};
+ const pins:Record<string,string>={sfo:'446c99c059a28154',nyc:'0104bfe600b5f113',mex:'374a15b3fd9cf538',par:'98a6f1c4f315393f',hkg:'53f92b13ea96db4b',tyo:'27ad005660d12c03','nyc-classic':'5f48ba99179897a7',syd:'ca5cfb61b889d6c6'};
  for(const [id,pin] of Object.entries(pins)){const i=cityIndexOf(id);assert.equal(hash(CITIES[i],LEVELS[i]),pin,id);}
  // The Tokyo rework's cards add opt-in level fields (TYO_CARD_FIELDS): strip them and the scaffold's tyo pin comes back, so nothing else moved.
  {const i=cityIndexOf('tyo');assert.equal(hash(CITIES[i],LEVELS[i].map(b=>Object.fromEntries(Object.entries(b).filter(([k])=>!TYO_CARD_FIELDS.includes(k))))),'30156c7335ec1ebc','tyo without the card fields');}

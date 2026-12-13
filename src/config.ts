@@ -1553,3 +1553,9 @@ export const WALKER = {first:6,every:15,alive:2,armour:.6,stage:2,
 // comes in `gap` s apart at `speed` px/s, landing within `spread` px of the spot: each a blast of `damage` (`strength` knockback) within `radius`.
 // The missiles are rockets (interceptable): the Fission Beam, or anything else that stops a rocket, shoots them down.
 export const LOCK = {first:8,every:16,retry:7,side:1,paint:2.4,blockBreak:.5,hold:1.1,salvo:4,gap:.18,speed:560,spread:60,damage:10,radius:66,strength:240,originUp:520};
+
+// Tokyo card 3, resonance (opt-in: BlockDef `resonance`, Shinjuku; docs/TYO_REWORK.md level 5). Each quake-proof tower (TWISTS.quakeHeight, Tokyo style)
+// keeps a resonance meter, 0 to 1. A blow it only sways from adds `hit`; one that lands while it's still swaying from the last (TWISTS.swaySeconds) adds
+// `rhythm` instead; each tick of a sustained beam or flame on it adds `tick`. Out of sway the meter bleeds `decay` a second. Full, its dampers fail
+// (`DAMPERS FAILED`): the next blow or tick lands in full, whatever its size, and brings it down. A tower whose dampers failed stays failed.
+export const RESONANCE = {hit:.12,rhythm:.25,tick:.04,decay:.1};

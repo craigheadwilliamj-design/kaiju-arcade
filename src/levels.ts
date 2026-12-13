@@ -228,6 +228,8 @@ export type BlockDef={name:string,screens:number,kind:'district'|'stronghold'|'b
  blackout?:0|1|2|3|4,lightsOut?:boolean,
  // TYO card 2 (src/config.ts PROJECT, WALKER, LOCK): the project state 0-4, and `launch` switches a stronghold from 3 to 4 when its target falls.
  mecha?:0|1|2|3|4,launch?:boolean,
+ // TYO card 3 (src/config.ts RESONANCE): the quake-proof towers keep a resonance meter; full, the dampers fail.
+ resonance?:boolean,
  // HK card 5 (src/config.ts JUNK, NEON): rafts of moored junks [x0, x1], neon signs over the street [x, height above it].
  junks?:[number,number][],neon?:[number,number][],
  // HK card 6 (src/config.ts PORTAL, FERRY): the Cross-Harbour Tunnel's portal (reinforcements), Star Ferries afloat.
@@ -2004,7 +2006,7 @@ const TYO_LEVELS:BlockDef[]=[
  {...cityLevel('tyo','Shibuya',7,'district',tyoRep(TYO_ROW,5),[],{startStage:2,cap:2,tier:2}),guard:true,police:true,air:[sc(2400),sc(4800)]},
  // 5. Shinjuku: the army's command post in the Metropolitan Government Building (art 'command' until card 5's 'tocho').
  {...cityLevel('tyo','Shinjuku',8,'stronghold',tyoRep(TYO_TALL,5),[],{startStage:2,cap:2,tier:3},{target:6000}),
-  target:{x:sc(6000),label:'METROPOLITAN GOVT',art:'command'},guard:true,police:true,air:[sc(2600)]},
+  target:{x:sc(6000),label:'METROPOLITAN GOVT',art:'command'},guard:true,police:true,air:[sc(2600)],resonance:true},
  // 6. The Shinkansen line: there and back from Shinagawa, mid-map. The crystal in the train stopped on the viaduct lifts the cap to 3. The east
  // exit leads back into the centre (the main route, Asakusa); the west exit, down to the river, leads to the secret Sumida River Fireworks.
  {...cityLevel('tyo','The Shinkansen line',10,'district',`${tyoRep(TYO_LOW,3)},>3400,=,=,>6200,=,>7400,${tyoRep(TYO_ROW,2)}`,[],{startStage:2,cap:2,capLift:3,tier:3}),
