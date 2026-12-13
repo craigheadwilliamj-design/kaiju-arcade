@@ -158,6 +158,8 @@ export const UNIT_CONFIG = {
  destroyer:{hp:300,w:210,h:50,speed:20,range:1000,cooldown:6.2,points:1000,air:false,mass:14},
  // Paris Act 1: the CRS water-cannon truck (src/config.ts CANNON). A road unit that drives to `range`*.7, stops and hoses (no rounds: the game runs its jet).
  cannon:{hp:80,w:60,h:32,speed:70,range:240,cooldown:1,points:240,air:false,mass:3},
+ // Tokyo card 2: the prototype walker (src/config.ts WALKER). A slow, armoured steel frame in Kaiban's shape; never in a roster (the project fields it).
+ walker:{hp:170,w:36,h:48,speed:48,range:330,cooldown:2.6,points:450,air:false,mass:4},
 };
 
 export const WEAPON_CONFIG = {
@@ -1529,4 +1531,138 @@ export const MECHA = {tapTime:.18,
  bootDelay:.18,fuel:6,refill:3,thrust:2300,rise:240,
  cannonCharge:.7,cannonWidth:54,cannonDamage:34,cannonTick:.12,cannonBuilding:1.6,
  reload:.5,cookPops:4,cookGap:.4,cookDamage:45,cookRadius:120,
+};
+
+// Tokyo card 2, the project (opt-in: BlockDef `mecha`, only the TYO route sets it; docs/TYO_REWORK.md "The project schedule"). The military's
+// MechaKaiban is felt before he's seen. 1 rollout: every `rollout.every` s (`first` s for the first) a transporter hauls a shrouded shape across the
+// far skyline in `rollout.cross` s under searchlights, and the giant screens show the defence-force broadcast (cosmetic). 2 walkers: prototype walkers
+// (WALKER) join the response. 3 targeting: on top of that, MechaKaiban paints the kaiju from the bay (LOCK). 4 launch (a stronghold with `launch`
+// switches 3 to 4 when its target falls): sirens, every searchlight on the sky, the banner, and heavy-lift helicopters crossing toward the tower with
+// him slung under them every `launch.every` s, `launch.cross` s a pass; the walkers keep coming, the lock stops.
+export const PROJECT = {rollout:{first:4,every:24,cross:16},launch:{first:1,every:20,cross:14},broadcast:['DEFENCE FORCE','PROJECT MK','STAY INDOORS']};
+// Prototype walkers (military unit `walker`, UNIT_CONFIG.walker): half-size steel frames in Kaiban's shape. Never in a roster: from state 2 one walks in
+// from the edge of the view on the kaiju's side `first` s into the level, then every `every` s, at most `alive` at once and never over the squad cap.
+// Slow and armoured: a blow or a blast on one is x`armour` (a thrown prop, the beam and shots land in full). Up close (within `punch.reach` px of the
+// kaiju) a hydraulic punch: a `punch.windup` s wind-up (a hit interrupts it), then `punch.damage` with `punch.knock`. From further off the rocket fist:
+// a `fist.windup` s wind-up, then the fist flies at `fist.speed` (a rocket: interceptable). A kaiju at Stage `stage` and up grabs and throws one.
+export const WALKER = {first:6,every:15,alive:2,armour:.6,stage:2,
+ punch:{reach:40,windup:.6,damage:11,knock:260},fist:{windup:.9,speed:300,damage:12}};
+// The lock (state 3): every `every` s (`first` s for the first) MechaKaiban's targeting laser paints the kaiju from the bay: a red line from off the
+// `side` edge of the view (1 east), high up. It tracks him for `paint` s; if a building stands between him and the bay for `blockBreak` s in a row the
+// lock breaks (`retry` s until the next). Painted, the spot under him is locked for `hold` s (the reticle blinks), then a salvo of `salvo` missiles
+// comes in `gap` s apart at `speed` px/s, landing within `spread` px of the spot: each a blast of `damage` (`strength` knockback) within `radius`.
+// The missiles are rockets (interceptable): the Fission Beam, or anything else that stops a rocket, shoots them down.
+export const LOCK = {first:8,every:16,retry:7,side:1,paint:2.4,blockBreak:.5,hold:1.1,salvo:4,gap:.18,speed:560,spread:60,damage:10,radius:66,strength:240,originUp:520};
+
+// Tokyo card 3, resonance (opt-in: BlockDef `resonance`, Shinjuku; docs/TYO_REWORK.md level 5). Each quake-proof tower (TWISTS.quakeHeight, Tokyo style)
+// keeps a resonance meter, 0 to 1. A blow it only sways from adds `hit`; one that lands while it's still swaying from the last (TWISTS.swaySeconds) adds
+// `rhythm` instead; each tick of a sustained beam or flame on it adds `tick`. Out of sway the meter bleeds `decay` a second. Full, its dampers fail
+// (`DAMPERS FAILED`): the next blow or tick lands in full, whatever its size, and brings it down. A tower whose dampers failed stays failed.
+export const RESONANCE = {hit:.12,rhythm:.25,tick:.04,decay:.1};
+
+// Tokyo card 4, Act 1 (all opt-in per level; docs/TYO_REWORK.md levels 1-3).
+// Odaiba's flood gates (BlockDef `floodgates`, buildings with deco 'floodgate'): steel gates holding back the bay. Closed, a gate is a wall
+// (`gate` w x h, hp). Broken, the bay pours through: the water spreads both ways along the street at `flood.spread` px/s up to `flood.reach` px
+// each side, `flood.depth` px deep, for `flood.life` s (draining over the last `flood.drain`). Every `flood.tick` s whatever is in it is washed
+// away from the gate: a ground troop or vehicle takes `flood.damage` (x`flood.heavy` for a heavy one, mass 3 and up) and is shoved `flood.push`
+// and stunned `flood.stun`; loose cars float off (punted `flood.carPush`); fires go out. The kaiju only gets wet. `gate.points` for each gate.
+// Shimbashi's railway arches (BlockDef `arches`, buildings with deco 'arch' under the elevated line): bars and shops built into the arches.
+// Broken, an arch lets the span over it sag (`arch.sag` of its health left); two broken side by side and both spans over them come down,
+// derailing any train on them and crushing whatever is under them (the freeway's crush). Troops shelter in the arches.
+// The Shimbashi riot-police depot (target art 'kidotai'): `depotW` x `depotH`.
+// Akihabara's Electric Town (buildings with `electric`): an electronics store hit shorts out (at most once every `electric.cool` s, `electric.charges`
+// times, then it's dark): sparks within `electric.reach` of the blow hurt every troop (`electric.damage`), stun everything mechanical
+// (`electric.stun`; walkers `electric.walkerStun`) and top up Atomotitan's plates by `electric.plate`.
+export const TYO1 = {
+ gate:{w:46,h:110,hp:150,points:1800,heat:10},
+ flood:{spread:520,reach:640,depth:16,life:12,drain:3,tick:.5,damage:9,heavy:2.5,push:240,stun:.9,carPush:90},
+ arch:{sag:.45,points:900,heat:6,dropPoints:2600},
+ depotW:180,depotH:86,
+ electric:{charges:3,cool:.7,reach:170,damage:30,stun:1.8,walkerStun:3.2,plate:.12,points:350},
+};
+// Tokyo card 5, Act 2 (docs/TYO_REWORK.md). Every number is provisional, to tune in play.
+// Shibuya's scramble crossing (BlockDef `scramble:{x,w}`): the lights cycle, `walk` s of walk phase then `traffic` s of traffic. On the walk
+// phase `crowd` pedestrians flood the crossing, every car stops short of it, and ground troops (walkers too) in the crowd move at `crowdSlow`.
+// On the traffic phase the cars go, `cars` more come through, and a troop in the crossing with a car in it is stuck in the jam (`jamSlow`).
+// The giant screens (`screens` px either side of the crossing) show the kaiju live. Draw-only.
+// Shinjuku's command post (target art 'tocho'): the twin-towered Metropolitan Government Building, `tochoW` x `tochoH`.
+// The Shinkansen line (BlockDef `shinkansen`): a bullet train runs the viaduct every `every` s (first at `first`), a chime `chime` s before it,
+// at `speed` px/s. A kaiju on the track takes `damage` (a truck's hit) and the train derails. At Stage `grab` and up he can grab it off the
+// track: `length` px of train, the longest thing in the game to carry. Held, a blow swings it as a club (`club`: reach, damage x light,
+// knockback, cooldown); thrown, it's a train.
+export const TYO2 = {
+ scramble:{walk:7,traffic:9,crowd:16,crowdSlow:.3,jamSlow:.45,cars:3,screens:900,points:40},
+ tochoW:200,tochoH:200,
+ shinkansen:{first:5,every:16,chime:2.5,speed:1100,damage:26,knock:420,length:380,grab:2,points:2500,heat:12,
+  club:{reach:150,damage:2.4,knock:420,cooldown:.8}},
+};
+// Tokyo card 7, Act 3 (docs/TYO_REWORK.md levels 7 and 8). Every number is provisional.
+// Asakusa's Skytree (BlockDef `mast`: the landmark labelled SKYTREE, shape 'skytree'): its Tembo deck, `deck` of the way up, is a ledge a Stage 3 kaiju
+// stands on (the galleria above it too). Stood up there he's ON THE SKYTREE: the Fission Beam passes through buildings (every one along its line takes the
+// tick; only the street stops it), swings down to `beamDown` degrees and reaches `range` x as far; the project's targeting laser has nothing to break it;
+// and the helicopters come for him, one every `heliEvery` s from the edge of the view while he holds the top, at most `helis` at once. `points` the first
+// time he gets up there.
+// Ichigaya's floodway (BlockDef `floodway:[x0,x1]`): the storm-water channel under the road up the hill. Until it's broken the army brings armour up its
+// service ramps: `first` s in, then every `every` s, a tank (a walker from project state 2) climbs out at the end farther from the kaiju, at most `max`
+// of its own at once. A slam on the street over it, or a third pound there, breaks in: the street caves in `trench` px either side of the blow (stopping at
+// standing buildings and the channel's ends) to `depth`, and the water comes through for `wash` s, pouring east at `flow` px/s: every ground unit in the
+// trench is swept along and takes `damage` every half second. The ramps flood with it, so no more armour comes that way. `points`, `heat` for the break.
+// Ichigaya's target art 'ichigaya': the Defense Ministry, `ichigayaW` x `ichigayaH`: a long block, the radio mast and the rooftop helipad.
+export const TYO3 = {
+ mast:{deck:.62,beamDown:70,range:2.2,heliEvery:7,helis:3,points:1500},
+ floodway:{first:6,every:12,max:2,trench:420,depth:90,wash:6,flow:260,damage:14,points:3000,heat:14},
+ ichigayaW:300,ichigayaH:170,
+};
+// Tokyo card 8, the cannon finale at Tokyo Tower (BlockDef finale.cannon; docs/TYO_REWORK.md level 9, "Breaks: beat the cannon"). Every number is proposed.
+// The drop-in: past `finale.wake` the helicopters lower MechaKaiban in on cables from `dropHeight` above the street over `dropTime` s and let go.
+// At each break his health holds at the fraction until the chest cannon is beaten. The face-off: he plants and charges, escorts and missiles pause, time runs
+// at `slow`, Atomotitan turns to face him and the prompt comes up; the window is `promptTime[i]` s of (slowed) game time at break i. The first break adds the
+// letterbox and the `BEAM HIM BACK` banner. Fire the Fission Beam in the window and the beams lock; miss it and the cannon hits for `loseDamage`.
+// The lock: the clash point runs 0 (at Atomotitan) to 1 (at the reactor), starting at .5 plus `plateStart` x his plate charge plus `chargeBonus` x the beam's charge.
+// Each press of Ranged pushes it `push`; the reactor pulls it back `pull[i]` a second. It ends at either end, or after `maxTime` s (whoever it's nearer loses).
+// Won: the break, and `winDamage` of his max health on top; he staggers `stagger` s. Lost or missed: `loseDamage` of the kaiju's max health, knocked flat,
+// plates emptied; MechaKaiban vents and plants again after `retry` s. Any other kaiju gets `HEAVY [K] THE REACTOR` instead: a blow of `heavy` strength or
+// more on him in the window breaks it. At the last break the cannon cuts the tower's legs, whoever wins, and the lattice comes down across the arena.
+export const BEAMLOCK = {
+ dropHeight:560,dropTime:2.4,
+ slow:.35,promptTime:[3,2.4,1.8],letterbox:.12,
+ push:.045,pull:[.16,.22,.28],plateStart:.2,chargeBonus:.06,maxTime:6,
+ winDamage:.1,loseDamage:.35,stagger:1.6,retry:4,heavy:150,
+};
+// MechaKaiban as the Tokyo boss (TYO card 6; docs/MECHAKAIBAN_KIT.md "As the Tokyo boss"): his kit turned on the kaiju. Every number is provisional.
+// UP CLOSE, THE PUNCHES: within `punchRange` px a `punchTelegraph` s wind-up, then `punches` hammer punches `punchGap` s apart on the `punchReach` px in front
+// of him (`punchDamage`, `punchKnock`). Every `checkEvery`-th close move is the THRUSTER STAMPEDE: `checkTelegraph` s of thrust building up (the lane lights),
+// then a shoulder check `checkReach` px forward at `checkSpeed` px/s (`checkDamage`, `checkKnock`, buildings in the lane take `checkBuilding`).
+// MID RANGE, THE MINIGUNS: within `gunRange` px a `gunTelegraph` s spin-up, then `rounds` tracers `roundGap` s apart at the kaiju (`roundSpread` deg of scatter,
+// `roundSpeed` px/s, `roundLife` s); a round stops at the first building (chipping it for `roundBuilding`) or lands on the kaiju for `roundDamage`.
+// THE MISSILE LOCK: every `lockEvery`-th ranged move while he has missiles: the reticle settles on the kaiju for `lockTelegraph` s, then one missile (out of a
+// payload of `payload`, reloaded at each break) homes on it (`missileSpeed`, turning `missileTurn` rad/s, `missileLife` s) and blows up on whatever it meets:
+// `blastDamage` and `blastKnock` within `blastRadius` px, buildings `blastBuilding`. The Fission Beam shoots a missile down.
+// THE ROCKET BOOTS: with the kaiju `bootsMin` px or more off, every `bootsEvery`-th move (on a full tank): he rises `hoverUp` px over `riseTime` s and holds there,
+// firing the miniguns every `airGun` s and a lock when he has one, for `fuel` s; then he drops (`fallSpeed`). Landed on an empty tank he vents for `vent` s:
+// no moves, and blows on him land at `ventVuln` x. That's the opening.
+// THE CHEST CANNON: at each of the `breaks` (fractions of his health) he reloads the payload and fires it: `cannonCharge` s with the reactor glowing (the chest
+// opens), then a beam `cannonWidth` px thick straight along his facing for `cannonRange` px for `cannonTime` s, through every building (each takes
+// `cannonBuilding` a tick), ticking `cannonDamage` every `cannonTick` s on the kaiju with a `cannonKnock` shove. Then `cannonRecover` s.
+export const MECHAKAIBAN_BOSS = {hpScale:1.35,walk:66,
+ punchRange:140,punchTelegraph:.45,punches:3,punchGap:.26,punchReach:140,punchDamage:3,punchKnock:150,punchRecover:.7,punchCooldown:1.2,
+ checkEvery:3,checkTelegraph:.9,checkReach:260,checkSpeed:760,checkDamage:13,checkKnock:460,checkBuilding:90,checkRecover:.7,
+ gunRange:640,gunTelegraph:.35,rounds:10,roundGap:.07,roundSpread:3,roundSpeed:980,roundLife:.9,roundDamage:.8,roundBuilding:8,gunRecover:.35,gunCooldown:1.1,
+ lockEvery:3,lockTelegraph:1.3,payload:4,missileSpeed:430,missileTurn:2.6,missileClimb:.45,missileLife:4,blastRadius:72,blastDamage:11,blastKnock:300,blastBuilding:70,lockCooldown:1.2,
+ bootsMin:360,bootsEvery:4,hoverUp:190,riseTime:.7,fuel:5,airGun:1.3,fallSpeed:560,vent:2.2,ventVuln:1.4,
+ breaks:[.66,.33] as number[],cannonCharge:1.6,cannonTime:1.4,cannonRange:1150,cannonWidth:44,cannonTick:.15,cannonDamage:3,cannonKnock:140,cannonBuilding:40,cannonRecover:1.2,
+};
+// Tokyo's secret, the Sumida River Fireworks (BlockDef `fireworks`: the x of each barge moored in the river). Each barge launches a shell every `every` s
+// (staggered by `stagger` s a barge, the first `first` s in): it climbs at `rise` px/s and bursts after `fuse` s, a ring `radius` px across that hits every
+// aircraft inside for `damage` (and a burst only ever hurts aircraft and the military: never the kaiju, never the crowd). The launcher rack on each barge
+// (`rackW` x `rackH`, mass `rackMass`) can be grabbed by a kaiju standing (or swimming) beside it: held, it fires one of its `rackShells` every `rackEvery` s
+// where he's facing, `rackSpeed` px/s at `rackAngle` degrees up (`rackHigh` with W held), bursting after `rackFuse` s or on the first unit, building or
+// rival it reaches, for `rackDamage` to units in `rackRadius` (`rackBuilding` to a building it bursts on). Empty, it's just a prop to throw. A barge
+// (`bargeW` x `bargeH`, `bargeHP`) takes punches and heavies; broken, its whole load (`load` shells, `loadSpread` s apart) goes up at once, then it
+// sinks: `breakPoints` and `breakHeat`. `points` a shell for each aircraft it brings down is the military's ordinary bounty (the shells count as his).
+export const FIREWORKS = {
+ first:3,every:4.5,stagger:1.2,rise:420,fuse:.8,radius:120,damage:40,
+ rackW:44,rackH:30,rackMass:1.4,rackShells:16,rackEvery:.45,rackSpeed:620,rackAngle:8,rackHigh:58,rackFuse:1.1,rackDamage:34,rackRadius:80,rackBuilding:30,
+ bargeW:220,bargeH:26,bargeHP:240,load:9,loadSpread:.12,breakPoints:2500,breakHeat:12,
+ colors:['#ff5f7e','#ffd166','#7ee8fa','#c3a6ff','#a6ff9e','#ffffff'],
 };

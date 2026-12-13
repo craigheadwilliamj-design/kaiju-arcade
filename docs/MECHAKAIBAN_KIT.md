@@ -81,4 +81,4 @@ The boss kit is this kit turned on the kaiju (`docs/TYO_REWORK.md` level 9):
 - **Mid range:** minigun bursts that chew through the kaiju's cover over time.
 - **Missile locks:** a visible reticle settles on the kaiju (the telegraph), then the missile comes. The boss has the same 4-missile payload, reloaded at each break. Atomotitan's Fission Beam can shoot a missile down.
 - **Rocket boots:** he takes off to reposition and fire from the air, the way Myrmex holds a post, until his fuel runs out and he has to land. Landed with an empty tank is the opening.
-- **The chest cannon:** fired at each break. See the break condition in `docs/TYO_REWORK.md` level 9.
+- **The chest cannon:** fired at each break. Atomotitan's Fission Beam can meet it head-on and lock it in a button-mash beam struggle: win and the cannon blows back into MechaKaiban, lose and it hits Atomotitan for a large share of his health. See `BEAMLOCK` under level 9 in `docs/TYO_REWORK.md`.

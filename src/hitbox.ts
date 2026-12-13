@@ -60,7 +60,7 @@ export function checkParts(b:Shape):string[]{if(!b.parts?.length)return [];const
  return out;
 }
 
-// Parts for the drawn landmark silhouettes ('tower', 'lattice', 'dome', 'twin', 'arch', 'bow', 'needle', 'pagoda', 'sails', 'angel'), sized to the
+// Parts for the drawn landmark silhouettes ('tower', 'lattice', 'dome', 'twin', 'arch', 'bow', 'needle', 'pagoda', 'sails', 'angel', 'skytree'), sized to the
 // building's world w and h and matching what drawLandmarkShape (src/game.ts) paints for that city style. Change one, change both.
 // Lattices and arches keep their openings: small kaiju can walk through the gap under the Eiffel Tower or an arch.
 export function shapeParts(shape:string,style:string,w:number,h:number):Part[]{
@@ -86,6 +86,10 @@ export function shapeParts(shape:string,style:string,w:number,h:number):Part[]{
     // Narrow columns follow its outline (each as tall as the outline at its centre), so the hitbox is the silhouette rather than a block.
     const N=8,cw=bw/N,out:Part[]=[];for(let k=0;k<N;k++){const m=(k+.5)*cw,top=m<=c?h*(.7+.3*m/c):h*(1-.15*(m-c)/(bw-c));out.push(P(k*cw,cw,top));}
     out.push(P(c-bw*.3-1,2,h+28,.7*h-4,true),P(c+bw*.3-1,2,h+28,.7*h-4,true));return out;}
+  // The Skytree (Tokyo card 7, Asakusa's mast): the tripod foot, the shaft, the Tembo deck as a wide ring at .62h (a ledge a Stage 3 body stands on), the
+  // upper shaft, the galleria ring at .8h, the antenna to the top and its mast as a spire.
+  case 'skytree':return [P(c-bw*.34,bw*.68,.28*h),P(c-bw*.14,bw*.28,.56*h,.28*h-2),P(c-bw*.3,bw*.6,.62*h,.56*h-2),P(c-bw*.08,bw*.16,.76*h,.62*h-2),
+   P(c-bw*.2,bw*.4,.8*h,.76*h-2),P(c-5,10,h,.8*h-2),P(c-1,2,h+40,h-4,true)];
   // Pagoda tiers are the drawn walls (76% of each tier); the eaves are trim.
   case 'pagoda':{const parts:Part[]=[];for(let t=0;t<5;t++){const tw=bw*(1-t*.13)*.76;parts.push(P(c-tw/2,tw,(t+1)*.16*h));}parts.push(P(c-2,4,h,.8*h-4,true));return parts;}
   // 'tower': the box with the stepped crown and spire drawn above it.

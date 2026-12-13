@@ -7,7 +7,8 @@ import {emptyPermanent,PERMANENT_KEY,CAMPAIGN} from '../src/campaign.ts';
 test('data: hydrants line district streets; Tokyo’s open blocks have an elevated railway',()=>{
  assert.ok(LEVELS[cityIndexOf('nyc-classic')][0].buildings.some(b=>b.role==='hydrant'),'Lower Manhattan has hydrants');
  for(const b of LEVELS.flat())for(const x of b.buildings.filter(x=>x.role==='hydrant'))assert.equal(x.kind,'tiny');
- assert.deepEqual(LEVELS[cityIndexOf('tyo-classic')].map(b=>!!b.elevated),[true,true,false,true,false]);assert.ok(LEVELS.filter((_,i)=>i!==cityIndexOf('tyo-classic')).flat().every(b=>!b.elevated||b.elevatedLook==='park'||b.elevatedLook==='freeway'));
+ assert.deepEqual(LEVELS[cityIndexOf('tyo-classic')].map(b=>!!b.elevated),[true,true,false,true,false]);// The Tokyo rework (cards 4-5) builds its own elevated lines (the transit guideway, the Shimbashi arches, the Chuo bridge, the Shinkansen viaduct).
+ assert.ok(LEVELS.filter((_,i)=>i!==cityIndexOf('tyo-classic')&&i!==cityIndexOf('tyo')).flat().every(b=>!b.elevated||b.elevatedLook==='park'||b.elevatedLook==='freeway'));
 });
 
 async function campaign(){const h=await bootCampaign(.75,{kaiju:'Mogurodon'});return h;}

@@ -1,4 +1,4 @@
-import {MECHA as MK,OPERA,HIVE,BLOOM,WHARF,NEST,HANGER,SYD1,THERMAL,TRAM,BATS,SYD2,SURF,KELP,SHELL,SYD3,SARG,XOCHI,CONEY,CONFIG as C,COMBAT as B,MILITARY as M,MILITARY_FEEL as MF,CAMPAIGN as P,EXPLORE as X,FEEL as F,VEHICLES as VC,MOVE as MV,CITY as Y,FLOORS as FL,RIVER as R,FIRE as FI,RUBBLE as RB,TWISTS as TW,RESPONSE as RS,MAINS as MN,TUNNEL as TN,ELEVATED as EL,WATER as W,SWIM,EBB,BOOM,SEABED as SB3,DEPTH,BLACKOUT as BO,JUNK,BAMBOO,NEON,BOXES,PORTAL,GRIDLOCK,FERRY,ESCALATOR,STRAY,FEEDER,BUNS,PIU_SIK,SF as SFC,RUNAWAY as RN,SF2,FOG as FOGC,CRACK as CK,GAS as GS,BRIDGE as BR,GATE as GT,KAIBAN_BOSS as KB,TLEZCATL_BOSS as TB,BELIAL_BOSS as BB,MYRMEX_BOSS as MB,SARGATHOTH_BOSS as SB,ATOMOTITAN_BOSS as AB,EMPIRE as EMP,NYC1,NYC3,PARADE as PD,BULL as BL,STEAM as ST,NYC2,NYC5,VOLCANO as VO,MEX1,MEX2,MEX3,ROCK,SINKHOLE,PICADO,STONE,LEAN,FLAG,TARP,ACID,AZTECA,FLOOD,EIFFEL,PAR1,PAR2,PAR3,GALLERY,IRON,FLYPAST,DRAIN,CANNON,MIRROR,FOUNTAIN} from './config.ts';
+import {MECHA as MK,OPERA,HIVE,BLOOM,WHARF,NEST,HANGER,SYD1,THERMAL,TRAM,BATS,SYD2,SURF,KELP,SHELL,SYD3,SARG,XOCHI,CONEY,CONFIG as C,COMBAT as B,MILITARY as M,MILITARY_FEEL as MF,CAMPAIGN as P,EXPLORE as X,FEEL as F,VEHICLES as VC,MOVE as MV,CITY as Y,FLOORS as FL,RIVER as R,FIRE as FI,RUBBLE as RB,TWISTS as TW,RESPONSE as RS,MAINS as MN,TUNNEL as TN,ELEVATED as EL,WATER as W,SWIM,EBB,BOOM,SEABED as SB3,DEPTH,BLACKOUT as BO,JUNK,BAMBOO,NEON,BOXES,PORTAL,GRIDLOCK,FERRY,ESCALATOR,STRAY,FEEDER,BUNS,PIU_SIK,SF as SFC,RUNAWAY as RN,SF2,FOG as FOGC,CRACK as CK,GAS as GS,BRIDGE as BR,GATE as GT,KAIBAN_BOSS as KB,TLEZCATL_BOSS as TB,BELIAL_BOSS as BB,MYRMEX_BOSS as MB,SARGATHOTH_BOSS as SB,ATOMOTITAN_BOSS as AB,MECHAKAIBAN_BOSS as MKB,EMPIRE as EMP,NYC1,NYC3,PARADE as PD,BULL as BL,STEAM as ST,NYC2,NYC5,VOLCANO as VO,MEX1,MEX2,MEX3,ROCK,SINKHOLE,PICADO,STONE,LEAN,FLAG,TARP,ACID,AZTECA,FLOOD,EIFFEL,PAR1,PAR2,PAR3,GALLERY,IRON,FLYPAST,DRAIN,CANNON,MIRROR,FOUNTAIN,PROJECT,WALKER,LOCK,RESONANCE,TYO1,TYO2,TYO3,BEAMLOCK,FIREWORKS} from './config.ts';
 import {groundAt,groundUnder,setTerrain,terrainPoints,hasTerrain,profileFrom,submerged,waterAt,waterSpans,bedAt,addMound,moundList,deckAt,pitAt,pitList,addPit,depthAt,setPlatforms,platformFloor,slopeAt} from './terrain.ts';
 import {bandAt,bandSpeed,bandRuns,bandJump,blockedStep,drowning,safeGround,nearestDry,startDrown,tickDrown,slideX} from './water.ts';
 import type {Band,Drown} from './water.ts';
@@ -19,12 +19,12 @@ import {createCombat,setGrowth,liftCap,canAct,scale,damageMultiplier,collectCrys
 import type {Strike} from './combat.ts';
 import {createMilitary,tickMilitary,spawnUnit,hitUnit as hitUnitBase,intercept,segmentHits,captureUnit,callStrike,GRABBABLE_UNITS,UNITS,WEAPONS,roadLane,ROAD_UNITS,smallArmsScale,blast,NAVAL_UNITS,setNavyUnderDecks,cruiseY,setCover,floatY} from './military.ts';
 import type {MilitaryEvent} from './military.ts';
-import type {Rect,Unit} from './military.ts';
+import type {Rect,Unit,Projectile} from './military.ts';
 import {createPopulation,releaseOccupants,tickPopulation,civilianBox} from './population.ts';
 import type {Permanent} from './campaign.ts';
 import {readSaves,savePermanent,saveCheckpoint,newRun,resumeRun,checkpointOf,restartCity,latchBlock,nextBlock,conquerCity,advanceCity,loseRun,bossUnlock,initialsValid,KAIJU,FREE_PLAY_ONLY,CAMPAIGN,campaignCityIndex,routeLevels,freePlayLevels,unlockSecret,secretLevelOf,secretIds,exitTarget,kaijuFor,discardLegacySaves,migrateV2Saves} from './campaign.ts';
 import type {Run,Checkpoint,StorageLike} from './campaign.ts';
-import {createRival,hitRival,tickRival,surfaceBelow,lavaPool,beginBelial,belialTelegraph,beginMyrmex,myrmexTelegraph,killRivalDrones,myrmexPosts,setPost,beginSarg,sargTelegraph,tearHoldfast,anchorSarg,tangleKaiju,beginAtom,atomTelegraph,atomMouth,feedPlate} from './rival.ts';import type {Crust,RivalEnv} from './rival.ts';
+import {createRival,hitRival,tickRival,surfaceBelow,lavaPool,beginBelial,belialTelegraph,beginMyrmex,myrmexTelegraph,killRivalDrones,myrmexPosts,setPost,beginSarg,sargTelegraph,tearHoldfast,anchorSarg,tangleKaiju,beginAtom,atomTelegraph,atomMouth,feedPlate,beginMecha} from './rival.ts';import type {Crust,RivalEnv} from './rival.ts';
 import type {Rival} from './rival.ts';
 import {hitParts,solidParts,partHit,hitsBox,partAt,circleHits,topAt,roofUnder,nearestPart,clipParts,shapeParts,resetParts} from './hitbox.ts';
 import type {HitPart,Part} from './hitbox.ts';
@@ -119,11 +119,11 @@ function swarmMood(m:Mood):Mood{if(swarmState<3)return m;if(swarmMoodKey===m&&sw
 // A light-driven switch: a hard threshold at `t` normally, a smooth 0..1 ramp `w` wide around it on a level with `moodRamp`.
 function thr(l:number,t:number,w=.2){return block.moodRamp?Math.max(0,Math.min(1,(l-(t-w/2))/w)):l>t?1:0;}
 // The stronghold's target: the central crystal by default; a SF level's `target` makes it a clock tower or a command post (same HP, same hit rules, a taller or wider box).
-let objective:{x:number,hp:number,maxHP:number,shattered:boolean,w:number,h:number,art:'crystal'|'clock'|'command'|'pyramid'|'cutter'|'fort'|'exchange'|'arena'|'terminal'|'palace'|'campo'|'mairie'|'nave'|'invalides'|'signal'|'townhall'|'fleetbase',label:string,ship?:Ship,iron?:boolean}|null=null,rival:Rival|null=null;
+let objective:{x:number,hp:number,maxHP:number,shattered:boolean,w:number,h:number,art:'crystal'|'clock'|'command'|'pyramid'|'cutter'|'fort'|'exchange'|'arena'|'terminal'|'palace'|'campo'|'mairie'|'nave'|'invalides'|'signal'|'townhall'|'fleetbase'|'kidotai'|'tocho'|'ichigaya',label:string,ship?:Ship,iron?:boolean}|null=null,rival:Rival|null=null;
 // x ranges of the vehicles a level stations in the street (streetcars, cable cars, trolleys, fire trucks): no street lamp stands in or within 70 px of one, so a station can be walked up to and grabbed.
 function stationBoxes():[number,number][]{return ([['tram',block.streetcars],['cablecar',block.cablecars],['bus',block.trolleys],['firetruck',block.firetrucks],['tether',block.balloons?.map(([x])=>x)],['pole',block.pole===undefined?undefined:[block.pole-FLAG.thick/2]],['stone',block.stone===undefined?undefined:[block.stone-STONE.d/2]]] as const).flatMap(([k,xs])=>(xs??[]).map(x=>[x,x+VEHICLE_SPECS[k].w] as [number,number]));}
 function makeObjective(){const t=block.target,art=t?.art??'crystal',ship=art==='cutter'?createShip(t!.x,t!.scale??1):undefined,
- [w,h]=ship?[ship.w,ship.h+ship.deck]:art==='clock'?[SFC.clockW,SFC.clockH]:art==='command'?[SFC.commandW,SFC.commandH]:art==='pyramid'?[SF2.pyramidW,SF2.pyramidH]:art==='fort'?[NYC1.fortW,NYC1.fortH]:art==='exchange'?[NYC1.exchangeW,NYC1.exchangeH]:art==='arena'?[NYC3.arenaW,NYC3.arenaH]:art==='terminal'?[NYC2.terminalW,NYC2.terminalH]:art==='palace'?[MEX1.palaceW,MEX1.palaceH]:art==='campo'?[MEX2.campo.w,MEX2.campo.h]:art==='mairie'?[PAR1.mairieW,PAR1.mairieH]:art==='nave'?[PAR2.naveW,PAR2.naveH]:art==='invalides'?[PAR3.invalidesW,PAR3.invalidesH]:art==='signal'?[SYD1.signalW,SYD1.signalH]:art==='townhall'?[SYD2.townhallW,SYD2.townhallH]:art==='fleetbase'?[SYD3.fleetW,SYD3.fleetH]:[60,100];
+ [w,h]=ship?[ship.w,ship.h+ship.deck]:art==='clock'?[SFC.clockW,SFC.clockH]:art==='command'?[SFC.commandW,SFC.commandH]:art==='pyramid'?[SF2.pyramidW,SF2.pyramidH]:art==='fort'?[NYC1.fortW,NYC1.fortH]:art==='exchange'?[NYC1.exchangeW,NYC1.exchangeH]:art==='arena'?[NYC3.arenaW,NYC3.arenaH]:art==='terminal'?[NYC2.terminalW,NYC2.terminalH]:art==='palace'?[MEX1.palaceW,MEX1.palaceH]:art==='campo'?[MEX2.campo.w,MEX2.campo.h]:art==='mairie'?[PAR1.mairieW,PAR1.mairieH]:art==='nave'?[PAR2.naveW,PAR2.naveH]:art==='invalides'?[PAR3.invalidesW,PAR3.invalidesH]:art==='signal'?[SYD1.signalW,SYD1.signalH]:art==='townhall'?[SYD2.townhallW,SYD2.townhallH]:art==='fleetbase'?[SYD3.fleetW,SYD3.fleetH]:art==='kidotai'?[TYO1.depotW,TYO1.depotH]:art==='tocho'?[TYO2.tochoW,TYO2.tochoH]:art==='ichigaya'?[TYO3.ichigayaW,TYO3.ichigayaH]:[60,100];
  return {x:t?t.x:worldWidth/2,hp:P.strongholdHP,maxHP:P.strongholdHP,shattered:false,w,h,art,label:t?.label??'CENTRAL CRYSTAL',...(ship?{ship}:{}),...(t?.iron?{iron:true}:{})};}
 // A floating target (the cutter) rides the waterline and goes down with its hull; everything else stands on the street.
 function obox(){const o=objective!;if(o.ship)return hullBox(o.ship,waterAt(o.x)??C.ground);return {x:o.x-o.w/2,y:groundAt(o.x)-o.h,w:o.w,h:o.h};}
@@ -1308,6 +1308,416 @@ function drawBlackout(){if(boState<1)return;
  for(const a of boArcs){ctx.globalAlpha=Math.min(1,a.t/.12);ctx.strokeStyle=rand()<.5?'#ffe6f3':'#ff6fb3';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(a.x0-camera,a.y0);
   for(let k=1;k<6;k++){const f=k/6;ctx.lineTo(a.x0+(a.x1-a.x0)*f-camera+(rand()-.5)*16,a.y0+(a.y1-a.y0)*f+(rand()-.5)*16);}ctx.lineTo(a.x1-camera,a.y1);ctx.stroke();}
  ctx.globalAlpha=1;ctx.lineWidth=1;}
+// ---- Tokyo card 5, Act 2 (src/config.ts TYO2; opt-in: BlockDef `scramble`, `shinkansen`) ----
+// Shibuya's scramble crossing: the lights cycle walk / traffic. Walk: a crowd floods the crossing, cars stop short of it, troops in it wade
+// through the crowd. Traffic: the cars go, more come through, and a troop in the crossing with a car in it is stuck in the jam.
+let scPhase:'walk'|'traffic'='traffic',scT=0;const scLast=new Map<object,number>();
+const tyo2Stats={walks:0,crowd:0,held:0,slowed:0,runs:0,chimes:0,hits:0,grabbed:0,swings:0,derailed:0};
+function tyo2Reset(){scPhase='traffic';scT=TYO2.scramble.traffic*.5;scLast.clear();bullets=[];skT=TYO2.shinkansen.first;skChime=0;skDir=-1;
+ for(const k of Object.keys(tyo2Stats) as (keyof typeof tyo2Stats)[])tyo2Stats[k]=0;}
+const scZone=()=>block.scramble?{x0:block.scramble.x-block.scramble.w/2,x1:block.scramble.x+block.scramble.w/2}:null;
+// A car that's driving stops short of the crossing on the walk phase (and stays stopped while the crowd is in it).
+function scrambleHeld(v:Vehicle){const z=scZone();if(!z||scPhase!=='walk'||v.state!=='driving')return false;const front=v.dir>0?v.x+v.w:v.x;
+ return v.dir>0?front<=z.x0+4&&front>z.x0-70:front>=z.x1-4&&front<z.x1+70;}
+function tickScramble(dt:number){const z=scZone();if(!z)return;const S=TYO2.scramble;scT-=dt;
+ if(scT<=0){scPhase=scPhase==='walk'?'traffic':'walk';scT=scPhase==='walk'?S.walk:S.traffic;
+  if(scPhase==='walk'){tyo2Stats.walks++;for(let i=0;i<S.crowd&&population.civilians.length<M.civilianMax;i++){population.civilians.push({x:z.x0+10+(i+.5)*(z.x1-z.x0-20)/S.crowd,variant:i%3,escaped:false,squashed:false,panicked:Math.abs(player.x-(z.x0+z.x1)/2)<600});tyo2Stats.crowd++;}
+   if(onScreenX((z.x0+z.x1)/2)){action='SCRAMBLE · THE CROWD CROSSES';actionTime=1.2;}}
+  else{trafficBudget+=S.cars;trafficTimer=VC.trafficInterval;}}
+ const carIn=vehicles.some(v=>v.state==='driving'&&v.x+v.w>z.x0&&v.x<z.x1);
+ for(const u of military.units){if(u.hp<=0||UNITS[u.type].air||NAVAL_UNITS.has(u.type)){scLast.delete(u);continue;}
+  const inZ=u.x+u.w>z.x0&&u.x<z.x1,prev=scLast.get(u);
+  if(inZ&&prev!==undefined&&u.x!==prev&&(scPhase==='walk'||carIn)){u.x=prev+(u.x-prev)*(scPhase==='walk'?S.crowdSlow:S.jamSlow);tyo2Stats.slowed++;}
+  scLast.set(u,u.x);}
+ for(const v of vehicles)if(scrambleHeld(v))tyo2Stats.held++;}
+const onScreenX=(x:number)=>x>camera-40&&x<camera+viewW()+40;
+// The crossing: zebra stripes across the street and a signal at each kerb (the walking figure green on the walk phase).
+function drawScramble(){const z=scZone();if(!z)return;const gy=groundAt((z.x0+z.x1)/2),x0=z.x0-camera,x1=z.x1-camera;if(x1<-40||x0>viewW()+40)return;
+ for(let x=x0+6;x<x1-6;x+=18)rect(x,gy-2,10,4,'#e8e6dc');
+ for(const sx of [x0-10,x1+6]){rect(sx,gy-70,4,70,'#4a5056');rect(sx-5,gy-86,14,18,'#1d2024');const walk=scPhase==='walk',blink=walk&&scT<2&&Math.sin(time*16)>0;
+  rect(sx-3,gy-84,10,7,walk?'#2a2e30':'#e8401a');if(!blink)rect(sx-3,gy-76,10,7,walk?'#3fdc7a':'#2a2e30');}}
+// The giant screens over the crossing show the kaiju live: his silhouette (from his body box) on a blue studio wash, a red LIVE tag.
+function drawLiveFeed(b:typeof buildings[number],sx:number,sy:number,sw:number,sh:number){const S=TYO2.scramble;if(!block.scramble||Math.abs(b.x+b.w/2-block.scramble.x)>S.screens)return false;
+ rect(sx,sy,sw,sh,'#14324f');rect(sx,sy+sh*.72,sw,sh*.28,'#0e2236');const bw=bodyWidth(),bh=bodyHeight(),k=Math.min(sw*.5/bw,sh*.6/bh),px=sx+sw/2,py=sy+sh*.78;
+ ctx.fillStyle='#05080c';ctx.fillRect(px-bw*k/2,py-bh*k,bw*k,bh*k*.8);ctx.beginPath();ctx.arc(px+player.face*bw*k*.25,py-bh*k,bw*k*.32,0,Math.PI*2);ctx.fill();
+ ctx.fillRect(px-bw*k*.42,py-bh*k*.2,bw*k*.2,bh*k*.2);ctx.fillRect(px+bw*k*.22,py-bh*k*.2,bw*k*.2,bh*k*.2);
+ rect(sx+4,sy+4,22,9,'#d8231f');text('LIVE',sx+15,sy+11,7,'#ffffff','center');if(Math.sin(time*5)>0)rect(sx+sw-10,sy+5,5,5,'#ff3b2b');return true;}
+// The Shinkansen line: a bullet train on the viaduct on a schedule, a chime first; on the track it hits like a truck; at Stage 2 he can grab it.
+type Bullet={x:number,dir:number,gone?:boolean};let bullets:Bullet[]=[],skT=0,skChime=0,skDir=-1;
+function derailBullet(t:Bullet,vx:number,label:string){const K=TYO2.shinkansen,r=railAt(t.x+K.length/2);t.gone=true;tyo2Stats.derailed++;
+ const v=makeProp(nextVehicle++,'train',t.x,'#f2f4f2','SHINKANSEN');v.w=K.length;v.y=(r?r.y:C.ground-EL.height)-v.h;launch(v,vx,-120,VC.throwDamage*2);v.thrown=true;v.spin=Math.sign(vx||1)*1.2;
+ vehicles.push(v);award(K.points);heatUp(K.heat);banner={label,side:0,life:2.2};action=label;actionTime=1.6;shake=Math.max(shake,10);}
+function tickShinkansen(dt:number,w:number,h:number){if(!block.shinkansen||!rails.length||!block.elevated)return;const K=TYO2.shinkansen,[a,z]=block.elevated;
+ skT-=dt;if(skChime<=0&&skT<=K.chime){skChime=K.chime;skDir=-skDir;tyo2Stats.chimes++;banner={label:`♪ SHINKANSEN APPROACHING · ${skDir>0?'FROM THE WEST':'FROM THE EAST'}`,side:0,life:K.chime};}
+ if(skT<=0){skT=K.every;skChime=0;bullets.push({x:skDir>0?a-K.length:z,dir:skDir});tyo2Stats.runs++;}
+ for(const t of bullets){t.x+=t.dir*K.speed*dt;const nose=t.dir>0?t.x+K.length:t.x,r=railAt(nose);
+  if(r&&!r.alive){derailBullet(t,t.dir*K.speed*.3,'SHINKANSEN OFF THE BROKEN LINE');continue;}
+  if(r&&nose>=player.x&&nose<=player.x+w&&player.y<r.y+EL.thick&&player.y+h>r.y-30){if(receiveHit(combat,K.damage,'environment',K.knock,t.dir)>0){hurtFlash=MF.hurtFlash;hurtRed=true;tyo2Stats.hits++;}
+   derailBullet(t,-t.dir*160,'SHINKANSEN SMASHED INTO THE KAIJU');}}
+ bullets=bullets.filter(t=>!t.gone&&t.x+K.length>a-400&&t.x<z+400);}
+const isBulletTrain=(v:Vehicle|null|undefined)=>!!v&&v.kind==='train'&&v.label==='SHINKANSEN';
+// Grab: a train on the viaduct within reach comes off the track whole.
+function grabBullet(box:{x:number,y:number,w:number,h:number}){if(!block.shinkansen||combat.stage<TYO2.shinkansen.grab)return null;const K=TYO2.shinkansen;
+ // He reaches up to the line: the grab's reach, from the street to half his height again above his head (the deck is about his height up).
+ const top=Math.min(box.y,player.y-bodyHeight()*.5),reach={x:box.x,y:top,w:box.w,h:box.y+box.h-top};
+ for(const t of bullets){if(t.gone)continue;const r=railAt(t.x+K.length/2),y=(r?r.y:C.ground-EL.height)-32;if(!overlaps(reach,{x:t.x,y,w:K.length,h:32}))continue;
+  return {t,take:()=>{t.gone=true;tyo2Stats.grabbed++;const v=makeProp(nextVehicle++,'train',t.x,'#f2f4f2','SHINKANSEN');v.w=K.length;vehicles.push(v);award(K.points);heatUp(K.heat);
+   shake=Math.max(shake,10);banner={label:'SHINKANSEN SNATCHED',side:0,life:2.2};return v;}};}
+ return null;}
+// Held, a blow swings it: a club with the reach of the train.
+function swingTrain(){const S=TYO2.shinkansen.club;if(!isBulletTrain(held)||!canAct(combat)||combat.charging||poleCool>0||combat.cooldown>0)return;
+ poleCool=S.cooldown;combat.cooldown=Math.max(combat.cooldown,S.cooldown*.6);poleExtra=S.reach;tyo2Stats.swings++;
+ performStrike({kind:'light',damage:C.lightDamage*S.damage*damageMultiplier(combat),knockback:S.knock,combo:2,charge:0});poleExtra=0;shake=Math.max(shake,7);action='SHINKANSEN SWING';actionTime=.6;}
+function drawBullets(){if(!bullets.length)return;const K=TYO2.shinkansen;
+ for(const t of bullets){const x0=t.x-camera;if(x0+K.length<-20||x0>viewW()+20)continue;const r=railAt(t.x+K.length/2),y=(r?r.y:C.ground-EL.height)-28;drawBulletBody(x0,y,K.length,26,t.dir);}}
+function drawBulletBody(x0:number,y:number,len:number,h:number,dir:number){const nose=Math.min(70,len*.2);
+ rect(x0+nose,y,len-2*nose,h,'#f2f4f2');rect(x0+nose,y+h*.62,len-2*nose,h*.14,'#1f4fa8');rect(x0+nose,y+h*.8,len-2*nose,h*.08,'#1f4fa8');
+ for(const e of [0,1]){const L=e?x0+len-nose:x0;poly(e?[[L,y],[L+nose*.55,y+h*.35],[L+nose,y+h],[L,y+h]]:[[L+nose,y],[L+nose*.45,y+h*.35],[L,y+h],[L+nose,y+h]],'#f2f4f2');
+  rect(e?L+4:L+nose-16,y+h*.25,12,5,'#2c3a46');}
+ for(let wx=x0+nose+8;wx<x0+len-nose-12;wx+=18)rect(wx,y+5,10,7,'#2c3a46');
+ const head=dir>0?x0+len-6:x0+2;rect(head,y+h*.55,4,4,'#fff4c0');}
+// Shinjuku's command post: the twin-towered Metropolitan Government Building (generic, no emblem): two towers on a wide base, their tops turned
+// 45 degrees as a chamfered cap, a grid of windows, the army's radio masts on the roof.
+function drawTocho(o:NonNullable<typeof objective>,x:number,gy:number){const w=o.w,hp=o.hp/o.maxHP,top=gy-o.h,tw=w*.32,stone='#b9b4a8',dark='#8d877a',glass='#4f6170';
+ rect(x-w/2,gy-o.h*.42,w,o.h*.42,stone);rect(x-w/2,gy-o.h*.42,w,4,dark);for(let wy=gy-o.h*.36;wy<gy-10;wy+=12)for(let wx=x-w/2+8;wx<x+w/2-10;wx+=10)rect(wx,wy,6,6,glass);
+ for(const s of [-1,1]){const tx=x+s*(w/2-tw/2)-tw/2;rect(tx,top+18,tw,o.h-18,stone);poly([[tx,top+18],[tx+tw*.2,top],[tx+tw*.8,top],[tx+tw,top+18]],dark);
+  for(let wy=top+26;wy<gy-o.h*.42;wy+=9)for(let wx=tx+5;wx<tx+tw-7;wx+=8)rect(wx,wy,4,5,Math.sin(wx*1.7+wy)>-.7?glass:'#c9d6dc');
+  rect(tx+tw*.5-1,top-26,2,26,'#c9c9c0');if(Math.sin(time*4+s)>0)rect(tx+tw*.5-2,top-29,4,4,'#e8401a');}
+ rect(x-w*.12,gy-28,w*.24,28,'#2f3a40');rect(x-1,gy-o.h*.42-30,2,30,'#c9c9c0');poly([[x+1,gy-o.h*.42-30],[x+20,gy-o.h*.42-25],[x+1,gy-o.h*.42-19]],'#556b3e');
+ if(hp<.66)poly([[x-w*.38,top+30],[x-w*.3,top+o.h*.4],[x-w*.4,top+o.h*.55],[x-w*.26,top+o.h*.7]],'#3a3a36');
+ if(hp<.33)for(let n=0;n<3;n++)rect(x+w*.2+n*10+Math.sin(time*2+n)*4,top-10-n*10-(time*9%10),12,10,'#69736c');
+ text(o.label,x,top-36,10,'#3b504a','center');}
+function tyo2Debug(){return {phase:scPhase,phaseLeft:scT,scramble:block.scramble??null,held:vehicles.filter(scrambleHeld).length,
+ bullets:bullets.map(t=>({x:t.x,dir:t.dir})),next:skT,chime:skChime,stats:{...tyo2Stats}};}
+// ---- Tokyo card 8: the cannon finale at Tokyo Tower (src/config.ts BEAMLOCK; opt-in: finale.cannon) ----
+// MechaKaiban drops in on cables past the wake line. At each break his health holds (hpFloor) until the chest cannon is beaten: the face-off (slowed time,
+// the prompt), then for Atomotitan the beam lock (a mash contest), for anyone else a heavy hit on the reactor. At the last break the lattice comes down.
+type Cannon={phase:'wait'|'drop'|'fight'|'face'|'lock'|'retry',t:number,i:number,window:number,clash:number,lockT:number,presses:number,taught:boolean,fallen:boolean,
+ stats:{faces:number,locks:number,won:number,lost:number,missed:number,reactor:number,presses:number}};
+let cn:Cannon|null=null;
+const BK=BEAMLOCK,cnPaused=()=>!!cn&&(cn.phase==='face'||cn.phase==='lock'),cnSlow=()=>cn?.phase==='face',cnBusy=()=>!!cn&&cn.phase!=='fight';
+function setupCannon(){const r=rival!,fin=block.finale!;r.retreats=false;r.alpha=0;r.dormant=true;if(r.mk)r.mk.held=true;
+ r.x=fin.x-r.w/2;r.y=groundAt(fin.x)-r.h-BK.dropHeight;r.face=-1;
+ cn={phase:'wait',t:0,i:0,window:0,clash:.5,lockT:0,presses:0,taught:false,fallen:false,stats:{faces:0,locks:0,won:0,lost:0,missed:0,reactor:0,presses:0}};}
+function tickCannonFinale(dt:number,w:number){const c=cn!,r=rival!,fin=block.finale!,pcx=player.x+w/2,rc=r.x+r.w/2,gy=groundAt(rc)-r.h;
+ if(c.phase==='wait'){if(pcx<fin.wake)return;c.phase='drop';c.t=BK.dropTime;r.alpha=1;banner={label:'MECHAKAIBAN',side:0,life:2.8};action='THE HELICOPTERS BRING HIM IN';actionTime=2.4;return;}
+ if(c.phase==='drop'){c.t=Math.max(0,c.t-dt);const q=1-c.t/BK.dropTime;r.y=gy-BK.dropHeight*(1-q*q);r.face=pcx<rc?-1:1;
+  if(c.t<=0){r.y=gy;r.dormant=false;c.phase='fight';shake=Math.max(shake,12);burst(rc,groundAt(rc)-4,'#c9c9c0',26);r.cooldown=1.2;}return;}
+ const frac=r.maxHP>0?r.hp/r.maxHP:0,last=fin.breaks.length;
+ if(c.phase==='fight'){r.hpFloor=c.i<last?fin.breaks[c.i]*r.maxHP:0;if(c.i<last&&frac<=fin.breaks[c.i]+1e-9&&r.stagger<=0&&!r.mk?.fly)cannonFace();return;}
+ if(c.phase==='retry'){c.t-=dt;if(r.mk)r.mk.vent=Math.max(r.mk.vent,.1);if(c.t<=0)cannonFace();return;}
+ if(c.phase==='face'){c.t-=dt;r.windup=Math.max(.01,c.t);
+  if(isAtomo()){if(jet&&(jet.phase==='start'||jet.phase==='on')){beginBeamLock(jet.charge??0,jet.plate??plateCharge);return;}}
+  if(c.t<=0){c.stats.missed++;cannonLose('THE CANNON HITS');}return;}
+ // The lock: both planted.
+ for(const k of ['KeyA','KeyD','Space','KeyJ','KeyK'])keys.delete(k);// A press that reaches the reactor wins before the pull comes off.
+ if(c.clash>=1){cannonWin();return;}c.lockT+=dt;c.clash=Math.max(0,c.clash-BK.pull[Math.min(c.i,BK.pull.length-1)]*dt);
+ if(c.clash<=0)cannonLose('OVERPOWERED');else if(c.lockT>=BK.maxTime){if(c.clash>=.5)cannonWin();else cannonLose('OVERPOWERED');}}
+// He lands, plants and opens the chest; the game takes over.
+function cannonFace(){const c=cn!,r=rival!;c.phase='face';c.window=c.t=BK.promptTime[Math.min(c.i,BK.promptTime.length-1)];c.stats.faces++;
+ r.attack='beam';r.windup=c.t;r.stagger=0;r.cooldown=0;if(r.mk){r.mk.fly=null;r.mk.punch=null;r.mk.check=null;r.mk.burst=null;r.mk.cannon=null;r.mk.missiles=[];r.mk.tracers=[];r.mk.vent=0;}
+ r.y=groundAt(r.x+r.w/2)-r.h;const pcx=player.x+bodyWidth()/2,rc=r.x+r.w/2;r.face=pcx<rc?-1:1;player.face=pcx<rc?1:-1;jet=null;
+ if(!c.taught){c.taught=true;banner={label:isAtomo()?'BEAM HIM BACK':'HIT THE REACTOR',side:0,life:2.4};}action='CHEST CANNON';actionTime=1.4;}
+function beginBeamLock(charge:number,plates:number){const c=cn!;c.phase='lock';c.lockT=0;c.presses=0;c.stats.locks++;jet=null;
+ c.clash=Math.min(.95,.5+BK.plateStart*Math.min(1,plates)+BK.chargeBonus*Math.min(1,charge));shake=Math.max(shake,10);action='BEAM LOCK';actionTime=1.2;}
+function cannonPress(){const c=cn;if(!c||c.phase!=='lock')return;c.clash=Math.min(1,c.clash+BK.push);c.presses++;c.stats.presses++;plateCharge=Math.min(1,plateCharge+.02);}
+function cannonWin(){const c=cn!,r=rival!,fin=block.finale!;c.stats.won++;if(c.phase==='face')c.stats.reactor++;
+ const floor=fin.breaks[c.i]*r.maxHP;r.hpFloor=0;r.hp=Math.max(1,Math.min(r.hp,floor)-BK.winDamage*r.maxHP);c.i++;
+ if(r.mk){r.mk.breaks=c.i;r.mk.pay=MKB.payload;}r.windup=0;r.attack='melee';r.stagger=BK.stagger;r.cooldown=BK.stagger+.4;c.phase='fight';
+ shake=Math.max(shake,14);burst(r.x+r.w/2,r.y+r.h*.4,'#ffffff',30);banner={label:c.i>=fin.breaks.length?'THE REACTOR CRACKS':'THE CANNON BLOWS BACK',side:0,life:2.2};
+ if(c.i>=fin.breaks.length)fellLattice();}
+function cannonLose(label:string){const c=cn!,r=rival!,fin=block.finale!;if(c.phase==='lock')c.stats.lost++;
+ const dir=Math.sign(player.x+bodyWidth()/2-(r.x+r.w/2))||1;receiveHit(combat,BK.loseDamage*B.maxHP/(B.stageResistance[combat.stage-1]||1),'boss',600,dir);hurtFlash=MF.hurtFlash;hurtRed=true;plateCharge=0;
+ r.windup=0;r.attack='melee';if(r.mk)r.mk.vent=BK.retry;c.phase='retry';c.t=BK.retry;shake=Math.max(shake,16);banner={label,side:0,life:2};
+ if(c.i>=fin.breaks.length-1)fellLattice();}
+// The last break: the cannon cuts the lattice's legs and it comes down across the arena, toward the kaiju.
+function fellLattice(){const c=cn!;if(c.fallen)return;const t=buildings.find(b=>b.label==='TOKYO TOWER'&&b.hpNow>0);c.fallen=true;if(!t)return;
+ const dir=Math.sign(player.x+bodyWidth()/2-(t.x+t.w/2))||1;hit(t,t.hpNow+1,true,dir,{x:t.x+t.w/2,y:t.base-20});action='THE TOWER COMES DOWN';actionTime=2;}
+// The helicopters and their cables over him on the way down.
+function drawDropRig(r:Rival){if(cn?.phase!=='drop')return;const cx=r.x+r.w/2-camera;
+ for(const s of [-1,1]){const hx=cx+s*r.w*.45,hy=r.y-120+Math.sin(time*3+s)*4;ctx.strokeStyle='#2b2f33';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(hx,hy+10);ctx.lineTo(r.x+r.w/2-camera+s*r.w*.25,r.y+8);ctx.stroke();ctx.lineWidth=1;
+  rect(hx-24,hy,48,14,'#3c4a3f');rect(hx+s*20,hy+3,s*22,4,'#3c4a3f');rect(hx-30,hy-4,60,2,Math.sin(time*40)>0?'#9aa39b':'#5d665e');rect(hx-6,hy+14,12,3,'#2b2f33');}}
+// The lock: Atomotitan's beam from the jaws and the cannon from the chest, meeting at the clash point.
+function drawBeamLock(){const c=cn,r=rival;if(!c||!r||c.phase!=='lock')return;const w=bodyWidth(),h=bodyHeight(),ax=player.x+w/2+player.face*w*.42-camera,ay=player.y+h*.3,
+ bx=r.x+r.w/2+r.face*r.w*.3-camera,by=r.y+r.h*.38,px=ax+(bx-ax)*c.clash,py=ay+(by-ay)*c.clash,fl=1+Math.sin(time*40)*.1,beam=(x0:number,y0:number,x1:number,y1:number,cols:string[],wd:number)=>{cols.forEach((col,k)=>{ctx.strokeStyle=col;ctx.lineWidth=wd*(1-k*.3)*fl;ctx.beginPath();ctx.moveTo(x0,y0);ctx.lineTo(x1,y1);ctx.stroke();});};
+ beam(ax,ay,px,py,['#d46fae','#f291ca','#ffbedf'],16);beam(bx,by,px,py,['#5f7f9c','#c9dff0','#ffffff'],18);ctx.lineWidth=1;
+ const fr=20+10*Math.sin(time*30)+c.presses%3*2;ctx.fillStyle='#ffffffcc';ctx.beginPath();ctx.arc(px,py,fr,0,Math.PI*2);ctx.fill();ctx.fillStyle='#f291ca88';ctx.beginPath();ctx.arc(px-4,py,fr*.7,0,Math.PI*2);ctx.fill();ctx.fillStyle='#c9dff088';ctx.beginPath();ctx.arc(px+4,py,fr*.7,0,Math.PI*2);ctx.fill();
+ shake=Math.max(shake,2);}
+// The prompt, in screen space over the HUD: the letterbox on the first break, HOLD/RELEASE with the charge ring, MASH with the clash bar.
+function drawCannonPrompt(){const c=cn;if(!c||(c.phase!=='face'&&c.phase!=='lock'))return;const atom=isAtomo(),x=screenX(player.x+bodyWidth()/2),y=Math.max(130,screenY(player.y)-50);
+ if(c.i===0&&c.phase==='face'){const lb=540*BK.letterbox;rect(0,0,960,lb,'#000000cc');rect(0,540-lb,960,lb,'#000000cc');}
+ if(c.phase==='face'){const blink=Math.sin(time*14)>0;
+  if(atom){const ch=jet?.phase==='charge'?jet.charge??0:0,ready=ch>=1||c.t<c.window*.25;
+   ctx.strokeStyle='#33464c';ctx.lineWidth=6;ctx.beginPath();ctx.arc(x,y,26,0,Math.PI*2);ctx.stroke();ctx.strokeStyle='#f291ca';ctx.beginPath();ctx.arc(x,y,26,-Math.PI/2,-Math.PI/2+Math.PI*2*ch);ctx.stroke();ctx.lineWidth=1;
+   text(ready&&jet?.phase==='charge'?'RELEASE!':'HOLD [L]',x,y-38,ready?18:16,ready&&blink?'#ffffff':'#f291ca','center');}
+  else text('HEAVY [K] THE REACTOR',x,y-30,16,blink?'#ffffff':'#f291ca','center');
+  rect(380,236,200,6,'#33464c');rect(380,236,200*Math.max(0,c.t/c.window),6,'#f291ca');return;}
+ const bx=330,bw=300,mk=bx+bw*c.clash;rect(bx,250,bw,12,'#33464c');rect(bx,250,bw*c.clash,12,'#f291ca');rect(bx+bw*c.clash,250,bw*(1-c.clash),12,'#7d9bb5');rect(mk-2,244,4,24,'#ffffff');
+ text('MASH [L]',480,236,20,Math.sin(time*20)>0?'#ffffff':'#f291ca','center');text(`${Math.max(0,BK.maxTime-c.lockT).toFixed(1)}`,480,286,10,'#c5cabb','center');}
+function cannonDebug(){const c=cn;return c?{phase:c.phase,i:c.i,t:c.t,window:c.window,clash:c.clash,lockT:c.lockT,presses:c.presses,fallen:c.fallen,stats:{...c.stats}}:null;}
+// ---- Tokyo card 9, the secret: the Sumida River Fireworks (src/config.ts FIREWORKS; opt-in: BlockDef `fireworks`, the barges' x) ----
+// Barges moored in the river launch shells on a schedule; a shell climbs and bursts, and a burst hits every aircraft in its ring. A barge's launcher
+// rack can be grabbed: held, it fires where he's facing (W lifts the aim) and its shells burst on the first thing they reach, hitting every unit in
+// the ring. A broken barge sends its whole load up at once. Bursts never hurt the kaiju or the crowd.
+type Barge={x:number,hp:number,t:number,broken:boolean,sink:number,rack:boolean,load:number,loadT:number};
+type HbShell={x:number,y:number,vx:number,vy:number,fuse:number,color:string,rack:boolean,low:boolean};
+let hbBarges:Barge[]=[],hbShells:HbShell[]=[],hbSparks:{x:number,y:number,r:number,life:number,color:string}[]=[],hbRackT=0;const hbAmmo=new WeakMap<object,number>();
+const HB=FIREWORKS,hbStats={launched:0,bursts:0,aircraftHits:0,downed:0,unitHits:0,rackShots:0,grabs:0,broken:0,breakShells:0,buildingHits:0};
+function hbReset(){hbShells=[];hbSparks=[];hbRackT=0;for(const k of Object.keys(hbStats))(hbStats as Record<string,number>)[k]=0;
+ hbBarges=(block.fireworks??[]).map((x,i)=>({x,hp:HB.bargeHP,t:HB.first+i*HB.stagger,broken:false,sink:0,rack:true,load:0,loadT:0}));}
+const hbSurface=(b:Barge)=>waterAt(b.x)??groundAt(b.x);
+function bargeBox(b:Barge){const s=hbSurface(b);return {x:b.x-HB.bargeW/2,y:s-HB.bargeH+8+b.sink,w:HB.bargeW,h:HB.bargeH};}
+function rackBox(b:Barge){const s=bargeBox(b);return {x:b.x-HB.rackW/2,y:s.y-HB.rackH,w:HB.rackW,h:HB.rackH};}
+const hbColor=()=>HB.colors[Math.floor(Math.random()*HB.colors.length)];
+function hbLaunch(b:Barge,angle=90,low=false){const s=bargeBox(b),a=angle*Math.PI/180,sp=low?HB.rise*.8:HB.rise;
+ hbShells.push({x:b.x+(Math.random()-.5)*HB.bargeW*.6,y:s.y,vx:Math.cos(a)*sp+(Math.random()-.5)*30,vy:-Math.sin(a)*sp,fuse:(low?.55:HB.fuse)*(.9+Math.random()*.2),color:hbColor(),rack:low,low});hbStats.launched++;}
+// A burst: the ring hits aircraft (a festival shell) or every unit (a rack's or a broken barge's), always as his.
+function hbBurst(s:HbShell){hbStats.bursts++;const r=s.rack?HB.rackRadius:HB.radius,dmg=s.rack?HB.rackDamage:HB.damage;
+ hbSparks.push({x:s.x,y:s.y,r,life:.9,color:s.color});burst(s.x,s.y,s.color,8);
+ for(const u of military.units){if(u.hp<=0)continue;const air=!!UNITS[u.type].air;if(!air&&!s.rack)continue;if(!circleRect(s.x,s.y,r,u))continue;
+  const got=hitUnit(military,u,dmg,'player',0,u.x+u.w/2>=s.x?1:-1,false,'blast');if(got>0){if(air)hbStats.aircraftHits++;else hbStats.unitHits++;if(u.hp<=0&&air)hbStats.downed++;}}}
+function tickFireworks(dt:number){if(!hbBarges.length&&!hbShells.length&&!hbSparks.length)return;
+ for(const b of hbBarges){if(b.broken){b.sink=Math.min(HB.bargeH+30,b.sink+dt*14);if(b.load>0){b.loadT-=dt;while(b.load>0&&b.loadT<=0){hbLaunch(b,90+(Math.random()-.5)*110,true);b.load--;hbStats.breakShells++;b.loadT+=HB.loadSpread;}}continue;}
+  b.t-=dt;if(b.t<=0){hbLaunch(b);b.t+=HB.every;}}
+ // The held rack fires on its own while it has shells.
+ if(held?.kind==='rack'){const n=hbAmmo.get(held)??0;hbRackT-=dt;if(n>0&&hbRackT<=0){hbRackT=HB.rackEvery;hbAmmo.set(held,n-1);const w=bodyWidth(),a=(keys.has('KeyW')?HB.rackHigh:HB.rackAngle)*Math.PI/180;
+  hbShells.push({x:player.face>0?player.x+w:player.x,y:player.y+bodyHeight()*.3,vx:player.face*Math.cos(a)*HB.rackSpeed,vy:-Math.sin(a)*HB.rackSpeed,fuse:HB.rackFuse,color:hbColor(),rack:true,low:false});hbStats.rackShots++;
+  if(n-1===0){action='RACK EMPTY';actionTime=.9;}}}
+ for(const s of hbShells){s.vy+=260*dt;s.x+=s.vx*dt;s.y+=s.vy*dt;s.fuse-=dt;if(particles.length<C.particleCap&&Math.random()<.5)particles.push({x:s.x,y:s.y,vx:0,vy:20,life:.25,color:'#ffe2a8',size:2});
+  let pop=s.fuse<=0;
+  if(!pop&&s.rack&&!s.low){const box={x:s.x-4,y:s.y-4,w:8,h:8};
+   if(military.units.some(u=>u.hp>0&&overlaps(box,u)))pop=true;
+   else if(rival&&overlaps(box,rival)){strikeRival(HB.rackDamage,0,s.vx>=0?1:-1);pop=true;}
+   else{const b=buildings.find(o=>o.hpNow>0&&hitsBox(o,box));if(b){hit(b,HB.rackBuilding,false,s.vx>=0?1:-1,{x:s.x,y:s.y});hbStats.buildingHits++;pop=true;}}}
+  if(!pop&&s.y>=groundAt(s.x))pop=true;
+  if(pop){(s as {fuse:number}).fuse=-99;hbBurst(s);}}
+ hbShells=hbShells.filter(s=>s.fuse>-99&&s.x>-200&&s.x<worldWidth+200);
+ for(const p of hbSparks)p.life-=dt;hbSparks=hbSparks.filter(p=>p.life>0);}
+// Punches, heavies, slams and pounds on a barge.
+function strikeFireworks(zone:{x:number,y:number,w:number,h:number},damage:number){for(const b of hbBarges)if(!b.broken&&overlaps(zone,bargeBox(b))){b.hp-=damage;burst(b.x,bargeBox(b).y,'#c9a46a',6);if(b.hp<=0)breakBarge(b);}}
+function breakBarge(b:Barge){if(b.broken)return;b.broken=true;b.hp=0;b.load=HB.load;b.loadT=0;hbStats.broken++;award(HB.breakPoints);heatUp(HB.breakHeat);shake=Math.max(shake,8);
+ banner={label:'THE WHOLE LOAD GOES UP',side:0,life:2};if(b.rack){b.rack=false;}}
+function grabRack(box:{x:number,y:number,w:number,h:number}){const b=hbBarges.find(o=>o.rack&&!o.broken&&overlaps(box,rackBox(o)));if(!b)return null;
+ return {d:Math.abs(b.x-(box.x+box.w/2)),take:()=>{b.rack=false;const p=makeProp(nextVehicle++,'rack',b.x-HB.rackW/2,'#7a5a3a','LAUNCHER RACK');hbAmmo.set(p,HB.rackShells);hbRackT=0;hbStats.grabs++;vehicles.push(p);return p;}};}
+function drawFireworks(){if(!hbBarges.length&&!hbShells.length&&!hbSparks.length)return;const cx=camera;
+ for(const b of hbBarges){const s=bargeBox(b),x=s.x-cx;if(x+s.w<-40||x>viewW()+40)continue;ctx.globalAlpha=b.broken?Math.max(.25,1-b.sink/(HB.bargeH+30)):1;
+  rect(x,s.y,s.w,s.h,'#4a3a2c');rect(x,s.y,s.w,4,'#6e5a44');rect(x+6,s.y+s.h-6,s.w-12,3,'#2c241c');
+  for(let k=0;k<7;k++)rect(x+16+k*(s.w-32)/6-3,s.y-14,6,14,b.broken?'#3a3430':'#6b6f72');
+  if(!b.broken)for(let k=0;k<9;k++)rect(x+8+k*(s.w-16)/8-2,s.y+8,4,4,k%2?'#ff7a5c':'#ffd27a');
+  if(b.rack){const r=rackBox(b);rect(r.x-cx,r.y,r.w,r.h,'#7a5a3a');for(let k=0;k<4;k++)rect(r.x-cx+4+k*(r.w-8)/4,r.y-6,6,r.h,'#9aa0a4');}
+  ctx.globalAlpha=1;}
+ for(const s of hbShells){rect(s.x-cx-2,s.y-2,4,4,'#fff4d6');}
+ // A burst: a soft glow over the ring, then 24 streaks flying out to it and drooping as they fade.
+ for(const p of hbSparks){const k=1-p.life/.9,r=p.r*Math.min(1,.3+k*1.6),fade=Math.max(0,p.life/.9),x=p.x-cx,y=p.y;
+  ctx.globalAlpha=fade*.18;ctx.fillStyle=p.color;ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();
+  ctx.globalAlpha=fade;ctx.strokeStyle=p.color;ctx.lineWidth=3;ctx.beginPath();
+  for(let a=0;a<24;a++){const t=a/24*Math.PI*2,c=Math.cos(t),sn=Math.sin(t),droop=k*k*26;ctx.moveTo(x+c*r*.55,y+sn*r*.55+droop*.5);ctx.lineTo(x+c*r,y+sn*r+droop);}ctx.stroke();
+  for(let a=0;a<24;a+=2){const t=a/24*Math.PI*2;rect(x+Math.cos(t)*r-2,y+Math.sin(t)*r+k*k*26-2,4,4,'#ffffff');}
+  ctx.lineWidth=1;ctx.globalAlpha=1;}}
+function hbDebug(){return {barges:hbBarges.map(b=>({x:b.x,hp:b.hp,broken:b.broken,rack:b.rack,load:b.load,box:bargeBox(b),rackBox:rackBox(b)})),shells:hbShells.map(s=>({x:s.x,y:s.y,rack:s.rack})),sparks:hbSparks.length,
+ ammo:held?.kind==='rack'?hbAmmo.get(held)??0:null,stats:{...hbStats}};}
+// ---- Tokyo card 7, Act 3 (src/config.ts TYO3; opt-in: BlockDef `mast`, `floodway`) ----
+// Asakusa's Skytree: stood on its Tembo deck (or higher) the kaiju is ON THE SKYTREE. The Fission Beam passes through buildings, swings further down and
+// reaches further (fireBeam), the targeting laser has nothing to break it (lockBlocked), and the helicopters come for him from the edge of the view.
+let mastUp=false,mastHeli=0;const mastHelis=new Set<Unit>(),tyo3Stats={mastClimbs:0,mastHelis:0,beamThrough:0,floodBreaks:0,washed:0,ramps:0};
+// Ichigaya's floodway: armour comes up its service ramps until a slam or a third pound on the street over it breaks in; then the water comes through.
+let fwBroken=false,fwT=0,fwWash=0,fwTick=0,fwTrench:[number,number]|null=null;const fwUnits=new Set<Unit>();
+function tyo3Reset(){mastUp=false;mastHeli=0;mastHelis.clear();fwBroken=false;fwT=TYO3.floodway.first;fwWash=0;fwTick=0;fwTrench=null;fwUnits.clear();
+ for(const k of Object.keys(tyo3Stats) as (keyof typeof tyo3Stats)[])tyo3Stats[k]=0;}
+function mastTower(){return block.mast?buildings.find(b=>b.label==='SKYTREE'&&b.hpNow>0)??null:null;}
+function onMast(){const m=mastTower();if(!m||!player.grounded)return false;const w=bodyWidth(),feet=player.y+bodyHeight(),cx=player.x+w/2;
+ return feet<=m.base-m.h*TYO3.mast.deck+6&&cx>m.x-w*.5&&cx<m.x+m.w+w*.5;}
+function tickMast(dt:number){if(!block.mast)return;const up=onMast();
+ if(up&&!mastUp){tyo3Stats.mastClimbs++;if(tyo3Stats.mastClimbs===1){award(TYO3.mast.points);banner={label:'ON THE SKYTREE',side:0,life:2.2};}action='THE BEAM HAS THE WHOLE DISTRICT';actionTime=1.6;mastHeli=Math.min(mastHeli,2);}
+ mastUp=up;for(const u of [...mastHelis])if(u.hp<=0||!military.units.includes(u))mastHelis.delete(u);
+ if(!up)return;mastHeli-=dt;if(mastHeli>0)return;mastHeli=TYO3.mast.heliEvery;if(mastHelis.size>=TYO3.mast.helis)return;
+ const d=UNITS.helicopter,east=camera+viewW()+M.spawnMargin,side=player.face>0&&east+d.w<worldWidth-20?-1:camera-M.spawnMargin-d.w>20?1:-1;
+ const u=spawnUnit(military,'helicopter',side<0?east:camera-M.spawnMargin-d.w,side);u.face=side;mastHelis.add(u);tyo3Stats.mastHelis++;}
+// The ramp the armour comes up: the end of the channel farther from the kaiju.
+function fwRamp(){const [a,z]=block.floodway!,cx=player.x+bodyWidth()/2;return Math.abs(cx-a)>Math.abs(cx-z)?a+20:z-80;}
+function tickFloodway(dt:number){const f=block.floodway;if(!f)return;const F=TYO3.floodway;
+ for(const u of [...fwUnits])if(u.hp<=0||!military.units.includes(u))fwUnits.delete(u);
+ if(!fwBroken){fwT-=dt;if(fwT>0)return;fwT=F.every;const fielded=military.units.filter(u=>u.hp>0&&!NAVAL_UNITS.has(u.type)).length;
+  if(fwUnits.size>=F.max||fielded>=M.caps[military.tier-1])return;
+  const x=fwRamp(),side=x<player.x?1:-1,u=spawnUnit(military,pjState>=2?'walker':'tank',x,side);u.face=side;fwUnits.add(u);tyo3Stats.ramps++;burst(x+u.w/2,groundAt(x)-4,'#8a8f86',10);return;}
+ if(fwWash<=0||!fwTrench)return;fwWash-=dt;fwTick-=dt;const [a,z]=fwTrench;
+ for(const u of military.units){if(u.hp<=0||UNITS[u.type].air||NAVAL_UNITS.has(u.type))continue;const c=u.x+u.w/2;if(c<a||c>z)continue;
+  u.x=Math.min(z-u.w,u.x+F.flow*dt);if(fwTick<=0){hitUnit(military,u,F.damage*(u.type==='tank'||u.type==='walker'?2:1),'player',F.flow,1,false,'ranged');tyo3Stats.washed++;}}
+ if(fwTick<=0)fwTick=.5;}
+// Break in at cx: the street caves in `trench` px either side (to standing buildings and the channel's ends), and the water comes through.
+function breakFloodway(cx:number){const f=block.floodway;if(!f||fwBroken||cx<f[0]||cx>f[1]||deckAt(cx))return false;const F=TYO3.floodway;
+ let a=Math.max(f[0],cx-F.trench),z=Math.min(f[1],cx+F.trench);
+ for(const b of buildings)if(b.kind!=='tiny'&&b.hpNow>0){if(b.x+b.w<=cx&&b.x+b.w>a)a=b.x+b.w;if(b.x>=cx&&b.x<z)z=b.x;}
+ if(z-a<60)return false;const floor=groundAt(cx)+F.depth;fwBroken=true;fwTrench=[a,z];fwWash=F.wash;fwTick=0;addPit(a,z,floor);tyo3Stats.floodBreaks++;
+ for(const v of vehicles)if((v.state==='parked'||v.state==='driving'||v.state==='wreck')&&v.x+v.w/2>=a&&v.x+v.w/2<z)launch(v,0,-40,0);
+ for(let x=a;x<z;x+=16)spawnChunks(x,floor-F.depth,x<cx?-1:1,'#4c5755',2,1.2);burst(cx,C.ground-6,'#9fc3d6',30);
+ award(F.points);heatUp(F.heat);shake=Math.max(shake,12);banner={label:'THE FLOODWAY BREAKS',side:0,life:2.4};action='THE STORM WATER COMES THROUGH';actionTime=2;return true;}
+function drawFloodway(){const f=block.floodway;if(!f)return;const cx=camera;
+ // The service ramps: a slot in the street with hazard paint (flooded once it's broken). Drawn after the pits, in screen space.
+ for(const wx of [f[0]+20,f[1]-80]){const x=wx-cx;if(x<-80||x>viewW()+20)continue;rect(x,C.ground-2,60,6,fwBroken?'#4d7fa0':'#2a2f2e');if(!fwBroken)for(let k=0;k<4;k++)rect(x+6+k*14,C.ground-4,8,2,'#d4b23c');}
+ if(!fwTrench)return;const a=fwTrench[0]-cx,z=fwTrench[1]-cx;if(z<-20||a>viewW()+20)return;const floor=groundAt((fwTrench[0]+fwTrench[1])/2),top=floor-TYO3.floodway.depth*(fwWash>0?.7:.35);
+ ctx.globalAlpha=.75;rect(a,top,z-a,floor-top,'#3f7fa6');ctx.globalAlpha=1;
+ if(fwWash>0)for(let k=0;k<(z-a)/30;k++){const sx=a+((k*53+time*TYO3.floodway.flow)%(z-a));rect(sx,top+4+(k%3)*8,18,2,'#cfe8f5');}}
+// Ichigaya's target: the Defense Ministry, a long block with the helipad on its roof and the radio mast.
+function drawIchigaya(o:NonNullable<typeof objective>,x:number,gy:number){const w=o.w,hp=o.hp/o.maxHP,top=gy-o.h,roof=gy-o.h*.6,stone='#c8c2b2',dark='#958f80',glass='#4f6170';
+ rect(x-w/2,roof,w,gy-roof,stone);rect(x-w/2,roof,w,4,dark);for(let wy=roof+8;wy<gy-14;wy+=11)for(let wx=x-w/2+8;wx<x+w/2-10;wx+=9)rect(wx,wy,5,6,Math.sin(wx*1.3+wy)>-.8?glass:'#c9d6dc');
+ const hx=x-w*.25;rect(hx-34,roof-6,68,6,'#5d6168');rect(hx-8,roof-5,3,4,'#e9e3c8');rect(hx+5,roof-5,3,4,'#e9e3c8');rect(hx-5,roof-4,10,2,'#e9e3c8');
+ const mx=x+w*.28;ctx.strokeStyle='#d3d3cb';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(mx-12,roof);ctx.lineTo(mx-2,top);ctx.moveTo(mx+12,roof);ctx.lineTo(mx+2,top);
+ for(let yy=roof,k=0;yy>top+10;yy-=14,k++){const q=(roof-yy)/(roof-top),hw=12-10*q;ctx.moveTo(mx+(k%2?hw:-hw),yy);ctx.lineTo(mx+(k%2?-hw:hw)*.9,yy-14);}ctx.stroke();
+ if(Math.sin(time*4)>0)rect(mx-2,top-4,4,4,'#e8401a');
+ rect(x-w*.08,gy-30,w*.16,30,'#2f3a40');rect(x-1,roof-26,2,26,'#c9c9c0');poly([[x+1,roof-26],[x+18,roof-22],[x+1,roof-17]],'#f0f0f0');
+ if(hp<.66)poly([[x-w*.4,roof+6],[x-w*.32,roof+o.h*.2],[x-w*.42,roof+o.h*.3],[x-w*.28,roof+o.h*.45]],'#3a3a36');
+ if(hp<.33)for(let n=0;n<3;n++)rect(x+n*12+Math.sin(time*2+n)*4,roof-12-n*10-(time*9%10),12,10,'#69736c');
+ text(o.label,x,top-12,10,'#3b504a','center');}
+function tyo3Debug(){const m=mastTower();return {mast:m?{x:m.x,w:m.w,deckY:m.base-m.h*TYO3.mast.deck,up:mastUp,on:onMast(),helis:mastHelis.size}:null,
+ floodway:block.floodway?{broken:fwBroken,trench:fwTrench,wash:fwWash,next:fwT,units:fwUnits.size}:null,stats:{...tyo3Stats}};}
+// ---- Tokyo card 4, Act 1 (src/config.ts TYO1; opt-in: BlockDef `floodgates`, `arches`, buildings with `electric`) ----
+// Odaiba: a broken flood gate lets the bay in. A flood spreads both ways from the gate along the street and drains away; every tick it washes
+// ground troops and vehicles away from the gate (hurt, shoved, stunned), floats loose cars off, and puts out fires. It never hurts the kaiju.
+type BayFlood={x:number,r:number,t:number,tick:number};
+let floods:BayFlood[]=[];const tyo1Stats={gates:0,washed:0,floated:0,arches:0,sagged:0,dropped:0,derailed:0,shorts:0,zapped:0,stunned:0};
+function tyo1Reset(){floods=[];for(const k of Object.keys(tyo1Stats) as (keyof typeof tyo1Stats)[])tyo1Stats[k]=0;}
+function floodDepth(f:BayFlood){const F=TYO1.flood,left=F.life-f.t;return F.depth*Math.min(1,left/F.drain,f.t/.4+.2);}
+function openGate(b:typeof buildings[number],ult:boolean){const x=b.x+b.w/2,G=TYO1.gate;floods.push({x,r:0,t:0,tick:0});tyo1Stats.gates++;
+ if(!ult)award(G.points);heatUp(G.heat);shake=Math.max(shake,8);for(let k=0;k<20;k++)splash(x+(Math.random()-.5)*b.w,groundAt(x)-10,4);
+ banner={label:'FLOOD GATE BREACHED',side:0,life:2.4};action='THE BAY POURS IN';actionTime=1.8;}
+function tickFloods(dt:number){if(!floods.length)return;const F=TYO1.flood;
+ for(const f of floods){f.t+=dt;f.r=Math.min(F.reach,f.r+F.spread*dt);f.tick-=dt;if(f.tick>0)continue;f.tick=F.tick;
+  const inF=(x0:number,x1:number)=>x1>f.x-f.r&&x0<f.x+f.r;
+  for(const u of military.units){if(u.hp<=0||UNITS[u.type].air||NAVAL_UNITS.has(u.type)||!inF(u.x,u.x+u.w))continue;const dir=Math.sign(u.x+u.w/2-f.x)||1;
+   hitUnit(military,u,F.damage*(UNITS[u.type].mass>=3?F.heavy:1),'player',F.push,dir,false,'blast');u.stun=Math.max(u.stun,F.stun);tyo1Stats.washed++;}
+  for(const v of vehicles)if(loose(v)&&grounded(v)&&v.state!=='flat'&&inF(v.x,v.x+v.w)&&!((v.calm??0)>0)){puntVehicle(v,F.carPush,Math.sign(v.x+v.w/2-f.x)||1,false,.35);tyo1Stats.floated++;}
+  douse(f.x,f.r);
+  for(const p of pools)if(p.fire&&inF(p.x,p.x+p.w))p.life=0;}
+ floods=floods.filter(f=>f.t<F.life);}
+// Shimbashi: a broken arch lets the span over it sag; two broken side by side and both spans come down on whatever sheltered under them.
+const archSpan=(b:typeof buildings[number])=>rails.find(r=>r.alive&&b.x+b.w/2>=r.x0&&b.x+b.w/2<r.x1);
+function archDown(b:typeof buildings[number],ult:boolean){const A=TYO1.arch,i=rails.findIndex(r=>b.x+b.w/2>=r.x0&&b.x+b.w/2<r.x1);tyo1Stats.arches++;if(!ult)award(A.points);heatUp(A.heat);
+ const r=rails[i];if(r&&r.alive){r.hp=Math.min(r.hp,r.max*A.sag);tyo1Stats.sagged++;action='THE SPAN SAGS';actionTime=1.2;}
+ // A broken neighbour (the arch under the next span either way): the line comes down over both.
+ const broken=(k:number)=>buildings.some(o=>o.deco==='arch'&&o.hpNow<=0&&o!==b&&rails[k]&&o.x+o.w/2>=rails[k].x0&&o.x+o.w/2<rails[k].x1);
+ for(const k of [i-1,i+1]){if(i<0||!broken(k))continue;for(const q of [rails[i],rails[k]])if(q&&q.alive){
+   for(const t of railTrains)if(t.x<q.x1&&t.x+EL.trainLength>q.x0&&!(t as any).gone){derailRail(t,t.dir*EL.trainSpeed*.3,'TRAIN DOWN WITH THE LINE');(t as any).gone=true;tyo1Stats.derailed++;}
+   hitRail(q,q.hp+1,ult);crushUnder(q);tyo1Stats.dropped++;}
+  if(!ult)award(A.dropPoints);banner={label:'THE LINE COMES DOWN',side:0,life:2.4};shake=Math.max(shake,10);}}
+// Akihabara: an electronics store shorts out when it's hit.
+const zapState=new Map<object,{left:number,t:number}>();
+function shortOut(b:typeof buildings[number],at?:{x:number,y:number}){const E=TYO1.electric;let z=zapState.get(b);if(!z){z={left:E.charges,t:-9};zapState.set(b,z);}
+ if(z.left<=0||time-z.t<E.cool)return;z.left--;z.t=time;tyo1Stats.shorts++;const x=at?.x??b.x+b.w/2,y=at?.y??b.base-b.h*.5;
+ award(E.points);gainPlate(E.plate);for(let k=0;k<4;k++)sparks(x+(Math.random()-.5)*40,y+(Math.random()-.5)*60,k%2?1:-1,6,k%2?'#9fe8ff':'#fff6a8');shake=Math.max(shake,4);
+ for(const u of military.units){if(u.hp<=0)continue;const ux=u.x+u.w/2,uy=u.y+u.h/2;if(Math.hypot(ux-x,(uy-y)*.6)>E.reach)continue;
+  const mech=u.type!=='police'&&u.type!=='soldier';if(!mech){hitUnit(military,u,E.damage,'player',60,Math.sign(ux-x)||1,false,'blast');tyo1Stats.zapped++;}
+  else{u.stun=Math.max(u.stun,u.type==='walker'?E.walkerStun:E.stun);u.windup=0;u.pending=null;u.burst=0;tyo1Stats.stunned++;}
+  boArcs.push({x0:x,y0:y,x1:ux,y1:uy,t:.2});}
+ action=z.left?'SHORT CIRCUIT':'SHORT CIRCUIT · THE STORE GOES DARK';actionTime=1;}
+function tyo1Debug(){return {floods:floods.map(f=>({x:f.x,r:f.r,t:f.t})),gates:buildings.filter(b=>b.deco==='floodgate').map(b=>({x:b.x+b.w/2,hp:b.hpNow})),
+ arches:buildings.filter(b=>b.deco==='arch').map(b=>({x:b.x+b.w/2,hp:b.hpNow,span:archSpan(b)?rails.indexOf(archSpan(b)!):-1})),
+ stores:buildings.filter(b=>b.electric).map(b=>({x:b.x+b.w/2,hp:b.hpNow,left:zapState.get(b)?.left??TYO1.electric.charges})),stats:{...tyo1Stats}};}
+// The flood: a sheet of grey-green bay water over the street, a foamy front at each edge, drawn under the kaiju.
+function drawFloods(){for(const f of floods){const d=floodDepth(f);if(d<=.5)continue;const x0=f.x-f.r-camera,x1=f.x+f.r-camera;if(x1<-20||x0>viewW()+20)continue;
+ ctx.globalAlpha=.62;for(let x=Math.max(-20,x0);x<Math.min(viewW()+20,x1);x+=8){const g=groundAt(x+camera),w=Math.sin(time*5+x*.07)*2;rect(x,g-d+w,8,d-w+2,'#4f7f86');}
+ ctx.globalAlpha=.9;for(const e of [x0,x1]){const g=groundAt(e+camera);rect(e-6,g-d-4+Math.sin(time*9+e)*2,12,5,'#d9ecef');}
+ for(let x=Math.max(0,x0)+((time*60)%30);x<Math.min(viewW(),x1);x+=30)rect(x,groundAt(x+camera)-d+2,12,2,'#bcd9dc');ctx.globalAlpha=1;}}
+// Electric Town's signs, stacked up the facade: bright vertical boards and blocks of light; flickering after a short, dark when spent.
+function drawElectric(b:typeof buildings[number],x:number,y:number,h:number){const z=zapState.get(b),left=z?.left??TYO1.electric.charges,dead=left<=0||b.hpNow<=0,fl=z&&time-z.t<.6;
+ const cols=['#ff4a8a','#3ad2ff','#ffe14a','#7cff6a','#ff8a2a','#b86aff'],bw=b.w-7,n=Math.max(2,Math.floor(h/60));
+ for(let k=0;k<n;k++){const sy=y+10+k*(h-20)/n,c=cols[(k+Math.round(b.x/9))%cols.length],on=!dead&&!(fl&&Math.sin(time*40+k)>0);
+  rect(x+bw*.08,sy,bw*.22,(h-20)/n-6,on?c:'#22262c');if(on){ctx.globalAlpha=.25;rect(x+bw*.04,sy-3,bw*.3,(h-20)/n,c);ctx.globalAlpha=1;}
+  for(let j=0;j<3;j++)rect(x+bw*.12,sy+4+j*((h-20)/n-10)/3,bw*.14,3,on?'#ffffff':'#3a3f46');
+  rect(x+bw*.42,sy+4,bw*.5,10,on?cols[(k+3)%cols.length]:'#2a2e34');}
+ if(fl&&particles.length<C.particleCap)sparks(x+camera+Math.random()*bw,y+Math.random()*h,Math.random()<.5?1:-1,1,'#9fe8ff');}
+// ---- Tokyo card 3: resonance (src/config.ts RESONANCE; opt-in, BlockDef `resonance`) ----
+// A blow on a quake-proof tower fills its meter (more while it's still swaying: in rhythm), a beam or flame tick a little; full, the dampers fail and
+// the next blow brings it down. Returns the damage the blow deals.
+const resStats={fills:0,failed:0,felled:0};
+function resonate(b:typeof buildings[number],damage:number,quiet:boolean){
+ if(b.damped){resStats.felled++;return Math.max(damage,b.hpNow*4);}
+ const add=quiet?RESONANCE.tick:b.sway>0?RESONANCE.rhythm:RESONANCE.hit;b.res=Math.min(1,(b.res??0)+add);resStats.fills++;
+ if(b.res>=1){b.damped=true;resStats.failed++;action='DAMPERS FAILED';actionTime=1.4;shake=Math.max(shake,6);for(let k=0;k<3;k++)sparks(b.x+b.w*(.2+.3*k),b.base-b.h*(.3+.2*k),k%2?1:-1,6,'#ffe08a');}
+ return damage;}
+// The meter over each tower that has some: a bar above its roof, filling amber to red; failed, it flashes and the tower shudders with sparks.
+function drawResonance(){if(!block.resonance)return;for(const b of buildings){if(b.hpNow<=0||!(b.res||b.damped))continue;const x=b.x-camera;if(x>viewW()+40||x+b.w<-40)continue;
+ const w=Math.min(90,b.w*.7),bx=x+b.w/2-w/2,by=b.base-b.h-18,f=b.res??0;rect(bx-1,by-1,w+2,7,'#11161d');
+ rect(bx,by,w*f,5,b.damped?(Math.sin(time*20)>0?'#ff3a2a':'#ffe08a'):f>.66?'#ff6a3a':f>.33?'#ffb13b':'#ffe08a');
+ if(b.damped&&particles.length<C.particleCap&&Math.random()<.3)sparks(b.x+Math.random()*b.w,b.base-b.h*Math.random(),Math.random()<.5?1:-1,1,'#ffe08a');}}
+// ---- Tokyo card 2: the project (src/config.ts PROJECT, WALKER, LOCK; opt-in, BlockDef `mecha`) ----
+// pjState: 1 rollout (the transporter on the skyline, the broadcast), 2 walkers, 3 the lock on top, 4 launch (helicopters, no lock).
+let pjState=0,pjRoll=0,pjWalk=0,pjLaunch=0,pjFlights:{t:number,dir:number}[]=[];
+type Lock={phase:'paint'|'locked'|'salvo',t:number,blocked:number,x:number,y:number,fired:number,next:number};
+let lock:Lock|null=null,lockT=0,salvos=new Set<Projectile>();
+const pjStats={walkers:0,paints:0,broken:0,locks:0,missiles:0,downed:0,landed:0,launched:0,rollouts:0};
+function pjReset(){tyo1Reset();tyo2Reset();tyo3Reset();hbReset();resStats.fills=resStats.failed=resStats.felled=0;pjState=block.mecha??0;pjRoll=PROJECT.rollout.first;pjWalk=WALKER.first;pjLaunch=PROJECT.launch.first;pjFlights=[];lock=null;lockT=LOCK.first;salvos=new Set();
+ for(const k of Object.keys(pjStats) as (keyof typeof pjStats)[])pjStats[k]=0;}
+function mechaLaunch(){pjState=4;lock=null;pjLaunch=PROJECT.launch.first;pjStats.launched++;banner={label:'MECHAKAIBAN LAUNCH',side:0,life:3.2};action='SIRENS ACROSS THE CITY · THE MACHINE IS AIRBORNE';actionTime=2.6;}
+// Where the laser comes from: off the bay edge of the view, high up.
+function lockOrigin(){return {x:LOCK.side>0?camera+viewW()+60:camera-60,y:C.ground-LOCK.originUp};}
+function kaijuMid(){return {x:player.x+bodyWidth()/2,y:player.y+bodyHeight()*.45};}
+// A building between the bay and him blocks the line.
+function lockBlocked(){if(onMast())return false;const o=lockOrigin(),k=kaijuMid(),d=Math.hypot(k.x-o.x,k.y-o.y);
+ for(let s=16;s<d-bodyWidth()*.5;s+=12){const x=o.x+(k.x-o.x)*s/d,y=o.y+(k.y-o.y)*s/d;for(const b of buildings)if(solid(b)&&b.hpNow>0&&b.x<=x&&b.x+b.w>=x&&partAt(b,x,y))return true;}return false;}
+function tickProject(dt:number){if(pjState<1)return;
+ if(pjState===3&&block.launch&&objective?.shattered)mechaLaunch();
+ // The skyline: the transporter (state 1), the heavy-lift flights (state 4). Cosmetic.
+ if(pjState===1){pjRoll-=dt;if(pjRoll<=0){pjRoll=PROJECT.rollout.every;pjFlights.push({t:0,dir:pjStats.rollouts%2?-1:1});pjStats.rollouts++;}}
+ if(pjState===4){pjLaunch-=dt;if(pjLaunch<=0){pjLaunch=PROJECT.launch.every;pjFlights.push({t:0,dir:1});}}
+ const cross=pjState===4?PROJECT.launch.cross:PROJECT.rollout.cross;for(const f of pjFlights)f.t+=dt/cross;pjFlights=pjFlights.filter(f=>f.t<1);
+ if(pjState>=2)tickWalkers(dt);
+ tickLock(dt);}
+// Walkers walk in from the edge of the view on his side, one at a time, never over the squad cap.
+function tickWalkers(dt:number){pjWalk-=dt;if(pjWalk>0)return;
+ const live=military.units.filter(u=>u.type==='walker'&&u.hp>0).length,fielded=military.units.filter(u=>u.hp>0&&!NAVAL_UNITS.has(u.type)).length;
+ if(live>=WALKER.alive||fielded>=M.caps[military.tier-1]){pjWalk=1;return;}
+ pjWalk=WALKER.every;const d=UNITS.walker,east=camera+viewW()+M.spawnMargin,side=player.face>0&&east+d.w<worldWidth-20?-1:camera-M.spawnMargin-d.w>20?1:-1;
+ const u=spawnUnit(military,'walker',side<0?east:camera-M.spawnMargin-d.w,side);u.face=side;pjStats.walkers++;
+ if(pjStats.walkers===1){banner={label:'PROTOTYPE WALKER',side:-side,life:2.2};action='THE PROJECT WALKS';actionTime=1.6;}}
+function tickLock(dt:number){
+ // Salvo missiles that were shot down, or landed.
+ for(const p of [...salvos]){if(!p.dead&&military.projectiles.includes(p))continue;salvos.delete(p);if(p.downed)pjStats.downed++;else pjStats.landed++;}
+ if(pjState!==3||combat.dead){lock=null;return;}
+ if(!lock){lockT-=dt;if(lockT<=0){lock={phase:'paint',t:0,blocked:0,x:0,y:0,fired:0,next:0};pjStats.paints++;action='TARGETING LASER · GET UNDER COVER';actionTime=1.4;}return;}
+ lock.t+=dt;
+ if(lock.phase==='paint'){if(lockBlocked()){lock.blocked+=dt;if(lock.blocked>=LOCK.blockBreak){lock=null;lockT=LOCK.retry;pjStats.broken++;action='LOCK BROKEN';actionTime=1.2;return;}}else lock.blocked=0;
+  if(lock.t>=LOCK.paint){const k=kaijuMid();lock.phase='locked';lock.t=0;lock.x=k.x;lock.y=groundAt(k.x);pjStats.locks++;banner={label:'LOCK ON · MISSILES INBOUND',side:0,life:LOCK.hold+.6};}return;}
+ if(lock.phase==='locked'){if(lock.t>=LOCK.hold){lock.phase='salvo';lock.t=0;lock.next=0;}return;}
+ lock.next-=dt;if(lock.next>0)return;lock.next=LOCK.gap;
+ const o=lockOrigin(),tx=lock.x+(lock.fired%2?1:-1)*LOCK.spread*((lock.fired*.37)%1),ty=groundAt(tx),a=Math.atan2(ty-o.y,tx-o.x);
+ if(military.projectiles.filter(q=>!q.dead).length<M.projectileCap){const p:Projectile={id:military.nextID++,weapon:'rocket',x:o.x,y:o.y,vx:Math.cos(a)*LOCK.speed,vy:Math.sin(a)*LOCK.speed,life:4,owner:0,damage:LOCK.damage,radius:LOCK.radius,strength:LOCK.strength,dead:false,age:0,startX:o.x,startY:o.y,targetX:tx,flight:1,salvo:true};
+  military.projectiles.push(p);salvos.add(p);pjStats.missiles++;}
+ if(++lock.fired>=LOCK.salvo){lock=null;lockT=LOCK.every;}}
+function projectDebug(){return {state:pjState,flights:pjFlights.length,lock:lock?{phase:lock.phase,t:lock.t,blocked:lock.blocked,x:lock.x}:null,lockIn:lockT,blocked:pjState===3?lockBlocked():false,
+ walkers:military.units.filter(u=>u.type==='walker'&&u.hp>0).map(u=>({x:u.x,hp:u.hp,maxHP:u.maxHP,pending:u.pending,windup:u.windup})),salvos:[...salvos].filter(p=>!p.dead).length,fists:military.projectiles.filter(p=>p.fist&&!p.dead).length,stats:{...pjStats}};}
+// Behind the city: the transporter with its shrouded load and the searchlights on it (state 1); the searchlights all on the sky and the heavy-lift
+// helicopters with him slung under them (state 4). Screen space, on the far skyline.
+function drawProjectSky(){if(pjState<1)return;const W=viewW(),hz=C.ground-150;
+ const beams=(xs:number[],aim:(i:number)=>number)=>{ctx.save();ctx.globalAlpha=.13;ctx.fillStyle='#e8f2ff';xs.forEach((x,i)=>{const a=aim(i);ctx.beginPath();ctx.moveTo(x-4,hz+40);ctx.lineTo(x+4,hz+40);ctx.lineTo(x+Math.sin(a)*620+30,hz+40-Math.cos(a)*620);ctx.lineTo(x+Math.sin(a)*620-30,hz+40-Math.cos(a)*620);ctx.fill();});ctx.restore();};
+ if(pjState===4)beams([W*.1,W*.3,W*.55,W*.78,W*.95],i=>Math.sin(time*.5+i*1.3)*.5);
+ for(const f of pjFlights){const x=f.dir>0?-160+(W+320)*f.t:W+160-(W+320)*f.t;
+  if(pjState===1){const y=hz+28;beams([x-120,x+140],i=>Math.atan2(x-(i?x+140:x-120),260)*.9);
+   ctx.save();ctx.globalAlpha=.78;rect(x-70,y,140,8,'#1d2430');for(let k=-60;k<=60;k+=20)rect(x+k-4,y+8,8,6,'#11161d');rect(x+f.dir*70,y-10,f.dir*26,18,'#1d2430');
+   poly([[x-58,y],[x-50,y-30],[x-20,y-44],[x+16,y-46],[x+46,y-30],[x+56,y]],'#2a3240');for(let k=-40;k<=40;k+=20)rect(x+k,y-40+Math.abs(k)*.2,2,38-Math.abs(k)*.3,'#20262f');
+   if(Math.sin(time*6)>0)rect(x+f.dir*80,y-14,4,4,'#ff5a4a');ctx.restore();}
+  else{const y=hz-150+Math.sin(time*1.3)*4;ctx.save();ctx.globalAlpha=.85;
+   for(const dx of [-70,70]){rect(x+dx-34,y,68,12,'#1f2a2e');rect(x+dx-40,y-6,80,3,'#141a1d');rect(x+dx-40+(Math.sin(time*40)>0?6:0),y-8,30,2,'#3a474c');if(Math.sin(time*5+dx)>0)rect(x+dx+30,y+4,3,3,'#ff5a4a');}
+   ctx.strokeStyle='#141a1d';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(x-70,y+12);ctx.lineTo(x-14,y+60);ctx.moveTo(x+70,y+12);ctx.lineTo(x+14,y+60);ctx.stroke();
+   drawSilhouette(ctx,'MechaKaiban',x,y+118,.85,time,true);ctx.restore();}}}
+// The laser and the reticle (over the troops), and the salvo missiles' red bodies and smoke.
+function drawLock(){if(lock){const k=lock.phase==='paint'?kaijuMid():{x:lock.x,y:lock.y-4},o=lockOrigin();
+  if(lock.phase==='paint'){ctx.save();ctx.globalAlpha=.55+.35*Math.sin(time*30);ctx.strokeStyle=lock.blocked>0?'#ff9a8a':'#ff2a2a';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(o.x-camera,o.y);ctx.lineTo(k.x-camera,k.y);ctx.stroke();ctx.restore();
+   const f=Math.min(1,lock.t/LOCK.paint);ctx.strokeStyle='#ff3a3a';ctx.lineWidth=2;ctx.beginPath();ctx.arc(k.x-camera,k.y,40-24*f,0,Math.PI*2*f);ctx.stroke();ctx.lineWidth=1;}
+  else{const on=Math.sin(time*(lock.phase==='salvo'?40:22))>0,x=k.x-camera,y=k.y;ctx.strokeStyle=on?'#ff2a2a':'#ffb0a0';ctx.lineWidth=3;ctx.beginPath();ctx.ellipse(x,y,LOCK.spread+18,10,0,0,Math.PI*2);ctx.stroke();ctx.lineWidth=1;
+   rect(x-2,y-34,4,24,on?'#ff2a2a':'#ffb0a0');rect(x-14,y-24,28,3,on?'#ff2a2a':'#ffb0a0');}}
+ for(const p of salvos){if(p.dead||!military.projectiles.includes(p))continue;const x=p.x-camera,a=Math.atan2(p.vy,p.vx);ctx.save();ctx.translate(x,p.y);ctx.rotate(a);rect(-12,-3,20,6,'#c9ced2');rect(6,-3,6,6,'#d0352b');rect(-16,-4,4,8,'#5d6a70');rect(-26+(Math.sin(time*50)>0?2:0),-2,10,4,'#ffb13b');ctx.restore();
+  if(particles.length<C.particleCap&&Math.random()<.5)particles.push({x:p.x-Math.cos(a)*16,y:p.y-Math.sin(a)*16,vx:0,vy:-10,life:.5,color:'#b9c0c2',size:3});}}
+// A prototype walker, from its top-centre facing +x: Kaiban's hunched gorilla frame in gunmetal plate, a red visor, a crystal reactor glowing in
+// the chest; the front arm draws back through a punch wind-up and the forearm is gone (it flew) through a rocket fist's.
+function drawWalker(u:{id:number,pending:string|null,windup:number,windTotal:number,x:number}|null,w:number,h:number){const st='#7d90a3',dk='#4b5a68',lt='#a9bccd';
+ const step=u?Math.sin(time*5+u.id)*2:0,wind=u&&u.windup>0&&u.windTotal>0?1-u.windup/u.windTotal:0,pull=u?.pending==='punch'?-w*.22*wind:0;
+ rect(-w*.32,h*.62,w*.2,h*.38-Math.max(0,step),dk);rect(w*.04,h*.62,w*.2,h*.38-Math.max(0,-step),dk);rect(-w*.36,h-4,w*.28,4,'#2f3a44');rect(0,h-4,w*.28,4,'#2f3a44');
+ rect(-w*.48,h*.28,w*.16,h*.5,dk);rect(-w*.5,h*.74,w*.2,h*.14,'#2f3a44');
+ poly([[-w*.4,h*.68],[-w*.38,h*.24],[-w*.1,h*.08],[w*.22,h*.12],[w*.36,h*.32],[w*.28,h*.68]],st);rect(-w*.3,h*.2,w*.5,3,lt);
+ rect(w*.16,h*.04,w*.24,h*.2,st);rect(w*.28,h*.1,w*.14,3,Math.sin(time*7+(u?.id??0))>0?'#ff4a4a':'#b02a2a');
+ const g=.6+.4*Math.sin(time*6+(u?.id??0));ctx.globalAlpha=g;rect(-w*.06,h*.34,7,7,'#f291ca');ctx.globalAlpha=1;rect(-w*.04,h*.36,3,3,'#ffe0f1');
+ rect(w*.18+pull,h*.24,w*.16,h*.36,lt);if(!(u?.pending==='fist'&&wind>.85))rect(w*.14+pull,h*.58,w*.24,h*.24,dk);else rect(w*.2,h*.58,w*.12,4,'#ff8a1f');}
 function tickDepth(dt:number){const w=bodyWidth(),h=bodyHeight(),px=player.x+w/2;
  if(onSeabed()&&!combat.dead)for(const u of military.units){const kind=DEPTH.types[u.type];if(u.hp<=0||!kind)continue;const c=u.x+u.w/2;
   if(Math.abs(c-px)>DEPTH.sight){depthT.delete(u);continue;}let t=(depthT.get(u)??DEPTH.first)-dt;const sf=waterAt(c);
@@ -1545,7 +1955,7 @@ function hitRail(r:Rail,damage:number,ult=false,at?:number){if(!r.alive||damage<
 function derailRail(t:{x:number,dir:number},vx:number,label:string){const v=makeProp(nextVehicle++,'train',t.x,'#e8ece8');const r=railAt(t.x+EL.trainLength/2);v.w=EL.trainLength;v.y=(r?r.y:C.ground-EL.height)-v.h;
  launch(v,vx,-120,VC.throwDamage*2);v.thrown=true;v.spin=Math.sign(vx||1)*1.5;vehicles.push(v);award(EL.trainPoints);heatUp(EL.heat);banner={label,side:0,life:2.2};action=label;actionTime=1.6;shake=Math.max(shake,8);}
 function tickRails(dt:number,w:number,h:number){if(!rails.length)return;for(const r of rails)if(r.fall>0&&r.fall<1)r.fall=Math.min(1,r.fall+dt/1.3);
- const [a,z]=block.elevated!;railTimer-=dt;if(railTimer<=0&&block.elevatedLook!=='park'&&block.elevatedLook!=='freeway'){railTimer=EL.trainEvery;const dir=Math.random()<.5?1:-1;railTrains.push({x:dir>0?a-EL.trainLength:z,dir});}
+ const [a,z]=block.elevated!;railTimer-=dt;if(railTimer<=0&&!block.shinkansen&&block.elevatedLook!=='park'&&block.elevatedLook!=='freeway'){railTimer=EL.trainEvery;const dir=Math.random()<.5?1:-1;railTrains.push({x:dir>0?a-EL.trainLength:z,dir});}
  const top=Math.min(...rails.map(r=>r.y));
  for(const t of railTrains){t.x+=t.dir*EL.trainSpeed*dt;const nose=t.dir>0?t.x+EL.trainLength:t.x,r=railAt(nose);
   if(r&&!r.alive){derailRail(t,t.dir*EL.trainSpeed*.4,'TRAIN OFF THE BROKEN LINE');(t as any).gone=true;continue;}
@@ -2028,9 +2438,9 @@ function tickBridge(dt:number){
 // the retreat at 0 health: it is not KO'd, it walks off into the fog (fading) while the main span comes down; once gone the city is won.
 type Finale={woke:boolean,nextBreak:number,phase:'idle'|'vanish'|'telegraph'|'charge',t:number,cool:number,dir:number,charges:number,started:boolean,hit:boolean,startX:number,queue:{t:number,s:Span}[],breaks:number,climb:Climb|null,flood:Flood|null,tide:Tide|null,feed?:Feed|null};
 let finale:Finale|null=null;
-function setupFinale(){finale=null;floodHook=null;eiffel=null;legHook=null;if(!block.finale||!rival)return;const f=block.finale,r=rival;
+function setupFinale(){finale=null;cn=null;floodHook=null;eiffel=null;legHook=null;if(!block.finale||!rival)return;const f=block.finale,r=rival;
  r.x=f.x-r.w/2;r.y=groundAt(r.x+r.w/2)-r.h;r.face=-1;r.dormant=true;r.retreats=true;r.alpha=.28;
- finale={woke:false,nextBreak:0,phase:'idle',t:0,cool:GT.chargeEvery,dir:1,charges:0,started:false,hit:false,startX:0,queue:[],breaks:0,climb:null,flood:null,tide:null};if(f.perches)setupClimb(finale!);if(f.flood)setupFlood(finale!);if(f.tide)setupTide(finale!);if(f.feeders)setupFeed(finale!);}
+ finale={woke:false,nextBreak:0,phase:'idle',t:0,cool:GT.chargeEvery,dir:1,charges:0,started:false,hit:false,startX:0,queue:[],breaks:0,climb:null,flood:null,tide:null};if(f.perches)setupClimb(finale!);if(f.flood)setupFlood(finale!);if(f.tide)setupTide(finale!);if(f.feeders)setupFeed(finale!);if(f.cannon)setupCannon();}
 // What the world tells the rival's kit (src/rival.ts RivalEnv): Tlezcatl's fire on the kaiju burns Belial's corrosion off faster, and a `finale.flood` level
 // hands over its acid surface and crusts (card 7 builds the flood and sets `floodHook`; `floodStub` is the tests' stand-in).
 let floodHook:{surface:number,crusts:Crust[]}|null=null,floodStub:{surface:number,crusts:Crust[]}|null=null;
@@ -2048,7 +2458,7 @@ function perchMyrmex(i:number){const r=rival!,ps=myrmexPosts(r,buildings,myrmexE
 function rivalEnv(w:number,h:number):RivalEnv{if(rival?.myrmex)return myrmexEnv();if(rival?.atom){const fd=finale?.feed;return fd?{feed:feederLive()?FEEDER.rate:0,raveReady:finale!.nextBreak>=block.finale!.breaks.length}:{};}if(rival?.sarg)return {wet:sargWet??submerged(rival.x+rival.w/2)};if(!rival?.belial)return {};
  const box={x:player.x,y:player.y,w,h},fire=activeKaiju==='Tlézcatl'&&((!!jet&&jet.phase==='on')||pools.some(p=>!p.acid&&!p.venom&&p.life>0&&overlaps({x:p.x,y:groundAt(p.x)-26,w:p.w,h:28},box)));
  return {burnOff:fire,flood:floodStub??((block.finale as {flood?:unknown}|undefined)?.flood?floodHook:null)};}
-const bossFrozen=()=>!!finale&&(!finale.woke||finale.phase!=='idle'||!!rival?.retreating||climbBusy()||floodBusy()||tideBusy()||feedBusy());
+const bossFrozen=()=>!!finale&&(!finale.woke||finale.phase!=='idle'||!!rival?.retreating||climbBusy()||floodBusy()||tideBusy()||feedBusy()||cnBusy());
 function spanAt(x:number){return spans.findIndex(sp=>x>=sp.x0&&x<sp.x1);}
 // The deck gives way under both kaiju (and the spans beside them), a beat after the warning.
 function breakDeckUnder(a:number,b:number){const f=finale!,idx=new Set<number>();
@@ -2057,7 +2467,7 @@ function breakDeckUnder(a:number,b:number){const f=finale!,idx=new Set<number>()
  // The quake rocks Kaiban too: any move in progress is cancelled and he stays put until the spans have gone, so he goes into the bay with the kaiju.
  if(rival){rival.rocks=[];rival.charge=null;rival.windup=0;rival.stagger=Math.max(rival.stagger,.9+k*.12+.4);rival.cooldown=Math.max(rival.cooldown,1);}
  f.breaks++;shake=Math.max(shake,8);banner={label:'THE DECK IS GIVING WAY',side:0,life:1.6};action='THE DECK IS GIVING WAY';actionTime=1.4;}
-function tickFinale(dt:number,w:number,h:number){const f=finale,r=rival;if(!f||!r||r.dead)return;if(f.climb){tickClimbFinale(dt,w,h);return;}if(f.flood){tickFloodFinale(dt,w,h);return;}if(f.tide){tickTideFinale(dt,w,h);return;}if(f.feed){tickFeedFinale(dt,w,h);return;}
+function tickFinale(dt:number,w:number,h:number){const f=finale,r=rival;if(!f||!r||r.dead)return;if(cn){tickCannonFinale(dt,w);if(cn.phase!=='wait'&&cn.phase!=='drop')f.woke=true;return;}if(f.climb){tickClimbFinale(dt,w,h);return;}if(f.flood){tickFloodFinale(dt,w,h);return;}if(f.tide){tickTideFinale(dt,w,h);return;}if(f.feed){tickFeedFinale(dt,w,h);return;}
  for(const e of f.queue)if(e.t!==Infinity){e.t-=dt;if(e.t<=0){e.t=Infinity;if(e.s.alive)hitSpan(e.s,1e9,true);}}
  const pc=player.x+w/2,rc=()=>r.x+r.w/2,place=(x:number)=>{r.x=Math.max(0,Math.min(worldWidth-r.w,x));r.y=groundAt(r.x+r.w/2)-r.h;};
  if(!f.woke){if(pc>block.finale!.wake){f.woke=true;r.dormant=false;r.alpha=1;shake=Math.max(shake,GT.wakeShake);banner={label:'KAIBAN',side:0,life:2.6};action='KAIBAN EMERGES FROM THE FOG';actionTime=2.4;}else{r.alpha=.28+fogAt(block,pc)*.1;return;}}
@@ -2527,7 +2937,7 @@ function kick(x:number,y=0){if(!display.shake)return;kickX=Math.max(-14,Math.min
 function fireball(x:number,y:number,r:number,big=false){if(fireballs.length>=40)fireballs.shift();const max=.32+r/160;fireballs.push({x,y,r,life:max,max,big});}
 function decal(x:number,w:number,kind:Decal['kind']){if(decals.length>=48)decals.shift();decals.push({x,w,life:kind==='scorch'?14:9,kind});}
 function sparks(x:number,y:number,dir:number,count:number,color='#ffe9a6'){for(let n=0;n<count&&particles.length<C.particleCap;n++)particles.push({x,y,vx:-dir*(60+Math.random()*200)+(Math.random()-.5)*80,vy:-(40+Math.random()*180),life:.18+Math.random()*.22,color,size:2});}
-const UNIT_TINT:Record<string,string>={gunboat:'#7f8b8f',destroyer:'#6f7c82',boat:'#d9dfe2',police:'#445b76',soldier:'#647653',patrol:'#557288',apc:'#7b8c61',tank:'#65795b',artillery:'#65795b',emplacement:'#6b7466',helicopter:'#596e60',jet:'#73877f',bomber:'#5d7160'};
+const UNIT_TINT:Record<string,string>={gunboat:'#7f8b8f',destroyer:'#6f7c82',boat:'#d9dfe2',police:'#445b76',soldier:'#647653',patrol:'#557288',apc:'#7b8c61',tank:'#65795b',artillery:'#65795b',emplacement:'#6b7466',helicopter:'#596e60',jet:'#73877f',bomber:'#5d7160',walker:'#7d90a3'};
 // The kaiju is hit: sparks off the hide for bullets (no damage at Stage 3), a flash, jolt, kick and hit-stop for explosives.
 function militaryHitsPlayer(e:Extract<MilitaryEvent,{kind:'playerHit'}>){
  // On the seabed (HKG card 3) the water takes a hit that lands under the surface: only what sticks out above it can be shot.
@@ -2685,7 +3095,7 @@ function loadBlock(drill=false){
  block=drill?(drillMap==='water'?WATER_DRILL:DRILL_BLOCK):LEVELS[cityIndex][blockIndex];drown=null;swimming=false;wetWings=false;charges=[];bubbles=[];depthWarned=false;deepStats.absorbed=deepStats.dropped=deepStats.hits=deepStats.dragged=0;booms=(block.booms??[]).map(([x,kind])=>({x,kind,hits:0,down:false,t:0}));boomStats.hits=boomStats.broken=boomStats.blocked=0;sinkers=[];combat.mercy=0;spans=makeSpans(block);carrierDeck=makeCarrierDeck();setTerrain(block.ground??null,(block.water??[]).map(v=>[...v] as [number,number,number]),carrierDeck?[...spans,carrierDeck]:spans);setNavyUnderDecks(!drill&&!!block.warships);trains=[];wrecked=0;tunnels=new Set();rails=makeRails(block);railTrains=[];railTimer=EL.trainEvery*.4;blazes=new Map();mounded=new Set();exposure=new Map();alert=0;bombQueue=[];bombTimer=0;reinforced=new Set();geysers=[];trainTimer=R.trainEvery*.5;pitted=new WeakSet();worldWidth=levelWidth(block);time=0;actionTime=0;military=createMilitary(drill?selectedTier:block.tier??blockIndex+1,CITIES[cityIndex].difficulty);resetMilitaryFeel();population=createPopulation(Math.random,block.street,block.cars);buildings=createBuildings(block.buildings);camera=0;cameraY=0;cleared=false;particles=[];chunks=[];hitstop=0;echo=false;lastFreeze=-9;setVehicleLook(CITIES[cityIndex].cars,CITIES[cityIndex].taxi);vehicles=[...createParked(block.cars),...createLamps(worldWidth,500).filter(l=>!(block.poles??[]).some(x=>Math.abs(x-l.x)<70)&&!stationBoxes().some(([p,q])=>l.x+l.w>p-70&&l.x<q+70))];
   if(!drill)setupPocket();else pocketRoof=null;
   stations=[];garageDrops=[];rampage=createRampage();rampFlash=0;wires=[];splashes=[];fired=new Set();ultKill=new Set();
-  subs=substations(buildings,block.grids);boReset();power=gridNow();roofs=createRoofProps(buildings,block.grids);roofOf=new Map(roofs.map(p=>[p.b,p]));gridOfB=new Map(buildings.map(b=>[b,gridOf(b.x+b.w/2,block.grids)]));
+  subs=substations(buildings,block.grids);boReset();pjReset();power=gridNow();roofs=createRoofProps(buildings,block.grids);roofOf=new Map(roofs.map(p=>[p.b,p]));gridOfB=new Map(buildings.map(b=>[b,gridOf(b.x+b.w/2,block.grids)]));
   poleXs=block.poles??[];poles=createPoles(poleXs,poleXs.map(x=>gridOf(x,block.grids)),Y.poleH,800);vehicles.push(...poles);for(const [kind,xs,color,label] of [['tram',block.streetcars,'#b9402f',''],['cablecar',block.cablecars,'#8a2f2a',''],['bus',block.trolleys,'#c9c3a2','TROLLEY'],['firetruck',block.firetrucks,'#c0392b',''],['bus',block.buses,'#3d6f8a','TRANSIT'],['bull',block.bull===undefined?undefined:[block.bull],'#3b2e24',''],['pole',block.pole===undefined?undefined:[block.pole-FLAG.thick/2],'#d9d6c8',''],['stone',block.stone===undefined?undefined:[block.stone-STONE.d/2],'#b9a37a',''],['carriage',block.carriages,'#2b2830','']] as const)if(xs&&!drill){vehicles.push(...createFleet(kind,xs,nextVehicle,color,label));nextVehicle+=xs.length;}bullBroken=false;bullHinted=false;bullBumpT=0;bullLastX=-1e9;if(block.bull!==undefined&&!drill){const z0=block.bull-BL.clear,z1=block.bull+BL.w+BL.clear;vehicles=vehicles.filter(v=>v.kind==='bull'||v.pole!==undefined||v.x+v.w<z0||v.x>z1);population.civilians=population.civilians.filter(c=>c.x+8<z0||c.x>z1);}if(block.pole!==undefined&&!drill){const z0=block.pole-FLAG.clear,z1=block.pole+FLAG.clear;vehicles=vehicles.filter(v=>v.kind==='pole'||v.pole!==undefined||v.x+v.w<z0||v.x>z1);population.civilians=population.civilians.filter(c=>c.x+8<z0||c.x>z1);}held=null;trafficTimer=0;trafficBudget=!drill&&block.kind!=='boss'?Math.round(worldWidth/C.width*VC.trafficPerScreen):0;shots=[];spit=null;brew=null;clouds=[];bladderT=null;bladders=[];blooms=[];poison.clear();snares=[];kline=null;tangled.clear();playerSnared=0;swarm=null;wasps=[];hive=null;stings=[];setupSwarm();setupBloom();setupSyd1();setupSyd2();setupBondi();setupSyd3();keys.clear();shards=[];growths=[];waves=[];tremor=null;poundDue=null;debris=null;jet=null;jetFuel=1;jetLocked=false;burns=[];burnHits=new Map();rocks=[];globs=[];pools=[];corr=new Map();spewState={pts:[],land:null,landOn:null};stampede=null;eruption=null;verdant=null;vFlood=null;resetVolcano();rave=null;raveFlash=null;deluge=null;rain=[];delugeLandings=[];ambientTimer=0;growthTimer=0;ultimateTimer=0;
  // Campaign levels with their own growth set the stage window; Free Play, drills and the original cities stay fully dynamic.
  if(!drill&&session==='campaign'&&block.startStage)setGrowth(combat,block.startStage,block.cap??3);
@@ -2752,7 +3162,9 @@ function hit(b:typeof buildings[number],damage:number,fromUltimate=false,dir=pla
  if(eiffel&&damage>0&&isEiffelTower(b)){damage=Math.min(damage,EIFFEL.hitCap);legStrike(damage,at,quiet);}
  if(hives.length&&damage>0)hiveStruck(b);if(mirrors.length&&damage>0)mirrorStruck(b,damage,at);
  if(b.prop&&b.hpNow>0&&damage>=b.hpNow){const c=({vending:'#d94f4f',trash:'#6d7a52',hotdog:'#e9b44c',taco:'#2f8f6a',morris:'#2f5a45',cafe:'#b9473b',stall:'#c2312b',workbench:'#7a6a4a',kiosk:'#2d5a3f',cab:'#f2c230',cart:'#c2312b',scaffold:'#2f5a45'} as Record<string,string>)[b.prop]??'#888';spawnChunks(b.x+b.w/2,b.base-b.h/2,dir,c,8,1.2);burst(b.x+b.w/2,b.base-b.h/2,c,8);}
- if(style()==='tyo'&&b.h>=TW.quakeHeight&&!quiet&&!fromUltimate&&b.kind!=='tiny'){b.sway=TW.swaySeconds;if(damage<TW.quakeBreak)damage*=TW.quakeKeep;}
+ if(b.electric&&damage>0&&b.hpNow>0)shortOut(b,at);
+ if(style()==='tyo'&&b.h>=TW.quakeHeight&&!fromUltimate&&b.kind!=='tiny'&&damage>0&&block.resonance)damage=resonate(b,damage,quiet);
+ if(style()==='tyo'&&b.h>=TW.quakeHeight&&!quiet&&!fromUltimate&&b.kind!=='tiny'&&!b.damped){b.sway=TW.swaySeconds;if(damage<TW.quakeBreak)damage*=TW.quakeKeep;}
  if(b.iron&&!acidNow&&damage>0){damage*=IRON.blunt;ironStats.blunted++;}
  const r=damageBuilding(b,damage*vuln(b));if(!r.damage)return;releaseOccupants(population,buildings.indexOf(b),b.x+b.w/2);award(r.points);heatUp(r.damage*Y.gainPerDamage);if(r.destroyed&&fromUltimate)ultKill.add(b);if(r.destroyed&&!fromUltimate)gainPlate(B.plateBuilding);creditDamage(combat,r.damage,'player',fromUltimate);if(r.destroyed)dropShards(b.x+b.w/2,B.buildingShards);if(!quiet||r.destroyed)burst(b.x+b.w/2,groundAt(b.x+b.w/2)-Math.min(b.h,60),'#e8d8ab',r.destroyed?23:7);if(!quiet||r.destroyed)shake=r.destroyed?5:2;if(r.destroyed||!quiet||!fromUltimate){action=r.destroyed?'STRUCTURE COLLAPSED':quiet?(isBelial()?'ACID':'FLAME JET'):`IMPACT −${Math.round(r.damage)}`;actionTime=1.2;}
  // Fully corroded, it gives way well before its HP runs out.
@@ -2837,6 +3249,7 @@ function exploreReward(b:typeof buildings[number],fromUltimate:boolean){if(!b.la
 function cityEffects(b:typeof buildings[number]){if(fired.has(b))return;fired.add(b);const ult=ultKill.has(b),dir=b.joltDir||player.face;
  if(b.role==='substation')blackout(b,ult);else if(b.role==='depot')explodeDepot(b,ult,dir);else if(b.role==='munitions')munitionsDown(b,ult);
  else if(b.role==='hydrant')burstMain(b);
+ else if(b.deco==='floodgate')openGate(b,ult);else if(b.deco==='arch')archDown(b,ult);
  else if(b.upperDeck)upperDeckDown(b);
  else if(b.explosive)startShow(b);
  else if(b.role==='armory'){const west=b.x+b.w/2<worldWidth/2;military.cutOff[west?'1':'-1']=R.armorySeconds;award(R.armoryPoints);heatUp(R.armoryHeat);
@@ -2882,7 +3295,7 @@ function tickCity(dt:number,w:number){
  const px=player.x+w/2;
  if(rampFlash>0)rampFlash=Math.max(0,rampFlash-dt);tickRampage(rampage,dt);
  power=gridNow();
- for(const b of buildings)if((b.role||b.roof||b.explosive||b.upperDeck)&&b.hpNow<=0)cityEffects(b);
+ for(const b of buildings)if((b.role||b.roof||b.explosive||b.upperDeck||b.deco==="floodgate"||b.deco==="arch")&&b.hpNow<=0)cityEffects(b);
  // Radars build a call while powered, standing, in view and within range of the kaiju, then mark an artillery strike on it.
  for(const p of roofs){if(p.dead||p.kind!=='radar')continue;const r=roofBox(p),cx=r.x+r.w/2,live=p.grid<0||power[p.grid];
   if(!live||r.x+r.w<camera||r.x>camera+viewW()||Math.abs(cx-px)>Y.radarRange){p.call=Math.max(0,p.call-dt*2);continue;}
@@ -2913,7 +3326,7 @@ function hitObjective(damage:number){if(!objective||objective.shattered)return;
  if(objective.iron){if(!acidNow&&damage>0){damage*=IRON.blunt;ironStats.blunted++;}damage*=vuln(objective);
   if(objective.hp-damage>0&&objective.hp-damage<=objective.maxHP*IRON.break&&(corr.get(objective)?.stacks??0)>=B.corrodeMax){damage=objective.hp;corr.delete(objective);ironStats.dissolved++;}}
  const shards=damageObjective(objective,damage,P.strongholdShards);burst(objective.x,groundAt(objective.x)-60,'#f4a1d0',8);if(shards){dropShards(objective.x,shards);shake=9;action=objective.art==='crystal'?'STRONGHOLD CRYSTAL SHATTERED':objective.ship?`${objective.label} SINKING`:`${objective.label} DESTROYED`;actionTime=2;if(objective.ship){sinkShip(objective.ship);if(objective.ship.scale>1.5)award(BR.carrierPoints);splash(objective.x,waterAt(objective.x)??C.ground,18);}}}
-function strikeRival(damage:number,strength=0,direction=1,ultimate=false){if(!rival||combat.dead)return;const actual=hitRival(rival,damage*vuln(rival),'player',strength,direction);if(actual){score+=actual*P.bossDamagePoints;creditDamage(combat,actual,'player',ultimate);burst(rival.x+rival.w/2,rival.y+40,'#f3a9d0',8);} }
+function strikeRival(damage:number,strength=0,direction=1,ultimate=false){if(!rival||combat.dead)return;if(cn?.phase==='face'&&!isAtomo()&&strength>=BK.heavy){cannonWin();return;}const actual=hitRival(rival,damage*vuln(rival),'player',strength,direction);if(actual){score+=actual*P.bossDamagePoints;creditDamage(combat,actual,'player',ultimate);burst(rival.x+rival.w/2,rival.y+40,'#f3a9d0',8);} }
 function startJet(){const bel=isBelial(),up=bel?B.vomitUp:B.jetUp,down=bel?B.vomitDown:B.jetDown;
  if(isAtomo()){if(jet)return;running=false;player.crouched=false;
   jet={phase:'charge',t:0,on:0,angle:0,hits:new Map(),ox:0,oy:0,dx:1,dy:0,len:0,stop:false,bend:Infinity,bx:0,face:player.face,charge:0,burst:0};return;}
@@ -2956,7 +3369,7 @@ function tickBeam(j:Jet,dt:number){j.t+=dt;const c=j.charge??0;
  if(j.phase==='start'){if(j.t>=Math.max(.05,jetDuration('beamStart')-animImpact(activeKaiju,'beamStart',combat.stage))){j.phase='on';j.t=0;}return;}
  if(j.phase==='end'){if(j.t>=jetDuration('beamEnd'))jet=null;return;}
  j.on+=dt;
- const turn=B.beamTurn*dt;if(keys.has('KeyW'))j.angle=Math.min(B.beamUp,j.angle+turn);else if(keys.has('KeyS'))j.angle=Math.max(-B.beamDown,j.angle-turn);
+ const turn=B.beamTurn*dt;if(keys.has('KeyW'))j.angle=Math.min(B.beamUp,j.angle+turn);else if(keys.has('KeyS'))j.angle=Math.max(-(onMast()?TYO3.mast.beamDown:B.beamDown),j.angle-turn);
  fireBeam(j,c);
  if(j.on>=(j.burst??0)){j.phase='end';j.t=0;j.len=0;combat.rangedCooldown=Math.max(combat.rangedCooldown,B.beamCooldown);}}
 // Crystal-pink sparks crawling up off his plates while he charges, more of them the fuller the charge.
@@ -2965,12 +3378,14 @@ function beamSparks(c:number){const w=bodyWidth(),h=bodyHeight();if(particles.le
 // The beam: a straight line out of the jaws (mouth point from the strip). It stops at the first building or the street; everything
 // along it before that takes a damage tick every beamTick (it pierces). It leaves nothing behind.
 function fireBeam(j:Jet,c:number){const s=scale(combat),g=Math.sqrt(s),w=bodyWidth(),h=bodyHeight(),[anim,t]=currentAnim();
- const m=holdPoint(activeKaiju,anim,t,combat.stage,'mouth')??[58,-26],a=j.angle*Math.PI/180,R=Math.max(B.beamRange*g,offscreenReach()),r=(B.beamWidth[0]+(B.beamWidth[1]-B.beamWidth[0])*c)*g/2*plateBoost(j,B.plateBeamWidth);
+ const top=onMast(),mast=top?mastTower():null,through=new Map<typeof buildings[number],[number,number]>();// ON THE SKYTREE (TYO card 7): through buildings, further
+ const m=holdPoint(activeKaiju,anim,t,combat.stage,'mouth')??[58,-26],a=j.angle*Math.PI/180,R=Math.max(B.beamRange*g,offscreenReach())*(top?TYO3.mast.range:1),r=(B.beamWidth[0]+(B.beamWidth[1]-B.beamWidth[0])*c)*g/2*plateBoost(j,B.plateBeamWidth);
  j.ox=player.x+w/2+player.face*m[0]*s;j.oy=player.y+h+C.spriteDrop+m[1]*s;j.dx=player.face*Math.cos(a);j.dy=-Math.sin(a);j.face=player.face;
  const full=R*Math.min(1,j.on/.08),pts:number[][]=[];let len=full,wall:typeof buildings[number]|null=null;j.stop=false;
  for(let d=0;d<=full;d+=8){const x=j.ox+j.dx*d,y=j.oy+j.dy*d;
   if(y>=groundAt(x)-2){len=d;j.stop=true;break;}
-  pts.push([x,y]);wall=buildings.find(b=>solid(b)&&b.hpNow>0&&circleHits(b,x,y,r))??null;if(wall){len=d;j.stop=true;break;}}
+  pts.push([x,y]);if(top){for(const b of buildings)if(b!==mast&&!through.has(b)&&solid(b)&&b.hpNow>0&&circleHits(b,x,y,r))through.set(b,[x,y]);continue;}
+  wall=buildings.find(b=>solid(b)&&b.hpNow>0&&circleHits(b,x,y,r))??null;if(wall){len=d;j.stop=true;break;}}
  j.len=len;
  const dmg=(B.beamDamage[0]+(B.beamDamage[1]-B.beamDamage[0])*c)*damageMultiplier(combat)*plateBoost(j,B.plateBeamDamage),kb=(B.beamKnockback[0]+(B.beamKnockback[1]-B.beamKnockback[0])*c)*(combat.superTime>0?B.superKnockback:1),dir=player.face;
  const inBeam=(q:{x:number,y:number,w:number,h:number})=>pts.some(([x,y])=>circleRect(x,y,r+4*g,q));
@@ -2978,12 +3393,15 @@ function fireBeam(j:Jet,c:number){const s=scale(combat),g=Math.sqrt(s),w=bodyWid
  const tick=(o:object,f:()=>void)=>{if(time-(j.hits.get(o)??-9)<B.beamTick)return;j.hits.set(o,time);f();};
  const [ex,ey]=[j.ox+j.dx*len,j.oy+j.dy*len];
  if(wall){const b=wall;tick(b,()=>hit(b,dmg,false,dir,{x:ex,y:ey},true));}
+ for(const [b,[hx,hy]] of through)tick(b,()=>{hit(b,dmg,false,dir,{x:hx,y:hy},true);tyo3Stats.beamThrough++;});
  for(const bl of balloons)if(balloonLive(bl)&&inBeam(balloonBox(bl)))popBalloon(bl);
  if(objective&&!objective.shattered&&inBeam(obox()))tick(objective,()=>hitObjective(dmg));
  if(rival&&!rival.dead&&inBeam(rival))tick(rival,()=>strikeRival(dmg,kb,dir));
  for(const gr of growths)if(gr.hp>0&&inBeam(gbox(gr)))tick(gr,()=>hitGrowth(gr,dmg));
  for(const u of military.units)if(u.hp>0&&inBeam(u))tick(u,()=>hitUnit(military,u,UNITS[u.type].air?dmg*B.beamAirMult:dmg,'player',kb,dir,false,'ranged'));
  for(const p of military.projectiles)if(!p.dead&&WEAPONS[p.weapon].interceptable&&inBeam({x:p.x-8,y:p.y-8,w:16,h:16}))intercept(military,p);
+ // MechaKaiban's missiles (TYO card 6): the beam shoots them down.
+ if(rival?.mk)for(const m of rival.mk.missiles)if(!m.dead&&inBeam({x:m.x-8,y:m.y-8,w:16,h:16})){m.dead=true;rival.mk.downed++;burst(m.x,m.y,'#ffb13b',12);}
  for(const v of vehicles)if(loose(v)&&!(v.calm>0)&&inBeam(vehicleBox(v)))tick(v,()=>puntVehicle(v,dmg*B.beamCarPush,dir));
  // Crystal sparks off wherever it hits.
  if(j.stop)for(let n=0;n<2&&particles.length<C.particleCap;n++)particles.push({x:ex+(Math.random()-.5)*10*g,y:ey+(Math.random()-.5)*8*g,vx:-j.dx*(40+Math.random()*100)+(Math.random()-.5)*90,vy:-(50+Math.random()*120)*g,life:.2+Math.random()*.3,color:['#ffbedf','#f291ca','#d46fae','#ffffff'][Math.floor(Math.random()*4)],size:2+Math.floor(Math.random()*2)});}
@@ -3642,7 +4060,7 @@ function poundLand(strike:Strike){
  for(const v of vehicles)if(loose(v)&&!railTram(v)&&overlaps(wide,vehicleBox(v)))flattenVehicle(v,true);
  for(const v of vehicles)if(v.kind==='bull'&&v.freed&&v.state==='parked'&&overlaps(wide,vehicleBox(v))){bullHurt(v,BL.pound*(strike.combo===3?1.6:1),player.face);struck=true;}
  for(const g of growths)if(g.hp>0&&overlaps(wide,gbox(g)))hitGrowth(g,damage);
- strikeSyd1(wide,damage);strikeSyd2(wide,damage,true);strikeHk3(wide,damage,true);wharfSlam(player.x,player.x+w,feet);
+ strikeSyd1(wide,damage);strikeSyd2(wide,damage,true);strikeHk3(wide,damage,true);strikeFireworks(wide,damage);wharfSlam(player.x,player.x+w,feet);
  for(const p of roofs)if(!p.dead&&overlaps(wide,roofBox(p)))hitRoof(p,damage);
  for(const sp of spans)if(sp.alive&&Math.abs(sp.y-feet)<6&&sp.x0<player.x+w&&sp.x1>player.x){hitSpan(sp,damage,false,cx);struck=true;}
  if(activeKaiju==='Sargathoth'&&feet>=groundAt(cx)-4)placeSnare(cx+player.face*(w/2+SARG.poundSnareAhead*s));
@@ -3651,7 +4069,7 @@ function poundLand(strike:Strike){
  for(const s of slopes)if(s.alive&&Math.abs(slopeY(s,cx)-feet)<8&&s.x0<cx&&s.x1>cx){hitSlope(s,damage,false,cx);struck=true;}
  if(objective&&!objective.shattered&&overlaps(wide,obox()))hitObjective(damage);
  if(rival&&!rival.dead&&overlaps(wide,rival))strikeRival(damage,MV.poundKnockback,player.face);
- strikeFault(cx);strikeVents(cx);strikeSeeps(cx);
+ strikeFault(cx);strikeVents(cx);strikeSeeps(cx);if(strike.combo===3&&feet>=groundAt(cx)-4)breakFloodway(cx);
  burst(cx,feet-2,'#c9a77c',strike.combo===3?14:7);shake=Math.max(shake,strike.combo===3?6:3);
  if(struck){freeze(Math.min(F.hitstopMax,F.hitstopBase+damage*F.hitstopPerDamage));gainPlate(B.plateHit);}
  action=`POUND ${strike.combo} / 3`;actionTime=.5;}
@@ -3671,7 +4089,7 @@ function slamLand(){
  for(const v of vehicles)if(v.kind==='bull'&&v.freed&&v.state==='parked'&&overlaps(zone,vehicleBox(v)))bullHurt(v,BL.slam*power,Math.sign(v.x+v.w/2-cx)||player.face);
  for(const v of vehicles)if(loose(v)&&!railTram(v)&&overlaps(zone,vehicleBox(v))){if(Math.abs(v.x+v.w/2-cx)<w*.4)flattenVehicle(v,true);else puntVehicle(v,damage*.5,Math.sign(v.x+v.w/2-cx)||player.face,false,1.8);}
  for(const g of growths)if(g.hp>0&&overlaps(zone,gbox(g)))hitGrowth(g,damage);
- strikeSyd1(zone,damage);strikeSyd2(zone,damage,true);strikeHk3(zone,damage,true);if(street)crackNestsNear(cx,radius);
+ strikeSyd1(zone,damage);strikeSyd2(zone,damage,true);strikeHk3(zone,damage,true);strikeFireworks(zone,damage);if(street)crackNestsNear(cx,radius);
  // A slam on a wharf takes the span out from under the feet: the dive carries on into the cove.
  if(block.wharves)for(const sp of spans)if(sp.alive&&Math.abs(sp.y-feet)<8&&sp.x0<player.x+w&&sp.x1>player.x){hitSpan(sp,sp.hp,false,cx);broke=true;}
  for(const p of roofs)if(!p.dead&&overlaps(zone,roofBox(p)))hitRoof(p,damage);
@@ -3680,6 +4098,7 @@ function slamLand(){
  for(const t of trainsIn(zone))hitTrain(t,damage*MV.diveRoofMult);
  for(const r of rails)if(r.alive&&Math.abs(r.y-feet)<6&&r.x0<player.x+w&&r.x1>player.x){hitRail(r,damage*MV.diveRoofMult,false,cx);broke=broke||!r.alive;}
  for(const s of slopes)if(s.alive&&Math.abs(slopeY(s,cx)-feet)<8&&s.x0<cx&&s.x1>cx){hitSlope(s,damage*MV.diveRoofMult,false,cx);broke=broke||!s.alive;}
+ if(street&&breakFloodway(cx))broke=true;
  if(street&&!deckAt(cx)&&caveIn(cx,Math.max(R.pitMin,w*1.1)))broke=true;
  if(street&&!broke)sinkAround(cx);
  strikeFault(cx);strikeVents(cx);strikeSeeps(cx);
@@ -3835,7 +4254,7 @@ function performStrike(strike:Strike|null,late=false){
  if(kind==='heavy'&&player.grounded&&!swimming&&!onSeabed())for(const b of booms)if(!b.down&&overlaps(box,boomBox(b))){hitBoom(b);struck=true;}
  if(struck&&kind!=='ranged')gainPlate(B.plateHit);
  for(const g of growths)if(g.hp>0&&overlaps(box,gbox(g)))hitGrowth(g,damage);
- strikeSyd1(box,damage);strikeSyd2(box,damage);strikeHk3(box,damage,kind==='heavy');
+ strikeSyd1(box,damage);strikeSyd2(box,damage);strikeHk3(box,damage,kind==='heavy');strikeFireworks(box,damage);
  for(const p of roofs)if(!p.dead&&overlaps(box,roofBox(p)))hitRoof(p,damage);
  // Bridge decks take melee only from beside or below (a span you stand on is pounded or slammed, never punched by accident).
  for(const t of trainsIn(box))hitTrain(t,damage);
@@ -3902,7 +4321,7 @@ function grabBox(){const w=bodyWidth(),reach=VC.grabReach*scale(combat)*(activeK
  return {x:gx,y:base-46,w:w*.5+reach,h:46};}
 // Lifting a small structure destroys it for score/quota on the spot and leaves no rubble.
 function liftBuilding(b:typeof buildings[number]){const r=damageBuilding(b,b.hpNow);award(r.points);creditDamage(combat,r.damage,'player');releaseOccupants(population,buildings.indexOf(b),b.x+b.w/2);b.collapse=0;b.lifted=true;exploreReward(b,false);}
-const UNIT_COLORS:Record<string,string>={gunboat:'#7f8b8f',destroyer:'#6f7c82',boat:'#e6eaec',patrol:'#557288',apc:'#7b8c61',tank:'#65795b',artillery:'#65795b',cannon:'#e7ebee'};
+const UNIT_COLORS:Record<string,string>={gunboat:'#7f8b8f',destroyer:'#6f7c82',boat:'#e6eaec',patrol:'#557288',apc:'#7b8c61',tank:'#65795b',artillery:'#65795b',cannon:'#e7ebee',walker:'#7d90a3'};
 // A tree pulled out of the ground is a lamp-kind prop (laid flat, thrown crown first, spears what it hits) drawn as a tree.
 function uprootedTree(b:typeof buildings[number]){const v=makeProp(nextVehicle++,'lamp',b.x,b.color,'tree');v.w=Math.max(12,Math.round(b.w*.55));v.h=Math.round(b.h*.95);v.y=groundAt(b.x+b.w/2)-v.h;v.mass=1;return v;}
 // The Charging Bull (src/config.ts BULL) is hurt by deliberate force only: its own landing, a slam or pound once it is pried loose, Meteor Drop
@@ -3943,7 +4362,7 @@ function tryGrab(){if(held||!canAct(combat)||combat.charging||clingTo||combat.ul
  for(const v of vehicles)if(v.kind==='pole'&&v.state==='parked'&&overlaps(box,vehicleBox(v)))options.push({d:dist(v),take:()=>v,bull:true});
  // A balloon's tether (Herald Square): grabbed, it drags the balloon along overhead.
  for(const v of vehicles)if(v.kind==='tether'&&v.state==='parked'&&overlaps(box,vehicleBox(v)))options.push({d:dist(v),take:()=>v});
- for(const u of military.units)if(u.hp>0&&GRABBABLE_UNITS.has(u.type)&&overlaps(box,u))options.push({d:dist(u),take:()=>{captureUnit(military,u);drainMilitary();const p=makeProp(nextVehicle++,u.type as Vehicle['kind'],u.x,UNIT_COLORS[u.type]);vehicles.push(p);return p;}});
+ for(const u of military.units)if(u.hp>0&&GRABBABLE_UNITS.has(u.type)&&overlaps(box,u)){if(u.type==='walker'&&combat.stage<WALKER.stage){action='TOO HEAVY';actionTime=.9;continue;}options.push({d:dist(u),take:()=>{captureUnit(military,u);drainMilitary();const p=makeProp(nextVehicle++,u.type as Vehicle['kind'],u.x,UNIT_COLORS[u.type]);vehicles.push(p);return p;}});}
  for(const b of buildings)if(liftable(b,combat.stage)&&hitsBox(b,box))options.push({d:dist(b),take:()=>{liftBuilding(b);const p=b.prop==='palm'||b.prop==='tree'||b.prop==='ahuejote'?uprootedTree(b):b.h>F.liftHeight?liftedBuilding(nextVehicle++,b):makeProp(nextVehicle++,b.kind==='tiny'?'stand':'barrier',b.x,b.color,b.label);vehicles.push(p);return p;}});
  // Stage 3 reaches down through an open pit and pulls a whole subway train out of the tunnel (running or wrecked).
  if(combat.stage>=3)for(const t of trains){const r={x:t.x,w:R.trainLength};if(r.x+r.w<box.x||r.x>box.x+box.w)continue;
@@ -3952,6 +4371,8 @@ function tryGrab(){if(held||!canAct(combat)||combat.charging||clingTo||combat.ul
    if(t.crashed)v.burn=MF.wreckBurn;else{award(R.trainPoints);heatUp(R.trainHeat);}
    for(const p of pitList())if(p.x0<r.x+r.w&&p.x1>r.x)for(let x=Math.max(p.x0,r.x);x<Math.min(p.x1,r.x+r.w);x+=18)spawnChunks(x,C.ground,player.face,'#7d8580',2,1.2);
    shake=Math.max(shake,10);banner={label:'TRAIN SNATCHED',side:0,life:2};vehicles.push(v);return v;}});}
+ {const g=grabBullet(box);if(g)options.push({d:dist({x:g.t.x,w:TYO2.shinkansen.length}),take:g.take});}
+ {const g=grabRack(box);if(g)options.push(g);}
  // The Bull wins a grab whenever it is in reach (a car beside it must not steal the key press).
  options.sort((a,b)=>(a.bull?0:1)-(b.bull?0:1)||a.d-b.d);if(!options.length)return false;
  const pick=options[0].take();if(pick.kind==='bull')pick.freed=true;if(pick.kind==='ball')pick.tossed=false;if(pick.kind==='stone'){pick.tossed=false;if(!pick.rewarded){pick.rewarded=true;award(STONE.points);heatUp(8);}}if(pick.kind==='pole'&&!pick.rewarded){pick.rewarded=true;award(FLAG.points);heatUp(8);}uproot(pick);held=pick;pick.state='held';pick.angle=0;pick.vx=pick.vy=0;pick.panic=0;pick.lane=1;attack=animDuration(activeKaiju,'grab',combat.stage)?{anim:'grab',t:0}:null;action=`GRAB · ${pick.kind.toUpperCase()}`;actionTime=.9;return true;}
@@ -4004,7 +4425,7 @@ function tickVehicles(dt:number){
     v.x=cx+player.face*(hp[0]*k+(bite?v.w*.3:0))-v.w/2;v.y=bite?Math.min(feet+hp[1]*k-v.h/2,feet-v.h):feet+hp[1]*k-v.h;}else{v.x=cx-v.w/2;v.y=player.y-v.h+C.spriteDrop*.5;}if(v.kind==='lamp')v.angle=player.face>0?0:Math.PI;continue;}
   if(v.shield)v.shield=Math.max(0,v.shield-dt);if(v.calm)v.calm=Math.max(0,v.calm-dt);
   if(v.state==='cable'&&v.kind!=='coaster'){if(!railTram(v))tickCable(v,dt);}else if(v.state==='rolling'){if(tickRolling(v,dt,worldWidth)==='rolling')rollImpacts(v);else v.runaway=false;}
-  if(!stuckCars.has(v))tickDriving(v,dt,cx);
+  if(!stuckCars.has(v)&&!scrambleHeld(v))tickDriving(v,dt,cx);
   const wasFlying=v.state==='flying',vy0=v.vy,vx0=v.vx,n0=v.hits.size,settled=tickFlying(v,dt,worldWidth);if(wasFlying){vehicleImpacts(v);ballImpact(v,n0);}
   if(v.kind==='trajinera'&&v.state==='flying'&&v.vy>0&&submerged(v.x+v.w/2)&&v.y+v.h*.6>=(waterAt(v.x+v.w/2)??Infinity))landBoat(v);
   if(wasFlying&&v.kind==='pole'){// It stops on the first building, soldier, rival or target it hits; lampposts and cars in its way are knocked aside, not a stop.
@@ -4375,6 +4796,7 @@ window.addEventListener('keydown',e=>{
  if(mode==='intro'){e.preventDefault();if(!e.repeat)finishIntro();return;}
  if(['INPUT','SELECT'].includes((e.target as HTMLElement)?.tagName))return;
  const k=e.code;if(['Space','KeyA','KeyD','KeyW','KeyS','KeyJ','KeyK','KeyL','KeyU','KeyI','KeyH','Escape','ShiftLeft','ShiftRight'].includes(k))e.preventDefault();
+ if(cn?.phase==='lock'&&k==='KeyL'){if(!e.repeat)cannonPress();return;}// the beam lock (TYO card 8): Ranged is the mash, not the beam
  // ` toggles the hitbox overlay: every building part outlined (cyan solid, pink hit-only spire).
  if(k==='Backquote'&&!e.repeat){showHitboxes=!showHitboxes;return;}
  if(k==='Escape'&&!e.repeat){if(mode==='playing')pause();else if(mode==='paused')resume();return;}
@@ -4409,7 +4831,7 @@ function press(k:string,repeat=false,touch=false){
  // Breathing fire: nothing but steering and the Ultimate (which snuffs it).
  if(jet&&['KeyJ','KeyK','KeyL','KeyH'].includes(k))return;
  // While carrying a vehicle H/J/K throw it (L is ignored); otherwise H grabs.
- if(held){if(held.kind==='pole'&&(k==='KeyJ'||k==='KeyK'))swingPole();else if(k==='KeyH'||k==='KeyJ'||k==='KeyK')throwHeld();if(k==='KeyU'){dropHeld();useUltimate();}return;}
+ if(held){if(held.kind==='pole'&&(k==='KeyJ'||k==='KeyK'))swingPole();else if(isBulletTrain(held)&&(k==='KeyJ'||k==='KeyK'))swingTrain();else if(k==='KeyH'||k==='KeyJ'||k==='KeyK')throwHeld();if(k==='KeyU'){dropHeld();useUltimate();}return;}
  // Swimming: no Heavy and no grab (light, ranged and the Ultimate still work).
  if(swimming&&(k==='KeyK'||k==='KeyH'))return;
  // MechaKaiban flying: Ranged and the Ultimate only. L starts the lock (a tap is the miniguns: decided on release).
@@ -4428,6 +4850,7 @@ window.addEventListener('keyup',e=>release(e.code));window.addEventListener('blu
 document.querySelector('#fullscreen')!.addEventListener('click',toggleFullscreen);
 function update(dt:number){
  time+=dt;if(mode==='intro'){introElapsed+=dt;if(introElapsed>=INTRO_DURATION)finishIntro();else if(introScene(introElapsed)!==introIndex)introPanel();return;}if(mode!=='playing')return;
+ if(cnSlow())dt*=BK.slow;// the cannon face-off (TYO card 8) runs in slow motion
  tickMilitaryFeel(dt);
  echo=false;if(hitstop>0){hitstop=Math.max(0,hitstop-dt);return;}
  performStrike(tickCombat(combat,dt));if(combat.cooldown>0)combat.cooldown+=dt*(1-tangleSlow());
@@ -4579,7 +5002,7 @@ function update(dt:number){
   if(rand()<dt*30&&particles.length<C.particleCap)particles.push({x:b.x+rand()*b.w,y:b.base-b.h*rand(),vx:(rand()-.5)*30,vy:20,life:.6,color:'#cfc6a8',size:2});
   if(b.creak===0){b.topple=1;b.tilt=leanTilt(b);b.tiltV=F.toppleKick;}}
  for(const b of buildings)if(b.topple===1){b.tiltV+=F.toppleAccel*Math.sin(b.tilt+.2)*dt;b.tilt+=b.tiltV*dt;if(b.tilt>=Math.PI/2){b.tilt=Math.PI/2;b.topple=2;landTopple(b);}}
- for(const b of buildings){if(b.hpNow<=0&&b.collapse>0&&b.collapse<=dt&&!b.topple&&!b.creak)heapRubble(b);b.sway=Math.max(0,b.sway-dt);b.collapse=Math.max(0,b.collapse-dt);b.jolt=Math.max(0,b.jolt-dt);if(b.kind==='tiny'&&(!b.role||b.role==='hydrant')&&b.deco!=='bassin'&&b.hpNow>0&&overlaps({x:player.x,y:player.y,w,h},{x:b.x,y:b.base-b.h,w:b.w,h:b.h})){if(Math.abs(kb)>.01){damageBuilding(b,b.hpNow,'impact');releaseOccupants(population,buildings.indexOf(b),b.x+b.w/2);}else hit(b,b.hpNow);}}
+ for(const b of buildings){if(b.hpNow<=0&&b.collapse>0&&b.collapse<=dt&&!b.topple&&!b.creak)heapRubble(b);b.sway=Math.max(0,b.sway-dt);if(b.res&&b.sway<=0&&!b.damped)b.res=Math.max(0,b.res-RESONANCE.decay*dt);b.collapse=Math.max(0,b.collapse-dt);b.jolt=Math.max(0,b.jolt-dt);if(b.kind==='tiny'&&(!b.role||b.role==='hydrant')&&b.deco!=='bassin'&&b.hpNow>0&&overlaps({x:player.x,y:player.y,w,h},{x:b.x,y:b.base-b.h,w:b.w,h:b.h})){if(Math.abs(kb)>.01){damageBuilding(b,b.hpNow,'impact');releaseOccupants(population,buildings.indexOf(b),b.x+b.w/2);}else hit(b,b.hpNow);}}
  for(const v of vehicles)if(loose(v)&&!(isBateau(v)&&combat.stage<=carries(v))&&overlaps({x:player.x+w*.18,y:player.y,w:w*.64,h},vehicleBox(v)))flattenVehicle(v,Math.abs(kb)<.01);
  echo=true;tickVehicles(dt);echo=false;
  award(tickPopulation(population,dt,{x:player.x,y:player.y,w,h},worldWidth,Math.abs(kb)<.01));
@@ -4631,7 +5054,7 @@ function update(dt:number){
  echo=false;if(rival?.dead){winCity();return;}
  if(rival){tickFinale(dt,w,h);if(rival.atom)atomArtPoints(rival);vulnerability.k=rival.belial?1+BB.corrodeVuln*(rival.kcorr?.stacks??0):1;if(!bossFrozen()&&!isTangled(rival))for(const hit of tickRival(rival,dt,{x:player.x,y:player.y,w,h},worldWidth,buildings,rivalEnv(w,h)))receiveHit(combat,hit.damage,'boss',hit.strength,hit.direction);if(rival.sarg)sargSnares();if(finale?.flood&&!rival.belial&&!rival.dead)keepToTiers(rival);for(const b of buildings)if(b.hpNow<b.hp)releaseOccupants(population,buildings.indexOf(b),b.x+b.w/2);if(endIfDead())return;}
  tickCity(dt,w);tickVolcano(dt);tickRiver(dt,w);tickXochi(dt);tickFire(dt);tickSF(dt);tickAct2(dt);tickConey(dt);tickCracks(dt);tickBridge(dt);tickResponse(dt);tickMains(dt);tickVents(dt);tickSeeps(dt);tickMex1(dt);tickMex2(dt);tickNyc2(dt);tickYard(dt);tickRails(dt,w,h);tickSlopes(dt);
- tickMilitary(military,dt,camera,worldWidth,{x:player.x,y:player.y,w,h},destruction(buildings),rival||undefined,Math.abs(kb)<.01?'player':'military',viewW(),combat.stage);drainMilitary();tickDepth(dt);tickBlackout(dt);tickHk1(dt);tickHk2(dt);tickHk3(dt,w,h);tickCc(dt,w);tickBalloons(dt);syncBody();if(endIfDead())return;
+ if(!cnPaused())tickMilitary(military,dt,camera,worldWidth,{x:player.x,y:player.y,w,h},destruction(buildings),rival||undefined,Math.abs(kb)<.01?'player':'military',viewW(),combat.stage);drainMilitary();tickDepth(dt);tickBlackout(dt);tickProject(dt);tickFloods(dt);tickScramble(dt);tickShinkansen(dt,w,h);tickMast(dt);tickFloodway(dt);tickFireworks(dt);tickHk1(dt);tickHk2(dt);tickHk3(dt,w,h);tickCc(dt,w);tickBalloons(dt);syncBody();if(endIfDead())return;
  waves=waves.filter(w=>w.life>0&&w.x>0&&w.x<worldWidth);
  // Ambient crystals and growths appear ahead of the kaiju (the way it faces), so heading west still finds them.
  ambientTimer+=dt;growthTimer+=dt;
@@ -4802,6 +5225,7 @@ function drawStructure(b:typeof buildings[number],x:number,h:number){
  if(tiers){drawTiers(b,tiers);const f=tiers.filter(t=>!t.spire).reduce((a,t)=>t.w*t.h>a.w*a.h?t:a);fx=f.x;fy=f.y;fw=f.w;fh=f.h;}
  else if(b.landmark&&b.shape&&b.shape!=='tower')drawLandmarkShape(b,x,y,h);else if(b.deco)drawDeco(b,x,y,h);else facade(b,x,y,h,lit,dark);
  if(b.board&&!tiers&&!b.deco)drawBoard(b,x,y,h,!dark);
+ if(b.electric&&!tiers&&!b.deco)drawElectric(b,x,y,h);
  if(b.iron&&!tiers&&!b.deco&&!(b.landmark&&b.shape))drawIronFace(b,x,y,h);
  if(b.comb&&!tiers&&!b.deco)drawComb(b,x,y,h);
  if(b.label==='TOUR MONTPARNASSE'&&b.landmark)drawMontparnasse(b,x,y,h);
@@ -4866,12 +5290,15 @@ function drawTiers(b:typeof buildings[number],tiers:ReturnType<typeof drawnParts
 }
 // Times Square's facade billboards (BuildingSpec `board`): a big neon screen that cycles between two looks while its grid is live and goes dead
 // black (a glint of street light on the glass) once the substation is down.
+// In Tokyo, from the project's rollout on (card 2, PROJECT.broadcast), every screen shows the defence-force broadcast instead.
+const boardAd=(i:number):[string,string,string]=>pjState>=1?['#10243f','#dfe9f5',PROJECT.broadcast[i%PROJECT.broadcast.length]]:BOARD_ADS[i%BOARD_ADS.length];
 const BOARD_ADS:[string,string,string][]=[['#e0245e','#ffd24a','NOODLES'],['#1d9bf0','#e9f7ff','MUSICAL'],['#7a3df0','#ffb3f0','SODA'],['#12b886','#f4fff0','SNEAKERS'],['#f76707','#fff3bf','PIZZA']];
 function boardLit(b:typeof buildings[number]){return powered(b.x+b.w/2);}
-function drawBoard(b:typeof buildings[number],x:number,y:number,h:number,lit:boolean){const bw=b.w-7,bh=Math.min(h*.3,130),by=y+Math.max(20,h*.14),ad=BOARD_ADS[Math.abs(Math.round(b.x/7))%BOARD_ADS.length],ph=Math.floor(time*.8+b.x*.003)%2===0;
+function drawBoard(b:typeof buildings[number],x:number,y:number,h:number,lit:boolean){const bw=b.w-7,bh=Math.min(h*.3,130),by=y+Math.max(20,h*.14),ad=boardAd(Math.abs(Math.round(b.x/7))),ph=Math.floor(time*.8+b.x*.003)%2===0;
  if(bw<50||h<90)return;rect(x+5,by-4,bw-10,bh+8,'#16181d');
  if(!lit){rect(x+8,by,bw-16,bh,'#090a0d');poly([[x+10,by+2],[x+bw*.5,by+2],[x+10,by+bh*.6]],'#ffffff0d');return;}
  ctx.globalAlpha=block.moodRamp?.2*Math.min(1,moodNow().lights):.2;rect(x-5,by-9,bw+10,bh+18,ad[0]);ctx.globalAlpha=1;
+ if(drawLiveFeed(b,x+8,by,bw-16,bh))return;
  rect(x+8,by,bw-16,bh,ph?ad[0]:ad[1]);rect(x+8,by+bh*.62,bw-16,bh*.38,ph?ad[1]:ad[0]);
  text(ad[2],x+bw/2,by+bh*.5,Math.max(8,Math.min(15,Math.floor((bw-22)/ad[2].length*1.7))),ph?ad[1]:ad[0],'center');
  for(let k=0;k<5;k++)rect(x+10+((time*60+k*37)%(bw-24)),by+bh*.7+k%2*5,10,3,ph?ad[0]:ad[1]);}
@@ -4963,6 +5390,16 @@ function drawLandmarkShape(b:typeof buildings[number],x:number,y:number,h:number
    const gold='#d9b04a',stone='#d8cfb4',shade='#b3a98c';rect(cx-bw*.42,base-h*.12,bw*.84,h*.12,shade);rect(cx-bw*.3,base-h*.17,bw*.6,h*.05,stone);rect(cx-bw*.2,base-h*.3,bw*.4,h*.13,stone);rect(cx-bw*.13,base-h*.84,bw*.26,h*.54,stone);rect(cx+bw*.03,base-h*.84,bw*.1,h*.54,shade);
    for(let k=0;k<7;k++)rect(cx-bw*.13,base-h*.32-k*h*.07,bw*.26,2,shade);rect(cx-bw*.2,base-h*.86,bw*.4,h*.03,stone);
    poly([[cx-bw*.3,base-h*.92],[cx-bw*.08,base-h*.89],[cx-bw*.06,base-h*.99],[cx-bw*.2,base-h*.95]],gold);poly([[cx+bw*.3,base-h*.92],[cx+bw*.08,base-h*.89],[cx+bw*.06,base-h*.99],[cx+bw*.2,base-h*.95]],gold);rect(cx-bw*.05,base-h*.99,bw*.1,h*.1,gold);ctx.fillStyle=gold;ctx.beginPath();ctx.arc(cx,base-h*1.005,bw*.05,0,Math.PI*2);ctx.fill();return;}
+ if(sh==='skytree'){// The Skytree (TYO card 7; parts in src/hitbox.ts): the tripod foot tapering to the shaft in white steel lattice, the Tembo deck and the galleria as glazed rings, the antenna.
+  const sw='#dfe5ea',ring='#c7d0d6',glaze='#7fb8d8',Y=(t:number)=>base-h*t,hw=(t:number)=>bw*(.34-.2*Math.min(1,t/.56));
+  poly([[cx-bw*.34,base],[cx-bw*.14,Y(.56)],[cx+bw*.14,Y(.56)],[cx+bw*.34,base]],sw);
+  ctx.strokeStyle='#9aa6ae';ctx.lineWidth=1;ctx.beginPath();for(let k=0;k<10;k++){const t0=k*.056,t1=t0+.056;ctx.moveTo(cx-hw(t0),Y(t0));ctx.lineTo(cx+hw(t1),Y(t1));ctx.moveTo(cx+hw(t0),Y(t0));ctx.lineTo(cx-hw(t1),Y(t1));}ctx.stroke();
+  rect(cx-bw*.14,Y(.62),bw*.28,h*.06,sw);rect(cx-bw*.3,Y(.62),bw*.6,h*.06,ring);rect(cx-bw*.3,Y(.62)+h*.025,bw*.6,3,glaze);
+  rect(cx-bw*.08,Y(.76),bw*.16,h*.14,sw);rect(cx-bw*.2,Y(.8),bw*.4,h*.04,ring);rect(cx-bw*.2,Y(.8)+h*.015,bw*.4,2,glaze);
+  rect(cx-5,Y(1),10,h*.2,sw);rect(cx-1,Y(1)-40,2,44,'#c9d1d6');if(Math.sin(time*3)>0)rect(cx-3,Y(1)-44,6,5,'#ff5a5a');
+  // Held: the deck rim glows the crystal magenta.
+  if(mastUp&&b===mastTower()){ctx.globalAlpha=.3+.15*Math.sin(time*5);rect(cx-bw*.32,Y(.62)-4,bw*.64,4,'#ff3df0');ctx.globalAlpha=1;}
+  return;}
  if(sh==='needle'){const col=b.color;
   if(st==='syd'){// Sydney Tower: podium, slim shaft held by cables, the golden turret, the mast.
    const g='#d7b25a',sf='#c9ced2';rect(cx-bw*.14,base-h*.2,bw*.28,h*.2,'#b9c2c8');rect(cx-7,base-h*.74,14,h*.54,sf);ctx.strokeStyle='#8c969e';ctx.lineWidth=1;ctx.beginPath();
@@ -5120,7 +5557,7 @@ function drawBallSphere(cx:number,cy:number,r:number,t:number,health=1,glow=fals
 // Rooftop fixtures, drawn with their building (so they squash and lean with it). x is the building's screen x, h its drawn height.
 function drawRoof(p:RoofProp,x:number,h:number){const r=roofBox(p,h),rx=r.x-p.b.x+x,ry=r.y,w=r.w,hh=r.h;
  if(p.kind==='billboard'){// A rooftop LED screen on a steel frame: lit while its grid is, dead black after the blackout.
-  const live=p.grid<0||power[p.grid],ad=BOARD_ADS[Math.abs(Math.round(p.b.x/11))%BOARD_ADS.length],ph=Math.floor(time*.9+p.b.x*.004)%2===0;
+  const live=p.grid<0||power[p.grid],ad=boardAd(Math.abs(Math.round(p.b.x/11))),ph=Math.floor(time*.9+p.b.x*.004)%2===0;
   rect(rx+w*.1,ry+hh-6,3,6,'#3a3f45');rect(rx+w*.85,ry+hh-6,3,6,'#3a3f45');rect(rx,ry,w,hh-6,'#16181d');
   if(!live){rect(rx+3,ry+3,w-6,hh-12,'#090a0d');poly([[rx+5,ry+4],[rx+w*.45,ry+4],[rx+5,ry+hh*.6]],'#ffffff0d');return;}
   ctx.globalAlpha=.22;rect(rx-5,ry-5,w+10,hh,ad[0]);ctx.globalAlpha=1;rect(rx+3,ry+3,w-6,hh-12,ph?ad[0]:ad[1]);rect(rx+3,ry+hh*.55,w-6,hh*.3,ph?ad[1]:ad[0]);
@@ -5536,7 +5973,7 @@ function hud(){const ink=CITIES[cityIndex].ink,T=touchUI(),hy=T?TOUCH_BAR:0;
  if(objectiveOpen()){text(openLayout()?'EXITS OPEN ← →':'EXIT OPEN →',935,103,13,ink,'right');if(camera<worldWidth-viewW()-30)text('EAST →',T?680:925,275,12,ink,'right');if(openLayout()&&camera>30)text('← WEST',35,275,12,ink);}
  else if(time<8&&mode==='playing')text(T?'Ⅱ PAUSE  ·  MOVES & CONTROLS':'ESC: PAUSE  ·  MOVES & CONTROLS',480,T?250:416,11,'#f7f0cd','center');
  if(actionTime>0)text(action,480,153,12,ink,'center');
- drawBanner();ctx.restore();
+ drawCannonPrompt();drawBanner();ctx.restore();
  if(T)overheadMeters();else meters();
  minimap();if(!T)text('TEMP ART / M7',939,530,8,'#a0af99','right');
 }
@@ -5608,13 +6045,14 @@ function drawVehicle(v:Vehicle){
  else if(v.kind==='trajinera'){drawTrajinera(v,L,T,w,h);}
  else if(v.kind==='car'){if(v.label==='TAXI'){rect(L+w*.38,T-5,w*.24,5,'#f4ecd0');rect(L+w*.42,T-4,w*.16,2,'#2b2b2b');}rect(L,T+h*.38,w,h*.5,v.color);rect(L+w*.22,T,w*.55,h*.45,v.color);rect(L+w*.27,T+h*.12,w*.18,h*.3,glass);rect(L+w*.53,T+h*.12,w*.18,h*.3,glass);rect(L+w*.12,T+h*.72,w*.18,h*.3,tire);rect(L+w*.72,T+h*.72,w*.18,h*.3,tire);}
  else if(v.kind==='van'){rect(L,T,w*.76,h*.82,v.color);rect(L+w*.7,T+h*.3,w*.3,h*.52,v.color);rect(L+w*.78,T+h*.36,w*.16,h*.22,glass);rect(L+w*.06,T+h*.2,w*.6,h*.08,'#e8e2c8');rect(L+w*.1,T+h*.74,w*.16,h*.26,tire);rect(L+w*.7,T+h*.74,w*.16,h*.26,tire);}
- else if(v.kind==='patrol'||v.kind==='cannon'||v.kind==='apc'||v.kind==='tank'||v.kind==='artillery'||v.kind==='boat'||v.kind==='gunboat'||v.kind==='destroyer'){ctx.translate(0,T);drawGroundUnit(v.kind,w,h);ctx.translate(0,-T);}
+ else if(v.kind==='patrol'||v.kind==='cannon'||v.kind==='walker'||v.kind==='apc'||v.kind==='tank'||v.kind==='artillery'||v.kind==='boat'||v.kind==='gunboat'||v.kind==='destroyer'){ctx.translate(0,T);drawGroundUnit(v.kind,w,h);ctx.translate(0,-T);}
  else if(v.kind==='tram'){rect(L,T+h*.12,w,h*.72,'#e8dfc4');rect(L,T+h*.5,w,h*.14,'#b9402f');rect(L,T+h*.12,w,h*.08,'#2f5a8a');for(let k=0;k<7;k++)rect(L+5+k*(w-10)/7,T+h*.24,(w-10)/7-3,h*.24,glass);
   rect(L+w*.46,T-5,w*.08,6,'#2b2b2b');rect(L+w*.4,T-6,w*.2,2,'#2b2b2b');for(const k of [.04,.44,.84])rect(L+w*k,T+h*.78,w*.12,h*.22,tire);}
  else if(v.kind==='cablecar'){rect(L,T+h*.7,w,h*.3,'#5a2a22');rect(L,T+h*.1,w,h*.08,'#8a2f2a');for(let k=0;k<5;k++)rect(L+3+k*(w-6)/5,T+h*.18,3,h*.52,'#8a2f2a');rect(L+w*.28,T+h*.18,w*.44,h*.22,'#e8dfc4');rect(L+w*.08,T+h*.5,w*.84,h*.2,'#6a4a30');
   rect(L+w*.5-1,T-7,2,8,'#2b2b2b');rect(L+w*.12,T+h*.84,w*.14,h*.16,tire);rect(L+w*.74,T+h*.84,w*.14,h*.16,tire);ctx.fillStyle='#c9a441';ctx.beginPath();ctx.arc(L+w*.9,T+h*.1,3,0,Math.PI*2);ctx.fill();}
  else if(v.kind==='firetruck'){rect(L,T+h*.25,w,h*.6,'#c0392b');rect(L+w*.68,T+h*.05,w*.3,h*.5,'#c0392b');rect(L+w*.74,T+h*.12,w*.2,h*.22,glass);rect(L,T+h*.5,w*.7,h*.08,'#e8dfc4');
   rect(L+w*.05,T+h*.12,w*.55,4,'#b0b4b6');for(let k=0;k<6;k++)rect(L+w*.07+k*w*.09,T+h*.12,2,h*.14,'#b0b4b6');rect(L+w*.78,T,w*.12,4,Math.sin(time*9)>0?'#ff5a4a':'#4a7ae0');for(const k of [.1,.5,.8])rect(L+w*k,T+h*.76,w*.12,h*.24,tire);}
+ else if(v.kind==='rack'){rect(L,T+h*.45,w,h*.55,'#7a5a3a');for(let k=0;k<4;k++)rect(L+3+k*(w-6)/4,T,5,h*.8,'#9aa0a4');rect(L,T+h*.45,w,2,'#a07c52');}
  else if(v.kind==='stand'){rect(L,T+h*.22,w,h*.78,v.color);rect(L-2,T+h*.1,w+4,h*.14,'#e8e2c8');for(let k=0;k<4;k++)rect(L-2+k*(w+4)/4,T+h*.1,(w+4)/8,h*.14,'#c4634f');rect(L+4,T+h*.34,w-8,h*.22,'#263e46');rect(L+6,T+h*.37,5,h*.16,'#e6c35c');rect(L+13,T+h*.37,5,h*.16,'#86b7c4');rect(L+20,T+h*.37,5,h*.16,'#e08a8a');}
  else if(v.kind==='building'&&v.chunk){// the sheared top of a shaped landmark: the full monument drawn so its top lines up with the chunk, clipped to the chunk
   ctx.save();ctx.beginPath();ctx.rect(L-14,T-260,w+28,h+260);ctx.clip();ctx.translate(0,h/2-C.ground);
@@ -5683,8 +6121,9 @@ function drawPopulation(){
  drawCivilian(c,x);}
 }
 // Ground unit body, drawn from its top-centre (shared by live units and carried/thrown props).
-function drawGroundUnit(type:string,w:number,h:number){
+function drawGroundUnit(type:string,w:number,h:number,u?:Unit){
  if(type==='boat'){drawBoat(w,h);return;}
+ if(type==='walker'){drawWalker(u??null,w,h);return;}
  if(type==='gunboat'||type==='destroyer'){drawWarship(type,w,h);return;}
  if(type==='cannon'){ // a CRS water-cannon truck: white-and-blue box body, cab forward, a turret nozzle on the roof
   rect(-w/2,h-8,w,8,'#2d403e');rect(-w/2+2,10,w*.68,h-15,'#e7ebee');rect(w*.2,14,w*.28,h-19,'#e7ebee');rect(w*.24,16,w*.18,7,'#8fb3c9');rect(-w/2+2,h-13,w-4,3,'#2a4a7a');
@@ -5766,14 +6205,16 @@ function drawMilitary(layer:0|1){
  }else if(u.type==='jet'||u.type==='bomber'){
  poly([[-u.w/2,8],[-10,4],[u.w/2,8],[10,13],[-u.w/2+4,14]],u.type==='jet'?'#73877f':'#5d7160');poly([[-15,8],[-22,-5],[9,8],[-20,24]],'#4d6560');rect(15,5,8,3,'#c4d1b8');
  }else{
- drawGroundUnit(u.type,u.w,u.h);
+ drawGroundUnit(u.type,u.w,u.h,u);
  }
  ctx.restore();
  if(u.hp<u.maxHP*.6){for(let j=0;j<2;j++)rect(x+u.w/2+Math.sin(time*4+j)*3,y-j*11-6-(time*10%10),5+j*3,6,'#6d7970');}
  if(u.stun>0)for(let j=0;j<3;j++){const t=time*7+j*2.1;rect(x+u.w/2+Math.cos(t)*(u.w*.35+4)-2,y-8+Math.sin(t)*3-2,4,4,'#f7e27a');}
  }
  if(layer===1)return;
- for(const p of military.projectiles){if(p.dead)continue;const x=p.x-camera,y=p.y;
+ for(const p of military.projectiles){if(p.dead||p.salvo)continue;const x=p.x-camera,y=p.y;
+ // A walker's rocket fist: a steel fist with a flame behind it.
+ if(p.fist){const d=Math.sign(p.vx)||1;rect(x-7,y-6,14,12,'#7d90a3');rect(x+d*4-2,y-5,4,10,'#4b5a68');rect(x-d*13-4,y-3,8,6,Math.sin(time*50)>0?'#ffb13b':'#ff6a1a');continue;}
  if(p.weapon==='bomb'||p.weapon==='artillery'){
  const wx=p.targetX-camera,r=p.radius;ctx.strokeStyle='#cf685c';ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(wx,groundAt(p.targetX)-2,r,6,0,0,Math.PI*2);ctx.stroke();rect(wx-7,groundAt(p.targetX)-3,14,2,'#e7886d');rect(wx-1,groundAt(p.targetX)-9,2,13,'#e7886d');text('!',wx,groundAt(p.targetX)-16,12,'#b84c48','center');
  }
@@ -5853,6 +6294,17 @@ function drawSlab(b:typeof buildings[number]){
 function drawDeco(b:typeof buildings[number],x:number,y:number,h:number){const bw=b.w-7,base=b.base,mood=moodNow();
  const win=(wx:number,wy:number,ww:number,wh:number)=>{rect(wx,wy,ww,wh,'#2a3a42');rect(wx+1,wy+1,ww-2,wh*.45,block.moodRamp&&hexOk(mood.win)?mixHex('#8fb0bd',mood.win,thr(mood.lights,.5,.4)):mood.lights>.5?mood.win:'#8fb0bd');};
  switch(b.deco){
+  case 'arch':{// Shimbashi (TYO card 4): a brick railway arch with a bar built into it: a lit shopfront under the curve, a red lantern, a noren curtain, the sign.
+   const r=Math.min(bw*.42,h*.8);rect(x,y,bw,h,'#7a4a3a');for(let yy=y+6;yy<base;yy+=8)rect(x,yy,bw,1,'#653a2d');
+   ctx.fillStyle='#2a1a14';ctx.beginPath();ctx.moveTo(x+bw/2-r,base);ctx.lineTo(x+bw/2-r,base-h*.45);ctx.arc(x+bw/2,base-h*.45,r,Math.PI,0);ctx.lineTo(x+bw/2+r,base);ctx.fill();
+   const lit=mood.lights>.3||block.night;rect(x+bw/2-r+6,base-h*.5,2*r-12,h*.5-4,lit?'#f2c36b':'#8a6a4a');for(let k=0;k<4;k++)rect(x+bw/2-r+10+k*(2*r-20)/4,base-h*.5,(2*r-20)/4-3,h*.16,'#3a5a8a');
+   for(const lx of [x+bw/2-r*.7,x+bw/2+r*.7]){ctx.fillStyle=lit?'#ff5a3a':'#8a2a1a';ctx.beginPath();ctx.ellipse(lx,base-h*.6,5,7,0,0,7);ctx.fill();}
+   if(b.label)text(b.label,x+bw/2,base-h*.66,8,lit?'#fff2c9':'#e8dfc8','center');break;}
+  case 'floodgate':{// Odaiba (TYO card 4): a steel flood gate in the sea wall: a slab panel with ribs, hazard stripes along the bottom, the winding wheel on its frame.
+   rect(x-4,y,bw+8,8,'#4a555b');rect(x,y+8,bw,h-8,b.color);for(let yy=y+18;yy<base-12;yy+=16)rect(x+2,yy,bw-4,3,'#57646a');
+   for(let k=0;k<bw;k+=10)poly([[x+k,base],[x+k+5,base],[x+k+10,base-10],[x+k+5,base-10]],'#e6b422');rect(x,base-10,bw,1,'#2b2b2b');
+   ctx.strokeStyle='#c9cfd2';ctx.lineWidth=2;ctx.beginPath();ctx.arc(x+bw/2,y+h*.32,bw*.28,0,7);ctx.moveTo(x+bw/2-bw*.28,y+h*.32);ctx.lineTo(x+bw/2+bw*.28,y+h*.32);ctx.moveTo(x+bw/2,y+h*.32-bw*.28);ctx.lineTo(x+bw/2,y+h*.32+bw*.28);ctx.stroke();ctx.lineWidth=1;
+   if(b.hpNow<b.hp*.5)for(let k=0;k<3;k++)rect(x+4+k*(bw-8)/3,base-14-(time*30+k*7)%10,3,4,'#9fd0d8');break;}
   case 'gare':{// Versailles: the RER C station, a low pale stone booking hall with a slate mansard, a glazed canopy over the platform and the line's yellow roundel.
    rect(x,y+h*.3,bw,h*.7,'#d8ccb0');poly([[x-3,y+h*.32],[x+8,y+h*.1],[x+bw-8,y+h*.1],[x+bw+3,y+h*.32]],'#5d6c78');for(let wx=x+10;wx<x+bw-16;wx+=22)win(wx,y+h*.45,12,h*.3);
    rect(x+bw*.4,y+h*.62,bw*.2,h*.38,'#3a3f44');rect(x-14,y+h*.5,bw+28,4,'#8fa3ab');ctx.globalAlpha=.4;rect(x-14,y+h*.54,bw+28,6,'#cfe3ea');ctx.globalAlpha=1;
@@ -6202,6 +6654,15 @@ function drawObjectiveArt(o:NonNullable<typeof objective>){const x=o.x-camera,gy
   if(hp<.66)poly([[x-w*.2,gy-o.h*.9],[x-w*.12,gy-o.h*.6],[x-w*.25,gy-o.h*.45],[x-w*.05,gy-o.h*.3],[x-w*.14,gy-o.h*.7]],'#293e44');
   if(hp<.33)poly([[x+w*.2,gy-o.h*.8],[x+w*.1,gy-o.h*.55],[x+w*.26,gy-o.h*.3],[x+w*.12,gy-o.h*.2]],'#283b3f');
   text(o.label,x,gy-o.h-112,10,'#3b504a','center');return;}
+ if(o.art==='tocho'){drawTocho(o,x,gy);return;}if(o.art==='ichigaya'){drawIchigaya(o,x,gy);return;}
+ if(o.art==='kidotai'){const w=o.w,hp=o.hp/o.maxHP,top=gy-o.h;// Shimbashi (TYO card 4): the riot-police bus depot: a corrugated shed, three navy-and-white riot buses with grilled windows nosed out of it.
+  rect(x-w/2,top,w,o.h,'#6f7a80');for(let k=x-w/2;k<x+w/2;k+=6)rect(k,top,2,o.h*.35,'#5d676c');rect(x-w/2-6,top-6,w+12,8,'#4a5459');
+  for(let k=0;k<3;k++){const bx=x-w/2+10+k*(w-20)/3,bw=(w-20)/3-8;rect(bx,gy-34,bw,30,'#22345a');rect(bx,gy-22,bw,6,'#e8ecef');for(let j=0;j<3;j++)rect(bx+4+j*(bw-8)/3,gy-31,(bw-8)/3-3,8,'#9fb6c4');
+   for(let j=0;j<bw;j+=3)rect(bx+j,gy-31,1,8,'#2b2f33');rect(bx+3,gy-6,8,6,'#1a1a1a');rect(bx+bw-11,gy-6,8,6,'#1a1a1a');if(Math.sin(time*8+k)>0)rect(bx+bw/2-3,gy-37,6,3,'#e8401a');}
+  rect(x-10,top+8,20,22,'#d9d4c6');poly([[x-7,top+11],[x+7,top+11],[x+7,top+22],[x,top+28],[x-7,top+22]],'#22345a');
+  if(hp<.66)poly([[x-w*.3,top],[x-w*.24,top+o.h*.4],[x-w*.33,top+o.h*.55],[x-w*.2,top+o.h*.7]],'#2a3136');
+  if(hp<.33)for(let n=0;n<3;n++)rect(x-w*.2+n*w*.2+Math.sin(time*2+n)*4,top-8-n*10-(time*9%10),12,10,'#69736c');
+  text(o.label,x,top-14,10,'#3b504a','center');return;}
  if(o.art==='command'){const w=o.w,hp=o.hp/o.maxHP;
   rect(x-w/2,gy-o.h,w,o.h,'#4d5a68');rect(x-w/2-4,gy-o.h-6,w+8,8,'#394552');for(let wx=x-w/2+10;wx<x+w/2-20;wx+=26)rect(wx,gy-o.h+14,16,12,Math.sin(time*2+wx)>-.8?'#8fb0bd':'#2a3a42');
   for(let k=0;k<5;k++)rect(x-w/2+8+k*(w-24)/4,gy-12,10,12,'#d9b45a');
@@ -6393,6 +6854,7 @@ function drawCampaignObjective(){
  else if(r.sarg&&hasSprite('Sargathoth',SRG_STAGE)){const [anim,t]=srgAnim(r);drawSilhouette(ctx,'Sargathoth',0,0,SRG_SCALE,t,false,anim,SRG_STAGE);}
  else if(r.atom&&hasSprite('Atomotitan',ATOM_STAGE)){const [anim,t]=atomAnim(r);drawSilhouette(ctx,'Atomotitan',0,0,ATOM_SCALE,t,false,anim,ATOM_STAGE,atomGlow(r));}
  else if(r.myrmex&&hasSprite('Myrmex',MYR_STAGE)){const [anim,t]=myrAnim(r);drawSilhouette(ctx,'Myrmex',0,0,MYR_SCALE,t,false,anim,MYR_STAGE);}
+ else if(r.mecha){drawSilhouette(ctx,'MechaKaiban',0,0,1.6,time,false);}
  else if(r.tlez&&hasSprite('Tlézcatl',TLEZ_STAGE)){const [anim,t]=tlezAnim(r);drawSilhouette(ctx,'Tlézcatl',0,0,TLEZ_SCALE,t,false,anim,TLEZ_STAGE);}else{poly([[-36,-16],[-46,-50],[-28,-42],[-32,-82],[-14,-74],[-7,-106],[12,-88],[28,-70],[38,-55],[35,-22]],tint);rect(-25,-75,50,62,'#4e5e59');rect(8,-74,35,27,tint);rect(27,-66,6,4,'#f1a8d4');rect(-26,-14,19,14,'#314b43');rect(10,-14,23,14,'#314b43');if(r.windup>0){rect(12,-48,35,12,'#f2b077');text('!',0,-123,20,'#f0a569','center');}}
  ctx.restore();
  if((r.alpha??1)>=.6)text(bossName().toUpperCase(),x+r.w/2,r.y-15,11,'#324c44','center');
@@ -6404,6 +6866,7 @@ function drawCampaignObjective(){
  if(r.belial)drawBelialFx(r);
  if(r.myrmex)drawMyrmexFx(r);
  if(r.atom)drawAtomFx(r);
+ if(r.mecha)drawMechaBossFx(r);
  if(r.sarg)drawSargFx(r);
  drawClimbMarks();drawEiffelRetreat();
  }
@@ -6636,6 +7099,32 @@ function drawRave(){const r=rave;if(r)for(const b of r.beams){if(b.len<=0)contin
    poly([[ox+nx*q,oy+ny*q],[ex+nx*q,ey+ny*q],[ex-nx*q,ey-ny*q],[ox-nx*q,oy-ny*q]],col);disc(ox,oy,q*1.25,col,12);if(b.stop)disc(ex,ey,q*1.6,col,12);}}
  const f=raveFlash;if(!f)return;const p=Math.min(1,f.t/.12),fade=f.t<.12?1:1-(f.t-.12)/.33;if(fade<=0)return;
  ctx.save();ctx.globalAlpha=fade*.75;disc(f.x-camera,f.y,f.r*p,'#f291ca',32);ctx.globalAlpha=fade;disc(f.x-camera,f.y,f.r*p*.6,'#ffbedf',28);disc(f.x-camera,f.y,f.r*p*.3,'#ffffff',24);ctx.restore();}
+// MechaKaiban as the boss (TYO card 6): his effects. The thrusters (building for the check, lifting him on the boots, a vent of steam when he lands dry),
+// the minigun tracers, the lock reticle settling on the kaiju, his missiles and their smoke, the blasts, the chest glow and the cannon.
+function drawMechaBossFx(r:Rival){const k=r.mk!,cx=r.x+r.w/2-camera,feetY=r.y+r.h;
+ if(k.fly||(r.attack==='stampede'&&r.windup>0)||k.check){const up=!!k.fly&&k.fly.phase!=='down';for(const s of [-1,1]){const fx=cx+s*r.w*.22,len=(up?26:14)+Math.random()*10;
+  poly([[fx-6,feetY],[fx,feetY+len],[fx+6,feetY]],'#ffb13b');poly([[fx-3,feetY],[fx,feetY+len*.6],[fx+3,feetY]],'#fff2c2');}
+  if(!k.fly){const bx=cx-r.face*r.w*.45;poly([[bx,r.y+r.h*.35],[bx-r.face*(18+Math.random()*8),r.y+r.h*.4],[bx,r.y+r.h*.48]],'#ffb13b');}}
+ if(k.vent>0){ctx.globalAlpha=.5;for(let n=0;n<4;n++)rect(cx-20+n*12+Math.sin(time*7+n)*3,r.y-10-((time*40+n*9)%30),10,8,'#d9dee2');ctx.globalAlpha=1;
+  if(Math.sin(time*10)>0)text('VENTING',cx,r.y-24,9,'#e8401a','center');}
+ if(r.attack==='stampede'&&r.windup>0){const x0=r.face>0?r.x+r.w:r.x-MKB.checkReach;ctx.globalAlpha=.18+.2*Math.abs(Math.sin(time*14));rect(x0-camera,feetY-16,MKB.checkReach,16,'#e8401a');ctx.globalAlpha=1;}
+ for(const t of k.tracers){const x=t.x-camera;ctx.strokeStyle='#ffe9a6';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x,t.y);ctx.lineTo(x-t.vx*.02,t.y-t.vy*.02);ctx.stroke();}ctx.lineWidth=1;
+ if(r.attack==='shotgun'&&r.windup>0){const a=cx+r.face*r.w*.42;rect(a-3,r.y+r.h*.42-3,6,6,Math.sin(time*40)>0?'#ffe9a6':'#5a6a7a');}
+ if(r.attack==='lob'&&r.windup>0){const f=1-r.windup/MKB.lockTelegraph,x=k.lockX-camera,y=k.lockY,rr=34-14*f,col=f>.85?'#ff4d6a':'#ffd36b';ctx.strokeStyle=col;ctx.lineWidth=2;
+  for(let q=0;q<4;q++){const a=time*3+q*Math.PI/2;ctx.beginPath();ctx.arc(x,y,rr,a,a+.7);ctx.stroke();}ctx.lineWidth=3;ctx.beginPath();ctx.arc(x,y,rr*.55,-Math.PI/2,-Math.PI/2+f*Math.PI*2);ctx.stroke();ctx.lineWidth=1;
+  text(f>.85?'LOCKED':'LOCKING',x,y-rr-6,8,col,'center');}
+ for(const m of k.missiles){for(let i=0;i<m.trail.length;i++){const [x,y]=m.trail[i],a=i/m.trail.length;rect(x-camera-2,y-2,4,4,`rgba(200,205,210,${(a*.5).toFixed(2)})`);}
+  const a=Math.atan2(m.vy,m.vx),c=Math.cos(a),n=Math.sin(a),x=m.x-camera,y=m.y,pt=(u:number,v:number)=>[x+u*c-v*n,y+u*n+v*c];
+  poly([pt(9,0),pt(-7,-3),pt(-7,3)],'#dfe5ea');poly([pt(-7,-3),pt(-10,-5),pt(-10,5),pt(-7,3)],'#5a6a7a');poly([pt(-10,-2),pt(-16-Math.random()*5,0),pt(-10,2)],'#ffb13b');}
+ for(const b of k.booms){const q=b.t/.5;ctx.globalAlpha=1-q;ctx.fillStyle='#ffb13b';ctx.beginPath();ctx.arc(b.x-camera,b.y,MKB.blastRadius*(.4+.6*q),0,Math.PI*2);ctx.fill();ctx.globalAlpha=1;}
+ const charging=r.attack==='beam'&&r.windup>0,ch={x:cx+r.face*r.w*.3,y:r.y+r.h*.38};drawDropRig(r);drawBeamLock();
+ if(charging){const g=Math.max(0,Math.min(1,1-r.windup/(cn?.phase==='face'?cn.window:MKB.cannonCharge)));ctx.fillStyle=`rgba(201,223,240,${(.3+.5*g).toFixed(2)})`;ctx.beginPath();ctx.arc(ch.x,ch.y,8+22*g,0,Math.PI*2);ctx.fill();
+  if(Math.sin(time*12)>0)text('CHEST CANNON',cx,r.y-28,10,'#c9dff0','center');}
+ const c=k.cannon;if(c){const x0=c.ox-camera,x1=x0+c.dir*c.len,lo=Math.min(x0,x1),w=Math.abs(x1-x0),half=MKB.cannonWidth/2,fl=1+Math.sin(time*40)*.06;
+  rect(lo,c.oy-half*1.25*fl,w,half*2.5*fl,'#5f7f9c55');rect(lo,c.oy-half*fl,w,half*2*fl,'#7d9bb5');rect(lo,c.oy-half*.55,w,half*1.1,'#c9dff0');rect(lo,c.oy-half*.2,w,half*.4,'#ffffff');
+  ctx.fillStyle='#c9dff0';ctx.beginPath();ctx.arc(x0,c.oy,half*1.2,0,Math.PI*2);ctx.fill();}}
+function mkBossDebug(){const r=rival;if(!r?.mk)return null;const k=r.mk;return {attack:r.attack,windup:r.windup,stagger:r.stagger,pay:k.pay,fuel:k.fuel,breaks:k.breaks,vent:k.vent,downed:k.downed,fired:k.fired,landed:k.landed,
+ flying:k.fly?.phase??null,punch:!!k.punch,check:!!k.check,burst:!!k.burst,tracers:k.tracers.length,missiles:k.missiles.map(m=>({x:m.x,y:m.y})),cannon:k.cannon?{dir:k.cannon.dir,y:k.cannon.oy,len:k.cannon.len}:null,lock:{x:k.lockX,y:k.lockY}};}
 // MechaKaiban's effects: tracer rounds, missiles and their smoke, the lock reticle, the chest cannon.
 function drawMecha(){
  for(const t of tracers){const x=t.x-camera,k=.022;ctx.strokeStyle='#ffe9a6';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x,t.y);ctx.lineTo(x-t.vx*k,t.y-t.vy*k);ctx.stroke();rect(x-1,t.y-1,3,3,'#fff7dc');}
@@ -6793,7 +7282,7 @@ function render(){
  if(mode==='ending'){drawEnding(ctx,endingName);return;}
  if(['title','setup','selection','freeplay-select','gallery','settings','scores','confirm','progress','conquered'].includes(mode)){drawMenuBackdrop(ctx,time);if(mode==='selection')paintPreviews();return;}
  ctx.clearRect(0,0,960,540);rect(0,0,960,540,CITIES[cityIndex].sky);ctx.save();if(display.shake&&(shake>0||Math.abs(kickX)+Math.abs(kickY)>.3))ctx.translate(Math.round(Math.sin(time*63)*shake+kickX),Math.round(Math.cos(time*77)*shake*.5+kickY));
- rect(0,0,960,540,CITIES[cityIndex].sky);ctx.save();ctx.translate(0,C.ground);ctx.scale(zoom,zoom);ctx.translate(0,-C.ground+cameraY);background();drawKaiban();drawSubway();drawPits();drawPitRuins();drawRock();drawSoft();drawBowl();drawSails();drawSinkholes();drawGalleries();drawCableLines();drawSubwayTrains();drawTren();drawBridge();drawCracks();for(const b of buildings)if(b.topple===2)drawFallen(b);for(const b of buildings)if(b.topple!==1)drawBuilding(b);for(const b of buildings)if(b.topple===1)drawBuilding(b);if(showHitboxes)drawHitboxes();drawMounds();drawTarps();drawBamboo();drawBurns();drawMirrors();drawVerdantWater();drawSnares();drawLine();drawDecals();drawPowerLines();drawLanterns();drawNeon();drawPortal();drawEscalator();drawStray();drawFeed();drawFloats();drawBuns();drawPicados();for(const c of chunks){const cx=c.x-camera;if(cx<-20||cx>viewW()+20)continue;ctx.globalAlpha=Math.min(1,c.life/.5);rect(cx,c.y,c.s,c.s,c.color);rect(cx,c.y+c.s-1,c.s,1,'#26343a');ctx.globalAlpha=1;}drawVehicles(0);drawPopulation();drawMilitary(0);drawSprays();drawTangles();drawCampaignObjective();
+ rect(0,0,960,540,CITIES[cityIndex].sky);ctx.save();ctx.translate(0,C.ground);ctx.scale(zoom,zoom);ctx.translate(0,-C.ground+cameraY);background();drawKaiban();drawProjectSky();drawSubway();drawPits();drawFloodway();drawPitRuins();drawRock();drawSoft();drawBowl();drawSails();drawSinkholes();drawGalleries();drawCableLines();drawSubwayTrains();drawTren();drawBridge();drawCracks();for(const b of buildings)if(b.topple===2)drawFallen(b);for(const b of buildings)if(b.topple!==1)drawBuilding(b);for(const b of buildings)if(b.topple===1)drawBuilding(b);if(showHitboxes)drawHitboxes();drawMounds();drawTarps();drawBamboo();drawBurns();drawMirrors();drawVerdantWater();drawSnares();drawLine();drawDecals();drawPowerLines();drawLanterns();drawFireworks();drawNeon();drawPortal();drawEscalator();drawStray();drawFeed();drawFloats();drawBuns();drawPicados();for(const c of chunks){const cx=c.x-camera;if(cx<-20||cx>viewW()+20)continue;ctx.globalAlpha=Math.min(1,c.life/.5);rect(cx,c.y,c.s,c.s,c.color);rect(cx,c.y+c.s-1,c.s,1,'#26343a');ctx.globalAlpha=1;}drawVehicles(0);drawPopulation();drawMilitary(0);drawSprays();drawTangles();drawCampaignObjective();
  const exitX=worldWidth-65-camera;
  rect(exitX,groundAt(worldWidth-65)-90,5,90,objectiveOpen()?'#c7ee83':'#6a7d75');
  if(objectiveOpen()){poly([[exitX-20,358],[exitX+6,358],[exitX+6,348],[exitX+27,365],[exitX+6,382],[exitX+6,372],[exitX-20,372]],'#c7ee83');text('EXIT',exitX,342,10,'#213d35','center');}
@@ -6829,7 +7318,7 @@ function render(){
   rect(x+d*6*z-3*z,groundAt(wave.x)-(62*z+j*2),6*z,6*z,'#c9a77c');rect(x-d*8*z-2*z,groundAt(wave.x)-(48*z-j*2),4*z,4*z,'#8d7a66');
   rect(Math.min(x,x+d*40*z),groundAt(wave.x),40*z,3,'#ffe0a8');}
  if(combat.superTime>0){const x=player.x-camera;rect(x-7,player.y-7,bodyWidth()+14,bodyHeight()+10,Math.sin(time*10)>0?'#c47cab':'#8d799e');}
- drawPar1Back();drawEruptionGlow();drawTornado(false);if(hurtFlash>0)ctx.filter=hurtRed&&hurtFlash<MF.hurtFlash*.55?'sepia(1) saturate(8) hue-rotate(-40deg) brightness(1.1)':'brightness(0) invert(1)';if(!drowningHidden()&&!drainHidden()&&!(combat.mercy>0&&drown?.phase!=='sink'&&Math.floor(time*14)%2===0))monster(player.x-camera+eruptionShudder()+hurtJolt,player.y+(swimming?Math.sin(time*SWIM.bobSpeed)*SWIM.bob:0),player.face,player.crouched,player.pose);ctx.filter='none';drawBodyMarks();drawEruptionHeat();drawJet();drawSpew();drawGeyser();drawRave();drawMecha();drawEruption();drawVerdant();drawRails();drawSlopes();drawVehicles(1);drawMilitary(1);drawPar1Front();drawFountains();drawFlySmoke();drawGeysers();drawVents();drawSeeps();drawBalloons();drawBallFall();drawRiverFront();drawEbb();drawUnderwater();drawBlackout();drawBloom();drawSyd1();drawSyd2();drawBondi();drawSyd3();drawAxolotls();drawAshWater();drawSoftFront();drawCrusts();drawTelegraphs();drawCityFx();
+ drawPar1Back();drawFloods();drawScramble();drawEruptionGlow();drawTornado(false);if(hurtFlash>0)ctx.filter=hurtRed&&hurtFlash<MF.hurtFlash*.55?'sepia(1) saturate(8) hue-rotate(-40deg) brightness(1.1)':'brightness(0) invert(1)';if(!drowningHidden()&&!drainHidden()&&!(combat.mercy>0&&drown?.phase!=='sink'&&Math.floor(time*14)%2===0))monster(player.x-camera+eruptionShudder()+hurtJolt,player.y+(swimming?Math.sin(time*SWIM.bobSpeed)*SWIM.bob:0),player.face,player.crouched,player.pose);ctx.filter='none';drawBodyMarks();drawEruptionHeat();drawJet();drawSpew();drawGeyser();drawRave();drawMecha();drawEruption();drawVerdant();drawRails();drawBullets();drawSlopes();drawVehicles(1);drawMilitary(1);drawResonance();drawLock();drawPar1Front();drawFountains();drawFlySmoke();drawGeysers();drawVents();drawSeeps();drawBalloons();drawBallFall();drawRiverFront();drawEbb();drawUnderwater();drawBlackout();drawBloom();drawSyd1();drawSyd2();drawBondi();drawSyd3();drawAxolotls();drawAshWater();drawSoftFront();drawCrusts();drawTelegraphs();drawCityFx();
  if(combat.transform>0){const x=player.x-camera+bodyWidth()/2,y=player.y+bodyHeight()/2;const radius=bodyHeight()*.75;poly([[x,y-radius],[x+radius*.6,y],[x,y+radius],[x-radius*.6,y]],'#f4b0d8');poly([[x,y-radius*.85],[x+radius*.35,y],[x,y+radius*.8],[x-radius*.35,y]],'#ffe0f1');}
  if(combat.ultimateTime>0)text(ultimateLabel(),player.x-camera+bodyWidth()/2,player.y-24,10,'#fff1d8','center');
  // Launched tail quill: bone-white spike pointing along its flight, dark base, faint motion streak.
@@ -6901,11 +7390,11 @@ if((window as any).__kaijuTest)Object.defineProperty(window,'kaijuTest',{value:{
  // Put the kaiju at a growth stage (start = cap = stage, no transform) and load that stage's art, to test stage-specific strips.
  grow:(stage:number)=>{setGrowth(combat,stage,stage);loadKaijuArt(activeKaiju,combat.stage);},
  // Set building i alight, or smash the most valuable buildings until the block is `frac` destroyed.
- torch:(i:number)=>!!buildings[i]&&setAlight(buildings[i]),hitTarget:(n:number)=>{if(objective&&!objective.shattered)hitObjective(n);},hitBuilding:(i:number,n:number,acid=false)=>{const b=buildings[i];if(b&&b.hpNow>0){if(acid)acidly(()=>hit(b,n,false,1,undefined,true));else hit(b,n,false,1,undefined,true);}},hitTargetAcid:(n:number)=>{if(objective&&!objective.shattered)acidly(()=>hitObjective(n));},corrodeFor:(i:number,secs:number)=>{const b=i<0?objective:buildings[i];if(b)corrode(b,secs);},targetCorrosion:(n:number)=>{if(objective)corr.set(objective,{stacks:n,expo:n*B.corrodePerStack,t:B.corrodeSeconds,tick:time,ult:false});},flypastIn:(t:number)=>{flyT=t;},acidBoat:(id:number,secs:number)=>{const v=vehicles.find(o=>o.id===id);if(v)acidBoat(v,secs);},sinkBoatId:(id:number)=>{const v=vehicles.find(o=>o.id===id);if(v)flattenVehicle(v,true);},smash:(i:number,dir=1)=>{const b=buildings[i];if(b&&b.hpNow>0)hit(b,b.hpNow,false,dir);},
+ torch:(i:number)=>!!buildings[i]&&setAlight(buildings[i]),hitTarget:(n:number)=>{if(objective&&!objective.shattered)hitObjective(n);},strikeBuilding:(i:number,n:number)=>{const b=buildings[i];if(b&&b.hpNow>0)hit(b,n,false,1,{x:b.x+b.w/2,y:b.base-b.h*.5});},hitBuilding:(i:number,n:number,acid=false)=>{const b=buildings[i];if(b&&b.hpNow>0){if(acid)acidly(()=>hit(b,n,false,1,undefined,true));else hit(b,n,false,1,undefined,true);}},hitTargetAcid:(n:number)=>{if(objective&&!objective.shattered)acidly(()=>hitObjective(n));},corrodeFor:(i:number,secs:number)=>{const b=i<0?objective:buildings[i];if(b)corrode(b,secs);},targetCorrosion:(n:number)=>{if(objective)corr.set(objective,{stacks:n,expo:n*B.corrodePerStack,t:B.corrodeSeconds,tick:time,ult:false});},flypastIn:(t:number)=>{flyT=t;},acidBoat:(id:number,secs:number)=>{const v=vehicles.find(o=>o.id===id);if(v)acidBoat(v,secs);},sinkBoatId:(id:number)=>{const v=vehicles.find(o=>o.id===id);if(v)flattenVehicle(v,true);},smash:(i:number,dir=1)=>{const b=buildings[i];if(b&&b.hpNow>0)hit(b,b.hpNow,false,dir);},
  spawnVehicle:(kind:string,x:number)=>{if(kind==='trajinera'){vehicles.push(newBoat(x));return;}vehicles.push(...createFleet(kind as any,[x],nextVehicle++,'#6d8f5f'));}, spawnBoat:(x:number,variant:'plain'|'food'|'mariachi'|'bateau'='plain',moored=false)=>{const v=newBoat(x,variant,moored);vehicles.push(v);return v.id;}, lobVehicle:(kind:string,x:number,y:number)=>{const v=kind==='trajinera'?newBoat(x):createFleet(kind as any,[x],nextVehicle++,'#6d8f5f')[0];v.y=y;launch(v,0,0,0);vehicles.push(v);return v.id;}, igniteVehicle:(id:number)=>{const v=vehicles.find(o=>o.id===id);return v?igniteVehicle(v):false;}, setCurrent:(speed:number)=>{if(block.current)block={...block,current:[block.current[0],speed]};}, jamAt:(x:number,n:number)=>{for(let k=0;k<n;k++){const v=spawnTraffic(nextVehicle++,camera,1,Math.random);v.x=x+k*(v.w+12);v.speed=0;v.cruise=0;tangle(v,99);vehicles.push(v);}},
  burnAt:(x:number)=>{const v=vehicles.filter(v=>v.pole===undefined&&v.kind!=='lamp'&&v.kind!=='trajinera').sort((p,q)=>Math.abs(p.x-x)-Math.abs(q.x-x))[0];if(v){flattenVehicle(v,false);v.burn=MF.wreckBurn;}},
  paradeNow:()=>block.parade?(spawnFloat(),floats.length-1):-1,
- strayNow:()=>{if(stray){stray.t=0;stray.phase='idle';}},breakEsc:(i:number)=>{if(esc?.secs[i]){esc.secs[i].hp=0;hk3Stats.broken++;}},reverseEsc:()=>{if(esc){esc.dir=-esc.dir;hk3Stats.reversed++;}},flattenAt:(x0:number,x1:number)=>{for(const v of [...vehicles])if(v.pole===undefined&&v.kind!=='lamp'&&v.kind!=='trajinera'&&v.x<x1&&v.x+v.w>x0)flattenVehicle(v,false);},clearCars:()=>{vehicles=vehicles.filter(v=>v.pole!==undefined||v.kind==='lamp'||v.kind==='trajinera');trafficBudget=0;},tangleSub:(i:number)=>{const b=subs[i];if(b)tangle(b,99);},setBlackout:(n:number,auto?:number)=>{boState=n;if(auto!==undefined)boAuto=auto;power=gridNow();},clearUnits:()=>{military.units.length=0;military.projectiles.length=0;charges=[];},spawnUnit:(type:string,x:number)=>{spawnUnit(military,type as any,x);},spawnUnitOn:(type:string,x:number,y:number)=>{const u=spawnUnit(military,type as any,x);u.y=y-u.h;},perchOn:(i:number)=>{const b=buildings[i];if(!b)return;player.x=b.x+b.w/2-bodyWidth()/2;player.y=b.base-b.h-bodyHeight()-2;player.vy=0;},smashSpan:(i:number)=>{const sp=spans[i];if(sp&&sp.alive)hitSpan(sp,1e9);},
+ strayNow:()=>{if(stray){stray.t=0;stray.phase='idle';}},breakEsc:(i:number)=>{if(esc?.secs[i]){esc.secs[i].hp=0;hk3Stats.broken++;}},reverseEsc:()=>{if(esc){esc.dir=-esc.dir;hk3Stats.reversed++;}},flattenAt:(x0:number,x1:number)=>{for(const v of [...vehicles])if(v.pole===undefined&&v.kind!=='lamp'&&v.kind!=='trajinera'&&v.x<x1&&v.x+v.w>x0)flattenVehicle(v,false);},clearCars:()=>{vehicles=vehicles.filter(v=>v.pole!==undefined||v.kind==='lamp'||v.kind==='trajinera');trafficBudget=0;},tangleSub:(i:number)=>{const b=subs[i];if(b)tangle(b,99);},setMecha:(n:number)=>{pjState=n;lock=null;lockT=LOCK.first;pjWalk=WALKER.first;},lockNow:()=>{lockT=0;},clearTroops:()=>{military.units.length=0;military.projectiles=military.projectiles.filter(p=>p.salvo);},walkerNow:()=>{pjWalk=0;},mastTop:()=>{const m=mastTower();if(!m)return false;const w=bodyWidth();player.x=m.x+m.w/2-w/2;player.y=m.base-m.h*TYO3.mast.deck-bodyHeight()-1;player.vy=0;return true;},floodwayNow:()=>{fwT=0;},breakFloodway:(x:number)=>breakFloodway(x),scrambleNow:(phase:'walk'|'traffic')=>{scPhase=phase==='walk'?'traffic':'walk';scT=0;},bulletNow:()=>{skT=Math.min(skT,.001);skChime=1;},launchNow:()=>mechaLaunch(),setBlackout:(n:number,auto?:number)=>{boState=n;if(auto!==undefined)boAuto=auto;power=gridNow();},clearUnits:()=>{military.units.length=0;military.projectiles.length=0;charges=[];},spawnUnit:(type:string,x:number)=>{spawnUnit(military,type as any,x);},spawnUnitOn:(type:string,x:number,y:number)=>{const u=spawnUnit(military,type as any,x);u.y=y-u.h;},perchOn:(i:number)=>{const b=buildings[i];if(!b)return;player.x=b.x+b.w/2-bodyWidth()/2;player.y=b.base-b.h-bodyHeight()-2;player.vy=0;},smashSpan:(i:number)=>{const sp=spans[i];if(sp&&sp.alive)hitSpan(sp,1e9);},
  // Bring balloon i down (or up) to altitude `alt` over its tether, so a test can reach it with a flame, a shot or a thrown wreck.
  // The Empire State finale: stand Tlézcatl on ledge i (woken, erupted), so a test can start from any ledge.
  perchRival:(i:number)=>{if(rival?.myrmex&&!finale?.climb)return perchMyrmex(i);const f=finale,c=f?.climb,r=rival;if(!f||!c||!r)return false;f.woke=true;r.dormant=false;r.alpha=1;c.crackOpen=1;c.emerge=0;c.move=null;c.pending=null;c.fall=null;if(i>=0)r.x=standX(c.perches[i],r);else r.x=c.crackX-r.w/2;setPerch(r,c,i);r.cooldown=2;return true;},
@@ -6915,7 +7404,7 @@ if((window as any).__kaijuTest)Object.defineProperty(window,'kaijuTest',{value:{
  // Put Times Square's ball down on the street at x, parked (as if it had rolled to rest), with a few civilians standing at the given xs.
  // Count n hard impacts against the ball (as if thrown), so a test or screenshot can reach a damaged or shattered ball.
  chipBall:(n:number)=>{const v=vehicles.find(o=>o.kind==='ball');if(!v)return false;v.tossed=true;for(let i=0;i<n;i++){ballChipT=-9;ballChip(v,1);}return true;},
- placeBall:(x:number,crowd:number[]=[])=>{vehicles=vehicles.filter(o=>o.kind!=='ball');const v=makeProp(nextVehicle++,'ball',x,'#e8ecff');v.state='parked';v.glide=NYC2.ballGlide;v.hp=NYC2.ballHp;v.y=groundAt(x+v.w/2)-v.h;vehicles.push(v);crowd.forEach((cx,i)=>population.civilians.push({x:cx,variant:i%3,escaped:false,squashed:false,panicked:false}));return true;},hurtRival:(d:number)=>strikeRival(d,0,1),setRivalX:(x:number)=>{if(rival){rival.x=x;rival.y=groundAt(x+rival.w/2)-rival.h;}},
+ placeBall:(x:number,crowd:number[]=[])=>{vehicles=vehicles.filter(o=>o.kind!=='ball');const v=makeProp(nextVehicle++,'ball',x,'#e8ecff');v.state='parked';v.glide=NYC2.ballGlide;v.hp=NYC2.ballHp;v.y=groundAt(x+v.w/2)-v.h;vehicles.push(v);crowd.forEach((cx,i)=>population.civilians.push({x:cx,variant:i%3,escaped:false,squashed:false,panicked:false}));return true;},hurtRival:(d:number)=>strikeRival(d,0,1),cannonSet:(o:object)=>{if(cn)Object.assign(cn,o);},launchBarge:(i:number)=>{const b=hbBarges[i];if(!b)return false;hbLaunch(b);return true;},breakBarge:(i:number)=>{const b=hbBarges[i];if(!b)return false;breakBarge(b);return true;},setPlates:(v:number)=>{plateCharge=v;},setRivalX:(x:number)=>{if(rival){rival.x=x;rival.y=groundAt(x+rival.w/2)-rival.h;}},
  setRivalHP:(f:number)=>{if(rival)rival.hp=Math.max(1,rival.maxHP*f);},
  // Belial's debug hooks: start a move's telegraph now (`rivalMove('vomit')`), set the stacks on the kaiju, give the kit a flood stub (the level has none until card 7).
  // Myrmex's (PAR card 5): `rivalMove` starts his moves too ('sting', 'bomb', 'hop', 'swarm'); `perchRival(i)` (off a climbing finale) puts him on post i (the posts his kit sees
@@ -6925,7 +7414,7 @@ if((window as any).__kaijuTest)Object.defineProperty(window,'kaijuTest',{value:{
  setLeg:(l:{x0:number,x1:number}|null)=>{legStub=l;},setRivalPerches:(ps:{x0:number,x1:number,y:number}[]|null)=>{perchStub=ps;},
  tearHoldfast:()=>{if(rival?.sarg)tearHoldfast(rival);},anchorRival:()=>{if(rival?.sarg)anchorSarg(rival);},setKaijuTangle:(n:number)=>{if(rival?.ktangle){rival.ktangle.stacks=0;if(n>0)tangleKaiju(rival,n);}},sargWet:(on:boolean|null)=>{sargWet=on;},
  setKaijuPoison:(n:number)=>{if(rival?.kpois){rival.kpois.stacks=n;rival.kpois.t=MB.poisonSeconds;rival.kpois.tick=MB.poisonTick;}},
- rivalMove:(move:string,crustIndex?:number)=>{if(rival?.atom){rival.windup=0;rival.cooldown=0;rival.stagger=0;beginAtom(rival,move as never,{x:player.x,y:player.y,w:bodyWidth(),h:bodyHeight()});return true;}if(rival?.sarg){rival.windup=0;rival.cooldown=0;rival.stagger=0;beginSarg(rival,move as never);return true;}if(rival?.myrmex){rival.windup=0;rival.cooldown=0;rival.stagger=0;beginMyrmex(rival,move as never,{x:player.x,y:player.y,w:bodyWidth(),h:bodyHeight()},buildings,myrmexEnv(),worldWidth);return true;}if(!rival?.belial)return false;rival.windup=0;rival.cooldown=0;rival.stagger=0;beginBelial(rival,move as never,{x:player.x,y:player.y,w:bodyWidth(),h:bodyHeight()},crustIndex===undefined?null:(floodStub?.crusts[crustIndex]??null));return true;},
+ rivalMove:(move:string,crustIndex?:number)=>{if(rival?.mecha){rival.windup=0;rival.cooldown=0;rival.stagger=0;rival.face=player.x+bodyWidth()/2>=rival.x+rival.w/2?1:-1;beginMecha(rival,move as never,{x:player.x,y:player.y,w:bodyWidth(),h:bodyHeight()});return true;}if(rival?.atom){rival.windup=0;rival.cooldown=0;rival.stagger=0;beginAtom(rival,move as never,{x:player.x,y:player.y,w:bodyWidth(),h:bodyHeight()});return true;}if(rival?.sarg){rival.windup=0;rival.cooldown=0;rival.stagger=0;beginSarg(rival,move as never);return true;}if(rival?.myrmex){rival.windup=0;rival.cooldown=0;rival.stagger=0;beginMyrmex(rival,move as never,{x:player.x,y:player.y,w:bodyWidth(),h:bodyHeight()},buildings,myrmexEnv(),worldWidth);return true;}if(!rival?.belial)return false;rival.windup=0;rival.cooldown=0;rival.stagger=0;beginBelial(rival,move as never,{x:player.x,y:player.y,w:bodyWidth(),h:bodyHeight()},crustIndex===undefined?null:(floodStub?.crusts[crustIndex]??null));return true;},
  // Paris Act 1: stand on grate i; put n corrosion stacks on building i or unit i (as the stream would, refreshed).
  onGrate:(i:number)=>{const d=drains[i];if(!d)return false;teleport(d.x-bodyWidth()/2);return true;},
  corrodeBuilding:(i:number,n:number)=>{const b=buildings[i];if(b)corr.set(b,{stacks:n,expo:n*B.corrodePerStack,t:B.corrodeSeconds,tick:time,ult:false});},
@@ -6934,7 +7423,7 @@ if((window as any).__kaijuTest)Object.defineProperty(window,'kaijuTest',{value:{
  setFlood:(f:{surface:number,crusts:Crust[]}|null)=>{floodStub=f;},
  // Estadio Azteca's finale (src/game.ts tickFloodFinale): `wakeBoss` wakes the rival at once (no emerge), `setFloodLevel(n)` puts the flood at level n (the n health breaks done, the surface up, no warning), `lava` drops
  // a glob that falls onto x (`kind` dive/glob = a Magma Dive glob, eruption = an Eruption glob, bomb = a volcanic bomb), `splashLava` is the Magma Dive's own splash (its pool under the impact included).
- wakeBoss:()=>{const f=finale,fl=f?.flood,r=rival;if(!f||!r)return false;f.woke=true;r.dormant=false;r.alpha=1;if(fl){fl.crackOpen=1;fl.emerge=0;r.y=groundAt(r.x+r.w/2)-r.h;}else r.y=groundAt(r.x+r.w/2)-r.h;r.cooldown=0;return true;},
+ wakeBoss:()=>{const f=finale,fl=f?.flood,r=rival;if(!f||!r)return false;if(cn&&(cn.phase==='wait'||cn.phase==='drop'))cn.phase='fight';f.woke=true;r.dormant=false;r.alpha=1;if(fl){fl.crackOpen=1;fl.emerge=0;r.y=groundAt(r.x+r.w/2)-r.h;}else r.y=groundAt(r.x+r.w/2)-r.h;r.cooldown=0;return true;},
  setFloodLevel:(n:number)=>{const f=finale,fl=f?.flood;if(!fl)return false;fl.level=n;fl.broken=n;f!.nextBreak=Math.min(n,block.finale!.breaks.length);fl.phase='idle';fl.surface=n>0?C.ground-FLOOD.levels[n-1]:C.ground+400;fl.from=fl.to=fl.surface;if(n>=FLOOD.rimFrom)fl.rim.open=true;const sp=waterSpans()[0];if(sp)sp[2]=fl.surface;return true;},
  lava:(x:number,kind:'glob'|'dive'|'eruption'|'bomb'='glob',h=200)=>{const y=(finale?.flood?.surface??C.ground)-h;globs.push({x,y,vx:0,vy:200,life:3,damage:10,size:8,...(kind==='eruption'?{ult:true}:kind==='bomb'?{ult:true,bomb:true}:{})} as never);},
  splashLava:(x:number,feet:number,poolW=0)=>splashLava(x,feet,60,1,2,poolW,0),
@@ -6963,4 +7452,4 @@ if((window as any).__kaijuTest)Object.defineProperty(window,'kaijuTest',{value:{
  shear:(i:number,frac:number)=>{const b=buildings[i];return !!b&&tryShear(b,1e6,{x:b.x+b.w/2,y:b.base-b.h*frac},false,1);},place:(px:number,py:number)=>{player.x=px;player.y=py-bodyHeight();player.vy=0;player.grounded=false;},
  demolish:(frac:number)=>{for(const b of [...buildings].sort((p,q)=>q.value-p.value)){if(destruction(buildings)>=frac)break;if(b.hpNow>0)hit(b,b.hpNow,false,1);}}}});
 function teleport(px:number){player.x=px;player.y=groundAt(px+bodyWidth()/2)-bodyHeight();player.vy=0;camera=Math.max(0,Math.min(worldWidth-viewW(),px-viewW()*.34));safeX=px;}
-Object.defineProperty(window,'kaijuDebug',{get:()=>({mecha:{labels:{stage:stageLabel(),hud:stageHud(),ult:ultimateLabel()},missiles:mkMissiles,rounds:mkRounds,fuel:mkFuel,flying:mkFlying,check:!!mkCheck,burst:!!mkBurst,lock:mkLock?{t:mkLock.t,fill:mkLock.fill,target:mkLock.target?(mkLock.target===rival?'rival':military.units.indexOf(mkLock.target as never)):null}:null,cannon:mkCannon?{fired:mkCannon.fired,len:mkCannon.len}:null,tracers:tracers.length,flights:missiles.map(m=>({x:m.x,y:m.y,guided:!!m.target})),cookoffs:cookoffs.length,stats:{...mkStats}},bloom:bloomDebug(),...syd1Debug(),...syd2Debug(),...bondiDebug(),...syd3Debug(),...swarmDebug(),...par1Debug(),...par2Debug(),...par3Debug(),...par4Debug(),...eiffelDebug(),swing:swingBox?{...swingBox.b,age:time-swingBox.t}:null,grabReachBox:grabBox(),...mex2Debug(),...mex3Debug(),...xochiDebug(),...floodDebug(),seepList:seeps.map(v=>({x:v.x,state:v.state,t:v.t,puddle:v.puddle,auto:v.auto})),seepBurned,seepWrecked,seepEaten,seepBursts,pole:{swung:poleSwung,thrown:poleThrown,stops:poleStops,cool:poleCool},pitOut,pitPuffs,tarpBridges,blazeCount:blazes.size,blazing:[...blazes.keys()].map(o=>buildings.indexOf(o as typeof buildings[number])),ventList:vents.map(v=>({x:v.x,state:v.state,t:v.t,auto:v.auto})),ventBlinded,ventScalded,balloons:balloons.map(b=>({x:b.x,y:b.y,alt:b.alt,shape:b.shape,state:b.state,hp:b.hp,tether:b.tether?{x:b.tether.x,y:b.tether.y,state:b.tether.state,w:b.tether.w,h:b.tether.h}:null,cover:b.cover?{...b.cover}:null})),balloonStats:{...balloonStats},sheltered:[...sheltered.entries()].map(([id,b])=>({id,x:b.x})),yard:{drops:yardDrops,buildings:yardBuildings,falling:yardFall.size,list:[...yardFall].map(([b,f])=>({x:b.x,w:b.w,h:b.h,base:b.base,sunk:f.sunk,depth:f.depth,lean:f.lean,dir:f.dir}))},bull:(()=>{const v=vehicles.find(o=>o.kind==='bull');return v?{x:v.x,y:v.y,w:v.w,h:v.h,state:v.state,vx:v.vx,vy:v.vy,hp:v.hp,freed:!!v.freed}:null;})(),bullBroken,bullBreaks,band:footBand(),swimming,wetWings,seabed:onSeabed(),...ccDebug(),hk3:{...hk3Stats,esc:esc?{x0:esc.x0,x1:esc.x1,dir:esc.dir,top:esc.top,cool:esc.cool,secs:esc.secs.map(q=>q.hp),drive:driveBox()}:null,stray:stray?{phase:stray.phase,t:stray.t,ox:stray.ox,oy:stray.oy,len:stray.len,dx:stray.dx,dy:stray.dy}:null},hk2:{portal:portal?{x:portal.x,t:portal.t,jammed:portalJammed(),alive:[...portal.units].filter(u=>u.hp>0).length}:null,lit:glLit.size,stacks:buildings.filter(b=>b.deco==='boxes').map(b=>({x:b.x,w:b.w,h:b.h,hp:b.hpNow,topple:b.topple??0})),...hk2Stats},hk1:{rafts:rafts.map((r,i)=>({x:raftBox(i).x,w:raftBox(i).w,n:r.length})),signs:signs.map(g=>({x:g.x,y:g.y,state:g.state,live:g.live})),nets:nets.map(n=>({x0:n.x0,x1:n.x1,life:n.life})),bamboo:buildings.filter(b=>b.bamboo).map(b=>({x:b.x,w:b.w,peeled:peeled.has(b),hp:b.hpNow})),...hk1Stats},blackout:{state:boState,autoIn:boAuto,warn:boWarn?{x:boWarn.b.x+boWarn.b.w/2,t:boWarn.t}:null,neon:neonPulse(),power:[...power],arcs:boArcs.length,crystals:growths.filter(g=>g.arc&&g.hp>0).map(g=>({x:g.x,hp:g.hp})),subs:subs.map(b=>b?{x:b.x+b.w/2,hp:b.hpNow}:null),sources:boSources().map(s=>({x:s.x,kind:s.kind,smothered:s.smothered})),...boStats},deep:{...deepStats,charges:charges.map(c=>({x:c.x,y:c.y,fuse:c.fuse,air:c.air}))},ebb:ebbPush(),booms:booms.map(b=>({x:b.x,kind:b.kind,hits:b.hits,down:b.down,box:boomBox(b)})),boomStats:{...boomStats},drowning:drown?drown.phase:null,safeX,mercy:combat.mercy,floor:combat.floor,pitDepth:pitDepth(),blockName:block.name,pocketHP:pocketRoof?pocketRoof.hpNow:null,pocketMax:pocketRoof?pocketRoof.hp:null,shows:shows.length,lanterns:strings.map(q=>({x0:q.x0,x1:q.x1,n:q.n,lit:q.lit.filter(Boolean).length,burning:q.burn.filter(v=>v>0).length,fall:q.fall??null})),slopes:slopes.map(s=>({x0:s.x0,y0:s.y0,x1:s.x1,y1:s.y1,alive:s.alive})),trucks:[...trucks].map(([v,t])=>({x:v.x,mode:t.mode})),guardCalled,formationHP:growths.find(g=>g.big)?.hp??null,formationX:growths.find(g=>g.big)?.x??null,capNow:combat.cap,objective:objective?{x:objective.x,w:objective.w,h:objective.h,art:objective.art,hp:objective.hp,maxHP:objective.maxHP,shattered:objective.shattered}:null,depth:(x:number)=>depthAt(x),boats:military.units.filter(u=>u.type==='boat').map(u=>({id:u.id,x:u.x,y:u.y,hp:u.hp})),sinking:sinkers.length,rails:rails.map(r=>({x0:r.x0,x1:r.x1,y:r.y,alive:r.alive,hp:r.hp})),railTrains:railTrains.length,tunnels:tunnels.size,alert,geysers:geysers.length,bombs:bombQueue.length,militaryTier:military.tier,ground:(x:number)=>groundAt(x),street:(x:number)=>bedAt(x),blazeList:[...blazes.keys()].map(b=>buildings.indexOf(b as typeof buildings[number])),blazes:blazes.size,wind:windDir(),mounds:moundList().length,sunk:buildings.filter(b=>b.sink>0).length,swaying:buildings.filter(b=>b.sway>0).length,damageTaken:combat.damageTaken,spans:spans.map(s=>({x0:s.x0,x1:s.x1,hp:s.hp,alive:s.alive})),pits:pitList().map(p=>({...p})),trains:trains.filter(t=>!t.crashed).length,trainsWrecked:wrecked,trainWrecks:trains.filter(t=>t.crashed).length,trainList:trains.map(t=>({x:t.x,dir:t.dir,hp:t.hp,crashed:t.crashed})),cutOff:{...military.cutOff},inWater:submerged(player.x+bodyWidth()/2),rampage:{heat:rampage.heat,mult:rampageMult(rampage),level:rampageLevel(rampage)},power:[...power],roofs:roofs.map(p=>({kind:p.kind,hp:p.hp,dead:p.dead,call:p.call,x:roofBox(p).x,y:roofBox(p).y})),wires:wires.length,poles:poles.map(v=>({x:v.x,upright:upright(v),snapped:!!v.snapped})),creaking:buildings.filter(b=>b.creak>0).length,roles:buildings.filter(b=>b.role).map(b=>({role:b.role,x:b.x,hp:b.hpNow})),barges,cameraY,zoom,camera,mode,clinging:!!clingTo,running,diving:!!dive,rolling:!!roll,anim:currentAnim()[0],airJumps,brewing:brew?brew.t:null,swarmReleased:swarm?swarm.released:null,wasps:wasps.length,waspTargets:wasps.filter(w=>w.target&&w.target.hp!==undefined&&!w.target.base).length,face:player.face,grounded:player.grounded,vy:player.vy,cooldown:combat.cooldown,rangedCooldown:combat.rangedCooldown,canAct:canAct(combat),blockKind:block.kind,cityScore:Math.round(cityScore()),banked:run?.banked??0,buildings:buildings.map(b=>({iron:!!b.iron,comb:!!b.comb,lean:b.lean??0,tarp:b.tarp,sink:b.sink,tilt:b.tilt,role:b.role,prop:b.prop,deco:b.deco,explosive:!!b.explosive,floors:b.floors.length,base:b.base,x:b.x,y:b.base-b.h,w:b.w,h:b.h,parts:hitParts(b).map(p=>({x:p.x,y:p.y,w:p.w,h:p.h,solid:p.solid})),hp:b.hpNow,kind:b.kind,landmark:!!b.landmark,cache:!!b.cache,topple:b.topple,tiltDir:b.tiltDir,holes:b.holes.length,lifted:b.lifted})),hitstop,chunks:chunks.length,held:held?held.kind:null,vehicles:vehicles.map(v=>({id:v.id,kind:v.kind,label:v.label,hp:v.hp,state:v.state,x:v.x,y:v.y,w:v.w,h:v.h,angle:v.angle,traffic:v.traffic,dir:v.dir,panic:v.panic,burn:v.burn??0,thrown:!!v.thrown,vx:v.vx,vy:v.vy,plows:v.plows})),rival:rival?{x:rival.x,y:rival.y,w:rival.w,h:rival.h,hp:rival.hp,windup:rival.windup,attack:rival.attack}:null,militaryUnits:military.units.map(u=>({type:u.type,x:u.x,y:u.y,hp:u.hp,windup:u.windup,pending:u.pending,stun:u.stun,spotter:u.spotter})),fireballs:fireballs.length,banner:banner?.label??null,action:actionTime>0?action:null,hurtFlash,entityCounts:{units:military.units.length,enemyShots:military.projectiles.length,effects:military.effects.length,wrecks:military.wrecks.length,waves:waves.length,tremorWaves:waves.filter(w=>!w.ult).length,shards:shards.length,particles:particles.length,civilians:population.civilians.length,growths:growths.length,playerShots:shots.length,rocks:rocks.length,lavaGlobs:globs.length,lavaPools:pools.filter(p=>!p.fire&&!p.acid&&!p.venom).length,venomGlobs:globs.filter(g=>g.venom).length,venomGlobY:globs.filter(g=>g.venom).map(g=>g.y),venomGlobX:globs.filter(g=>g.venom).map(g=>g.x),venomPools:pools.filter(p=>p.venom).length,clouds:clouds.map(c=>({x:c.x,y:c.y,r:c.r})),venomPoolX:pools.filter(p=>p.venom).map(p=>p.x+p.w/2),poisoned:poison.size,acidPools:pools.filter(p=>p.acid).length,jetFires:pools.filter(p=>p.fire).length,burning:burns.length},stampeding:!!stampede?.charging,erupting:!!eruption?.blasted,delugeSpout:!!deluge?.spout&&deluge.spoutT<deluge.spoutLen,delugeActive:!!deluge,rainDrops:rain.length,delugeSpawned:deluge?.spawned??0,delugeLandings:[...delugeLandings],delugePools:pools.filter(p=>p.acid&&p.ult).length,eruptGlobs:globs.filter(g=>g.ult).length,eruptPools:pools.filter(p=>p.ult).length,eruptPoolX:pools.filter(p=>p.ult).map(p=>p.x+p.w/2),eruptSpat:eruption?.spat??0,eruptLandings:[...eruptLandings],jet:jet?jet.phase:null,jetFuel,jetLocked,jetAngle:jet?.angle??0,jetLen:jet?.len??0,beamCharge:jet?.charge??0,plateCharge,beamPlate:jet?.plate??0,raveActive:!!rave,raveFired:!!rave?.fired,raveBeams:rave?.beams.map(b=>({x:b.ox,y:b.oy,dx:b.dx,dy:b.dy,len:b.len}))??[],raveFlash:!!raveFlash,raveGlow:raveGlow(),stompT:poundDue?.t??null,beamBurst:jet?.burst??0,spewLand:spewState.land,spewLandOn:spewState.landOn,spewPts:spewState.pts.length,corrosion:buildings.map(b=>corr.get(b)?.stacks??0),unitCorrosion:military.units.map(u=>corr.get(u)?.stacks??0),jetOrigin:jet?[jet.ox,jet.oy]:null,activeKaiju,selectedKaiju,introCount,introElapsed,gallery:[...permanent.gallery],freeChoice:{...freeChoice},score:netScore(),destruction:destruction(buildings),exitOpen:objectiveOpen(),x:player.x,y:player.y,crouched:player.crouched,buildingHP:buildings.map(b=>b.hpNow),particleCount:particles.length,shotCount:shots.length,shotY:shots.map(s=>s.y),stage:combat.stage,growthCap:combat.cap,growthFloor:combat.floor,cityCode:CITIES[cityIndex].code,level:{name:block.name,startStage:block.startStage,cap:block.cap,capLift:block.capLift,police:!!block.police},hp:combat.hp,ultimate:combat.ultimate,ultimateTime:combat.ultimateTime,superCharge:combat.superCharge,superTime:combat.superTime,transform:combat.transform,width:bodyWidth(),height:bodyHeight(),charging:combat.charging,charge:combat.charge,combo:combat.combo,shards:shards.length,growths:growths.length,session,cityIndex,blockIndex,worldWidth,objectiveHP:objective?.hp??null,bossHP:rival?.hp??null,bossName:rival?bossName():null,particleDrift:particles.length?particles.reduce((a,q)=>a+q.vx,0)/particles.length:0,checkpoint:checkpoint?{...checkpoint}:null,highScores:permanent.scores.map(r=>({...r})),military:military.units.map(u=>({type:u.type,x:u.x,y:u.y,w:u.w,h:u.h,hp:u.hp,stun:u.stun,cooldown:u.cooldown,burst:u.burst,windup:u.windup})),enemyShots:military.projectiles.length,damageTaken:combat.damageTaken,civilians:population.civilians.filter(c=>!c.squashed&&!c.escaped).length,cars:vehicles.filter(v=>v.state!=='flat').length,...act2Debug(),...act3Debug(),...sargDebug(),...nycDebug(),volcano:{state:volcano,ash:ashActive(),flare:volcanoFlare,flares:volcanoFlares,puffs:volcanoPuffs.length,queued:volcanoQueue.length,bombs:globs.filter(g=>g.bomb).length,dropped:volcanoDropped,blown:volcanoBlown,mood:{smog:!!moodNow().smog,sun:moodNow().sun,top:moodNow().top}}})});
+Object.defineProperty(window,'kaijuDebug',{get:()=>({mecha:{labels:{stage:stageLabel(),hud:stageHud(),ult:ultimateLabel()},missiles:mkMissiles,rounds:mkRounds,fuel:mkFuel,flying:mkFlying,check:!!mkCheck,burst:!!mkBurst,lock:mkLock?{t:mkLock.t,fill:mkLock.fill,target:mkLock.target?(mkLock.target===rival?'rival':military.units.indexOf(mkLock.target as never)):null}:null,cannon:mkCannon?{fired:mkCannon.fired,len:mkCannon.len}:null,tracers:tracers.length,flights:missiles.map(m=>({x:m.x,y:m.y,guided:!!m.target})),cookoffs:cookoffs.length,stats:{...mkStats}},bloom:bloomDebug(),...syd1Debug(),...syd2Debug(),...bondiDebug(),...syd3Debug(),...swarmDebug(),...par1Debug(),...par2Debug(),...par3Debug(),...par4Debug(),...eiffelDebug(),swing:swingBox?{...swingBox.b,age:time-swingBox.t}:null,grabReachBox:grabBox(),...mex2Debug(),...mex3Debug(),...xochiDebug(),...floodDebug(),seepList:seeps.map(v=>({x:v.x,state:v.state,t:v.t,puddle:v.puddle,auto:v.auto})),seepBurned,seepWrecked,seepEaten,seepBursts,pole:{swung:poleSwung,thrown:poleThrown,stops:poleStops,cool:poleCool},pitOut,pitPuffs,tarpBridges,blazeCount:blazes.size,blazing:[...blazes.keys()].map(o=>buildings.indexOf(o as typeof buildings[number])),ventList:vents.map(v=>({x:v.x,state:v.state,t:v.t,auto:v.auto})),ventBlinded,ventScalded,balloons:balloons.map(b=>({x:b.x,y:b.y,alt:b.alt,shape:b.shape,state:b.state,hp:b.hp,tether:b.tether?{x:b.tether.x,y:b.tether.y,state:b.tether.state,w:b.tether.w,h:b.tether.h}:null,cover:b.cover?{...b.cover}:null})),balloonStats:{...balloonStats},sheltered:[...sheltered.entries()].map(([id,b])=>({id,x:b.x})),yard:{drops:yardDrops,buildings:yardBuildings,falling:yardFall.size,list:[...yardFall].map(([b,f])=>({x:b.x,w:b.w,h:b.h,base:b.base,sunk:f.sunk,depth:f.depth,lean:f.lean,dir:f.dir}))},bull:(()=>{const v=vehicles.find(o=>o.kind==='bull');return v?{x:v.x,y:v.y,w:v.w,h:v.h,state:v.state,vx:v.vx,vy:v.vy,hp:v.hp,freed:!!v.freed}:null;})(),bullBroken,bullBreaks,band:footBand(),swimming,wetWings,seabed:onSeabed(),...ccDebug(),hk3:{...hk3Stats,esc:esc?{x0:esc.x0,x1:esc.x1,dir:esc.dir,top:esc.top,cool:esc.cool,secs:esc.secs.map(q=>q.hp),drive:driveBox()}:null,stray:stray?{phase:stray.phase,t:stray.t,ox:stray.ox,oy:stray.oy,len:stray.len,dx:stray.dx,dy:stray.dy}:null},hk2:{portal:portal?{x:portal.x,t:portal.t,jammed:portalJammed(),alive:[...portal.units].filter(u=>u.hp>0).length}:null,lit:glLit.size,stacks:buildings.filter(b=>b.deco==='boxes').map(b=>({x:b.x,w:b.w,h:b.h,hp:b.hpNow,topple:b.topple??0})),...hk2Stats},hk1:{rafts:rafts.map((r,i)=>({x:raftBox(i).x,w:raftBox(i).w,n:r.length})),signs:signs.map(g=>({x:g.x,y:g.y,state:g.state,live:g.live})),nets:nets.map(n=>({x0:n.x0,x1:n.x1,life:n.life})),bamboo:buildings.filter(b=>b.bamboo).map(b=>({x:b.x,w:b.w,peeled:peeled.has(b),hp:b.hpNow})),...hk1Stats},blackout:{state:boState,autoIn:boAuto,warn:boWarn?{x:boWarn.b.x+boWarn.b.w/2,t:boWarn.t}:null,neon:neonPulse(),power:[...power],arcs:boArcs.length,crystals:growths.filter(g=>g.arc&&g.hp>0).map(g=>({x:g.x,hp:g.hp})),subs:subs.map(b=>b?{x:b.x+b.w/2,hp:b.hpNow}:null),sources:boSources().map(s=>({x:s.x,kind:s.kind,smothered:s.smothered})),...boStats},deep:{...deepStats,charges:charges.map(c=>({x:c.x,y:c.y,fuse:c.fuse,air:c.air}))},ebb:ebbPush(),booms:booms.map(b=>({x:b.x,kind:b.kind,hits:b.hits,down:b.down,box:boomBox(b)})),boomStats:{...boomStats},drowning:drown?drown.phase:null,safeX,mercy:combat.mercy,floor:combat.floor,pitDepth:pitDepth(),blockName:block.name,pocketHP:pocketRoof?pocketRoof.hpNow:null,pocketMax:pocketRoof?pocketRoof.hp:null,shows:shows.length,lanterns:strings.map(q=>({x0:q.x0,x1:q.x1,n:q.n,lit:q.lit.filter(Boolean).length,burning:q.burn.filter(v=>v>0).length,fall:q.fall??null})),slopes:slopes.map(s=>({x0:s.x0,y0:s.y0,x1:s.x1,y1:s.y1,alive:s.alive})),trucks:[...trucks].map(([v,t])=>({x:v.x,mode:t.mode})),guardCalled,formationHP:growths.find(g=>g.big)?.hp??null,formationX:growths.find(g=>g.big)?.x??null,capNow:combat.cap,objective:objective?{x:objective.x,w:objective.w,h:objective.h,art:objective.art,hp:objective.hp,maxHP:objective.maxHP,shattered:objective.shattered}:null,depth:(x:number)=>depthAt(x),boats:military.units.filter(u=>u.type==='boat').map(u=>({id:u.id,x:u.x,y:u.y,hp:u.hp})),sinking:sinkers.length,rails:rails.map(r=>({x0:r.x0,x1:r.x1,y:r.y,alive:r.alive,hp:r.hp})),railTrains:railTrains.length,tunnels:tunnels.size,alert,geysers:geysers.length,bombs:bombQueue.length,militaryTier:military.tier,ground:(x:number)=>groundAt(x),street:(x:number)=>bedAt(x),blazeList:[...blazes.keys()].map(b=>buildings.indexOf(b as typeof buildings[number])),blazes:blazes.size,wind:windDir(),mounds:moundList().length,sunk:buildings.filter(b=>b.sink>0).length,swaying:buildings.filter(b=>b.sway>0).length,damageTaken:combat.damageTaken,spans:spans.map(s=>({x0:s.x0,x1:s.x1,hp:s.hp,alive:s.alive})),pits:pitList().map(p=>({...p})),trains:trains.filter(t=>!t.crashed).length,trainsWrecked:wrecked,trainWrecks:trains.filter(t=>t.crashed).length,trainList:trains.map(t=>({x:t.x,dir:t.dir,hp:t.hp,crashed:t.crashed})),cutOff:{...military.cutOff},inWater:submerged(player.x+bodyWidth()/2),rampage:{heat:rampage.heat,mult:rampageMult(rampage),level:rampageLevel(rampage)},power:[...power],roofs:roofs.map(p=>({kind:p.kind,hp:p.hp,dead:p.dead,call:p.call,x:roofBox(p).x,y:roofBox(p).y})),wires:wires.length,poles:poles.map(v=>({x:v.x,upright:upright(v),snapped:!!v.snapped})),creaking:buildings.filter(b=>b.creak>0).length,roles:buildings.filter(b=>b.role).map(b=>({role:b.role,x:b.x,hp:b.hpNow})),barges,cameraY,zoom,camera,mode,clinging:!!clingTo,running,diving:!!dive,rolling:!!roll,anim:currentAnim()[0],airJumps,brewing:brew?brew.t:null,swarmReleased:swarm?swarm.released:null,wasps:wasps.length,waspTargets:wasps.filter(w=>w.target&&w.target.hp!==undefined&&!w.target.base).length,face:player.face,grounded:player.grounded,vy:player.vy,cooldown:combat.cooldown,rangedCooldown:combat.rangedCooldown,canAct:canAct(combat),blockKind:block.kind,cityScore:Math.round(cityScore()),banked:run?.banked??0,resonance:{...resStats},buildings:buildings.map(b=>({res:b.res??0,damped:!!b.damped,quake:style()==='tyo'&&b.h>=TW.quakeHeight&&b.kind!=='tiny',iron:!!b.iron,comb:!!b.comb,lean:b.lean??0,tarp:b.tarp,sink:b.sink,tilt:b.tilt,role:b.role,prop:b.prop,deco:b.deco,explosive:!!b.explosive,floors:b.floors.length,base:b.base,x:b.x,y:b.base-b.h,w:b.w,h:b.h,parts:hitParts(b).map(p=>({x:p.x,y:p.y,w:p.w,h:p.h,solid:p.solid})),hp:b.hpNow,kind:b.kind,landmark:!!b.landmark,cache:!!b.cache,topple:b.topple,tiltDir:b.tiltDir,holes:b.holes.length,lifted:b.lifted})),hitstop,chunks:chunks.length,held:held?held.kind:null,heldLabel:held?.label??null,vehicles:vehicles.map(v=>({id:v.id,kind:v.kind,label:v.label,hp:v.hp,state:v.state,x:v.x,y:v.y,w:v.w,h:v.h,angle:v.angle,traffic:v.traffic,dir:v.dir,panic:v.panic,burn:v.burn??0,thrown:!!v.thrown,vx:v.vx,vy:v.vy,plows:v.plows})),rival:rival?{x:rival.x,y:rival.y,w:rival.w,h:rival.h,hp:rival.hp,windup:rival.windup,attack:rival.attack}:null,militaryUnits:military.units.map(u=>({type:u.type,x:u.x,y:u.y,hp:u.hp,windup:u.windup,pending:u.pending,stun:u.stun,spotter:u.spotter})),fireballs:fireballs.length,banner:banner?.label??null,action:actionTime>0?action:null,hurtFlash,entityCounts:{units:military.units.length,enemyShots:military.projectiles.length,effects:military.effects.length,wrecks:military.wrecks.length,waves:waves.length,tremorWaves:waves.filter(w=>!w.ult).length,shards:shards.length,particles:particles.length,civilians:population.civilians.length,growths:growths.length,playerShots:shots.length,rocks:rocks.length,lavaGlobs:globs.length,lavaPools:pools.filter(p=>!p.fire&&!p.acid&&!p.venom).length,venomGlobs:globs.filter(g=>g.venom).length,venomGlobY:globs.filter(g=>g.venom).map(g=>g.y),venomGlobX:globs.filter(g=>g.venom).map(g=>g.x),venomPools:pools.filter(p=>p.venom).length,clouds:clouds.map(c=>({x:c.x,y:c.y,r:c.r})),venomPoolX:pools.filter(p=>p.venom).map(p=>p.x+p.w/2),poisoned:poison.size,acidPools:pools.filter(p=>p.acid).length,jetFires:pools.filter(p=>p.fire).length,burning:burns.length},stampeding:!!stampede?.charging,erupting:!!eruption?.blasted,delugeSpout:!!deluge?.spout&&deluge.spoutT<deluge.spoutLen,delugeActive:!!deluge,rainDrops:rain.length,delugeSpawned:deluge?.spawned??0,delugeLandings:[...delugeLandings],delugePools:pools.filter(p=>p.acid&&p.ult).length,eruptGlobs:globs.filter(g=>g.ult).length,eruptPools:pools.filter(p=>p.ult).length,eruptPoolX:pools.filter(p=>p.ult).map(p=>p.x+p.w/2),eruptSpat:eruption?.spat??0,eruptLandings:[...eruptLandings],jet:jet?jet.phase:null,jetFuel,jetLocked,jetAngle:jet?.angle??0,jetLen:jet?.len??0,beamCharge:jet?.charge??0,plateCharge,beamPlate:jet?.plate??0,raveActive:!!rave,raveFired:!!rave?.fired,raveBeams:rave?.beams.map(b=>({x:b.ox,y:b.oy,dx:b.dx,dy:b.dy,len:b.len}))??[],raveFlash:!!raveFlash,raveGlow:raveGlow(),stompT:poundDue?.t??null,beamBurst:jet?.burst??0,spewLand:spewState.land,spewLandOn:spewState.landOn,spewPts:spewState.pts.length,corrosion:buildings.map(b=>corr.get(b)?.stacks??0),unitCorrosion:military.units.map(u=>corr.get(u)?.stacks??0),jetOrigin:jet?[jet.ox,jet.oy]:null,activeKaiju,selectedKaiju,introCount,introElapsed,gallery:[...permanent.gallery],freeChoice:{...freeChoice},score:netScore(),destruction:destruction(buildings),exitOpen:objectiveOpen(),x:player.x,y:player.y,crouched:player.crouched,buildingHP:buildings.map(b=>b.hpNow),particleCount:particles.length,shotCount:shots.length,shotY:shots.map(s=>s.y),stage:combat.stage,growthCap:combat.cap,growthFloor:combat.floor,cityCode:CITIES[cityIndex].code,level:{name:block.name,startStage:block.startStage,cap:block.cap,capLift:block.capLift,police:!!block.police},hp:combat.hp,ultimate:combat.ultimate,ultimateTime:combat.ultimateTime,superCharge:combat.superCharge,superTime:combat.superTime,transform:combat.transform,width:bodyWidth(),height:bodyHeight(),charging:combat.charging,charge:combat.charge,combo:combat.combo,shards:shards.length,growths:growths.length,session,cityIndex,blockIndex,worldWidth,objectiveHP:objective?.hp??null,bossHP:rival?.hp??null,bossName:rival?bossName():null,particleDrift:particles.length?particles.reduce((a,q)=>a+q.vx,0)/particles.length:0,checkpoint:checkpoint?{...checkpoint}:null,highScores:permanent.scores.map(r=>({...r})),military:military.units.map(u=>({type:u.type,x:u.x,y:u.y,w:u.w,h:u.h,hp:u.hp,stun:u.stun,cooldown:u.cooldown,burst:u.burst,windup:u.windup})),enemyShots:military.projectiles.length,damageTaken:combat.damageTaken,civilians:population.civilians.filter(c=>!c.squashed&&!c.escaped).length,cars:vehicles.filter(v=>v.state!=='flat').length,...act2Debug(),...act3Debug(),...sargDebug(),...nycDebug(),project:projectDebug(),tyo1:tyo1Debug(),tyo2:tyo2Debug(),tyo3:tyo3Debug(),fireworks:hbDebug(),mkBoss:mkBossDebug(),cannon:cannonDebug(),volcano:{state:volcano,ash:ashActive(),flare:volcanoFlare,flares:volcanoFlares,puffs:volcanoPuffs.length,queued:volcanoQueue.length,bombs:globs.filter(g=>g.bomb).length,dropped:volcanoDropped,blown:volcanoBlown,mood:{smog:!!moodNow().smog,sun:moodNow().sun,top:moodNow().top}}})});

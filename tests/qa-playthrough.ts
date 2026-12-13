@@ -1,7 +1,10 @@
 import assert from 'node:assert/strict';import {writeFile} from 'node:fs/promises';
-import {bootGame} from './helpers/game-harness.ts';import {MILITARY as M,COMBAT as B,CONFIG as C,EIFFEL as EF} from '../src/config.ts';
-import {CHECKPOINT_KEY,PERMANENT_KEY,CAMPAIGN,campaignCityIndex,routeLevels} from '../src/campaign.ts';import {cityIndexOf,LEVELS} from '../src/levels.ts';import {NAVAL_UNITS} from '../src/military.ts';
-const h=await bootGame(.75),rows:any[]=[],peaks:Record<string,number>={};let beamReady=0,polls=0,landingProbe=false,cityStart=0,peakStage=1,evolutions:Record<string,number>={};
+import {bootGame,bootCampaign} from './helpers/game-harness.ts';import {MILITARY as M,COMBAT as B,CONFIG as C,EIFFEL as EF} from '../src/config.ts';
+import {CHECKPOINT_KEY,PERMANENT_KEY,CAMPAIGN,campaignCityIndex,routeLevels} from '../src/campaign.ts';import {cityIndexOf,LEVELS,CITIES} from '../src/levels.ts';import {NAVAL_UNITS} from '../src/military.ts';
+// QA_CITY=<campaign id> plays just that city's route from a checkpoint (the run's kaiju Mogurodon, as in the full run) and writes nothing: a quick check
+// while a city is being built. Without it the bot plays the whole campaign from a new game and writes qa/playthrough.json.
+const only=process.env.QA_CITY,from=+(process.env.QA_FROM??0),to=process.env.QA_TO===undefined?Infinity:+process.env.QA_TO;// QA_TO=k: stop after the k-th level// QA_FROM=k (with QA_CITY): start at the k-th level of the route, on full health (for tuning one level)
+const h=only?await bootCampaign(.75,from>0?{city:only,kaiju:CITIES[cityIndexOf(only)].kaiju}:{city:only}):await bootGame(.75),rows:any[]=[],peaks:Record<string,number>={};let beamReady=0,polls=0,landingProbe=false,cityStart=0,peakStage=1,evolutions:Record<string,number>={};
 const check=(s:any)=>{assert.ok(Number.isFinite(s.x)&&Number.isFinite(s.y)&&Number.isFinite(s.hp)&&Number.isFinite(s.score));assert.ok(s.x>=-.001&&s.x+s.width<=s.worldWidth+.001);assert.ok(s.hp>=0&&s.hp<=100);for(const [k,v] of Object.entries(s.entityCounts))peaks[k]=Math.max(peaks[k]||0,Number(v));// Police boats are stationed on the water and sit outside the squad cap (src/military.ts fielded()); everything else is under it.
  // Naval units (police boats, Bay Bridge's warships) are outside the cap, as in the game (NAVAL_UNITS in src/military.ts).
  {const n=s.entityCounts.units-s.military.filter((u:any)=>NAVAL_UNITS.has(u.type)).length,cap=M.caps[s.militaryTier-1];if(n>cap)assert.fail(`military cap: ${s.cityCode} block ${s.blockIndex+1}, tier ${s.militaryTier}, ${n} units over ${cap}: ${JSON.stringify(s.military.reduce((o:any,u:any)=>(o[u.type+(u.hp>0?'':'(dead)')]=(o[u.type+(u.hp>0?'':'(dead)')]||0)+1,o),{}))} swarm ${s.swarmState}`);}assert.ok(s.entityCounts.enemyShots<=M.projectileCap);assert.ok(s.entityCounts.wrecks<=M.wreckCap);assert.ok(s.shards<=B.shardCap);assert.ok(s.particleCount<=C.particleCap);};
@@ -15,6 +18,10 @@ function fightBlock(){
   const probeBlock=s.cityIndex===cityIndexOf('nyc')&&s.blockIndex===0&&!landingProbe;
   if(s.ultimate>=100&&s.canAct&&(s.blockIndex!==2||landingProbe)&&!probeBlock)h.tap('KeyU');
   const px=s.x+s.width/2;
+  // Tokyo Tower's cannon finale (TYO card 8): in the face-off charge the Fission Beam and release it into the window (a short charge: the window is in
+  // slowed time); in the lock mash Ranged at a fixed 20 a second, which beats every break's pull (tests/tyo-tower.test.ts runs a slower rate that loses).
+  if(s.cannon?.phase==='face'&&s.activeKaiju==='Atomotitan'){h.release();h.down('KeyL');h.step(8);h.up('KeyL');h.step(4);continue;}
+  if(s.cannon?.phase==='lock'){h.release();h.tap('KeyL');h.step(2);continue;}
   // The Embarcadero starts sealed in a tunnel pocket: jump into the roof until it breaks.
   if(s.pocketHP>0){h.release();if(s.grounded)h.tap('Space');h.step(20);continue;}
   // Chinatown's crystal formation lifts the cap to Stage 2: the bot detours to shatter it once it is within a screen or two of the way.
@@ -122,9 +129,13 @@ function fightBlock(){
   // Swimming against a quay wall or a hull (HKG card 2): breach up onto it straight away.
   else if(after.swimming&&stuck>4&&after.canAct){h.tap('Space');stuck=0;}
  }
- h.release();const s=h.state();rows.push({city:s.cityIndex+1,code:s.cityCode,block:s.blockIndex+1,kind:s.blockKind,stage:s.stage,...(s.blockKind==='boss'?{evolutionSeconds:evolutions}:{}),seconds:Math.round((h.frames()-startFrames)/60),mode:s.mode,hp:Math.round(s.hp),damage:Math.round(s.damageTaken),destruction:Math.round(s.destruction*100),score:s.score,x:Math.round(s.x),objectiveHP:s.objectiveHP,bossHP:s.bossHP});console.log(JSON.stringify(rows.at(-1)));
+ h.release();const s=h.state();rows.push({city:s.cityIndex+1,code:s.cityCode,block:s.blockIndex+1,kind:s.blockKind,stage:s.stage,...(s.blockKind==='boss'?{evolutionSeconds:evolutions,...(s.cannon?{cannon:s.cannon.stats}:{})}:{}),seconds:Math.round((h.frames()-startFrames)/60),mode:s.mode,hp:Math.round(s.hp),damage:Math.round(s.damageTaken),destruction:Math.round(s.destruction*100),score:s.score,x:Math.round(s.x),objectiveHP:s.objectiveHP,bossHP:s.bossHP});console.log(JSON.stringify(rows.at(-1)));
  assert.ok(['results','conquered'].includes(s.mode),`City ${s.cityIndex+1} block ${s.blockIndex+1}: ${s.mode} x=${s.x} quota=${s.destruction} hp=${s.hp}`);
 }
+if(only){try{const city=CAMPAIGN.indexOf(only),route=routeLevels(campaignCityIndex(city));cityStart=h.frames();
+ if(from>0){h.test().gotoCity(only,route[from]);h.step(40);}
+ for(let k=from;k<Math.min(route.length,to+1);k++){assert.equal(h.state().blockIndex,route[k]);fightBlock();if(k<Math.min(route.length,to+1)-1)h.click('#advance');}
+ console.log(`PASS: ${only}, ${rows.length} levels.`);}finally{h.cleanup();}process.exit(0);}
 try{
  h.click('#new');h.click('#skip-intro');h.node('#initials').value='QAA';h.callbacks.get('#initials:input')!();h.click('#launch');h.click('#confirm-kaiju');
  for(let city=0;city<CAMPAIGN.length;city++){

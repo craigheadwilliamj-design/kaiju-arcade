@@ -1,7 +1,7 @@
 // M4 conventional-HP rival: shared temporary moveset so the campaign is playable.
 // M5 replaces this with individual kaiju attacks, stages and Ultimate behavior.
 import {groundAt} from './terrain.ts';
-import {CAMPAIGN as P,CONFIG as C,KAIBAN_BOSS as KB,TLEZCATL_BOSS as TB,BELIAL_BOSS as BB,MYRMEX_BOSS as MB,SARGATHOTH_BOSS as SB,ATOMOTITAN_BOSS as AB,EMPIRE as EM} from './config.ts';
+import {CAMPAIGN as P,CONFIG as C,KAIBAN_BOSS as KB,TLEZCATL_BOSS as TB,BELIAL_BOSS as BB,MYRMEX_BOSS as MB,SARGATHOTH_BOSS as SB,ATOMOTITAN_BOSS as AB,MECHAKAIBAN_BOSS as MKB,EMPIRE as EM} from './config.ts';
 import {partHit,solidParts,circleHits} from './hitbox.ts';
 import {overlaps,solid,damageBuilding} from './rules.ts';import type {Building} from './rules.ts';
 import {segmentHits} from './military.ts';import type {Rect} from './military.ts';
@@ -46,7 +46,9 @@ export type Rival=Rect&{hp:number,maxHP:number,dead:boolean,face:number,turn:num
  // Rave firing (`t` left, its beams for drawing); `raved` = the Rave is spent; `plate` = plate charge 0..1; `wave` = the Stomp's shockwave, for drawing; `fed` = a
  // feeder is pouring into his plates this frame (the game says so through RivalEnv; for drawing). `mouthAt`/`raveAt`: where the art puts his jaws and his
  // plates, offsets from the middle of his feet facing right, set by the game from the strips (unset: from his box).
- mouthAt?:[number,number],raveAt?:[number,number],atom?:boolean,swing?:{n:number,t:number}|null,hop?:{t:number,x0:number,x1:number,y0:number,y1:number}|null,abeam?:ABeam|null,rave?:{t:number,beams:{ox:number,oy:number,dx:number,dy:number,len:number}[],hits:Map<object,number>}|null,raved?:boolean,plate?:number,wave?:{x:number,y:number,t:number}|null,fed?:boolean};
+ mouthAt?:[number,number],raveAt?:[number,number],atom?:boolean,swing?:{n:number,t:number}|null,hop?:{t:number,x0:number,x1:number,y0:number,y1:number}|null,abeam?:ABeam|null,rave?:{t:number,beams:{ox:number,oy:number,dx:number,dy:number,len:number}[],hits:Map<object,number>}|null,raved?:boolean,plate?:number,wave?:{x:number,y:number,t:number}|null,fed?:boolean,
+ // MechaKaiban's boss moves (MECHAKAIBAN_BOSS, TYO card 6): `mecha` switches them on; `mk` holds his weapons and what's in flight (MKState below).
+ mecha?:boolean,mk?:MKState};
 export type ABeam={ox:number,oy:number,dx:number,dy:number,len:number,t:number,full:boolean,stop:boolean,hits:Map<object,number>};
 export type SLine={x:number,y:number,dx:number,dy:number,len:number,back:boolean,hit:boolean};
 // Myrmex: a post he can stand on (`air` = a spot in the sky; `b` = the building whose roof it is); a flight between posts or down onto the street; a bomb; a cloud; a drone.
@@ -76,32 +78,34 @@ export type Flame={t:number,tick:number,mx:number,my:number,angle:number,len:num
 export type Glob={x:number,y:number,vx:number,vy:number,grav:number,floor:number,damage:number,size:number,pool:number,poolSeconds:number,life:number};
 export type Pool={x:number,w:number,y:number,life:number,max:number,damage:number,fire?:boolean};
 export type Rock={x:number,y:number,vx:number,vy:number,life:number};
-export function createRival(worldWidth:number,city:number,boss=''):Rival{const hp=P.bossHP*(1+city*.1)*(boss==='Belial'?BB.hpScale:boss==='Myrmex'?MB.hpScale:boss==='Sargathoth'?SB.hpScale:boss==='Atomotitan'&&atomKit?AB.hpScale:1);return {x:worldWidth-250,y:groundAt(worldWidth-250+P.bossWidth/2)-P.bossHeight,w:P.bossWidth,h:P.bossHeight,hp,maxHP:hp,dead:false,face:-1,turn:0,cooldown:1.5,windup:0,attack:'melee',stagger:0,kb:0,shots:[],...(boss==='Kaiban'?{kaiban:true,rocks:[],charge:null,combo:0,streak:0}:{}),...(boss==='Tlézcatl'?{tlez:true,flame:null,globs:[],pools:[],dive:null,ring:null,combo:0,erupted:false}:{}),...(boss==='Sargathoth'?{sarg:true,sline:null,full:false,anchor:0,anchorT:0,anchorDmg:0,tornCool:0,torn:0,anchors:0,verdant:false,snareT:0,snareReq:[],ktangle:{stacks:0,t:0},bloom:null,combo:0}:{}),...(boss==='Belial'?{belial:true,spew:null,leap:null,puddles:[],drops:[],rain:null,ring:null,combo:0,deluged:false,kcorr:{stacks:0,expo:0,touched:false},press:0,struck:false,backCool:0,under:0,crust:null,acidTick:0}:{}),...(boss==='Atomotitan'&&atomKit?{atom:true,swing:null,hop:null,abeam:null,rave:null,raved:false,plate:0,wave:null,combo:0}:{}),...(boss==='Myrmex'?{myrmex:true,perch:null,flight:null,bombs:[],clouds:[],drones:[],swarmed:false,kpois:{stacks:0,t:0,tick:0},hopT:0,hopTo:null,roost:null,beat:0,cloudT:0,legT:0,clock:0}:{})};}
+export function createRival(worldWidth:number,city:number,boss=''):Rival{const hp=P.bossHP*(1+city*.1)*(boss==='Belial'?BB.hpScale:boss==='Myrmex'?MB.hpScale:boss==='Sargathoth'?SB.hpScale:boss==='Atomotitan'&&atomKit?AB.hpScale:boss==='MechaKaiban'?MKB.hpScale:1);return {x:worldWidth-250,y:groundAt(worldWidth-250+P.bossWidth/2)-P.bossHeight,w:P.bossWidth,h:P.bossHeight,hp,maxHP:hp,dead:false,face:-1,turn:0,cooldown:1.5,windup:0,attack:'melee',stagger:0,kb:0,shots:[],...(boss==='Kaiban'?{kaiban:true,rocks:[],charge:null,combo:0,streak:0}:{}),...(boss==='Tlézcatl'?{tlez:true,flame:null,globs:[],pools:[],dive:null,ring:null,combo:0,erupted:false}:{}),...(boss==='Sargathoth'?{sarg:true,sline:null,full:false,anchor:0,anchorT:0,anchorDmg:0,tornCool:0,torn:0,anchors:0,verdant:false,snareT:0,snareReq:[],ktangle:{stacks:0,t:0},bloom:null,combo:0}:{}),...(boss==='Belial'?{belial:true,spew:null,leap:null,puddles:[],drops:[],rain:null,ring:null,combo:0,deluged:false,kcorr:{stacks:0,expo:0,touched:false},press:0,struck:false,backCool:0,under:0,crust:null,acidTick:0}:{}),...(boss==='MechaKaiban'?{mecha:true,mk:mkBossState(),combo:0}:{}),...(boss==='Atomotitan'&&atomKit?{atom:true,swing:null,hop:null,abeam:null,rave:null,raved:false,plate:0,wave:null,combo:0}:{}),...(boss==='Myrmex'?{myrmex:true,perch:null,flight:null,bombs:[],clouds:[],drones:[],swarmed:false,kpois:{stacks:0,t:0,tick:0},hopT:0,hopTo:null,roost:null,beat:0,cloudT:0,legT:0,clock:0}:{})};}
 function clearKaiban(r:Rival){if(r.kaiban){r.rocks=[];r.charge=null;}if(r.tlez){r.flame=null;r.globs=[];r.pools=[];r.dive=null;r.ring=null;}if(r.belial){if(r.leap||r.under)r.y=groundAt(r.x+r.w/2)-r.h;r.spew=null;r.leap=null;r.puddles=[];r.drops=[];r.rain=null;r.ring=null;r.under=0;r.crust=null;r.press=0;r.struck=false;r.kcorr={stacks:0,expo:0,touched:false};}
  if(r.sarg){r.sline=null;r.anchor=0;r.anchorDmg=0;r.snareReq=[];r.ktangle={stacks:0,t:0};r.bloom=null;}
+ if(r.mecha&&r.mk){if(r.mk.fly)r.y=groundAt(r.x+r.w/2)-r.h;Object.assign(r.mk,{fly:null,punch:null,check:null,burst:null,cannon:null,tracers:[],missiles:[]});}
  if(r.atom){if(r.hop)r.y=groundAt(r.x+r.w/2)-r.h;r.swing=null;r.hop=null;r.abeam=null;r.rave=null;r.wave=null;}
  if(r.myrmex){r.flight=null;r.bombs=[];r.clouds=[];r.drones=[];r.hopTo=null;r.beat=0;r.cloudT=0;r.kpois={stacks:0,t:0,tick:0};if(r.dead){r.perch=null;r.roost=null;r.y=groundAt(r.x+r.w/2)-r.h;}}}
 const erupting=(r:Rival)=>!!r.tlez&&r.attack==='erupt'&&r.windup>0;
 export function hitRival(r:Rival,damage:number,source='player',strength=0,direction=1){if(r.dead||r.retreating||r.dormant||r.hidden||(r.under??0)>0||source!=='player'||damage<=0)return 0;
- const anchored=!!r.sarg&&(r.anchor??0)>0;if(anchored)damage*=1-SB.holdfastResistance;const actual=Math.min(r.hp-Math.min(r.hp,r.hpFloor??0),damage);if(actual<=0)return 0;r.hp-=actual;if(r.belial)r.struck=true;if(r.hp<=0&&r.retreats){r.hp=0;r.retreating=true;r.windup=0;r.shots=[];r.kb=0;clearKaiban(r);}else if(r.hp<=0){r.dead=true;r.windup=0;r.shots=[];r.kb=0;clearKaiban(r);}else if(erupting(r)){if(strength>=TB.eruptBreak){r.windup=0;r.stagger=Math.max(r.stagger,TB.eruptStagger);r.cooldown=TB.eruptStagger+TB.eruptCooldown;r.kb=direction*strength*.4;}}
+ const anchored=!!r.sarg&&(r.anchor??0)>0;if(anchored)damage*=1-SB.holdfastResistance;if(r.mecha&&(r.mk?.vent??0)>0)damage*=MKB.ventVuln;const actual=Math.min(r.hp-Math.min(r.hp,r.hpFloor??0),damage);if(actual<=0)return 0;r.hp-=actual;if(r.belial)r.struck=true;if(r.hp<=0&&r.retreats){r.hp=0;r.retreating=true;r.windup=0;r.shots=[];r.kb=0;clearKaiban(r);}else if(r.hp<=0){r.dead=true;r.windup=0;r.shots=[];r.kb=0;clearKaiban(r);}else if(erupting(r)){if(strength>=TB.eruptBreak){r.windup=0;r.stagger=Math.max(r.stagger,TB.eruptStagger);r.cooldown=TB.eruptStagger+TB.eruptCooldown;r.kb=direction*strength*.4;}}
  else if(r.belial&&r.attack==='deluge'&&r.windup>0){if(strength>=BB.delugeBreak){r.windup=0;r.stagger=Math.max(r.stagger,BB.delugeStagger);r.cooldown=BB.delugeStagger+BB.delugeCooldown;r.kb=direction*strength*.4;}}
  else if(r.atom&&r.attack==='rave'&&r.windup>0){if(strength>=AB.raveBreak){r.windup=0;r.stagger=Math.max(r.stagger,AB.raveStagger);r.cooldown=AB.raveStagger+1;}}
  else if(r.sarg&&r.attack==='verdant'&&r.windup>0&&strength>=SB.eruptBreak){r.windup=0;r.stagger=Math.max(r.stagger,SB.eruptStagger);r.cooldown=SB.eruptStagger+1;}
  else if(anchored){r.anchorDmg=(r.anchorDmg??0)+actual;if(r.anchorDmg>=SB.holdfastBreak)tearHoldfast(r);}
  else if(r.myrmex&&r.attack==='swarm'&&r.windup>0){if(strength>=MB.swarmBreak){r.windup=0;r.stagger=Math.max(r.stagger,MB.swarmStagger);r.cooldown=MB.swarmStagger+MB.swarmCooldown;}}
- else if(strength>=150&&!r.charge&&!r.flame&&!r.dive&&!r.leap&&!r.spew&&!r.flight&&!r.hop&&!r.abeam&&!r.rave){r.stagger=Math.max(r.stagger,.3);r.windup=0;r.kb=direction*strength*.4;}return actual;}
+ else if(strength>=150&&!(r.mecha&&((r.attack==='beam'&&r.windup>0)||r.mk?.fly||r.mk?.check||r.mk?.cannon))&&!r.charge&&!r.flame&&!r.dive&&!r.leap&&!r.spew&&!r.flight&&!r.hop&&!r.abeam&&!r.rave){r.stagger=Math.max(r.stagger,.3);r.windup=0;r.kb=direction*strength*.4;}return actual;}
 export function tickRival(r:Rival,dt:number,player:Rect,worldWidth:number,buildings:Building[],env:RivalEnv={}){
  const hits:{damage:number,strength:number,direction:number}[]=[];if(r.dead||r.retreating)return hits;
  const desired=player.x+player.w/2>=r.x+r.w/2?1:-1;
  // Belial: how long the kaiju has crowded him (within claw range), reset once it backs off.
  if(r.belial){r.backCool=Math.max(0,(r.backCool??0)-dt);if(Math.abs(player.x+player.w/2-r.x-r.w/2)<P.bossRange+r.w){r.press=(r.press??0)+dt;}else{r.press=0;r.struck=false;}}
  // Kaiban locks his facing for a Stampede (the bellow shows the lane, the charge runs down it).
- if(r.charge||r.flame||r.dive||(r.attack==='stampede'&&r.windup>0)||(r.tlez&&r.attack!=='melee'&&r.windup>0)||r.spew||r.leap||r.flight||((r.belial||r.myrmex||r.sarg||r.atom)&&r.attack!=='melee'&&r.windup>0)||r.sline||r.hop||r.abeam||r.rave||r.swing){r.turn=0;}
+ if(r.charge||r.flame||r.dive||(r.attack==='stampede'&&r.windup>0)||(r.tlez&&r.attack!=='melee'&&r.windup>0)||r.spew||r.leap||r.flight||((r.belial||r.myrmex||r.sarg||r.atom)&&r.attack!=='melee'&&r.windup>0)||r.sline||r.hop||r.abeam||r.rave||r.swing||(r.mecha&&(r.windup>0||!!r.mk?.check||!!r.mk?.cannon||!!r.mk?.punch))){r.turn=0;}
  else if(desired!==r.face){r.turn+=dt;if(r.turn>=P.bossTurnDelay){r.face=desired;r.turn=0;}}else r.turn=0;
  r.cooldown=Math.max(0,r.cooldown-dt);r.stagger=Math.max(0,r.stagger-dt);
  if(r.myrmex){tickMyrmex(r,dt,player,worldWidth,buildings,env,hits);return hits;}
  if(r.sarg){tickSarg(r,dt,player,worldWidth,env,hits);return hits;}
  if(r.atom){tickAtom(r,dt,player,worldWidth,buildings,env,hits);return hits;}
+ if(r.mecha){tickMechaBoss(r,dt,player,worldWidth,buildings,hits);return hits;}
  if(r.belial&&!r.leap&&(r.under??0)<=0)r.y=standY(r,env);
  if(r.stagger<=0){
  if(r.windup>0){r.windup=Math.max(0,r.windup-dt);if(r.windup===0){
@@ -604,3 +608,94 @@ function tickAtom(r:Rival,dt:number,player:Rect,worldWidth:number,buildings:Buil
  const rave=!r.raved&&(env.raveReady??frac<AB.raveBelow);
  const move:Rival['attack']|null=rave?'rave':dx<=AB.comboRange+r.w/2?(n%AB.stompEvery===0?'stomp':'combo'):dx>=AB.hopMin&&dx<=AB.hopMax&&n%AB.hopEvery===0?'butt':dx>=AB.beamMin?'beam':null;
  if(move){r.combo=n;beginAtom(r,move,player);}}
+// ---- MechaKaiban's kit (MECHAKAIBAN_BOSS, TYO card 6). Brawl, gun, lock, fly: punches and a thruster check up close, minigun bursts at mid range,
+// missile locks off a 4-missile payload (reloaded at each break), the rocket boots to reposition and fire from the air until the tank runs dry (landed
+// empty, he vents: the opening), and the chest cannon at each break.
+export type MKMissile={x:number,y:number,vx:number,vy:number,life:number,trail:[number,number][],dead?:boolean,from?:Building|null};// from: the building it was launched inside, if any (it climbs out of that one)
+export type MKState={pay:number,fuel:number,breaks:number,vent:number,downed:number,fired:number,landed:number,
+ fly:{phase:'up'|'hover'|'down',t:number,y0:number,gun:number}|null,punch:{n:number,t:number}|null,check:{dir:number,ran:number,hit:boolean}|null,
+ burst:{n:number,t:number}|null,tracers:{x:number,y:number,vx:number,vy:number,life:number,from?:Building|null}[],missiles:MKMissile[],booms:{x:number,y:number,t:number}[],
+ cannon:{t:number,dir:number,ox:number,oy:number,len:number,hits:Map<object,number>}|null,lockX:number,lockY:number,
+ // `held`: a cannon finale (TYO card 8, src/game.ts) owns the breaks: his own break and cannon below never fire.
+ held?:boolean};
+// The kaiju's key in the cannon's tick map (the rect passed in each frame is a fresh object, so it can't be the key).
+const MK_PLAYER={};
+export const mkBossState=():MKState=>({pay:MKB.payload,fuel:MKB.fuel,breaks:0,vent:0,downed:0,fired:0,landed:0,fly:null,punch:null,check:null,burst:null,tracers:[],missiles:[],booms:[],cannon:null,lockX:0,lockY:0});
+export const mkTelegraph=(a:Rival['attack'])=>a==='combo'?MKB.punchTelegraph:a==='stampede'?MKB.checkTelegraph:a==='shotgun'?MKB.gunTelegraph:a==='lob'?MKB.lockTelegraph:a==='beam'?MKB.cannonCharge:P.bossTelegraph;
+// The arm guns and the chest: points on his box (the placeholder's; the art can move them).
+const mkArm=(r:Rival)=>({x:r.x+r.w/2+r.face*r.w*.42,y:r.y+r.h*.42}),mkChest=(r:Rival)=>({x:r.x+r.w/2+r.face*r.w*.3,y:r.y+r.h*.38});
+// A missile or a round meeting a building: the first solid part along the way.
+const mkWall=(buildings:Building[],x:number,y:number,skip:Building|null=null)=>buildings.find(b=>b!==skip&&solid(b)&&b.hpNow>0&&!!partHit(b,{x:x-3,y:y-3,w:6,h:6},true))??null;
+function mkBoom(r:Rival,x:number,y:number,player:Rect,buildings:Building[],hits:Hit[]){const k=r.mk!;k.booms.push({x,y,t:0});
+ const near=(q:Rect)=>{const nx=Math.max(q.x,Math.min(x,q.x+q.w)),ny=Math.max(q.y,Math.min(y,q.y+q.h));return Math.hypot(nx-x,ny-y)<=MKB.blastRadius;};
+ if(near(player))hits.push({damage:MKB.blastDamage,strength:MKB.blastKnock,direction:player.x+player.w/2>=x?1:-1});
+ for(const b of buildings)if(solid(b)&&b.hpNow>0&&circleHits(b,x,y,MKB.blastRadius))damageBuilding(b,MKB.blastBuilding,'impact');}
+function mkGun(r:Rival,player:Rect,bs:Building[]){const k=r.mk!,a=mkArm(r),tx=player.x+player.w/2,ty=player.y+player.h*.55,ang=Math.atan2(ty-a.y,tx-a.x)+(Math.random()-.5)*MKB.roundSpread*Math.PI/90;
+ k.tracers.push({x:a.x,y:a.y,vx:Math.cos(ang)*MKB.roundSpeed,vy:Math.sin(ang)*MKB.roundSpeed,life:MKB.roundLife,from:mkWall(bs,a.x,a.y)});}
+function mkLaunch(r:Rival,bs:Building[]){const k=r.mk!,a=mkArm(r);if(k.pay<=0)return;k.pay--;k.fired++;k.missiles.push({x:a.x,y:a.y-10,vx:r.face*MKB.missileSpeed*.4,vy:-MKB.missileSpeed*.7,life:MKB.missileLife,trail:[],from:mkWall(bs,a.x,a.y-10)});}
+// Everything in flight, whatever he's doing.
+function mkFlight(r:Rival,dt:number,player:Rect,worldWidth:number,buildings:Building[],hits:Hit[]){const k=r.mk!;
+ for(const t of k.tracers){const ox=t.x,oy=t.y;t.x+=t.vx*dt;t.y+=t.vy*dt;t.life-=dt;
+  if(segmentHits(ox,oy,t.x,t.y,player,3)){hits.push({damage:MKB.roundDamage,strength:0,direction:Math.sign(t.vx)||1});t.life=0;continue;}
+  const w=mkWall(buildings,t.x,t.y,t.from??null);if(w){damageBuilding(w,MKB.roundBuilding,'impact');t.life=0;continue;}if(t.y>=groundAt(t.x))t.life=0;}
+ k.tracers=k.tracers.filter(t=>t.life>0&&t.x>=0&&t.x<=worldWidth);
+ const tx=player.x+player.w/2,ty=player.y+player.h*.5;
+ for(const m of k.missiles){if(m.dead)continue;m.life-=dt;const want=Math.atan2(ty-m.y,tx-m.x),now=Math.atan2(m.vy,m.vx);let da=want-now;while(da>Math.PI)da-=2*Math.PI;while(da<-Math.PI)da+=2*Math.PI;
+  const a=now+Math.max(-MKB.missileTurn*dt,Math.min(MKB.missileTurn*dt,da));m.vx=Math.cos(a)*MKB.missileSpeed;m.vy=Math.sin(a)*MKB.missileSpeed;m.x+=m.vx*dt;m.y+=m.vy*dt;
+  m.trail.push([m.x,m.y]);if(m.trail.length>14)m.trail.shift();
+  if(overlaps({x:m.x-6,y:m.y-6,w:12,h:12},player)||(m.life<MKB.missileLife-MKB.missileClimb&&mkWall(buildings,m.x,m.y,m.from??null))||m.y>=groundAt(m.x)||m.life<=0){m.dead=true;mkBoom(r,m.x,m.y,player,buildings,hits);}}
+ k.missiles=k.missiles.filter(m=>!m.dead);for(const b of k.booms)b.t+=dt;k.booms=k.booms.filter(b=>b.t<.5);}
+export function beginMecha(r:Rival,move:Rival['attack'],player:Rect){const k=r.mk!;r.attack=move;r.windup=mkTelegraph(move);if(move==='lob'){k.lockX=player.x+player.w/2;k.lockY=player.y+player.h/2;}}
+function tickMechaBoss(r:Rival,dt:number,player:Rect,worldWidth:number,buildings:Building[],hits:Hit[]){
+ r.clock=(r.clock??0)+dt;const k=r.mk!,pcx=player.x+player.w/2,rc=r.x+r.w/2,toward=pcx>=rc?1:-1,dx=Math.abs(pcx-rc);
+ mkFlight(r,dt,player,worldWidth,buildings,hits);
+ if(r.attack==='lob'&&r.windup>0){k.lockX=pcx;k.lockY=player.y+player.h/2;}
+ // A break: he reloads the payload and the chest cannon comes (unless something's already under way: then as soon as it ends).
+ const frac=r.hp/r.maxHP;if(!k.held&&k.breaks<MKB.breaks.length&&frac<MKB.breaks[k.breaks]&&!k.cannon&&!k.check&&!(r.attack==='beam'&&r.windup>0)){k.breaks++;k.pay=MKB.payload;k.punch=null;k.burst=null;r.stagger=0;r.face=toward;beginMecha(r,'beam',player);}
+ // The cannon: straight along his facing, through everything.
+ const c=k.cannon;if(c){c.t-=dt;const ch=mkChest(r);c.ox=ch.x;c.oy=ch.y;c.len=MKB.cannonRange;const half=MKB.cannonWidth/2,x0=c.dir>0?c.ox:c.ox-c.len,box={x:x0,y:c.oy-half,w:c.len,h:half*2},now=r.clock;
+  const tick=(o:object)=>{if(now-(c.hits.get(o)??-9)<MKB.cannonTick)return false;c.hits.set(o,now);return true;};
+  for(const b of buildings)if(solid(b)&&b.hpNow>0&&partHit(b,box,true)&&tick(b))damageBuilding(b,MKB.cannonBuilding,'impact');
+  if(overlaps(box,player)&&tick(MK_PLAYER))hits.push({damage:MKB.cannonDamage,strength:MKB.cannonKnock,direction:c.dir});
+  if(c.t<=0){k.cannon=null;r.stagger=MKB.cannonRecover;r.cooldown=MKB.cannonRecover+.4;}return;}
+ // The boots: up, a hover with the guns going, down; landed on an empty tank he vents.
+ const f=k.fly;if(f){f.t+=dt;const gy=groundAt(rc)-r.h;
+  if(f.phase==='up'){const q=Math.min(1,f.t/MKB.riseTime);r.y=f.y0-Math.sin(q*Math.PI/2)*MKB.hoverUp;if(q>=1){f.phase='hover';f.t=0;}}
+  else if(f.phase==='hover'){k.fuel=Math.max(0,k.fuel-dt);r.face=toward;r.y=f.y0-MKB.hoverUp+Math.sin(f.t*3)*4;f.gun-=dt;
+   if(r.windup>0){r.windup=Math.max(0,r.windup-dt);if(r.windup===0){if(r.attack==='lob')mkLaunch(r,buildings);else k.burst={n:MKB.rounds,t:0};}}
+   else if(f.gun<=0){f.gun=MKB.airGun;beginMecha(r,k.pay>0&&(r.combo=(r.combo??0)+1)%2===0?'lob':'shotgun',player);}
+   if(k.burst){k.burst.t-=dt;if(k.burst.t<=0){k.burst.t=MKB.roundGap;k.burst.n--;mkGun(r,player,buildings);if(k.burst.n<=0)k.burst=null;}}
+   if(k.fuel<=0){f.phase='down';f.t=0;r.windup=0;k.burst=null;}}
+  else{r.y=Math.min(gy,r.y+MKB.fallSpeed*dt);if(r.y>=gy){r.y=gy;k.fly=null;k.landed++;k.vent=MKB.vent;r.stagger=MKB.vent;r.cooldown=MKB.vent+.3;}}
+  return;}
+ if(k.vent>0){k.vent=Math.max(0,k.vent-dt);r.y=groundAt(r.x+r.w/2)-r.h;return;}
+ if(k.fuel<MKB.fuel&&!k.fly)k.fuel=Math.min(MKB.fuel,k.fuel+dt*MKB.fuel/6);
+ // The check: a short shoulder charge down his lane.
+ const ck=k.check;if(ck){const step=MKB.checkSpeed*dt;let nx=r.x+ck.dir*step;ck.ran+=step;
+  for(const b of buildings){const p=solid(b)&&b.hpNow>0?partHit(b,{x:nx,y:r.y,w:r.w,h:r.h},true):null;if(p){damageBuilding(b,MKB.checkBuilding,'impact');nx=ck.dir>0?p.x-r.w:p.x+p.w;ck.ran=MKB.checkReach;break;}}
+  if(!ck.hit&&overlaps({x:nx,y:r.y,w:r.w,h:r.h},player)){ck.hit=true;hits.push({damage:MKB.checkDamage,strength:MKB.checkKnock,direction:ck.dir});nx=ck.dir>0?player.x-r.w:player.x+player.w;ck.ran=MKB.checkReach;}
+  r.x=Math.max(0,Math.min(worldWidth-r.w,nx));r.y=groundAt(r.x+r.w/2)-r.h;if(ck.ran>=MKB.checkReach){k.check=null;r.stagger=MKB.checkRecover;r.cooldown=MKB.checkRecover+.4;}return;}
+ // The punches on a beat.
+ const pu=k.punch;if(pu){pu.t-=dt;if(pu.t<=0){pu.n--;pu.t=MKB.punchGap;const box={x:r.face>0?r.x+r.w*.5:r.x+r.w*.5-MKB.punchReach,y:r.y,w:MKB.punchReach,h:r.h};
+   if(overlaps(box,player))hits.push({damage:MKB.punchDamage,strength:MKB.punchKnock,direction:r.face});
+   for(const b of buildings){const p=solid(b)&&b.hpNow>0?partHit(b,box,true):null;if(p){damageBuilding(b,MKB.blastBuilding*.5,'impact');break;}}
+   if(pu.n<=0){k.punch=null;r.stagger=MKB.punchRecover;r.cooldown=MKB.punchRecover+MKB.punchCooldown;}}return;}
+ // The minigun burst.
+ if(k.burst){k.burst.t-=dt;if(k.burst.t<=0){k.burst.t=MKB.roundGap;k.burst.n--;mkGun(r,player,buildings);if(k.burst.n<=0){k.burst=null;r.stagger=MKB.gunRecover;r.cooldown=MKB.gunRecover+MKB.gunCooldown;}}return;}
+ if(r.stagger>0)return;
+ if(r.windup>0){r.windup=Math.max(0,r.windup-dt);if(r.windup>0)return;
+  if(r.attack==='combo')k.punch={n:MKB.punches,t:0};
+  else if(r.attack==='stampede')k.check={dir:r.face,ran:0,hit:false};
+  else if(r.attack==='shotgun')k.burst={n:MKB.rounds,t:0};
+  else if(r.attack==='lob'){mkLaunch(r,buildings);r.stagger=.3;r.cooldown=MKB.lockCooldown;}
+  else if(r.attack==='jet'){k.fly={phase:'up',t:0,y0:r.y,gun:.4};}
+  else if(r.attack==='beam'){const ch=mkChest(r);k.cannon={t:MKB.cannonTime,dir:r.face,ox:ch.x,oy:ch.y,len:MKB.cannonRange,hits:new Map()};}
+  return;}
+ // He walks the kaiju down to punching range when there's nothing better to do; he shoulders into buildings rather than through them.
+ if(dx>MKB.punchRange*.8&&(dx>MKB.gunRange||r.cooldown>0)){let nx=r.x+toward*MKB.walk*dt;for(const b of buildings){const p=solid(b)&&b.hpNow>0?partHit(b,{x:nx,y:r.y,w:r.w,h:r.h},true):null;if(p){nx=toward>0?p.x-r.w:p.x+p.w;break;}}
+  if(overlaps({x:nx,y:r.y,w:r.w,h:r.h},player))nx=r.x;r.x=Math.max(0,Math.min(worldWidth-r.w,nx));}
+ r.y=groundAt(r.x+r.w/2)-r.h;
+ if(r.cooldown>0)return;
+ const n=(r.combo??0)+1;r.combo=n;
+ const move:Rival['attack']=dx<=MKB.punchRange+r.w/2?(n%MKB.checkEvery===0?'stampede':'combo'):dx>=MKB.bootsMin&&k.fuel>=MKB.fuel&&n%MKB.bootsEvery===0?'jet':k.pay>0&&n%MKB.lockEvery===0?'lob':dx<=MKB.gunRange?'shotgun':k.pay>0?'lob':'shotgun';
+ r.face=toward;beginMecha(r,move,player);}
