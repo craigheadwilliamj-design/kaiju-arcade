@@ -237,7 +237,7 @@ export type BlockDef={name:string,screens:number,kind:'district'|'stronghold'|'b
  // TYO card 5 (src/config.ts TYO2): Shibuya's scramble crossing (centre and width, world px); the Shinkansen line's bullet train on the elevated line.
  scramble?:{x:number,w:number},shinkansen?:boolean,
  // TYO card 7 (src/config.ts TYO3): Asakusa's Skytree is climbable and its deck a firing platform (the landmark labelled SKYTREE); Ichigaya's floodway [x0, x1] under the road.
- mast?:boolean,floodway?:[number,number],
+ mast?:boolean,floodway?:[number,number],fireworks?:number[],
  // HK card 5 (src/config.ts JUNK, NEON): rafts of moored junks [x0, x1], neon signs over the street [x, height above it].
  junks?:[number,number][],neon?:[number,number][],
  // HK card 6 (src/config.ts PORTAL, FERRY): the Cross-Harbour Tunnel's portal (reinforcements), Star Ferries afloat.
@@ -2021,6 +2021,20 @@ function tyoAsakusa():BlockDef{const G=CONFIG.ground,S=G+46,R=TYO_SUMIDA,W=8*960
  const ground:[number,number][]=[[0,G],[sc(R.water[0]),G],[sc(R.water[0]+50),S+R.depth],[sc(R.water[1]-50),S+R.depth],[sc(R.water[1]),G],[sc(W),G]];
  return {...b,ground,water:[[sc(R.water[0]),sc(R.water[1]),S]],bands:true,bridge:{x0:sc(R.bridge[0]),x1:sc(R.bridge[1]),spans:R.spans},boats:[sc(3500),sc(3900)],
   mast:true,guard:true,police:true,air:[sc(2600),sc(4400),sc(6400)]};}
+// Secret (card 9). The Sumida River Fireworks: the riverbank crowded with food stalls (tarp runs) under strings of paper lanterns, the river with
+// the fireworks barges moored in it (`fireworks`, src/config.ts FIREWORKS: shells burst overhead and hit aircraft; grab a barge's launcher rack and aim
+// them; break a barge and its whole load goes up), more stalls on the far bank. Night, clear. Tier 5 but light: police boats on the river, a couple of
+// helicopters, the city response stopping at the evacuation (`response:1`). Rejoins the route up the river at Asakusa.
+const TYO_FESTIVAL={water:[1900,3700] as [number,number],depth:96,barges:[2250,2800,3350]};
+function tyoFireworks():BlockDef{const G=CONFIG.ground,S=G+46,R=TYO_FESTIVAL,W=5*960;
+ let b=cityLevel('tyo',TYO_SECRET,5,'district',`>150,r,s,_,>3880,s,_`,[],{startStage:3,cap:3,tier:5,secret:true});
+ const run=(id:number,x0:number,n:number,color:string)=>Array.from({length:n},(_,i)=>({x:sc(x0)+i*(TARP.stallW+Math.round(TARP.gap*.62)),w:TARP.stallW,h:TARP.stallH+(i%2?6:0),hp:TARP.hp,value:50,kind:'medium' as const,label:'',color:i%2?color:'#e8d9b0',deco:'mstall',tarp:id}));
+ const stalls=[...run(1,750,4,'#c2402b'),...run(2,1416,3,'#3f5fa6'),...run(3,4180,4,'#c2402b')];
+ b={...b,buildings:[...b.buildings,...stalls]};
+ b=clearClutter(b,[[R.water[0]-40,R.water[1]+40]]);b={...b,street:b.street.filter(x=>x<sc(R.water[0]-80)||x>sc(R.water[1]+60)),cars:b.cars.filter(x=>x<sc(R.water[0]-300)||x>sc(R.water[1]+60))};
+ const ground:[number,number][]=[[0,G],[sc(R.water[0]),G],[sc(R.water[0]+50),S+R.depth],[sc(R.water[1]-50),S+R.depth],[sc(R.water[1]),G],[sc(W),G]];
+ return {...b,ground,water:[[sc(R.water[0]),sc(R.water[1]),S]],bands:true,lanterns:lanternGaps(b),night:true,fireworks:R.barges.map(sc),boats:[sc(2550),sc(3100)],
+  air:[sc(2400),sc(3600)],units:[],response:1,after:TYO_REJOIN,secretId:'sumida',lore:'THE FESTIVAL GOES ON UNDER THE FIREWORKS.',guard:true,police:true};}
 // Level 8 (Act 3). Ichigaya: the road up the hill from the outer moat runs over the floodway (armour comes up its service ramps until a slam or a
 // pound breaks in and the water comes through), then the Defense Ministry compound: the target, with its radio mast and helipad.
 const TYO_FLOODWAY:[number,number]=[3320,4540];
@@ -2097,8 +2111,7 @@ const TYO_LEVELS:BlockDef[]=[
  // 9. Tokyo Tower (boss): Shiba Park, then the foot of the tower. MechaKaiban drops in; the cannon finale.
  tyoTower(),
  // Secret. The Sumida River Fireworks, reached from the Shinkansen line's west exit; rejoins the route up the river at Asakusa.
- {...cityLevel('tyo',TYO_SECRET,5,'district',tyoRep('s,r,s,_',5),[],{startStage:3,cap:3,tier:5,secret:true}),
-  after:TYO_REJOIN,secretId:'sumida',lore:'THE FESTIVAL GOES ON UNDER THE FIREWORKS.',guard:true,police:true},
+ tyoFireworks(),
 ];
 // Rain per level (open question 6, proposed 1, 6 and 9): change TYO_RAIN to move it.
 // The project schedule (card 2, src/config.ts PROJECT): 1 rollout in Act 1 and the secret (the festival goes on), 2 walkers in Act 2, 3 targeting

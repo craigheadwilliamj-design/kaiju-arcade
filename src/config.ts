@@ -1652,3 +1652,17 @@ export const MECHAKAIBAN_BOSS = {hpScale:1.35,walk:66,
  bootsMin:360,bootsEvery:4,hoverUp:190,riseTime:.7,fuel:5,airGun:1.3,fallSpeed:560,vent:2.2,ventVuln:1.4,
  breaks:[.66,.33] as number[],cannonCharge:1.6,cannonTime:1.4,cannonRange:1150,cannonWidth:44,cannonTick:.15,cannonDamage:3,cannonKnock:140,cannonBuilding:40,cannonRecover:1.2,
 };
+// Tokyo's secret, the Sumida River Fireworks (BlockDef `fireworks`: the x of each barge moored in the river). Each barge launches a shell every `every` s
+// (staggered by `stagger` s a barge, the first `first` s in): it climbs at `rise` px/s and bursts after `fuse` s, a ring `radius` px across that hits every
+// aircraft inside for `damage` (and a burst only ever hurts aircraft and the military: never the kaiju, never the crowd). The launcher rack on each barge
+// (`rackW` x `rackH`, mass `rackMass`) can be grabbed by a kaiju standing (or swimming) beside it: held, it fires one of its `rackShells` every `rackEvery` s
+// where he's facing, `rackSpeed` px/s at `rackAngle` degrees up (`rackHigh` with W held), bursting after `rackFuse` s or on the first unit, building or
+// rival it reaches, for `rackDamage` to units in `rackRadius` (`rackBuilding` to a building it bursts on). Empty, it's just a prop to throw. A barge
+// (`bargeW` x `bargeH`, `bargeHP`) takes punches and heavies; broken, its whole load (`load` shells, `loadSpread` s apart) goes up at once, then it
+// sinks: `breakPoints` and `breakHeat`. `points` a shell for each aircraft it brings down is the military's ordinary bounty (the shells count as his).
+export const FIREWORKS = {
+ first:3,every:4.5,stagger:1.2,rise:420,fuse:.8,radius:120,damage:40,
+ rackW:44,rackH:30,rackMass:1.4,rackShells:16,rackEvery:.45,rackSpeed:620,rackAngle:8,rackHigh:58,rackFuse:1.1,rackDamage:34,rackRadius:80,rackBuilding:30,
+ bargeW:220,bargeH:26,bargeHP:240,load:9,loadSpread:.12,breakPoints:2500,breakHeat:12,
+ colors:['#ff5f7e','#ffd166','#7ee8fa','#c3a6ff','#a6ff9e','#ffffff'],
+};

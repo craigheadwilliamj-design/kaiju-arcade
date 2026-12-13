@@ -1,11 +1,11 @@
 import {groundAt,streetAt,waterAt} from './terrain.ts';
-import {CONFIG as C,VEHICLES as V,UNIT_CONFIG as U,BUILDING_PRESETS as BP,FEEL as F,BULL,PARADE,CONEY,NYC2,FLAG,STONE,XOCHI} from './config.ts';
+import {CONFIG as C,VEHICLES as V,UNIT_CONFIG as U,BUILDING_PRESETS as BP,FEEL as F,BULL,PARADE,CONEY,NYC2,FLAG,STONE,XOCHI,FIREWORKS} from './config.ts';
 
 // Civilian vehicles: parked cars, passing traffic, and anything the kaiju punts, carries or throws.
 // Positions are world space with y as the top edge (resting on the street means y = ground - h). Lanes only change
 // where a grounded vehicle is drawn (lane 0 behind the kaiju's feet, lane 1 in front); gameplay collision is x/y only.
 // Civilian traffic kinds, plus props the kaiju can lift: captured military vehicles and small structures.
-export type VehicleKind='car'|'van'|'bus'|'patrol'|'apc'|'tank'|'artillery'|'stand'|'barrier'|'lamp'|'building'|'train'|'boat'|'tram'|'cablecar'|'firetruck'|'gunboat'|'destroyer'|'bull'|'ball'|'carriage'|'tether'|'wheel'|'coaster'|'pole'|'stone'|'trajinera'|'cannon'|'walker';
+export type VehicleKind='car'|'van'|'bus'|'patrol'|'apc'|'tank'|'artillery'|'stand'|'barrier'|'lamp'|'building'|'train'|'boat'|'tram'|'cablecar'|'firetruck'|'gunboat'|'destroyer'|'bull'|'ball'|'carriage'|'tether'|'wheel'|'coaster'|'pole'|'stone'|'trajinera'|'cannon'|'walker'|'rack';
 export type VehicleState='parked'|'driving'|'held'|'flying'|'wreck'|'flat'|'rolling'|'cable';
 export type Vehicle={id:number,kind:VehicleKind,x:number,y:number,w:number,h:number,vx:number,vy:number,angle:number,spin:number,
  state:VehicleState,color:string,lane:0|1,dir:number,speed:number,cruise:number,panic:0|1|2,rewarded:boolean,traffic:boolean,
@@ -33,6 +33,8 @@ export const VEHICLE_SPECS={
  cannon:{w:U.cannon.w,h:U.cannon.h,mass:U.cannon.mass,points:0},
  // Tokyo card 2: a prototype walker, grabbed (Stage 2 and up) or wrecked.
  walker:{w:U.walker.w,h:U.walker.h,mass:U.walker.mass,points:0},
+ // Tokyo's secret: a fireworks barge's launcher rack, lifted off its deck.
+ rack:{w:FIREWORKS.rackW,h:FIREWORKS.rackH,mass:FIREWORKS.rackMass,points:0},
  boat:{w:U.boat.w,h:U.boat.h,mass:U.boat.mass,points:0},
  gunboat:{w:U.gunboat.w,h:U.gunboat.h,mass:U.gunboat.mass,points:0},
  destroyer:{w:U.destroyer.w,h:U.destroyer.h,mass:U.destroyer.mass,points:0},
