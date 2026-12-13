@@ -230,6 +230,8 @@ export const BUILDING_PRESETS={
  F:{w:92,h:70,hp:160,value:150,kind:'tiny'},
  // Armory (city systems): a solid castle-style drill hall; destroying it cuts off reinforcements from its side for a while.
  K:{w:124,h:100,hp:380,value:260,kind:'medium'},
+ // Munitions depot (MECHA.depot*; docs/MECHAKAIBAN_KIT.md): a low ammunition bunker. Not placed on any level yet (the stronghold rework places them).
+ D:{w:88,h:56,hp:140,value:260,kind:'tiny'},
  // San Francisco Act 1: w = a low arched pier shed, r = a low-rise brick row house, d = a department store.
  w:{w:190,h:96,hp:200,value:150,kind:'medium'},
  r:{w:96,h:128,hp:170,value:130,kind:'medium'},
@@ -1501,3 +1503,29 @@ export const BUNS = {w:62,h:300,hp:60,value:400,count:14,spill:300,spread:120,gr
 // at most `cap` at once. Each is `w` wide with its deck `deck` above the street, has `hp`, and carries `crew` units of `rider`. The kaiju can ride one
 // (any stage: it's a flatbed); boarding one pitches its crew off (`pitch` damage, stunned).
 export const PIU_SIK = {speed:55,every:13,first:3,cap:2,w:170,deck:66,hp:140,crew:2,rider:'police',pitch:25,stun:1.6,colors:['#d9443a','#e5b52e','#2f8fbf','#cf4f9a']};
+
+// MechaKaiban (docs/MECHAKAIBAN_KIT.md; src/game.ts, the MechaKaiban block). Free Play only for now, on a placeholder silhouette.
+// Light: the shared combo, with thruster bursts on each punch (cosmetic). Heavy, the Thruster Stampede: the shared heavy charge braces
+// him (nothing staggers him while it builds), and the release shoulder-checks forward `checkReach` px (from no charge to full, times the
+// stage scale) at `checkSpeed`, hitting everything in front once (buildings x`checkBuilding`); a solid wall stops him.
+// Ranged: a press shorter than `tapTime` is a minigun burst: `burstRounds` tracer rounds `roundGap` s apart, each `roundDamage` x the
+// ranged damage (buildings x`roundBuilding`, aircraft x`roundAir`), from a belt of `belt` rounds that starts full every block. Held
+// longer, the missile lock: a reticle on the nearest enemy in front, A/D step it through the enemies on screen, and it fills over
+// `lockTime`. Release fires one of `payload` missiles (per block): homing if the lock filled, unguided (off along his facing, `unguidedSpread`
+// degrees of scatter) if not. A missile pops up out of the pod at `launch`, speeds up to `missileSpeed`, turns at `turn` rad/s, and
+// explodes on the first thing it meets (or the street, or after `missileLife` s): `blastDamage` inside `blastRadius` (x sqrt(stage
+// scale)), buildings x`blastBuilding`. Boots: Space held `bootDelay` s (from a jump, or pressed in the air) fires them: thrust `thrust`
+// px/s2 up to a climb of `rise` px/s, for `fuel` s of fuel that recharges (`refill` s from empty to full) whenever he isn't flying.
+// Flying he has Ranged only. Ultimate, the Chest Beam Cannon: `cannonCharge` s of charge, then a beam `cannonWidth` px thick (x sqrt
+// scale) straight across the view along his facing, through every building, ticking `cannonDamage` every `cannonTick` (buildings
+// x`cannonBuilding`) for the rest of the Ultimate. Munitions depots (role 'munitions', building key 'D'): destroyed by him, they
+// reload `reload` of the payload and the belt; for anyone else they cook off, `cookPops` blasts `cookGap` s apart of `cookDamage`
+// inside `cookRadius` around the depot.
+export const MECHA = {tapTime:.18,
+ checkReach:[70,190] as [number,number],checkSpeed:820,checkDamage:1.1,checkBuilding:1.3,checkKnock:1.2,
+ belt:120,burstRounds:8,roundGap:.045,roundDamage:.24,roundBuilding:.25,roundAir:1.4,roundSpeed:1250,roundLife:.6,roundSpread:2.2,roundKnock:12,
+ payload:4,lockTime:.55,launch:260,missileSpeed:720,accel:1400,turn:5,missileLife:3,unguidedSpread:9,missileHit:20,blastDamage:70,blastRadius:90,blastBuilding:1.1,
+ bootDelay:.18,fuel:6,refill:3,thrust:2300,rise:240,
+ cannonCharge:.7,cannonWidth:54,cannonDamage:34,cannonTick:.12,cannonBuilding:1.6,
+ reload:.5,cookPops:4,cookGap:.4,cookDamage:45,cookRadius:120,
+};

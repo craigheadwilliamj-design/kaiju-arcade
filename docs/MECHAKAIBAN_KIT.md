@@ -1,6 +1,6 @@
 # MechaKaiban — kit design
 
-Status: **design in progress; nothing built, no art.** He's Tokyo's final boss (`docs/TYO_REWORK.md`) and, for now, a Free Play rival once Tokyo is conquered. He'll be playable eventually: this is the player kit, and his boss kit (`MECHAKAIBAN_BOSS`) is this kit turned on the kaiju, the way every other boss's is. Numbers, when they come, are provisional starting points in `src/config.ts` style; tune them in play.
+Status: **player kit built on a placeholder silhouette, Free Play only** (`tests/mechakaiban.test.ts`; numbers in `MECHA`, `src/config.ts`, provisional — tune in play). Munitions depots exist as building key `D` but no level places one yet. Still to come: art, a drawn swim wake, his boss kit (`MECHAKAIBAN_BOSS`, this kit turned on the kaiju; as a rival he uses the shared moveset for now), and his Tokyo finale. He's Tokyo's final boss (`docs/TYO_REWORK.md`) and will be playable eventually.
 
 ## Identity (from the designer)
 

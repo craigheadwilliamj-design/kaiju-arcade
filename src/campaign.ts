@@ -1,5 +1,8 @@
 import {CITIES,LEVELS,cityIndexOf} from './levels.ts';
 export const KAIJU=['Mogurodon','Tlézcatl','Belial','Kaiban','Myrmex','Sargathoth','Atomotitan'];
+// Kaiju offered in Free Play only, as player or rival, before they join the roster (no campaign, unlock, record, ending or gallery entry).
+// MechaKaiban (docs/MECHAKAIBAN_KIT.md): playable later; for now his kit runs here on a placeholder silhouette.
+export const FREE_PLAY_ONLY=['MechaKaiban'];
 // The campaign route: city ids in order. Each city's final boss is (in the redesign) the next city's kaiju.
 export const CAMPAIGN=['sfo','nyc','mex','par','syd','hkg','tyo'];
 // v3 (route shuffle): Sydney joins the route after Paris, so every checkpoint position from 4 up moves. v2 saves are migrated at boot
