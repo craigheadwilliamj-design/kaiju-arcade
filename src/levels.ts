@@ -1983,18 +1983,21 @@ const TYO_CLASSIC:BlockDef[]=[
 // Placeholder answers to the plan's open questions, kept in one place each so they are easy to change: rain on TYO_RAIN's levels (question 6),
 // the boss arena at the foot of Tokyo Tower (5), the Sumida fireworks secret (7), the Shimbashi riot-police depot as the Act 1 stronghold (8);
 // the Imperial Palace and Yasukuni are on no level (9).
-const TYO_ROW='h,m,s,_,l,h,_,m,x,_',TYO_TALL='l,x,h,_,n,l,_,h,m,_',TYO_LOW='s,m,s,_';
+// Act 1 is police only (tier 1: the plan's 1/2/2 put army squads on Shimbashi and Akihabara, where a Stage 1 Atomotitan at difficulty 4 went
+// down; see the plan's card 1 notes). Act 1 is also mostly low-rise: at Stage 1 nearly everything taller than a small block is quake-proof (TWISTS.quakeHeight) and takes half of
+// every blow, so a Stage 1 kaiju in a canyon of towers is pinned under the guns (card 4 lays the real levels out; see the plan's card 1 notes).
+const TYO_ROW='h,m,s,_,l,h,_,m,x,_',TYO_TALL='l,x,h,_,n,l,_,h,m,_',TYO_LOW='s,m,s,_',TYO_BAY='s,r,s,t,_',TYO_ARCH='r,s,r,_,s,r,_';
 const tyoRep=(unit:string,n:number)=>Array(n).fill(unit).join(',');
 export const TYO_RAIN=['Odaiba','The Shinkansen line','Tokyo Tower'];
 const TYO_SECRET='Sumida River Fireworks',TYO_REJOIN='Asakusa and the Sumida';
 const TYO_LEVELS:BlockDef[]=[
  // 1. Act 1 (Stage 1, cap 1). Odaiba: ashore from the bay under the Rainbow Bridge (card 4 puts the start in the water and the flood gates in the sea wall).
- {...cityLevel('tyo','Odaiba',7,'district',tyoRep(TYO_LOW,6),[],{startStage:1,cap:1,tier:1}),police:true},
+ {...cityLevel('tyo','Odaiba',7,'district',tyoRep(TYO_BAY,6),[],{startStage:1,cap:1,tier:1}),police:true},
  // 2. Shimbashi: the railway arches; the riot police hold a bus depot (art 'command' until card 4's 'kidotai').
- {...cityLevel('tyo','Shimbashi',7,'stronghold',tyoRep(TYO_ROW,4),[],{startStage:1,cap:1,tier:2},{target:4000}),
-  target:{x:sc(4000),label:'RIOT POLICE DEPOT',art:'command'},police:true,air:[sc(3000)]},
+ {...cityLevel('tyo','Shimbashi',7,'stronghold',tyoRep(TYO_ARCH,4),[],{startStage:1,cap:1,tier:1},{target:4000}),
+  target:{x:sc(4000),label:'RIOT POLICE DEPOT',art:'command'},police:true},
  // 3. Akihabara: Electric Town; the crystal grown up through an arcade lifts the cap to 2.
- {...cityLevel('tyo','Akihabara',7,'district',`${TYO_ROW},${tyoRep(TYO_LOW,4)}`,[],{startStage:1,cap:1,capLift:2,tier:2}),crystal:sc(3900),guard:true,police:true,air:[sc(3000)]},
+ {...cityLevel('tyo','Akihabara',7,'district',`${TYO_ARCH},${tyoRep(TYO_BAY,4)}`,[],{startStage:1,cap:1,capLift:2,tier:1}),crystal:sc(2400),guard:true,police:true},
  // 4. Act 2 (Stage 2, cap 2). Shibuya: the scramble crossing under the giant screens.
  {...cityLevel('tyo','Shibuya',7,'district',tyoRep(TYO_ROW,5),[],{startStage:2,cap:2,tier:2}),guard:true,police:true,air:[sc(2400),sc(4800)]},
  // 5. Shinjuku: the army's command post in the Metropolitan Government Building (art 'command' until card 5's 'tocho').

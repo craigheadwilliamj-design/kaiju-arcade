@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';import {writeFile} from 'node:fs/promises';
 import {bootGame} from './helpers/game-harness.ts';import {MILITARY as M,COMBAT as B,CONFIG as C,EIFFEL as EF} from '../src/config.ts';
 import {CHECKPOINT_KEY,PERMANENT_KEY,CAMPAIGN,campaignCityIndex,routeLevels} from '../src/campaign.ts';import {cityIndexOf,LEVELS} from '../src/levels.ts';import {NAVAL_UNITS} from '../src/military.ts';
-const h=await bootGame(.75),rows:any[]=[],peaks:Record<string,number>={};let polls=0,landingProbe=false,cityStart=0,peakStage=1,evolutions:Record<string,number>={};
+const h=await bootGame(.75),rows:any[]=[],peaks:Record<string,number>={};let beamReady=0,polls=0,landingProbe=false,cityStart=0,peakStage=1,evolutions:Record<string,number>={};
 const check=(s:any)=>{assert.ok(Number.isFinite(s.x)&&Number.isFinite(s.y)&&Number.isFinite(s.hp)&&Number.isFinite(s.score));assert.ok(s.x>=-.001&&s.x+s.width<=s.worldWidth+.001);assert.ok(s.hp>=0&&s.hp<=100);for(const [k,v] of Object.entries(s.entityCounts))peaks[k]=Math.max(peaks[k]||0,Number(v));// Police boats are stationed on the water and sit outside the squad cap (src/military.ts fielded()); everything else is under it.
  // Naval units (police boats, Bay Bridge's warships) are outside the cap, as in the game (NAVAL_UNITS in src/military.ts).
  {const n=s.entityCounts.units-s.military.filter((u:any)=>NAVAL_UNITS.has(u.type)).length,cap=M.caps[s.militaryTier-1];if(n>cap)assert.fail(`military cap: ${s.cityCode} block ${s.blockIndex+1}, tier ${s.militaryTier}, ${n} units over ${cap}: ${JSON.stringify(s.military.reduce((o:any,u:any)=>(o[u.type+(u.hp>0?'':'(dead)')]=(o[u.type+(u.hp>0?'':'(dead)')]||0)+1,o),{}))} swarm ${s.swarmState}`);}assert.ok(s.entityCounts.enemyShots<=M.projectileCap);assert.ok(s.entityCounts.wrecks<=M.wreckCap);assert.ok(s.shards<=B.shardCap);assert.ok(s.particleCount<=C.particleCap);};
@@ -91,11 +91,18 @@ function fightBlock(){
   if(ef&&s.finaleState?.woke&&s.grounded&&s.rivalState&&!s.rivalState.retreating){const rv=s.rivalState,feet=s.y+s.height,dx=rv.x+rv.w/2-(s.x+s.width/2);
    if(rv.y+rv.h>feet+150&&Math.abs(dx)>8){h.up('KeyA');h.up('KeyD');h.down(dx>0?'KeyD':'KeyA');h.step(6);continue;}}
   // Belial (forced in Paris) has no Heavy that reaches the sky, and at Stage 1 a helicopter overhead kills him. With one within reach he
-  // jumps to its altitude and swipes it (a jumping light attack), instead of walking on under its rockets. Only Belial: every other
-  // city's run is unchanged.
-  const heli=s.activeKaiju==='Belial'?s.military.filter((u:any)=>u.hp>0&&['helicopter','jet','bomber'].includes(u.type)).map((u:any)=>({u,d:u.x+u.w/2-px})).filter((o:any)=>Math.abs(o.d)<260).sort((x:any,y:any)=>Math.abs(x.d)-Math.abs(y.d))[0]:null;
+  // jumps to its altitude and swipes it (a jumping light attack), instead of walking on under its rockets. Atomotitan (forced in Tokyo, a
+  // Stage 1 there since the Tokyo scaffold) does the same. Only those two: every other city's run is unchanged.
+  const heli=s.activeKaiju==='Belial'||s.activeKaiju==='Atomotitan'?s.military.filter((u:any)=>u.hp>0&&['helicopter','jet','bomber'].includes(u.type)).map((u:any)=>({u,d:u.x+u.w/2-px})).filter((o:any)=>Math.abs(o.d)<260).sort((x:any,y:any)=>Math.abs(x.d)-Math.abs(y.d))[0]:null;
   if(heli&&s.grounded&&s.canAct&&s.cooldown<=0){const f=Math.sign(heli.d)||1;h.up('KeyA');h.up('KeyD');if(s.face!==f){h.down(f>0?'KeyD':'KeyA');h.step();h.up('KeyA');h.up('KeyD');}
    h.tap('Space');h.step(14);h.tap('KeyJ');h.step(20);continue;}
+  // Atomotitan (forced in Tokyo) at Stage 1 meets the city's full squads (difficulty 4) and goes down under them swinging. With three or more
+  // ground troops in the street ahead and no building in between, he charges the Fission Beam (hold L) and rakes the street with it instead.
+  // Only Atomotitan: every other city's run is unchanged.
+  if(s.activeKaiju==='Atomotitan'&&s.grounded&&s.canAct&&!s.swimming&&h.frames()>=beamReady){const pick=(f:number)=>{const edge=f>0?s.x+s.width:s.x,wall=s.buildings.filter((b:any)=>b.hp>0&&b.kind!=='tiny'&&(f>0?b.x>=edge:b.x+b.w<=edge)).map((b:any)=>f>0?b.x-edge:edge-(b.x+b.w)).sort((a:number,b:number)=>a-b)[0]??Infinity;
+    return s.military.filter((u:any)=>u.hp>0&&u.y>370&&['soldier','police','patrol','apc','tank'].includes(u.type)).map((u:any)=>(u.x+u.w/2-edge)*f).filter((d:number)=>d>0&&d<Math.min(460,wall)).length;};
+   const f=pick(1)>=pick(-1)?1:-1;if(pick(f)>=3){h.up('KeyA');h.up('KeyD');if(s.face!==f){h.down(f>0?'KeyD':'KeyA');h.step();h.up('KeyA');h.up('KeyD');}
+    h.down('KeyL');h.step(60);h.up('KeyL');h.step(40);beamReady=h.frames()+60*3;continue;}}
   let direction=goal>s.x+2?1:goal<s.x-2?-1:0;
   h.up('KeyA');h.up('KeyD');if(direction)h.down(direction>0?'KeyD':'KeyA');
   // Fight close ground reinforcements on either flank, then resume the objective.
@@ -104,8 +111,9 @@ function fightBlock(){
   if(threat)facing=Math.sign(threat.x+threat.w/2-px)||1;
   if(s.canAct&&s.cooldown<=0){
    if(s.face!==facing){h.up('KeyA');h.up('KeyD');h.down(facing>0?'KeyD':'KeyA');h.step();h.up('KeyA');h.up('KeyD');}
-   // Swimming (HKG card 2) refuses a Heavy: swing light from the water.
-   h.tap(s.swimming?'KeyJ':'KeyK');
+   // Swimming (HKG card 2) refuses a Heavy: swing light from the water. Atomotitan (Tokyo) fights troops up close with the light combo: his
+   // tapped Heavy is a stubby uncharged tail swing, and at Stage 1 against Tokyo's squads he loses the trade.
+   h.tap(s.swimming||(s.activeKaiju==='Atomotitan'&&threat)?'KeyJ':'KeyK');
   }
   h.step(6);
   const after=h.state();if(Math.abs(after.x-lastX)<.1)stuck++;else stuck=0;lastX=after.x;

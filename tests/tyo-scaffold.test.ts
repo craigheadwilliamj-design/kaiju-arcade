@@ -7,9 +7,9 @@ import {CAMPAIGN,PERMANENT_KEY,emptyPermanent,newRun,restartCity,latchBlock,next
 import {validFreePlay,ENDINGS,canViewEnding,endingFor,rosterInfo,ROSTER} from '../src/presentation.ts';
 import {bootCampaign,bootGame} from './helpers/game-harness.ts';
 const TYO=cityIndexOf('tyo'),levels=LEVELS[TYO],at=(name:string)=>levels.findIndex(b=>b.name===name);
-// name, screens, kind, startStage, cap, capLift, tier: the plan's Levels table.
+// name, screens, kind, startStage, cap, capLift, tier: the plan's Levels table, except Act 1's tiers (1/1/1 for now, not 1/2/2: card 1 notes).
 const PLAN:[string,number,string,number,number,number|undefined,number][]=[
- ['Odaiba',7,'district',1,1,undefined,1],['Shimbashi',7,'stronghold',1,1,undefined,2],['Akihabara',7,'district',1,1,2,2],
+ ['Odaiba',7,'district',1,1,undefined,1],['Shimbashi',7,'stronghold',1,1,undefined,1],['Akihabara',7,'district',1,1,2,1],
  ['Shibuya',7,'district',2,2,undefined,2],['Shinjuku',8,'stronghold',2,2,undefined,3],['The Shinkansen line',10,'district',2,2,3,3],
  ['Asakusa and the Sumida',8,'district',3,3,undefined,4],['Ichigaya',8,'stronghold',3,3,undefined,4],['Tokyo Tower',6,'boss',3,3,undefined,5]];
 const ASAKUSA='Asakusa and the Sumida',LINE='The Shinkansen line',SECRET='Sumida River Fireworks';
