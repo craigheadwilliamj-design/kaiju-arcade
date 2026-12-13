@@ -1322,6 +1322,16 @@ export function holdPoint(name:string,anim:string,t:number,stage?:number,key:'ho
  const c=cell(a.src)!,fw=c.w/a.frames,k=s.width/(256*(a.scale??1)),f=spriteFrame(name,t,anim,stage);
  const p=(typeof a[key][0]==='number'?a[key]:(a[key] as number[][])[f]) as number[];
  return [(p[0]-anchorAt(a,f,fw))*k,-(c.h-1-p[1])*k];}
+// How tall the art of a strip's first frame stands above the feet, in the units drawSprite draws in (multiply by the draw size):
+// the top of its opaque pixels, not the frame's empty headroom. Null until the strip has loaded, or where there is no DOM. Cached.
+const artTall=new Map<string,number>();
+export function artHeight(name:string,anim='idle',stage?:number):number|null{
+ const p0=pick(name,anim,stage);if(!p0||typeof document==='undefined')return null;const {f:s,a}=p0,c=cell(a.src);if(!c)return null;
+ const key=`${a.src}`;if(artTall.has(key))return artTall.get(key)!;
+ const fw=Math.round(c.w/a.frames),cv=document.createElement('canvas');cv.width=fw;cv.height=c.h;const g=cv.getContext('2d',{willReadFrequently:true});if(!g)return null;
+ g.drawImage(c.img,c.x,c.y,fw,c.h,0,0,fw,c.h);const d=g.getImageData(0,0,fw,c.h).data;let top=c.h;
+ for(let i=3;i<d.length;i+=4)if(d[i]>0){top=Math.floor((i>>2)/fw);break;}
+ const h=(c.h-top)*s.width/(256*(a.scale??1));artTall.set(key,h);return h;}
 // Any point of a frame (frame px) as an offset from the feet, like holdPoint; for effects that come off fixed spots of the art.
 export function framePoint(name:string,anim:string,t:number,stage:number|undefined,p:[number,number]):[number,number]|null{
  const p0=pick(name,anim,stage),s=p0?.f,a=p0?.a;if(!s||!a||a!==s.anims[anim])return null;
