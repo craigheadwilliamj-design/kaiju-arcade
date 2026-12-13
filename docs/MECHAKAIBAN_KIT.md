@@ -5,7 +5,7 @@ Status: **design in progress; nothing built, no art.** He's Tokyo's final boss (
 ## Identity (from the designer)
 
 - **The brief:** the military's own kaiju, a war machine built in Kaiban's shape. A gorilla brawler with an arsenal bolted on: he fights with his fists like Kaiban, and carries miniguns, missiles, rocket boots and a chest beam cannon.
-- **Play pattern: brawl, gun, lock, fly.** Melee is normal. The guns live on the Ranged button (tap for the miniguns, hold for a missile lock). The missiles are a payload of 4 per block, so they're the thing you save. The boots give him flight on a fuel gauge.
+- **Play pattern: brawl, gun, lock, fly.** Melee is normal: punches, and a thruster-boosted shoulder check for the Heavy. The guns live on the Ranged button (tap for the miniguns, hold for a missile lock). The missiles are a payload of 4 per block, so they're the thing you save. The boots give him flight on a fuel gauge.
 - **Campaign:** Tokyo final boss (`tyo`, the Tokyo Tower arena). Not in `ROSTER`/`KAIJU` yet: a rival-only identity until his player kit is built and he's promoted.
 
 ## Moveset (designer calls in bold; the rest is proposed)
@@ -13,7 +13,7 @@ Status: **design in progress; nothing built, no art.** He's Tokyo's final boss (
 | Input | Move | Notes |
 |---|---|---|
 | Light (combo) | Hydraulic punches | **Normal melee.** Proposed: Kaiban's overhead gorilla punching, in steel: two hammer punches and a two-fisted overhead smash to finish. Heavier and slower than Kaiban's, sparks and pistons on impact. |
-| Heavy (hold) | Piston haymaker (proposed) | **Normal melee.** Proposed: he winds the arm back while the piston compresses (super armour while charging), then the punch lands with a hiss of venting steam. More charge = more damage, reach and knockback. |
+| Heavy (hold) | **Thruster Stampede** | A short rocket-boosted shoulder check. **He holds back while the back and boot thrusters build up thrust, then shoulder-checks forward a short range**: well short of Kaiban's Stampede Ultimate (`stampedeReach`). Proposed: super armour while building, more thrust = more damage, knockback and a little more distance (capped short), and buildings in the path take the hit like a barge. Released early it's a stubby shove. |
 | Ranged, tap | **Miniguns** | The arm guns fire a burst. Proposed: a stream of rounds along his facing, quick to come out, low damage per round. Shreds troops, cars and aircraft; chips at buildings without bringing them down. Stops at the first building (proposed). |
 | Ranged, hold | **Missile lock** | Hold to lock a target, release to fire one missile at it. Proposed: holding sweeps a reticle out ahead of him onto the nearest target in front (unit, vehicle, aircraft or building; W/S tilt the search up or down, as the Fission Beam aims), and a missile only fires once the lock completes; releasing early fires the minigun instead. The missile flies up out of the shoulder pod and homes on the lock. Big hit, splash damage, sets fires; the missile is his building-breaker. |
 | Missile payload | **4 per block** | He starts every block with 4 missiles and never gets more in it. Proposed: shown as 4 pips on the pod (drawn on the sprite, like Atomotitan's plates) and in the HUD. With the pod empty, holding Ranged just fires the miniguns. |
@@ -32,7 +32,7 @@ Status: **design in progress; nothing built, no art.** He's Tokyo's final boss (
 3. **The payload.** 4 per block is settled. Is there any way to restock in a block (an ammo crate, a military depot, destroying an artillery piece), or is 4 the whole budget?
 4. **The boots.** How long does a full tank last? Can he fight in the air, and with which moves? Does the fuel refill on the ground on its own, or from something?
 5. **The cannon.** Does it really cut through every building across the screen, or stop at the first one? Planted only, or can he fire it from the air?
-6. **The missing slots.** Heavy, pound, dive, grab and climb above are proposals. Keep, change or cut?
+6. **The missing slots.** Pound, dive, grab and climb above are proposals. Keep, change or cut?
 7. **Stages.** Three forms like everyone else (with the boots, missiles or cannon coming online by stage?), or one machine that upgrades?
 8. **Water.** He's steel: does he sink and walk the bottom like Sargathoth, swim, or fly over it?
 9. **Ratings, colour and ending title.** Damage / Speed / Resistance / Range, his accent colour (gunmetal with crystal magenta from the reactor?), and his ending title.
@@ -42,7 +42,7 @@ Status: **design in progress; nothing built, no art.** He's Tokyo's final boss (
 
 The boss kit is this kit turned on the kaiju (`docs/TYO_REWORK.md` level 9):
 
-- **Up close:** the punch combo and the haymaker.
+- **Up close:** the punch combo and the Thruster Stampede: he sets his feet, the thrusters roar up (the telegraph), and he shoulder-checks a short way forward. Getting out of that short lane, or hitting him while he builds thrust, is the answer.
 - **Mid range:** minigun bursts that chew through the kaiju's cover over time.
 - **Missile locks:** a visible reticle settles on the kaiju (the telegraph), then the missile comes. The boss has the same 4-missile payload, reloaded at each break. Atomotitan's Fission Beam can shoot a missile down.
 - **Rocket boots:** he takes off to reposition and fire from the air, the way Myrmex holds a post, until his fuel runs out and he has to land. Landed with an empty tank is the opening.
