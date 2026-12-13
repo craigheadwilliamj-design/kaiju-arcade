@@ -18,21 +18,21 @@ Status: **design in progress; nothing built, no art.** He's Tokyo's final boss (
 | Ranged, hold | **Missile lock** | Hold to lock a target, release to fire one missile at it. Proposed: holding sweeps a reticle out ahead of him onto the nearest target in front (unit, vehicle, aircraft or building; W/S tilt the search up or down, as the Fission Beam aims), and a missile only fires once the lock completes; releasing early fires the minigun instead. The missile flies up out of the shoulder pod and homes on the lock. Big hit, splash damage, sets fires; the missile is his building-breaker. |
 | Missile payload | **4 per block** | He starts every block with 4 missiles and never gets more in it. Proposed: shown as 4 pips on the pod (drawn on the sprite, like Atomotitan's plates) and in the HUD. With the pod empty, holding Ranged just fires the miniguns. |
 | Jump | **Jump** | A normal jump. |
-| Jump, hold | **Rocket boots** | Holding Jump fires the boots and he flies, burning a fuel gauge. Proposed: thrust up while held, A/D steer, he falls when released or empty, and fuel refills while he stands on anything. Light and Ranged work in the air (proposed: the punches become a swing at whatever is in reach). The gauge is a HUD bar. |
+| Jump, hold | **Rocket boots** | Holding Jump fires the boots and he flies, burning a fuel gauge. Proposed: thrust up while held, A/D steer, he falls when released or empty, and fuel refills while he stands on anything. **In flight he has Ranged only** (tap for the miniguns, hold for a missile lock); Light, Heavy and grab do nothing until he lands. The gauge is a HUD bar. A plain jump (tapped, no boots) keeps the dive. |
 | Ultimate | **Chest beam cannon** | The chest plates open and the reactor fires a massive Fission Beam straight across the screen. Proposed: planted (or hovering, if fired in the air), a short charge with the reactor glowing, then the beam runs the full width of the view along his facing and, unlike the Fission Beam, doesn't stop at buildings: it cuts through everything in its line. Crystal magenta, the same energy as Atomotitan's beam. |
-| Crouch + light (pound) | Boots-down slam (proposed) | He jumps a little way on the boots and drops onto both fists. |
-| Dive | Rocket dive (proposed) | The boots fire downward: he drives fists-first into the street. |
-| Grab / carry / throw | Hands (proposed) | Kaiban-style: two-handed grab, overhead carry, throw. |
-| Climb | Proposed: no climbing | He flies instead. W on a wall does nothing, or he hovers up it on the boots? |
+| Crouch + light (pound) | **Boots-down slam** (approved) | He jumps a little way on the boots and drops onto both fists. |
+| Dive | **Rocket dive** (approved) | The boots fire downward: he drives fists-first into the street. |
+| Grab / carry / throw | **Hands** (approved) | Kaiban-style: two-handed grab, overhead carry, throw. |
+| Climb | **Climbs** (approved) | The normal climb: grab, W up / S down, hang, jump off, mantle, the wall punch. The boots are a second way up, not a replacement. |
 
 ## Open questions
 
 1. **The minigun.** Hitscan stream or visible tracer rounds? Stops at the first building or chews through thin cover? Does it overheat if held (tapping repeatedly), or is it free?
 2. **The lock.** What can it lock (the nearest target in front, or a chosen one)? Does releasing before the lock finishes fire the minigun, fire the missile unguided, or cancel? Can he lock more than one target and fire them together, or always one missile per hold?
 3. **The payload.** 4 per block is settled. Is there any way to restock in a block (an ammo crate, a military depot, destroying an artillery piece), or is 4 the whole budget?
-4. **The boots.** How long does a full tank last? Can he fight in the air, and with which moves? Does the fuel refill on the ground on its own, or from something?
+4. **The boots.** How long does a full tank last? (In the air: Ranged only, settled.) Does the fuel refill on the ground on its own, or from something?
 5. **The cannon.** Does it really cut through every building across the screen, or stop at the first one? Planted only, or can he fire it from the air?
-6. **The missing slots.** Pound, dive, grab and climb above are proposals. Keep, change or cut?
+6. **The other slots (settled).** Pound, dive and grab as proposed; he climbs normally.
 7. **Stages.** Three forms like everyone else (with the boots, missiles or cannon coming online by stage?), or one machine that upgrades?
 8. **Water.** He's steel: does he sink and walk the bottom like Sargathoth, swim, or fly over it?
 9. **Ratings, colour and ending title.** Damage / Speed / Resistance / Range, his accent colour (gunmetal with crystal magenta from the reactor?), and his ending title.
