@@ -54,6 +54,18 @@ test('Atomotitan Fission Beam: hits the building ahead and stops at its wall; W/
  }finally{h.release();h.cleanup();}
 });
 
+test('Atomotitan Fission Beam: in open air it runs off the screen instead of stopping in mid-air',async()=>{
+ const h=await atomoCity();
+ try{h.step(30);
+  h.state().buildings.forEach((_:any,i:number)=>h.test().hitBuilding(i,1e6));h.step(240);
+  assert.ok(h.state().buildingHP.every((v:number)=>v<=0),'the block is flattened: nothing for the beam to stop on');
+  h.down('KeyL');h.step(Math.round(B.beamChargeTime*60)+2);h.up('KeyL');until(h,()=>h.state().jet==='on',60);
+  h.down('KeyW');h.step(30);h.up('KeyW');
+  const s=h.state(),edge=Math.hypot(960/s.zoom,540/s.zoom);
+  assert.ok(s.jetLen>=edge,`the beam reaches past the screen (${Math.round(s.jetLen)} ≥ ${Math.round(edge)})`);
+ }finally{h.release();h.cleanup();}
+});
+
 test('Atomotitan Stomp: crouch + light lifts the foot first and lands the hit on the stomp strip\'s impact frame',async()=>{
  const h=await atomoCity();
  try{h.step(30);

@@ -28,7 +28,7 @@ import {createRival,hitRival,tickRival,surfaceBelow,lavaPool,beginBelial,belialT
 import type {Rival} from './rival.ts';
 import {hitParts,solidParts,partHit,hitsBox,partAt,circleHits,topAt,roofUnder,nearestPart,clipParts,shapeParts,resetParts} from './hitbox.ts';
 import type {HitPart,Part} from './hitbox.ts';
-import {SPRITES,moveList,hudScore,ROSTER,ENDINGS,INTRO_DURATION,INTRO_SCENES,introScene,selectable,freePlayable,rosterInfo,validFreePlay,canViewEnding,endingFor,loadPresentationArt,loadKaijuArt,loadBossArt,hasSprite,hasAnim,framePoint,holdPoint,holdBite,aimTime,spinFrom,animDuration,animImpact,drawSilhouette,drawMenuBackdrop,drawIntro,drawEnding} from './presentation.ts';
+import {artHeight,SPRITES,moveList,hudScore,ROSTER,ENDINGS,INTRO_DURATION,INTRO_SCENES,introScene,selectable,freePlayable,rosterInfo,validFreePlay,canViewEnding,endingFor,loadPresentationArt,loadKaijuArt,loadBossArt,hasSprite,hasAnim,framePoint,holdPoint,holdBite,aimTime,spinFrom,animDuration,animImpact,drawSilhouette,drawMenuBackdrop,drawIntro,drawEnding} from './presentation.ts';
 import type {FreePlayChoice} from './presentation.ts';
 import {createTouch,touchDevice} from './touch.ts';
 const canvas=document.querySelector<HTMLCanvasElement>('#game')!;
@@ -925,6 +925,8 @@ function tickCannon(dt:number,w:number,h:number){const c=mkCannon!,g=Math.sqrt(s
  for(const bl of balloons)if(balloonLive(bl)&&overlaps(zone,balloonBox(bl)))popBalloon(bl);
  shake=Math.max(shake,3);}
 function viewW(){return C.width/zoom;}
+// A laser doesn't stop in mid-air: enough reach to leave the screen from anywhere on it (the view's diagonal plus a margin).
+function offscreenReach(){return Math.hypot(viewW(),C.height/zoom)+120;}
 function screenX(wx:number){return (wx-camera)*zoom;}
 function screenY(wy:number){return C.ground+(wy+cameraY-C.ground)*zoom;}
 // Sargathoth Stage 1 is a low wide mound, not the shared upright body, so his box follows his art (SARG.body): wide and low standing,
@@ -2593,7 +2595,9 @@ function selectionScreen(){mode='selection';if(!selectable(access(),selectedKaij
  ROSTER.forEach((r,i)=>document.querySelector(`#kaiju-${i}`)!.addEventListener('click',()=>{if(!selectable(access(),r.name))return;selectedKaiju=r.name;selectionScreen();}));
  document.querySelector('#confirm-kaiju')!.addEventListener('click',()=>{if(!selectable(access(),selectedKaiju)||!initialsValid(pendingInitials))return;session='campaign';activeKaiju=selectedKaiju;run=newRun(pendingInitials,activeKaiju);score=0;combat=createCombat();cityIndex=campaignCityIndex(0);blockIndex=run.block;citySettled=false;writeCheckpoint(checkpointOf(run));progressScreen();});document.querySelector('#back')!.addEventListener('click',setup);
 }
-function paintPreviews(){for(const stage of [1,2,3]){const preview=document.querySelector<HTMLCanvasElement>(`#preview-stage-${stage}`);if(!preview)return;const c=preview.getContext('2d')!;c.imageSmoothingEnabled=false;c.clearRect(0,0,240,120);c.fillStyle='#1d3031';c.fillRect(0,0,240,120);c.fillStyle='#46604f';c.fillRect(15,106,210,1);drawSilhouette(c,selectedKaiju,120,105,[.85,1.1,1.4][stage-1],time,false,'idle',stage);}}
+function paintPreviews(){for(const stage of [1,2,3]){const preview=document.querySelector<HTMLCanvasElement>(`#preview-stage-${stage}`);if(!preview)return;const c=preview.getContext('2d')!;c.imageSmoothingEnabled=false;c.clearRect(0,0,240,120);c.fillStyle='#1d3031';c.fillRect(0,0,240,120);c.fillStyle='#46604f';c.fillRect(15,106,210,1);// The three sizes grow with the stage, shrunk where needed so the art fits under the top of its 120 px box (Atomotitan's Stage 3 stands taller than the box).
+ const want=[.85,1.1,1.4][stage-1],tall=artHeight(selectedKaiju,'idle',stage),size=tall?Math.min(want,98/tall):want;
+ drawSilhouette(c,selectedKaiju,120,105,size,time,false,'idle',stage);}}
 function freePlayScreen(){mode='freeplay-select';if(!freePlayable(access(),freeChoice.kaiju))freeChoice.kaiju='Mogurodon';const conqueredCities=CAMPAIGN.map(cityIndexOf).filter(i=>access().conquered.includes(CITIES[i].id));if(!conqueredCities.includes(freeChoice.city))freeChoice.city=conqueredCities[0]??0;
  // The rival defaults to the city's own (Paris: Myrmex at the Tour Eiffel); any other unlocked rival can still be picked.
  if(!freePlayable(access(),freeChoice.boss))freeChoice.boss=freePlayable(access(),CITIES[freeChoice.city].boss)?CITIES[freeChoice.city].boss:'Mogurodon';
@@ -2961,7 +2965,7 @@ function beamSparks(c:number){const w=bodyWidth(),h=bodyHeight();if(particles.le
 // The beam: a straight line out of the jaws (mouth point from the strip). It stops at the first building or the street; everything
 // along it before that takes a damage tick every beamTick (it pierces). It leaves nothing behind.
 function fireBeam(j:Jet,c:number){const s=scale(combat),g=Math.sqrt(s),w=bodyWidth(),h=bodyHeight(),[anim,t]=currentAnim();
- const m=holdPoint(activeKaiju,anim,t,combat.stage,'mouth')??[58,-26],a=j.angle*Math.PI/180,R=B.beamRange*g,r=(B.beamWidth[0]+(B.beamWidth[1]-B.beamWidth[0])*c)*g/2*plateBoost(j,B.plateBeamWidth);
+ const m=holdPoint(activeKaiju,anim,t,combat.stage,'mouth')??[58,-26],a=j.angle*Math.PI/180,R=Math.max(B.beamRange*g,offscreenReach()),r=(B.beamWidth[0]+(B.beamWidth[1]-B.beamWidth[0])*c)*g/2*plateBoost(j,B.plateBeamWidth);
  j.ox=player.x+w/2+player.face*m[0]*s;j.oy=player.y+h+C.spriteDrop+m[1]*s;j.dx=player.face*Math.cos(a);j.dy=-Math.sin(a);j.face=player.face;
  const full=R*Math.min(1,j.on/.08),pts:number[][]=[];let len=full,wall:typeof buildings[number]|null=null;j.stop=false;
  for(let d=0;d<=full;d+=8){const x=j.ox+j.dx*d,y=j.oy+j.dy*d;
@@ -4086,7 +4090,7 @@ function tickRave(dt:number,w:number,h:number){const r=rave!,el=B.ultimateDurati
  const settle=animDuration(activeKaiju,'ultSettle',combat.stage)||.4;
  if(combat.ultimateTime<=settle){r.beams=[];if(!r.flared){r.flared=true;raveFlare(w,h);}return;}
  const [anim,t]=currentAnim(),m=holdPoint(activeKaiju,anim,t,combat.stage,'mouth'),m0=ravePoint(anim,t,raveSet().mouth),sx=m?m[0]-m0[0]:0,sy=m?m[1]-m0[1]:0;
- const tt=el-r.t0,R=B.raveRange*g,dm=damageMultiplier(combat),kb=B.beamKnockback[1]*(combat.superTime>0?B.superKnockback:1);shake=Math.max(shake,4);
+ const tt=el-r.t0,R=Math.max(B.raveRange*g,offscreenReach()),dm=damageMultiplier(combat),kb=B.beamKnockback[1]*(combat.superTime>0?B.superKnockback:1);shake=Math.max(shake,4);
  r.beams=raveSet().beams.map((b,i)=>{const q=ravePoint(anim,t,b.p),a=(b.base+b.amp*Math.sin(tt*B.raveSweep*b.spd+b.ph))*Math.PI/180,rad=(b.jaw?B.raveJawWidth:B.raveWidth)*g/2;
   const ox=player.x+w/2+player.face*(q[0]+sx)*s,oy=player.y+h+C.spriteDrop+(q[1]+sy)*s,dx=player.face*Math.cos(a),dy=Math.sin(a),dir=Math.sign(dx)||player.face;
   const full=R*Math.min(1,tt/.08),pts:number[][]=[];let len=full,wall:typeof buildings[number]|null=null,stop=false;

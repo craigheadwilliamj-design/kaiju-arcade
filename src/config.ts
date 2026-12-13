@@ -57,7 +57,8 @@ export const COMBAT = {
  // Atomotitan's grounded ranged (Fission Beam): hold L to charge (he draws his head back while the plates fill), release whenever to fire.
  // The charge (0..1, full after beamChargeTime s) sets how long the beam fires (beamFire s, from a tap to full) and how hard each tick
  // hits (beamDamage every beamTick, from a tap to full) and how thick it is (beamWidth). The beam is a straight line out of the jaws up
- // to beamRange (x sqrt(stage scale)): it pierces troops, aircraft and cars, and stops at the first building it meets or the street.
+ // to beamRange (x sqrt(stage scale)), and never short of the screen's edge (offscreenReach, game.ts: a laser doesn't stop in mid-air; Atom Rave's
+ // beams too): it pierces troops, aircraft and cars, and stops at the first building it meets or the street.
  // While it fires W/S swing it up to beamUp / down to beamDown degrees at beamTurn deg/s, and it stays where you leave it. It leaves
  // nothing behind (no fire, no status). He shuffles at beamSlow walking speed while charging or firing.
  beamChargeTime:1.4,beamFire:[.35,1.8],beamDamage:[5,13],beamTick:.1,beamWidth:[6,16],beamRange:520,beamUp:45,beamDown:35,beamTurn:80,

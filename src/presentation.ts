@@ -1322,6 +1322,16 @@ export function holdPoint(name:string,anim:string,t:number,stage?:number,key:'ho
  const c=cell(a.src)!,fw=c.w/a.frames,k=s.width/(256*(a.scale??1)),f=spriteFrame(name,t,anim,stage);
  const p=(typeof a[key][0]==='number'?a[key]:(a[key] as number[][])[f]) as number[];
  return [(p[0]-anchorAt(a,f,fw))*k,-(c.h-1-p[1])*k];}
+// How tall the art of a strip's first frame stands above the feet, in the units drawSprite draws in (multiply by the draw size):
+// the top of its opaque pixels, not the frame's empty headroom. Null until the strip has loaded, or where there is no DOM. Cached.
+const artTall=new Map<string,number>();
+export function artHeight(name:string,anim='idle',stage?:number):number|null{
+ const p0=pick(name,anim,stage);if(!p0||typeof document==='undefined')return null;const {f:s,a}=p0,c=cell(a.src);if(!c)return null;
+ const key=`${a.src}`;if(artTall.has(key))return artTall.get(key)!;
+ const fw=Math.round(c.w/a.frames),cv=document.createElement('canvas');cv.width=fw;cv.height=c.h;const g=cv.getContext('2d',{willReadFrequently:true});if(!g)return null;
+ g.drawImage(c.img,c.x,c.y,fw,c.h,0,0,fw,c.h);const d=g.getImageData(0,0,fw,c.h).data;let top=c.h;
+ for(let i=3;i<d.length;i+=4)if(d[i]>0){top=Math.floor((i>>2)/fw);break;}
+ const h=(c.h-top)*s.width/(256*(a.scale??1));artTall.set(key,h);return h;}
 // Any point of a frame (frame px) as an offset from the feet, like holdPoint; for effects that come off fixed spots of the art.
 export function framePoint(name:string,anim:string,t:number,stage:number|undefined,p:[number,number]):[number,number]|null{
  const p0=pick(name,anim,stage),s=p0?.f,a=p0?.a;if(!s||!a||a!==s.anims[anim])return null;
@@ -1347,12 +1357,16 @@ function plateLayer(src:string,img:HTMLImageElement,sx:number,sy:number,fw:numbe
  if(typeof document==='undefined'){plateCache.set(key,null);return null;}
  const c=document.createElement('canvas');c.width=Math.round(fw);c.height=fh;const g=c.getContext('2d',{willReadFrequently:true});if(!g){plateCache.set(key,null);return null;}
  g.drawImage(img,sx,sy,fw,fh,0,0,fw,fh);const d=g.getImageData(0,0,c.width,fh),p=d.data,on:number[]=[];let lo=1e9,hi=-1e9;
- for(let i=0;i<p.length;i+=4){const r=p[i],gg=p[i+1],b=p[i+2];if(p[i+3]>0&&r>120&&r-gg>45&&gg<130&&b<100){const q=i>>2,v=(q%c.width)-Math.floor(q/c.width);on.push(i,v);lo=Math.min(lo,v);hi=Math.max(hi,v);}}
+ for(let i=0;i<p.length;i+=4){const r=p[i],gg=p[i+1],b=p[i+2];if(isPlatePixel(r,gg,b,p[i+3])){const q=i>>2,v=(q%c.width)-Math.floor(q/c.width);on.push(i,v);lo=Math.min(lo,v);hi=Math.max(hi,v);}}
  const keep=new Uint8Array(p.length>>2);
  for(let n=0;n<on.length;n+=2){const i=on[n],u=hi>lo?(on[n+1]-lo)/(hi-lo):0;if(u<=lit/PLATE_SEGMENTS+1e-6){const lum=(p[i]+p[i+1]+p[i+2])/3,k=Math.max(0,Math.min(3,Math.floor((lum-50)/45)));
   [p[i],p[i+1],p[i+2]]=PLATE_RAMP[k];keep[i>>2]=1;}}
  for(let q=0;q<keep.length;q++)if(!keep[q])p[q*4+3]=0;
  g.putImageData(d,0,0);plateCache.set(key,c);return c;}
+// A plate pixel: strongly red-orange (red at least 1.9x green) with blue well under green. That takes the rust plates of Stages 1-2 and
+// the saturated orange of Stage 3, and leaves out Stage 3's salmon belly and tail underside (red ~1.7x green) and the pink inside the
+// jaws (blue about equal to green), which the old looser test lit magenta.
+export function isPlatePixel(r:number,g:number,b:number,a:number){return a>0&&r>110&&r>=1.9*g&&b<=.85*g;}
 let scratch:HTMLCanvasElement|null=null;
 // One frame of a strip, enlarged n times with hard pixel edges, on a reused scratch canvas. Null where there is no DOM (headless tests).
 function evenPixels(img:HTMLImageElement,sx:number,sy:number,fw:number,fh:number,n:number){
