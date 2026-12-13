@@ -1580,3 +1580,19 @@ export const TYO1 = {
  depotW:180,depotH:86,
  electric:{charges:3,cool:.7,reach:170,damage:30,stun:1.8,walkerStun:3.2,plate:.12,points:350},
 };
+// Tokyo card 5, Act 2 (docs/TYO_REWORK.md). Every number is provisional, to tune in play.
+// Shibuya's scramble crossing (BlockDef `scramble:{x,w}`): the lights cycle, `walk` s of walk phase then `traffic` s of traffic. On the walk
+// phase `crowd` pedestrians flood the crossing, every car stops short of it, and ground troops (walkers too) in the crowd move at `crowdSlow`.
+// On the traffic phase the cars go, `cars` more come through, and a troop in the crossing with a car in it is stuck in the jam (`jamSlow`).
+// The giant screens (`screens` px either side of the crossing) show the kaiju live. Draw-only.
+// Shinjuku's command post (target art 'tocho'): the twin-towered Metropolitan Government Building, `tochoW` x `tochoH`.
+// The Shinkansen line (BlockDef `shinkansen`): a bullet train runs the viaduct every `every` s (first at `first`), a chime `chime` s before it,
+// at `speed` px/s. A kaiju on the track takes `damage` (a truck's hit) and the train derails. At Stage `grab` and up he can grab it off the
+// track: `length` px of train, the longest thing in the game to carry. Held, a blow swings it as a club (`club`: reach, damage x light,
+// knockback, cooldown); thrown, it's a train.
+export const TYO2 = {
+ scramble:{walk:7,traffic:9,crowd:16,crowdSlow:.3,jamSlow:.45,cars:3,screens:900,points:40},
+ tochoW:200,tochoH:200,
+ shinkansen:{first:5,every:16,chime:2.5,speed:1100,damage:26,knock:420,length:380,grab:2,points:2500,heat:12,
+  club:{reach:150,damage:2.4,knock:420,cooldown:.8}},
+};

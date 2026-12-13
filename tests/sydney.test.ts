@@ -58,12 +58,12 @@ test('Sydney landmark shapes: the Opera House sails and Sydney Tower have sound 
 const TYO_CARD_FIELDS=['mecha','launch','resonance'];
 test('every other city is unchanged by Sydney (pinned data hashes); Hong Kong and Tokyo changed only boss and arena name',()=>{
  const hash=(c:unknown,l:unknown)=>createHash('sha256').update(JSON.stringify([c,l])).digest('hex').slice(0,16);
- const pins:Record<string,string>={sfo:'446c99c059a28154',nyc:'0104bfe600b5f113',mex:'374a15b3fd9cf538',par:'98a6f1c4f315393f',hkg:'53f92b13ea96db4b',tyo:'89f929d94818c3cb','nyc-classic':'5f48ba99179897a7',syd:'ca5cfb61b889d6c6'};
+ const pins:Record<string,string>={sfo:'446c99c059a28154',nyc:'0104bfe600b5f113',mex:'374a15b3fd9cf538',par:'98a6f1c4f315393f',hkg:'53f92b13ea96db4b',tyo:'b1eccbc2ee7ec183','nyc-classic':'5f48ba99179897a7',syd:'ca5cfb61b889d6c6'};
  for(const [id,pin] of Object.entries(pins)){const i=cityIndexOf(id);assert.equal(hash(CITIES[i],LEVELS[i]),pin,id);}
- // The Tokyo rework's cards add opt-in level fields (TYO_CARD_FIELDS) and rebuild levels act by act (card 4: Odaiba, Shimbashi, Akihabara).
+ // The Tokyo rework's cards add opt-in level fields (TYO_CARD_FIELDS) and rebuild levels act by act (card 4: Odaiba, Shimbashi, Akihabara; card 5: Shibuya, Shinjuku, the Shinkansen line).
  // Every level not yet rebuilt, with the card fields stripped, is still the scaffold's level exactly; each card drops the levels it rebuilds from this list.
  {const i=cityIndexOf('tyo'),lv=(b:object)=>createHash('sha256').update(JSON.stringify(Object.fromEntries(Object.entries(b).filter(([k])=>!TYO_CARD_FIELDS.includes(k))))).digest('hex').slice(0,16);
-  const scaffold:Record<string,string>={'Shibuya':'5b87b4669ce5a790','Shinjuku':'81d56ad5e13ddb48','The Shinkansen line':'98942e4a6573f2c0','Asakusa and the Sumida':'5fabf72042649e6d','Ichigaya':'c5c6a21b32920c9a','Tokyo Tower':'d33059a235894127','Sumida River Fireworks':'e73c0b2c9f377d27'};
+  const scaffold:Record<string,string>={'Asakusa and the Sumida':'5fabf72042649e6d','Ichigaya':'c5c6a21b32920c9a','Tokyo Tower':'d33059a235894127','Sumida River Fireworks':'e73c0b2c9f377d27'};
   for(const [name,pin] of Object.entries(scaffold)){const b=LEVELS[i].find(x=>x.name===name);assert.ok(b,name);assert.equal(lv(b!),pin,`tyo ${name} is still the scaffold level`);}}
  // HKG card 2b added the opt-in water gates (`ebb`, `booms`) to San Francisco, New York and Mexico City: strip them and the old pins come back.
  for(const [id,pin] of [['sfo','3821996d89f9ea38'],['nyc','1cad94c8ae45aeff'],['mex','ffbbefc5d6245652']]){const i=cityIndexOf(id);assert.equal(hash(CITIES[i],LEVELS[i].map(({ebb,booms,...b})=>b)),pin,`${id} without the water gates`);}

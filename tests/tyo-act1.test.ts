@@ -13,7 +13,7 @@ const idx=(h:any,f:(b:any)=>boolean)=>h.state().buildings.findIndex(f);
 
 test('data: Odaiba starts in the bay with three gates; Shimbashi has six arches under its elevated line and the depot; Akihabara has stores, the bridge, the crystal',()=>{
  const o=L('Odaiba');assert.equal(o.floodgates!.length,3);assert.ok(o.water&&o.spawn!<o.water[0][1],'he starts in the water');assert.ok(o.elevated);assert.ok(o.boats!.length>=1);
- assert.equal(o.buildings.filter(b=>b.deco==='floodgate').length,3);
+ assert.equal(o.buildings.filter(b=>b.deco==='floodgate').length,3);assert.ok(o.buildings.some(b=>b.label==='TV STATION'&&!b.role),'the TV station');assert.ok(!o.buildings.some(b=>b.role==='armory'),'no armory');
  const s=L('Shimbashi');assert.equal(s.arches!.length,6);assert.equal(s.target!.art,'kidotai');assert.ok(s.night);
  for(const [x0,x1] of s.arches!)assert.ok(x0>=s.elevated![0]&&x1<=s.elevated![1],'every arch is under the line');
  assert.ok(s.buildings.filter(b=>b.deco==='arch').every(b=>b.h<s.buildings.filter(x=>x.kind==='medium'&&x.deco!=='arch').reduce((m,x)=>Math.min(m,x.h),1e9)),'the arches are the lowest buildings');
