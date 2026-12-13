@@ -1596,3 +1596,26 @@ export const TYO2 = {
  shinkansen:{first:5,every:16,chime:2.5,speed:1100,damage:26,knock:420,length:380,grab:2,points:2500,heat:12,
   club:{reach:150,damage:2.4,knock:420,cooldown:.8}},
 };
+// MechaKaiban as the Tokyo boss (TYO card 6; docs/MECHAKAIBAN_KIT.md "As the Tokyo boss"): his kit turned on the kaiju. Every number is provisional.
+// UP CLOSE, THE PUNCHES: within `punchRange` px a `punchTelegraph` s wind-up, then `punches` hammer punches `punchGap` s apart on the `punchReach` px in front
+// of him (`punchDamage`, `punchKnock`). Every `checkEvery`-th close move is the THRUSTER STAMPEDE: `checkTelegraph` s of thrust building up (the lane lights),
+// then a shoulder check `checkReach` px forward at `checkSpeed` px/s (`checkDamage`, `checkKnock`, buildings in the lane take `checkBuilding`).
+// MID RANGE, THE MINIGUNS: within `gunRange` px a `gunTelegraph` s spin-up, then `rounds` tracers `roundGap` s apart at the kaiju (`roundSpread` deg of scatter,
+// `roundSpeed` px/s, `roundLife` s); a round stops at the first building (chipping it for `roundBuilding`) or lands on the kaiju for `roundDamage`.
+// THE MISSILE LOCK: every `lockEvery`-th ranged move while he has missiles: the reticle settles on the kaiju for `lockTelegraph` s, then one missile (out of a
+// payload of `payload`, reloaded at each break) homes on it (`missileSpeed`, turning `missileTurn` rad/s, `missileLife` s) and blows up on whatever it meets:
+// `blastDamage` and `blastKnock` within `blastRadius` px, buildings `blastBuilding`. The Fission Beam shoots a missile down.
+// THE ROCKET BOOTS: with the kaiju `bootsMin` px or more off, every `bootsEvery`-th move (on a full tank): he rises `hoverUp` px over `riseTime` s and holds there,
+// firing the miniguns every `airGun` s and a lock when he has one, for `fuel` s; then he drops (`fallSpeed`). Landed on an empty tank he vents for `vent` s:
+// no moves, and blows on him land at `ventVuln` x. That's the opening.
+// THE CHEST CANNON: at each of the `breaks` (fractions of his health) he reloads the payload and fires it: `cannonCharge` s with the reactor glowing (the chest
+// opens), then a beam `cannonWidth` px thick straight along his facing for `cannonRange` px for `cannonTime` s, through every building (each takes
+// `cannonBuilding` a tick), ticking `cannonDamage` every `cannonTick` s on the kaiju with a `cannonKnock` shove. Then `cannonRecover` s.
+export const MECHAKAIBAN_BOSS = {hpScale:1.35,walk:66,
+ punchRange:140,punchTelegraph:.45,punches:3,punchGap:.26,punchReach:140,punchDamage:6,punchKnock:150,punchRecover:.5,punchCooldown:.6,
+ checkEvery:3,checkTelegraph:.9,checkReach:260,checkSpeed:760,checkDamage:13,checkKnock:460,checkBuilding:90,checkRecover:.7,
+ gunRange:640,gunTelegraph:.35,rounds:10,roundGap:.07,roundSpread:3,roundSpeed:980,roundLife:.9,roundDamage:.8,roundBuilding:8,gunRecover:.35,gunCooldown:1.1,
+ lockEvery:3,lockTelegraph:1.3,payload:4,missileSpeed:430,missileTurn:2.6,missileClimb:.45,missileLife:4,blastRadius:72,blastDamage:11,blastKnock:300,blastBuilding:70,lockCooldown:1.2,
+ bootsMin:360,bootsEvery:4,hoverUp:190,riseTime:.7,fuel:5,airGun:1.3,fallSpeed:560,vent:2.2,ventVuln:1.4,
+ breaks:[.66,.33] as number[],cannonCharge:1.6,cannonTime:1.4,cannonRange:1150,cannonWidth:44,cannonTick:.15,cannonDamage:3,cannonKnock:140,cannonBuilding:40,cannonRecover:1.2,
+};
