@@ -22,7 +22,7 @@ import type {MilitaryEvent} from './military.ts';
 import type {Rect,Unit} from './military.ts';
 import {createPopulation,releaseOccupants,tickPopulation,civilianBox} from './population.ts';
 import type {Permanent} from './campaign.ts';
-import {readSaves,savePermanent,saveCheckpoint,newRun,resumeRun,checkpointOf,restartCity,latchBlock,nextBlock,conquerCity,advanceCity,loseRun,initialsValid,KAIJU,FREE_PLAY_ONLY,CAMPAIGN,campaignCityIndex,routeLevels,freePlayLevels,unlockSecret,secretLevelOf,secretIds,exitTarget,kaijuFor,discardLegacySaves,migrateV2Saves} from './campaign.ts';
+import {readSaves,savePermanent,saveCheckpoint,newRun,resumeRun,checkpointOf,restartCity,latchBlock,nextBlock,conquerCity,advanceCity,loseRun,bossUnlock,initialsValid,KAIJU,FREE_PLAY_ONLY,CAMPAIGN,campaignCityIndex,routeLevels,freePlayLevels,unlockSecret,secretLevelOf,secretIds,exitTarget,kaijuFor,discardLegacySaves,migrateV2Saves} from './campaign.ts';
 import type {Run,Checkpoint,StorageLike} from './campaign.ts';
 import {createRival,hitRival,tickRival,surfaceBelow,lavaPool,beginBelial,belialTelegraph,beginMyrmex,myrmexTelegraph,killRivalDrones,myrmexPosts,setPost,beginSarg,sargTelegraph,tearHoldfast,anchorSarg,tangleKaiju,beginAtom,atomTelegraph,atomMouth,feedPlate} from './rival.ts';import type {Crust,RivalEnv} from './rival.ts';
 import type {Rival} from './rival.ts';
@@ -76,9 +76,12 @@ function blendMood(stops:[number,Mood|string][],x:number):Mood{
  const i=stops.findIndex(([sx])=>sx>x);if(i<0)return rampStop(stops[stops.length-1][1]);if(i===0)return rampStop(stops[0][1]);
  const [x0,n0]=stops[i-1],[x1,n1]=stops[i],a=rampStop(n0),b=rampStop(n1),t=(x-x0)/Math.max(1,x1-x0),mix=(p:string,q:string)=>hexOk(p)&&hexOk(q)?mixHex(p,q,t):t<.5?p:q,near=t<.5?a:b;
  return {top:mix(a.top,b.top),bottom:mix(a.bottom,b.bottom),far:mix(a.far,b.far),mid:mix(a.mid,b.mid),near:mix(a.near,b.near),win:mix(a.win,b.win),lights:a.lights+(b.lights-a.lights)*t,sun:mix(a.sun,b.sun),rain:near.rain,smog:near.smog};}
+// A level that sets `rain` (TYO rework) rains whatever its mood says: the same mood, wet (one copy per source mood, so identity-keyed caches hold).
+const rainy=new WeakMap<Mood,Mood>();
+function wetMood(m:Mood):Mood{if(!block.rain||m.rain)return m;let w=rainy.get(m);if(!w){w={...m,rain:true};rainy.set(m,w);}return w;}
 function baseMood():Mood{
- if(!block.moodRamp)return block.night?NYC2.night:CITIES[cityIndex].mood;
- const x=camera+viewW()/2,key=`${cityIndex}:${blockIndex}:${x}`;if(key!==moodKey||!moodCache){moodKey=key;moodCache=blendMood(block.moodRamp,x);}return moodCache;}
+ if(!block.moodRamp)return wetMood(block.night?NYC2.night:CITIES[cityIndex].mood);
+ const x=camera+viewW()/2,key=`${cityIndex}:${blockIndex}:${x}`;if(key!==moodKey||!moodCache){moodKey=key;moodCache=wetMood(blendMood(block.moodRamp,x));}return moodCache;}
 // ---- Mexico City: Popocatépetl's schedule (card 2; docs/MEX_REWORK.md). State 0 (no `volcano` on the level) is today's skyline and changes nothing. ----
 // `volcano` 1 wisp, 2 plume, 3 ash, 4 erupting. The schedule is scripted per level (BlockDef.volcano), never driven by how much the player burns: the only
 // inputs are the level's state, its `volcanoOn:'target'` trigger and Tlézcatl's Eruption (a flare at 2+, bombs at 4).
@@ -266,7 +269,7 @@ function nycDebug(){return {ballsLoosed,ballFalling:!!ballFall,ballCrowd,concour
  carriageList:vehicles.filter(v=>v.kind==='carriage').map(v=>({x:v.x,y:v.y,state:v.state,vx:v.vx})),
  zooList:lions.filter(l=>l.zoo).map(l=>({x:l.x,state:l.state,sp:l.zoo!.sp})),
  roofList:roofs.map(p=>({kind:p.kind,dead:p.dead,grid:p.grid,lit:p.grid<0||power[p.grid]})),gridPower:[...power],
- boardList:buildings.filter(b=>b.board).map(b=>({x:b.x,lit:boardLit(b)})),moodLights:moodNow().lights};}
+ boardList:buildings.filter(b=>b.board).map(b=>({x:b.x,lit:boardLit(b)})),moodLights:moodNow().lights,raining:!!moodNow().rain};}
 function tickAct2(dt:number){
  // Powerhouse: while it stands the cars ride their cables; once it is destroyed every one comes loose.
  if(!powerhouseDown){const ph=buildings.find(b=>b.role==='powerhouse');if(ph&&ph.hpNow<=0){powerhouseDown=true;loosed=releaseCables(vehicles);banner={label:'POWERHOUSE DOWN · CABLE CARS LOOSE',side:0,life:2.4};action='THE CABLE CARS ARE LOOSE';actionTime=2.2;award(SFC.pocketPoints);heatUp(10);shake=Math.max(shake,10);}}
@@ -2726,9 +2729,9 @@ function resultsAgain(){cleared=false;if(run)run.phase='playing';resultsNoBonus(
 function resultsNoBonus(){// Reopen the interstitial without awarding its bonus again.
  const already=block.kind==='district'?perfectBonus(buildings):0;score-=already;results();
 }
-function winCity(){if(session==='freeplay'){finishFreePlay();return;}if(!run||!rival?.dead||cleared)return;cleared=true;keys.clear();const subtotal=cityScore(),newUnlock=!permanent.unlocked.includes(CITIES[cityIndex].boss);if(!conquerCity(permanent,run,subtotal,CITIES[cityIndex].boss))return;citySettled=true;persist();
+function winCity(){if(session==='freeplay'){finishFreePlay();return;}if(!run||!rival?.dead||cleared)return;cleared=true;keys.clear();const subtotal=cityScore(),unlock=bossUnlock(CITIES[cityIndex].boss),newUnlock=!!unlock&&!permanent.unlocked.includes(unlock);if(!conquerCity(permanent,run,subtotal,CITIES[cityIndex].boss))return;citySettled=true;persist();
  if(run.phase==='over')writeCheckpoint(null);else{const next={...run};advanceCity(next);writeCheckpoint(checkpointOf(next));}
- mode='conquered';panel(`<div class="eyebrow">${CITIES[cityIndex].name.toUpperCase()}</div><h1>${run.phase==='over'?'CAMPAIGN':'CITY'}<br><span>${run.phase==='over'?'COMPLETE.':'CONQUERED.'}</span></h1><p>RIVAL ${bossName().toUpperCase()} ${rival?.retreated?(eiffel?'FLIES OFF SOUTH-EAST':finale?.climb?'RETREATS INTO THE MAGMA':'RETREATS INTO THE FOG'):'DEFEATED'}<br>CITY SCORE ${Math.round(subtotal).toLocaleString()}<br>TOTAL SCORE ${Math.round(run.banked).toLocaleString()}${newUnlock?`<br>${bossName().toUpperCase()} UNLOCK RECORDED`:''}</p><button id="city-next" class="primary">${run.phase==='over'?'VIEW ENDING →':'CAMPAIGN ROUTE →'}</button><button id="back">MAIN MENU</button><p class="note">Shared rival moveset pending Phase 5.${run.phase==='over'?'<br>Ending and gallery slot unlocked.':''}</p>`);
+ mode='conquered';panel(`<div class="eyebrow">${CITIES[cityIndex].name.toUpperCase()}</div><h1>${run.phase==='over'?'CAMPAIGN':'CITY'}<br><span>${run.phase==='over'?'COMPLETE.':'CONQUERED.'}</span></h1><p>RIVAL ${bossName().toUpperCase()} ${rival?.retreated?(eiffel?'FLIES OFF SOUTH-EAST':finale?.climb?'RETREATS INTO THE MAGMA':'RETREATS INTO THE FOG'):'DEFEATED'}<br>CITY SCORE ${Math.round(subtotal).toLocaleString()}<br>TOTAL SCORE ${Math.round(run.banked).toLocaleString()}${newUnlock?`<br>${unlock!.toUpperCase()} UNLOCK RECORDED`:''}</p><button id="city-next" class="primary">${run.phase==='over'?'VIEW ENDING →':'CAMPAIGN ROUTE →'}</button><button id="back">MAIN MENU</button><p class="note">Shared rival moveset pending Phase 5.${run.phase==='over'?'<br>Ending and gallery slot unlocked.':''}</p>`);
  document.querySelector('#city-next')!.addEventListener('click',()=>{if(!run)return;if(run.phase==='over')endingScreen(run.kaiju,'completion');else if(advanceCity(run))progressScreen();});document.querySelector('#back')!.addEventListener('click',title);
 }
 function endIfDead(){if(rival?.dead){if(rival.sarg)sargSnares();winCity();return true;}if(!combat.dead)return false;mode='gameover';keys.clear();cancelCharge(combat);if(session==='campaign'&&run&&loseRun(permanent,run,cityScore())){persist();writeCheckpoint(null);}panel(`<div class="eyebrow">${activeKaiju.toUpperCase()} DEFEATED</div><h1>GAME OVER</h1><p>SCORE ${netScore().toLocaleString()}<br>CITIES CONQUERED ${session==='campaign'?run?.city??0:0} / ${CAMPAIGN.length}<br>${session==='campaign'?'This campaign is over. Score recorded locally.':session==='freeplay'?'Free Play is not leaderboard eligible.':'Drill score is not leaderboard eligible.'}</p><button id="back" class="primary">MAIN MENU</button>${session!=='campaign'?`<button id="retry">${session==='freeplay'?'RETRY CITY':'RETRY DRILL'}</button>`:''}`);document.querySelector('#back')!.addEventListener('click',title);if(session!=='campaign')document.querySelector('#retry')!.addEventListener('click',()=>session==='freeplay'?startFreePlay():start());return true;}

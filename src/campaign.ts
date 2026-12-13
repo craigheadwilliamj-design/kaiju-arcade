@@ -88,11 +88,15 @@ export function exitTarget(cityIndex:number,block:number,side?:ExitSide):number|
 // `cityIndex`: the city the level belongs to (the run's own, unless a test is inside a fixture city such as 'nyc-classic').
 export function nextBlock(run:Run,cityScore:number,side?:ExitSide,cityIndex=campaignCityIndex(run.city)){if(run.phase!=='results')return false;const next=exitTarget(cityIndex,run.block,side);if(next===undefined)return false;run.block=next;run.blockStart=cityScore;run.phase='playing';return true;}
 export function addRecord(p:Permanent,run:Run,score:number,completed:boolean){if(p.scores.some(r=>r.id===run.id))return;p.scores.push({id:run.id,initials:run.initials,kaiju:run.kaiju,score:Math.round(score),cities:completed?CAMPAIGN.length:run.city,completed});p.scores.sort((a,b)=>b.score-a.score);p.scores=p.scores.slice(0,10);}
+// The kaiju beating a city's boss unlocks: the boss himself when he's a roster kaiju, nobody otherwise. A boss can be an identity outside the
+// roster (Tokyo's MechaKaiban, FREE_PLAY_ONLY): conquering his city unlocks nothing, and the ending still belongs to the run's kaiju. Promoting
+// him into KAIJU makes his city's conquest unlock him with no other change.
+export function bossUnlock(boss:string){return KAIJU.includes(boss)?boss:undefined;}
 export function conquerCity(p:Permanent,run:Run,cityScore:number,boss:string){
  if(run.phase!=='playing'||run.block!==finalLevel(run))return false;
  run.phase='conquered';run.banked+=cityScore;
  if(!p.conquered.includes(CAMPAIGN[run.city]))p.conquered.push(CAMPAIGN[run.city]);
- if(!p.unlocked.includes(boss))p.unlocked.push(boss);
+ const unlock=bossUnlock(boss);if(unlock&&!p.unlocked.includes(unlock))p.unlocked.push(unlock);
  if(run.city===CAMPAIGN.length-1){if(!p.gallery.includes(run.kaiju))p.gallery.push(run.kaiju);addRecord(p,run,run.banked,true);run.phase='over';}
  return true;
 }
