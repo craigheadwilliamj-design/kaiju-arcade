@@ -1,6 +1,6 @@
 # Tokyo rework plan (campaign redesign, city 7, the last)
 
-**Status: draft for review.** Nothing is built. **The user settled the final boss: MechaKaiban**, a machine built by the military in Kaiban's image. Tokyo is the last city, so the "next city's kaiju" rule had nothing to point at (HK open question 15). Instead the campaign ends against humanity's answer to the kaiju. The other fixed decisions are proposals; the open questions take their defaults unless the user says otherwise.
+**Status: draft for review.** Nothing is built. **The user settled the final boss: MechaKaiban**, a machine built by the military in Kaiban's image. He'll be playable eventually, with a kit the user is designing; for now he's a boss and a Free Play rival only. Tokyo is the last city, so the "next city's kaiju" rule had nothing to point at (HK open question 15). Instead the campaign ends against humanity's answer to the kaiju. The other fixed decisions are proposals; the open questions take their defaults unless the user says otherwise.
 
 Tokyo gets the treatment the other six cities got: nine route levels plus one secret level in three acts, its own playable kaiju and boss, per-level growth, and one new opt-in mechanic per level (a `BlockDef` field or config block). Today it is the five original districts: Shinjuku District, Chuo Corridor, Crystal Heart, Tokyo Final Offensive and Atomotitan Arena (4/6/8/8/4 screens, the elevated railway on blocks 1, 2 and 4). Its twist is the quake-proof tower (`quakeHeight`/`quakeBreak`/`quakeKeep`/`swaySeconds` in `TWISTS`, style `'tyo'`), plus rain on the mood.
 
@@ -9,9 +9,10 @@ Tokyo gets the treatment the other six cities got: nine route levels plus one se
 - **Playable kaiju: Atomotitan (proposed).** Beating him at Central unlocks him. Tokyo sets `kaiju:'Atomotitan'` in `CITIES`, so a campaign plays him there whatever the run picked (`kaijuFor`).
   - **Art:** Stages 1–3 are in or nearly in (`docs/ATOMOTITAN_KIT.md`: Stage 3 has idle, walk, run, dash, jump, crouch, combo, heavy, stomp, butt slam, bite grab, carry, throw, climb, Fission Beam and Atom Rave). Before Act 3 is built, list any Stage 2 or 3 strip still falling back to idle. Nothing found so far gates an act.
 - **Boss: MechaKaiban (settled).** Tokyo sets `boss:'MechaKaiban'`.
-  - **He's new.** He isn't in `ROSTER` or `KAIJU`, has no art and no kit. He needs a boss-only identity (open question 1 covers whether he's ever playable), a designer render keyed the usual way, boss strips, and `MECHAKAIBAN_BOSS` in `src/config.ts` with a `mecha` branch in `src/rival.ts`.
-  - **His kit is Kaiban's, built in steel** (`KAIBAN_BOSS` is the model: the rock-spray shotgun, the Stampede): a missile spray from shoulder pods, a thruster Stampede, a rocket fist, and a crystal cannon in the chest that answers the Fission Beam. Details under level 9.
-  - **Beating him unlocks no kaiju** (proposed). Conquering Tokyo is the campaign's end: the ending and gallery for the run's kaiju, as now.
+  - **He's new.** He isn't in `ROSTER` or `KAIJU`, has no art and no kit. He needs a designer render keyed the usual way, boss strips, and `MECHAKAIBAN_BOSS` in `src/config.ts` with a `mecha` branch in `src/rival.ts`.
+  - **Playable later, Free Play rival now (settled).** He'll join the roster as a playable kaiju once his player kit is designed (the user has ideas for it). Until then he's a rival-only identity: the Tokyo boss in the campaign, and a Free Play rival once Tokyo is conquered. Selection, endings and the gallery stay at seven for now. Build the identity so that promoting him to `ROSTER`/`KAIJU` later is adding an entry, not a rewrite.
+  - **His kit comes from the user.** Every other boss kit is the player's kit turned on the kaiju, so his boss kit waits on the user's kit ideas. The moves under level 9 (Kaiban's kit built in steel: missile spray, rocket fist, thruster Stampede, crystal cannon and the beam lock) are placeholders to be replaced or kept once the user's kit is in.
+  - **Beating him unlocks no kaiju** for now. Conquering Tokyo is the campaign's end: the ending and gallery for the run's kaiju, as now. When he becomes playable, conquering Tokyo is the natural unlock.
   - Tokyo's arena stops being Atomotitan's. `ATOMOTITAN_BOSS` stays as it is (Central and Free Play). Free Play's rival default follows the city's boss (PR #204), so Tokyo would default to MechaKaiban once he's a valid rival (open question 1).
 - **Nine route levels plus one secret level**, on the shared growth curve:
   - **Act 1:** Stage 1, cap 1. The last level's crystal lifts the cap to 2.
@@ -120,7 +121,7 @@ Each heading gives screens / kind / growth `startStage-cap(capLift)` / military 
 **9. Tokyo Tower** (6 / boss / 3-3 / tier 5)
 - **The approach:** two screens through Shiba Park and the temple grounds below the tower, the army's last push, in the rain.
 - **The arena:** the foot of Tokyo Tower (`TOKYO TOWER|lattice`) with the city lit up behind. When the kaiju crosses the wake line the helicopters lower MechaKaiban in on cables and drop him.
-- **His fight (the boss kit card):** Kaiban's kit, built in steel, picked by range like the other bosses:
+- **His fight (the boss kit card; placeholder until the user's kit is in):** Kaiban's kit, built in steel, picked by range like the other bosses:
   - **Up close:** heavy steel punches (the shared melee, harder), and he can't be grabbed.
   - **Mid range:** the **missile spray**, the counterpart of Kaiban's rock shotgun: a telegraph as the shoulder pods open, then a fan of missiles. The beam can shoot them down.
   - **Far:** the **rocket fist**: a forearm fired on its own thrust that flies back to him. Hit it out of the air and he's one-armed until it's rebuilt.
@@ -148,7 +149,7 @@ Each heading gives screens / kind / growth `startStage-cap(capLift)` / military 
 
 ## Open questions
 
-1. **Is MechaKaiban ever playable?** Proposed: **boss-only**. He's added as a boss identity, not to `ROSTER`/`KAIJU`, so selection, endings and the gallery stay at seven. Once Tokyo is conquered he's a Free Play rival (a rival-only entry). Alternative: an eighth playable kaiju unlocked by conquering Tokyo, which needs a whole player kit, three stages of art and an ending title from the designer.
+1. **MechaKaiban's kit (settled in part).** He'll be playable eventually; for now he's the Tokyo boss and a Free Play rival only. The user has ideas for his kit. Open: the kit itself, whether he has stages like the others (three forms, or one machine that upgrades), his ending title, and whether the beam lock and the level 9 moves survive.
 2. **His art.** Needs a designer render (Kaiban's shape in armour plate, crystal reactor in the chest, magenta glow to match the crystal palette, or a colour of his own?), keyed with `tools/key_render.py`, then boss strips in PixelLab: idle, walk, punch, missile spray, rocket fist (fired and one-armed), thruster Stampede, cannon, damaged forms per break, the topple. Same rule as every strip: preview GIFs and approval before anything is registered. One form, boss-sized, no stages.
 3. **The walkers' art.** A new unit. Proposed: drawn by the game (geometric, like the other units), with a Kaiban silhouette. Or small strips from the MechaKaiban render.
 4. **The break condition.** Proposed: HP fraction plus a won beam lock. Simpler alternative: HP fractions only, with the lock as a damage move.
@@ -168,9 +169,9 @@ Each heading gives screens / kind / growth `startStage-cap(capLift)` / military 
 3. **Resonance:** `RESONANCE` on quake-proof towers, opt-in per level (so `tyo-classic`'s towers don't change).
 4. **Act 1:** Odaiba (`floodgates`), Shimbashi (`arches`, `art:'kidotai'`), Akihabara (`electric`, the crystal).
 5. **Act 2:** Shibuya (`scramble`), Shinjuku (resonance, `art:'tocho'`), the Shinkansen line (`SHINKANSEN`, the crystal, two exits).
-6. **MechaKaiban's art and boss kit:** the render, the strips (question 2), `MECHAKAIBAN_BOSS`, the `mecha` branch of `src/rival.ts`: missile spray, rocket fist, thruster Stampede, crystal cannon, the beam lock.
+6. **MechaKaiban's art and boss kit:** the render, the strips (question 2), `MECHAKAIBAN_BOSS`, the `mecha` branch of `src/rival.ts`, built from the user's kit (question 1). Waits on that kit. His player kit is a later, separate plan (`docs/MECHAKAIBAN_KIT.md`).
 7. **Act 3 levels 7–8:** Asakusa (`mast`), Ichigaya (`floodway`, `art:'ichigaya'`, the launch).
 8. **Tokyo Tower:** the boss level, `finale.lock`, the drop-in, the falling lattice, the ending.
 9. **The secret:** `FIREWORKS`, the festival.
 
-Order: card 1 first. Then 2, 3, 6 and 9 in parallel. Card 6 is the long pole (art), so start the render early. Card 4 needs 2 (state 1). Card 5 needs 2 and 3. Card 7 needs 2. Card 8 needs 2, 6 and 7.
+Order: card 1 first. Then 2, 3, 6 and 9 in parallel. Card 6 is the long pole (the kit, then the art), so settle the kit and start the render early. Card 8's break condition depends on what the kit has (a beam to lock with, or not). Card 4 needs 2 (state 1). Card 5 needs 2 and 3. Card 7 needs 2. Card 8 needs 2, 6 and 7.
