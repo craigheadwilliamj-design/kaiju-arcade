@@ -616,6 +616,8 @@ export type MKState={pay:number,fuel:number,breaks:number,vent:number,downed:num
  fly:{phase:'up'|'hover'|'down',t:number,y0:number,gun:number}|null,punch:{n:number,t:number}|null,check:{dir:number,ran:number,hit:boolean}|null,
  burst:{n:number,t:number}|null,tracers:{x:number,y:number,vx:number,vy:number,life:number,from?:Building|null}[],missiles:MKMissile[],booms:{x:number,y:number,t:number}[],
  cannon:{t:number,dir:number,ox:number,oy:number,len:number,hits:Map<object,number>}|null,lockX:number,lockY:number};
+// The kaiju's key in the cannon's tick map (the rect passed in each frame is a fresh object, so it can't be the key).
+const MK_PLAYER={};
 export const mkBossState=():MKState=>({pay:MKB.payload,fuel:MKB.fuel,breaks:0,vent:0,downed:0,fired:0,landed:0,fly:null,punch:null,check:null,burst:null,tracers:[],missiles:[],booms:[],cannon:null,lockX:0,lockY:0});
 export const mkTelegraph=(a:Rival['attack'])=>a==='combo'?MKB.punchTelegraph:a==='stampede'?MKB.checkTelegraph:a==='shotgun'?MKB.gunTelegraph:a==='lob'?MKB.lockTelegraph:a==='beam'?MKB.cannonCharge:P.bossTelegraph;
 // The arm guns and the chest: points on his box (the placeholder's; the art can move them).
@@ -652,7 +654,7 @@ function tickMechaBoss(r:Rival,dt:number,player:Rect,worldWidth:number,buildings
  const c=k.cannon;if(c){c.t-=dt;const ch=mkChest(r);c.ox=ch.x;c.oy=ch.y;c.len=MKB.cannonRange;const half=MKB.cannonWidth/2,x0=c.dir>0?c.ox:c.ox-c.len,box={x:x0,y:c.oy-half,w:c.len,h:half*2},now=r.clock;
   const tick=(o:object)=>{if(now-(c.hits.get(o)??-9)<MKB.cannonTick)return false;c.hits.set(o,now);return true;};
   for(const b of buildings)if(solid(b)&&b.hpNow>0&&partHit(b,box,true)&&tick(b))damageBuilding(b,MKB.cannonBuilding,'impact');
-  if(overlaps(box,player)&&tick(player))hits.push({damage:MKB.cannonDamage,strength:MKB.cannonKnock,direction:c.dir});
+  if(overlaps(box,player)&&tick(MK_PLAYER))hits.push({damage:MKB.cannonDamage,strength:MKB.cannonKnock,direction:c.dir});
   if(c.t<=0){k.cannon=null;r.stagger=MKB.cannonRecover;r.cooldown=MKB.cannonRecover+.4;}return;}
  // The boots: up, a hover with the guns going, down; landed on an empty tank he vents.
  const f=k.fly;if(f){f.t+=dt;const gy=groundAt(rc)-r.h;

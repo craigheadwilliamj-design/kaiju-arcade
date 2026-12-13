@@ -1596,6 +1596,23 @@ export const TYO2 = {
  shinkansen:{first:5,every:16,chime:2.5,speed:1100,damage:26,knock:420,length:380,grab:2,points:2500,heat:12,
   club:{reach:150,damage:2.4,knock:420,cooldown:.8}},
 };
+// Tokyo card 7, Act 3 (docs/TYO_REWORK.md levels 7 and 8). Every number is provisional.
+// Asakusa's Skytree (BlockDef `mast`: the landmark labelled SKYTREE, shape 'skytree'): its Tembo deck, `deck` of the way up, is a ledge a Stage 3 kaiju
+// stands on (the galleria above it too). Stood up there he's ON THE SKYTREE: the Fission Beam passes through buildings (every one along its line takes the
+// tick; only the street stops it), swings down to `beamDown` degrees and reaches `range` x as far; the project's targeting laser has nothing to break it;
+// and the helicopters come for him, one every `heliEvery` s from the edge of the view while he holds the top, at most `helis` at once. `points` the first
+// time he gets up there.
+// Ichigaya's floodway (BlockDef `floodway:[x0,x1]`): the storm-water channel under the road up the hill. Until it's broken the army brings armour up its
+// service ramps: `first` s in, then every `every` s, a tank (a walker from project state 2) climbs out at the end farther from the kaiju, at most `max`
+// of its own at once. A slam on the street over it, or a third pound there, breaks in: the street caves in `trench` px either side of the blow (stopping at
+// standing buildings and the channel's ends) to `depth`, and the water comes through for `wash` s, pouring east at `flow` px/s: every ground unit in the
+// trench is swept along and takes `damage` every half second. The ramps flood with it, so no more armour comes that way. `points`, `heat` for the break.
+// Ichigaya's target art 'ichigaya': the Defense Ministry, `ichigayaW` x `ichigayaH`: a long block, the radio mast and the rooftop helipad.
+export const TYO3 = {
+ mast:{deck:.62,beamDown:70,range:2.2,heliEvery:7,helis:3,points:1500},
+ floodway:{first:6,every:12,max:2,trench:420,depth:90,wash:6,flow:260,damage:14,points:3000,heat:14},
+ ichigayaW:300,ichigayaH:170,
+};
 // MechaKaiban as the Tokyo boss (TYO card 6; docs/MECHAKAIBAN_KIT.md "As the Tokyo boss"): his kit turned on the kaiju. Every number is provisional.
 // UP CLOSE, THE PUNCHES: within `punchRange` px a `punchTelegraph` s wind-up, then `punches` hammer punches `punchGap` s apart on the `punchReach` px in front
 // of him (`punchDamage`, `punchKnock`). Every `checkEvery`-th close move is the THRUSTER STAMPEDE: `checkTelegraph` s of thrust building up (the lane lights),
@@ -1612,7 +1629,7 @@ export const TYO2 = {
 // opens), then a beam `cannonWidth` px thick straight along his facing for `cannonRange` px for `cannonTime` s, through every building (each takes
 // `cannonBuilding` a tick), ticking `cannonDamage` every `cannonTick` s on the kaiju with a `cannonKnock` shove. Then `cannonRecover` s.
 export const MECHAKAIBAN_BOSS = {hpScale:1.35,walk:66,
- punchRange:140,punchTelegraph:.45,punches:3,punchGap:.26,punchReach:140,punchDamage:6,punchKnock:150,punchRecover:.5,punchCooldown:.6,
+ punchRange:140,punchTelegraph:.45,punches:3,punchGap:.26,punchReach:140,punchDamage:3,punchKnock:150,punchRecover:.7,punchCooldown:1.2,
  checkEvery:3,checkTelegraph:.9,checkReach:260,checkSpeed:760,checkDamage:13,checkKnock:460,checkBuilding:90,checkRecover:.7,
  gunRange:640,gunTelegraph:.35,rounds:10,roundGap:.07,roundSpread:3,roundSpeed:980,roundLife:.9,roundDamage:.8,roundBuilding:8,gunRecover:.35,gunCooldown:1.1,
  lockEvery:3,lockTelegraph:1.3,payload:4,missileSpeed:430,missileTurn:2.6,missileClimb:.45,missileLife:4,blastRadius:72,blastDamage:11,blastKnock:300,blastBuilding:70,lockCooldown:1.2,

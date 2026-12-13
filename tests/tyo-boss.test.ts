@@ -85,3 +85,10 @@ test('real loop at Tokyo Tower: he is MechaKaiban with the kit, and the Fission 
   s=h.state();assert.ok(s.mkBoss.downed>=1,`shot down (${JSON.stringify({downed:s.mkBoss.downed,taken:s.damageTaken})})`);
  }finally{h.release();h.cleanup();}
 });
+
+test('the cannon ticks the kaiju every cannonTick, however the game hands it the kaiju (a fresh rect each frame)',()=>{
+ const r=mk(),hits:Hit[]=[];r.hp=r.maxHP*(MKB.breaks[0]-.01);const p0=player(2500-400);
+ for(let t=0;t<MKB.cannonCharge+MKB.cannonTime+.5;t+=1/60)hits.push(...tickRival(r,1/60,{...p0},W,[]));
+ const n=hits.filter(x=>x.damage===MKB.cannonDamage).length,want=MKB.cannonTime/MKB.cannonTick;
+ assert.ok(n>=want-2&&n<=want+2,`${n} ticks, want about ${want.toFixed(1)}`);
+});

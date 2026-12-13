@@ -3,7 +3,7 @@ import {bootGame,bootCampaign} from './helpers/game-harness.ts';import {MILITARY
 import {CHECKPOINT_KEY,PERMANENT_KEY,CAMPAIGN,campaignCityIndex,routeLevels} from '../src/campaign.ts';import {cityIndexOf,LEVELS} from '../src/levels.ts';import {NAVAL_UNITS} from '../src/military.ts';
 // QA_CITY=<campaign id> plays just that city's route from a checkpoint (the run's kaiju Mogurodon, as in the full run) and writes nothing: a quick check
 // while a city is being built. Without it the bot plays the whole campaign from a new game and writes qa/playthrough.json.
-const only=process.env.QA_CITY;
+const only=process.env.QA_CITY,from=+(process.env.QA_FROM??0);// QA_FROM=k (with QA_CITY): start at the k-th level of the route, on full health (for tuning one level)
 const h=only?await bootCampaign(.75,{city:only}):await bootGame(.75),rows:any[]=[],peaks:Record<string,number>={};let beamReady=0,polls=0,landingProbe=false,cityStart=0,peakStage=1,evolutions:Record<string,number>={};
 const check=(s:any)=>{assert.ok(Number.isFinite(s.x)&&Number.isFinite(s.y)&&Number.isFinite(s.hp)&&Number.isFinite(s.score));assert.ok(s.x>=-.001&&s.x+s.width<=s.worldWidth+.001);assert.ok(s.hp>=0&&s.hp<=100);for(const [k,v] of Object.entries(s.entityCounts))peaks[k]=Math.max(peaks[k]||0,Number(v));// Police boats are stationed on the water and sit outside the squad cap (src/military.ts fielded()); everything else is under it.
  // Naval units (police boats, Bay Bridge's warships) are outside the cap, as in the game (NAVAL_UNITS in src/military.ts).
@@ -129,7 +129,8 @@ function fightBlock(){
  assert.ok(['results','conquered'].includes(s.mode),`City ${s.cityIndex+1} block ${s.blockIndex+1}: ${s.mode} x=${s.x} quota=${s.destruction} hp=${s.hp}`);
 }
 if(only){try{const city=CAMPAIGN.indexOf(only),route=routeLevels(campaignCityIndex(city));cityStart=h.frames();
- for(let k=0;k<route.length;k++){assert.equal(h.state().blockIndex,route[k]);fightBlock();if(k<route.length-1)h.click('#advance');}
+ if(from>0){h.test().gotoCity(only,route[from]);h.step(40);}
+ for(let k=from;k<route.length;k++){assert.equal(h.state().blockIndex,route[k]);fightBlock();if(k<route.length-1)h.click('#advance');}
  console.log(`PASS: ${only}, ${rows.length} levels.`);}finally{h.cleanup();}process.exit(0);}
 try{
  h.click('#new');h.click('#skip-intro');h.node('#initials').value='QAA';h.callbacks.get('#initials:input')!();h.click('#launch');h.click('#confirm-kaiju');

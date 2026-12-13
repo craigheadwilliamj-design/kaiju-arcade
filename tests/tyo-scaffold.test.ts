@@ -46,7 +46,7 @@ test('rain is per level: the city mood is dry, rain on Odaiba, the Shinkansen li
 });
 
 // The rework cards rebuild the levels act by act; the ones not yet rebuilt are still placeholders (card 4 rebuilt Act 1, card 5 Act 2).
-const REBUILT=['Odaiba','Shimbashi','Akihabara','Shibuya','Shinjuku','The Shinkansen line'];
+const REBUILT=['Odaiba','Shimbashi','Akihabara','Shibuya','Shinjuku','The Shinkansen line','Asakusa and the Sumida','Ichigaya'];
 test('placeholders only (bar the levels the cards have rebuilt): no new mechanic, no water, terrain, elevated line or landmark; the Imperial Palace and Yasukuni are on no level',()=>{
  for(const b of levels.filter(x=>!REBUILT.includes(x.name))){for(const k of ['water','ground','elevated','wind','night','moodRamp','finale','blackout','volcano'] as const)assert.equal((b as any)[k],undefined,`${b.name} ${k}`);
   assert.ok(!b.buildings.some(x=>x.landmark),`${b.name} has no landmark yet`);}
