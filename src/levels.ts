@@ -195,7 +195,7 @@ export type BlockDef={name:string,screens:number,kind:'district'|'stronghold'|'b
  volcano?:1|2|3|4,volcanoOn?:'target',ashLate?:number,
  // Phase 5 (SF Act 3), all opt-in. See the notes below.
  cracks?:number[],gas?:boolean,fireCap?:number,elevatedDecks?:2,approach?:number,deckApproach?:number,
- finale?:{x:number,wake:number,breaks:number[],perches?:{x0:number,x1:number,h:number}[],tower?:number,crack?:number,flood?:true,legs?:[number,number,number,number][][],tide?:true,holdfast?:true,feeders?:number[],bands?:number[]},warships?:['gunboat'|'destroyer',number][],deckUnits?:[('tank'|'soldier'|'apc'|'artillery'|'emplacement'),number][],
+ finale?:{x:number,wake:number,breaks:number[],perches?:{x0:number,x1:number,h:number}[],tower?:number,crack?:number,flood?:true,legs?:[number,number,number,number][][],tide?:true,holdfast?:true,feeders?:number[],bands?:number[],cannon?:true},warships?:['gunboat'|'destroyer',number][],deckUnits?:[('tank'|'soldier'|'apc'|'artillery'|'emplacement'),number][],
  // Phase 6 (Alcatraz), all opt-in. `exitAt`: the destruction a district needs before its exits open (default CONFIG.exitThreshold).
  // `secretId`: clearing this secret level in the campaign unlocks it in Free Play and adds its gallery entry (src/campaign.ts).
  // `lore`: one results-screen line. `hazmat`: this level's soldiers are drawn in hazmat suits (a reskin, nothing else changes).
@@ -2027,6 +2027,14 @@ const TYO_FLOODWAY:[number,number]=[3320,4540];
 function tyoIchigaya():BlockDef{const F=TYO_FLOODWAY;
  const b=cityLevel('tyo','Ichigaya',8,'stronghold',`${tyoRep(TYO_ROW,2)},>${F[0]},=,=,=,>${F[1]},${tyoRep(TYO_TALL,3)}`,[],{startStage:3,cap:3,tier:4},{target:5600});
  return {...b,target:{x:sc(5600),label:'DEFENSE MINISTRY',art:'ichigaya'},floodway:[sc(F[0]),sc(F[1])],guard:true,police:true,air:[sc(2600),sc(4000)]};}
+// Level 9 (boss). Tokyo Tower: two screens through Shiba Park and Zōjō-ji's grounds, the army's last push in the rain, then the arena at the foot of the
+// tower. Past `wake` the helicopters lower MechaKaiban in at `drop`; the cannon finale (`finale.cannon`, src/config.ts BEAMLOCK): at each break his health
+// holds until the chest cannon is beaten, and at the last the cannon cuts the tower's legs. The city response stops at martial law (`response:2`): his
+// fight runs long, and the air strike's bombing runs on top of his cannon killed the QA bot (card 6).
+const TYO_TOWER={x:3500,wake:2500,drop:4600};
+function tyoTower():BlockDef{const T=TYO_TOWER;
+ const b=cityLevel('tyo','Tokyo Tower',6,'boss',`>300,s,r,_,s,r,_,>1200,L,_,r,s,_,>${T.x},L,_,>5300,s`,['ZŌJŌ-JI|pagoda','TOKYO TOWER|lattice'],{startStage:3,cap:3,tier:5});
+ return {...b,finale:{x:sc(T.drop),wake:sc(T.wake),breaks:[.66,.33],cannon:true},response:2,police:true};}
 function tyoOdaiba():BlockDef{const G=CONFIG.ground,S=G+46,SHORE=2000,W=7*960;
  let b=cityLevel('tyo','Odaiba',7,'district',`>${SHORE+300},w,s,_,r,K:TV STATION,_,s,w,_,${tyoRep(TYO_BAY,2)},w,r,_,${tyoRep(TYO_BAY,3)}`,[],{startStage:1,cap:1,tier:1});
  // The TV station is the armory slot's block ('K' sets the size), relabelled and without the armory's role.
@@ -2086,10 +2094,8 @@ const TYO_LEVELS:BlockDef[]=[
  tyoAsakusa(),
  // 8. Ichigaya: the Defense Ministry compound, the project's headquarters and the army's last stand, the floodway under the road up the hill.
  tyoIchigaya(),
- // 9. Tokyo Tower (boss): Shiba Park, then the foot of the tower. MechaKaiban is the rival (the shared moveset until his kit, card 6).
- // The city response stops at martial law here (`response:2`): with MechaKaiban's kit the fight runs long, and the air strike's bombing runs on top of his
- // cannon killed the QA bot (card 6). Card 8 rebuilds the level.
- {...cityLevel('tyo','Tokyo Tower',6,'boss',`h,x,l,_,h,l,x,_,l,h`,[],{startStage:3,cap:3,tier:5}),response:2},
+ // 9. Tokyo Tower (boss): Shiba Park, then the foot of the tower. MechaKaiban drops in; the cannon finale.
+ tyoTower(),
  // Secret. The Sumida River Fireworks, reached from the Shinkansen line's west exit; rejoins the route up the river at Asakusa.
  {...cityLevel('tyo',TYO_SECRET,5,'district',tyoRep('s,r,s,_',5),[],{startStage:3,cap:3,tier:5,secret:true}),
   after:TYO_REJOIN,secretId:'sumida',lore:'THE FESTIVAL GOES ON UNDER THE FIREWORKS.',guard:true,police:true},

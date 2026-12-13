@@ -1613,6 +1613,22 @@ export const TYO3 = {
  floodway:{first:6,every:12,max:2,trench:420,depth:90,wash:6,flow:260,damage:14,points:3000,heat:14},
  ichigayaW:300,ichigayaH:170,
 };
+// Tokyo card 8, the cannon finale at Tokyo Tower (BlockDef finale.cannon; docs/TYO_REWORK.md level 9, "Breaks: beat the cannon"). Every number is proposed.
+// The drop-in: past `finale.wake` the helicopters lower MechaKaiban in on cables from `dropHeight` above the street over `dropTime` s and let go.
+// At each break his health holds at the fraction until the chest cannon is beaten. The face-off: he plants and charges, escorts and missiles pause, time runs
+// at `slow`, Atomotitan turns to face him and the prompt comes up; the window is `promptTime[i]` s of (slowed) game time at break i. The first break adds the
+// letterbox and the `BEAM HIM BACK` banner. Fire the Fission Beam in the window and the beams lock; miss it and the cannon hits for `loseDamage`.
+// The lock: the clash point runs 0 (at Atomotitan) to 1 (at the reactor), starting at .5 plus `plateStart` x his plate charge plus `chargeBonus` x the beam's charge.
+// Each press of Ranged pushes it `push`; the reactor pulls it back `pull[i]` a second. It ends at either end, or after `maxTime` s (whoever it's nearer loses).
+// Won: the break, and `winDamage` of his max health on top; he staggers `stagger` s. Lost or missed: `loseDamage` of the kaiju's max health, knocked flat,
+// plates emptied; MechaKaiban vents and plants again after `retry` s. Any other kaiju gets `HEAVY [K] THE REACTOR` instead: a blow of `heavy` strength or
+// more on him in the window breaks it. At the last break the cannon cuts the tower's legs, whoever wins, and the lattice comes down across the arena.
+export const BEAMLOCK = {
+ dropHeight:560,dropTime:2.4,
+ slow:.35,promptTime:[3,2.4,1.8],letterbox:.12,
+ push:.045,pull:[.16,.22,.28],plateStart:.2,chargeBonus:.06,maxTime:6,
+ winDamage:.1,loseDamage:.35,stagger:1.6,retry:4,heavy:150,
+};
 // MechaKaiban as the Tokyo boss (TYO card 6; docs/MECHAKAIBAN_KIT.md "As the Tokyo boss"): his kit turned on the kaiju. Every number is provisional.
 // UP CLOSE, THE PUNCHES: within `punchRange` px a `punchTelegraph` s wind-up, then `punches` hammer punches `punchGap` s apart on the `punchReach` px in front
 // of him (`punchDamage`, `punchKnock`). Every `checkEvery`-th close move is the THRUSTER STAMPEDE: `checkTelegraph` s of thrust building up (the lane lights),

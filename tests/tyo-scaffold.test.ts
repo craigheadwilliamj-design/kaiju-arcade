@@ -46,7 +46,7 @@ test('rain is per level: the city mood is dry, rain on Odaiba, the Shinkansen li
 });
 
 // The rework cards rebuild the levels act by act; the ones not yet rebuilt are still placeholders (card 4 rebuilt Act 1, card 5 Act 2).
-const REBUILT=['Odaiba','Shimbashi','Akihabara','Shibuya','Shinjuku','The Shinkansen line','Asakusa and the Sumida','Ichigaya'];
+const REBUILT=['Odaiba','Shimbashi','Akihabara','Shibuya','Shinjuku','The Shinkansen line','Asakusa and the Sumida','Ichigaya','Tokyo Tower'];
 test('placeholders only (bar the levels the cards have rebuilt): no new mechanic, no water, terrain, elevated line or landmark; the Imperial Palace and Yasukuni are on no level',()=>{
  for(const b of levels.filter(x=>!REBUILT.includes(x.name))){for(const k of ['water','ground','elevated','wind','night','moodRamp','finale','blackout','volcano'] as const)assert.equal((b as any)[k],undefined,`${b.name} ${k}`);
   assert.ok(!b.buildings.some(x=>x.landmark),`${b.name} has no landmark yet`);}
@@ -109,7 +109,9 @@ test('a campaign boots into Tokyo playing Atomotitan, all ten levels load with t
 
 test('beating MechaKaiban at Tokyo Tower completes the campaign: no unlock recorded, the ending is the run\'s kaiju',async()=>{
  const h=await bootCampaign(.75,{city:'tyo',kaiju:'Belial'});
- try{assert.ok(h.test().goto(at('Tokyo Tower')));h.step(5);assert.equal(h.state().bossName,'MechaKaiban');h.test().hurtRival(1e9);
+ try{assert.ok(h.test().goto(at('Tokyo Tower')));h.step(5);assert.equal(h.state().bossName,'MechaKaiban');
+  // The cannon finale (card 8) holds him at each break: land him and put the fight past both, then the last blow.
+  h.test().wakeBoss();h.test().cannonSet({i:2});h.step(2);h.test().hurtRival(1e9);
   for(let k=0;k<60*10&&h.state().mode==='playing';k++)h.step();assert.equal(h.state().mode,'conquered');
   const html:string=h.node('#overlay').innerHTML;assert.ok(html.includes('COMPLETE.'),'campaign complete');assert.ok(html.includes('RIVAL MECHAKAIBAN DEFEATED'));assert.ok(!html.includes('UNLOCK RECORDED'),'nobody unlocked');
   const p=JSON.parse(h.saved.get(PERMANENT_KEY)!);assert.ok(!p.unlocked.includes('MechaKaiban'));assert.ok(p.conquered.includes('tyo'));assert.ok(p.gallery.includes('Belial'));assert.ok(!p.gallery.includes('MechaKaiban'));
