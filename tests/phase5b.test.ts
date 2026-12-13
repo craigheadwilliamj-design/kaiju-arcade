@@ -7,7 +7,7 @@ import {emptyPermanent,PERMANENT_KEY,CAMPAIGN} from '../src/campaign.ts';
 test('data: hydrants line district streets; Tokyo’s open blocks have an elevated railway',()=>{
  assert.ok(LEVELS[cityIndexOf('nyc-classic')][0].buildings.some(b=>b.role==='hydrant'),'Lower Manhattan has hydrants');
  for(const b of LEVELS.flat())for(const x of b.buildings.filter(x=>x.role==='hydrant'))assert.equal(x.kind,'tiny');
- assert.deepEqual(LEVELS[cityIndexOf('tyo')].map(b=>!!b.elevated),[true,true,false,true,false]);assert.ok(LEVELS.filter((_,i)=>i!==cityIndexOf('tyo')).flat().every(b=>!b.elevated||b.elevatedLook==='park'||b.elevatedLook==='freeway'));
+ assert.deepEqual(LEVELS[cityIndexOf('tyo-classic')].map(b=>!!b.elevated),[true,true,false,true,false]);assert.ok(LEVELS.filter((_,i)=>i!==cityIndexOf('tyo-classic')).flat().every(b=>!b.elevated||b.elevatedLook==='park'||b.elevatedLook==='freeway'));
 });
 
 async function campaign(){const h=await bootCampaign(.75,{kaiju:'Mogurodon'});return h;}
@@ -61,8 +61,8 @@ test('real loop: at Stage 3 a shoulder barge bursts a walk-through tunnel (Comba
  }finally{h.release();h.cleanup();}
 });
 
-async function tokyo(){const p=emptyPermanent();p.conquered=[...CAMPAIGN];const h=await bootGame(.75,new Map([[PERMANENT_KEY,JSON.stringify(p)]]));
- h.click('#freeplay');h.node('#free-kaiju').value='Mogurodon';h.node('#free-city').value=String(cityIndexOf('tyo'));h.node('#free-boss').value='Mogurodon';h.node('#free-block').value='0';h.click('#free-start');for(let n=0;n<20;n++)h.step();return h;}
+// The old Tokyo (tyo-classic since the TYO rework) keeps the elevated line on its first block.
+async function tokyo(){const h=await bootCampaign(.75,{city:'tyo-classic',kaiju:'Mogurodon'});for(let n=0;n<20;n++)h.step();return h;}
 
 test('real loop: Tokyo’s elevated line: jump onto it, a train smashes into the kaiju and falls off; the span can be pounded down',async()=>{
  const h=await tokyo();

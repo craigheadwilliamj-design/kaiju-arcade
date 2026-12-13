@@ -2,7 +2,7 @@
 
 8 November 2026 · Build 0.7.0
 
-> **Since this report:** the campaign is now seven cities and 59 route levels (San Francisco 9, New York 9, Mexico City 9, Paris 9, Sydney 9, Hong Kong 9, then Tokyo at 5), with Sydney/Myrmex (its boss Sargathoth since the Sydney rework, `docs/SYD_REWORK.md`), Hong Kong/Sargathoth (its boss Atomotitan since the Hong Kong rework scaffold, `docs/HKG_REWORK.md`) and Tokyo/Atomotitan after the route shuffle (`docs/ROUTE_SHUFFLE.md`). `npm run qa` plays all 59 and expects seven permanent unlocks; the latest evidence is `qa/playthrough.json`. Saves are v3 (v2 checkpoints are migrated by city id). The tables below are the original Phase 7 five-city run and are kept as a record.
+> **Since this report:** the campaign is now seven cities and 63 route levels (nine in each: San Francisco, New York, Mexico City, Paris, Sydney, Hong Kong, Tokyo), with Sydney/Myrmex (its boss Sargathoth since the Sydney rework, `docs/SYD_REWORK.md`), Hong Kong/Sargathoth (its boss Atomotitan since the Hong Kong rework scaffold, `docs/HKG_REWORK.md`) and Tokyo/Atomotitan (its boss MechaKaiban, who unlocks nobody, since the Tokyo rework scaffold, `docs/TYO_REWORK.md`). `npm run qa` plays all 63 and expects seven permanent unlocks; the latest evidence is `qa/playthrough.json`. Saves are v3 (v2 checkpoints are migrated by city id). The tables below are the original Phase 7 five-city run and are kept as a record.
 
 **Current shared-combat build: QA passed. Full release certification: blocked by the omitted Phase 5 combat and missing final content.**
 

@@ -58,8 +58,8 @@ test('state 2: wet ground reaches further: between two poles he is safe dry and 
  try{h.test().setBlackout(2);h.step();const m=midPoles(h,BLACKOUT.arc.wet+200);h.test().shield(0);h.test().teleport(m-h.state().width/2);
   for(let n=0;n<60*14;n++){h.step();if(n%120===0)h.test().clearUnits();}assert.equal(bo(h).kaiju,0,'dry: the poles miss him');
  }finally{h.release();h.cleanup();}
- // Tokyo's rain, with the HK state switched on: the same spot is live.
- h=await level('tyo',0);
+ // Tokyo's rain (the old Tokyo, tyo-classic: rain on the city mood), with the HK state switched on: the same spot is live.
+ h=await level('tyo-classic',0);
  try{h.test().setBlackout(2);h.step();const m=midPoles(h,BLACKOUT.arc.wet+200);h.test().shield(0);h.test().teleport(m-h.state().width/2);
   for(let n=0;n<60*14&&bo(h).kaiju===0;n++){h.step();if(n%120===0)h.test().clearUnits();}
   const s=bo(h);assert.ok(s.kaiju>=1,'wet: a pole reaches him');assert.ok(s.wet>=1);

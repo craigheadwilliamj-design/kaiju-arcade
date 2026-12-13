@@ -1,0 +1,84 @@
+# MechaKaiban — kit design
+
+Status: **player kit built on a placeholder silhouette, Free Play only** (`tests/mechakaiban.test.ts`; numbers in `MECHA`, `src/config.ts`, provisional — tune in play). Munitions depots exist as building key `D` but no level places one yet. Still to come: art, a drawn swim wake, his boss kit (`MECHAKAIBAN_BOSS`, this kit turned on the kaiju; as a rival he uses the shared moveset for now), and his Tokyo finale. He's Tokyo's final boss (on the route since the Tokyo scaffold, `docs/TYO_REWORK.md` card 1: the shared moveset at Tokyo Tower, and beating him unlocks nobody while he's outside the roster) (`docs/TYO_REWORK.md`) and will be playable eventually.
+
+## Identity (from the designer)
+
+- **The brief:** the military's own kaiju, a war machine built in Kaiban's shape. A gorilla brawler with an arsenal bolted on: he fights with his fists like Kaiban, and carries miniguns, missiles, rocket boots and a chest beam cannon.
+- **Ending title:** *Artificial Apex*.
+- **Colour:** gunmetal blue `#8ea4b8` (roster accent), with crystal magenta from the reactor and the cannon.
+- **Play pattern: brawl, gun, lock, fly.** Melee is normal: punches, and a thruster-boosted shoulder check for the Heavy. The guns live on the Ranged button (tap for the miniguns, hold for a missile lock). The missiles are a payload of 4 per block, so they're the thing you save. The boots give him flight on a fuel gauge.
+- **Campaign:** Tokyo final boss (`tyo`, the Tokyo Tower arena). Not in `ROSTER`/`KAIJU` yet: a rival-only identity until his player kit is built and he's promoted.
+
+## Moveset (designer calls in bold; the rest is proposed)
+
+| Input | Move | Notes |
+|---|---|---|
+| Light (combo) | **Hydraulic punches** | **Normal melee (approved): Kaiban's overhead gorilla punching, in steel: two hammer punches and a two-fisted overhead smash to finish.** Heavier and slower than Kaiban's, sparks and pistons on impact. **Small thruster bursts fire on his back and elbows as each punch goes in: cosmetic only**, no change to reach, damage or timing (the burst is in the art, or a flare the game draws at points on the strip). |
+| Heavy (hold) | **Thruster Stampede** | A short rocket-boosted shoulder check. **He holds back while the back and boot thrusters build up thrust, then shoulder-checks forward a short range**: well short of Kaiban's Stampede Ultimate (`stampedeReach`). Proposed: super armour while building, more thrust = more damage, knockback and a little more distance (capped short), and buildings in the path take the hit like a barge. Released early it's a stubby shove. |
+| Ranged, tap | **Miniguns** | The arm guns fire a burst of **visible tracer rounds** along his facing. Proposed: quick to come out, low damage per round; shreds troops, cars and aircraft; chips at buildings without bringing them down; stops at the first building. A tap is a press shorter than `MECHA.tapTime` (proposed .18 s). **The miniguns have ammunition**, shown as a bar: each burst drains it, it starts full every block, and a munitions depot refills half of it. Empty, a tap gives a dry click and nothing fires. |
+| Ranged, hold | **Missile lock** | **Hold Ranged to lock, release to fire one missile. While held, A/D cycle the reticle through targets instead of moving him. Only enemies can be targeted** (military units of every kind: troops, vehicles, aircraft, boats, and the rival in a boss fight); buildings and props can't. **The missile is an explosion with area damage**, so whatever stands near the target (buildings included) is hit too. Proposed: the reticle starts on the nearest enemy in front of him; A steps it to the next enemy to the left on screen, D to the next to the right (he turns to face it); the lock fills over `MECHA.lockTime` while it sits on one target and restarts when it moves. **If the lock completes, the missile homes; released before it completes, it fires unguided in the general direction he's facing** and explodes on whatever it meets. Either way it spends a missile. With no enemy on screen there's no reticle, and a release fires unguided. |
+| Missile payload | **4 per block, rearmed off the military** | He starts every block with 4 missiles. **Destroying a munitions depot reloads 2 missiles** (50% of the payload, capped at 4); kills don't. No new animation: the wreck throws a small crystal-magenta spark that flies to his pod, a pod pip lights, and the action text reads `REARMED`. Shown as 4 pips on the pod (drawn on the sprite, like Atomotitan's plates) and in the HUD. With the pod empty, holding Ranged just fires the miniguns. |
+| Jump | **Jump** | A normal jump. |
+| Jump, hold | **Rocket boots** | Holding Jump fires the boots and he flies, burning a fuel gauge. **A full tank is short: about 6 seconds of thrust** (`MECHA.fuel`, to playtest). Proposed: thrust up while held, A/D steer, he falls when released or empty, and **fuel recharges whenever he isn't flying** (on the ground, climbing, swimming, or falling with the boots off). **In flight he has Ranged only** (tap for the miniguns, hold for a missile lock); Light, Heavy and grab do nothing until he lands. The gauge is a HUD bar. A plain jump (tapped, no boots) keeps the dive. |
+| Ultimate | **Chest beam cannon** | The chest plates open and the reactor fires a massive Fission Beam straight across the screen. **It cuts through every building in its line** (unlike the Fission Beam, which stops at the first), and **he can fire it standing or in the air** (hovering on the boots; proposed: the boots hold him in place for the Ultimate without burning fuel). A short charge with the reactor glowing, then the beam runs the full width of the view along his facing. Crystal magenta, the same energy as Atomotitan's beam. |
+| Crouch + light (pound) | **Boots-down slam** (approved) | He jumps a little way on the boots and drops onto both fists. |
+| Dive | **Rocket dive** (approved) | The boots fire downward: he drives fists-first into the street. |
+| Grab / carry / throw | **Hands** (approved) | Kaiban-style: two-handed grab, overhead carry, throw. |
+| Climb | **Climbs** (approved) | The normal climb: grab, W up / S down, hang, jump off, mantle, the wall punch. The boots are a second way up, not a replacement. |
+
+## Open questions
+
+1. **The minigun (settled).** Visible tracer rounds. Proposed: it stops at the first building and chips at it, no overheat. Tune in play.
+2. **The lock (settled).** Hold to lock, A/D cycle through on-screen enemies, release to fire; enemies only; area damage. A completed lock homes, an early release fires unguided. Open details: walking while holding (proposed: he stands still, since A/D are busy; in the air he hovers in place and drifts), and the lock time.
+3. **The payload (settled).** 4 missiles and a full minigun belt per block; destroying a munitions depot reloads 50% of both (see "Rearming" below). Kills don't.
+4. **The boots (settled in part).** About 6 seconds of fuel, to playtest. In the air: Ranged only. Fuel recharges whenever he isn't flying (settled).
+5. **The cannon (settled).** Cuts through every building across the screen, and fires standing or in the air.
+6. **The other slots (settled).** Pound, dive and grab as proposed; he climbs normally.
+7. **Stages (settled).** Three stages that work exactly like everyone else's (size, stats, `stage`, crystals, caps, the Act growth curve), presented as **Mark I, Mark II and Mark III** upgrades rather than evolutions. See "Marks" below.
+8. **Water (settled).** He swims (`water:'swim'`), propelling himself through the water on his thrusters. See "Water" below.
+9. **Ratings, colour and ending title.** Ending title: ***Artificial Apex*** (settled). Ratings from the designer's read, "slow, good ranged damage, tough": proposed **Damage 3 / Speed 2 / Resistance 4 / Range 5** (total 14, like Belial, Myrmex and Sargathoth; Resistance 5 if "tough" should match Kaiban and Sargathoth). Colour: his accent on the roster card, the selection screen and HUD (each kaiju has one: Atomotitan's is `#f291ca`); gunmetal blue `#8ea4b8` (settled).
+10. **Art.** A designer render first, keyed with `tools/key_render.py`, then strips in PixelLab with preview GIFs and approval before anything is registered, as for every kaiju. For the Tokyo boss, one boss-sized form is enough to start.
+
+## Marks (settled)
+
+- **Three stages, shown as upgrades.** Mechanically they're the same three stages every kaiju has: the same scale, stats, crystal growth, caps and soft floors. Only the presentation changes: he's refitted, not mutated.
+- **Labels.** Where the game says stage, he says Mark: the HUD's `STAGE 0n` reads `MARK I` / `MARK II` / `MARK III`, and the stage-up action text (`EVOLUTION · STAGE n` in `src/game.ts`, where a crystal lifts the stage) reads `UPGRADE · MARK II`. Route every stage label through one helper (`stageLabel(kaiju, stage)` in `src/presentation.ts`) so nothing prints a bare stage number for him.
+- **The stage-up effect.** Proposed: the usual crystal burst, plus sparks and a flash of welding light, so it reads as a refit. Draw-only.
+- **Art.** Each Mark is its own form (`stages[n]`, like every kaiju), drawn as the same machine upgraded: more armour plate, bigger guns and pods, a larger reactor. Mark I could be visibly a prototype (exposed frame, fewer plates).
+
+## Water (settled)
+
+- **He swims.** Roster `water:'swim'` with the other swimmers (`SWIM.speeds` gets an entry; proposed on the fast side, near Atomotitan's .62, since he's driven by thrusters).
+- **Barely an animation.** Proposed: the swim stand-in every swimmer already uses (the idle or walk strip sunk to the shoulders with a bob), plus a thruster wake drawn by the game behind him: a churn of white water and bubbles. No new strip needed.
+- **The boots and water.** Open: can he fly up out of the water on the boots (a lift-off instead of a breach), and does fuel refill while he's swimming?
+
+## Ammunition and the HUD (settled direction)
+
+- **Three gauges.** He has three things to watch: the **missile payload** (4 pips: a counter), the **minigun ammo** (a bar) and the **boot fuel** (a bar). All three start full every block. Fuel recharges whenever he isn't flying; missiles and minigun ammo only come back from munitions depots.
+- **UI (new).** The HUD's kaiju panel (top left: name, `MARK II`, health and the Ultimate meter) gets a weapons row for him only: the 4 missile pips, then the ammo bar, then the fuel bar, each with a small icon. Proposed: the bars blink when low, the fuel bar shows only while it isn't full, and an empty weapon greys out. The missile pips also show on his shoulder pod on the sprite, as Atomotitan's plates do.
+- **Lock reticle.** The lock adds a world-space reticle on the target, filling as the lock completes, plus a small arrow at the screen edge if A/D steps to a target that has scrolled off.
+- **Open:** how big the ammo bar is (how many bursts in a full belt); whether low ammo also shows on the sprite (the arm guns' belts).
+
+## Rearming: munitions depots (settled direction; details open)
+
+Rearming off kills was dropped: once the lock could target enemies, a locked missile on a tank paid for itself, so against heavy hardware the missiles never ran out. Instead the maps get **munitions depots**.
+
+- **The rule:** when MechaKaiban destroys a munitions depot, he **reloads 50% of both weapons** (config `MUNITIONS.reload` .5): 2 missiles and half the minigun belt, each capped at full with no new animation: the depot bursts, a crystal-magenta spark flies to his pod, the pips light, and the action text reads `REARMED`. Kills never reload him.
+- **For everyone else** a depot is a hazard: break it and it cooks off, a chain of explosions for a few seconds that hits troops, vehicles and buildings nearby (and the kaiju, if it's standing in it) and sets fires. That makes depots worth having on every map whether or not MechaKaiban is ever played there.
+- **Game-wide.** Depots go on every map for every kaiju. Like swimming, that's a deliberate break from the opt-in rule: every city's data hash changes, so it needs its own card with a placement pass, re-pins and a full QA replay.
+- **Tied to the stronghold rework.** The user wants to rework military strongholds anyway, and depots belong to that work (where the military keeps its ammunition). So depots ship with the stronghold rework, or as their own card ahead of it. Until then MechaKaiban (boss and Free Play rival only for now) has no player payload to refill, so nothing is blocked.
+- **What exists.** The city-systems kit already has fuel depots (`'F'`, role `depot`: a blast that sets the buildings around it alight) and armories (`'K'`, role `armory`: destroying one cuts off reinforcements from its side for `armorySeconds`). A munitions depot is a new role beside them (a building key and role `munitions`, config `MUNITIONS`): a low bunker or a fenced yard of crates, drawn by the game.
+- **How many: medium-rare, scaled by the military.** A depot is a find, not furniture, and the more military a level brings, the more depots it has. Proposed, by the level's `tier` (config `MUNITIONS.perTier`): tier 1, none or one; tier 2, one; tier 3, one or two; tier 4, two; tier 5 (boss arenas and the hard secrets), set per level. A stronghold adds one inside the garrison. Placement is fixed per level, not random, like everything else in the game.
+- **Open:** whether an armory also counts as a depot; whether the depot is a building, a prop in the street, or both.
+- **Tests:** a destroyed depot reloads MechaKaiban (never above 4); a kill never does; for any other kaiju it cooks off; placement keeps depots out of start plazas.
+
+## As the Tokyo boss
+
+The boss kit is this kit turned on the kaiju (`docs/TYO_REWORK.md` level 9):
+
+- **Up close:** the punch combo and the Thruster Stampede: he sets his feet, the thrusters roar up (the telegraph), and he shoulder-checks a short way forward. Getting out of that short lane, or hitting him while he builds thrust, is the answer.
+- **Mid range:** minigun bursts that chew through the kaiju's cover over time.
+- **Missile locks:** a visible reticle settles on the kaiju (the telegraph), then the missile comes. The boss has the same 4-missile payload, reloaded at each break. Atomotitan's Fission Beam can shoot a missile down.
+- **Rocket boots:** he takes off to reposition and fire from the air, the way Myrmex holds a post, until his fuel runs out and he has to land. Landed with an empty tank is the opening.
+- **The chest cannon:** fired at each break. See the break condition in `docs/TYO_REWORK.md` level 9.

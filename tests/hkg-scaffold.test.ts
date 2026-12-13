@@ -43,7 +43,7 @@ test('Hong Kong forces Sargathoth whatever the run picked; Atomotitan is the bos
  const p=emptyPermanent(),r=newRun('ABC','Mogurodon');r.city=ci;restartCity(r);assert.equal(conquerCity(p,r,100,'Atomotitan'),false,'not before the last route level');
  for(const i of routeLevels(HKG).slice(0,-1)){assert.equal(r.block,i);assert.ok(latchBlock(r));assert.ok(nextBlock(r,100));}
  assert.equal(levels[r.block].name,'Central');assert.ok(conquerCity(p,r,1000,campaignCity(r.city).boss));assert.ok(p.unlocked.includes('Atomotitan'));assert.ok(p.conquered.includes('hkg'));
- assert.ok(advanceCity(r));assert.equal(CAMPAIGN[r.city],'tyo','Tokyo is next');assert.equal(CITIES[cityIndexOf('tyo')].boss,'Atomotitan','Tokyo keeps Atomotitan until its rework');
+ assert.ok(advanceCity(r));assert.equal(CAMPAIGN[r.city],'tyo','Tokyo is next');assert.equal(CITIES[cityIndexOf('tyo')].boss,'MechaKaiban','Tokyo\'s boss since its rework');
 });
 
 test('nothing in the new Hong Kong sets wind, water or terrain yet beyond what the act cards added (card 5: the Typhoon Shelter; card 6: Kwai Chung and the harbour; card 8: the Mid-Levels hill and the harbour off Admiralty; card 9: the harbour off Central; card 10: Cheung Chau\'s fishing harbour and festival ground)',()=>{

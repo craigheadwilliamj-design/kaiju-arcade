@@ -12,7 +12,7 @@ The numbers below are provisional starting points in `src/config.ts` style; tune
   ribbed belly, small clawed arms and a yellow eye (the designer's art, `public/assets/atomotitan-s1.png`).
 - **Roster card:** ratings Damage 4 / Speed 3 / Resistance 4 / Range 4 (`ROSTER` in `src/presentation.ts`). Colour `#f291ca` (crystal magenta);
   ending title *King of All Kaiju* (no epilogue text or illustration yet).
-- **Campaign:** Tokyo final boss (`tyo`, *Atomotitan Arena*), the final city and the final unlock.
+- **Campaign:** Hong Kong final boss (Central), the final unlock: beating him there unlocks him. He plays Tokyo, the final city (`docs/TYO_REWORK.md`), whose boss is MechaKaiban (who unlocks nobody). *Atomotitan Arena* is the old Tokyo's arena, kept in the `tyo-classic` fixture.
 - **Play pattern: charge and release.** Fighting builds charge in his dorsal plates (they light up from tail to head).
   He spends the charge on his big atomic moves. He's a final-boss all-rounder: no glaring weakness, nothing extreme.
 

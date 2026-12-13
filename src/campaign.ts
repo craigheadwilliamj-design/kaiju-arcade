@@ -1,5 +1,8 @@
 import {CITIES,LEVELS,cityIndexOf} from './levels.ts';
 export const KAIJU=['Mogurodon','Tlézcatl','Belial','Kaiban','Myrmex','Sargathoth','Atomotitan'];
+// Kaiju offered in Free Play only, as player or rival, before they join the roster (no campaign, unlock, record, ending or gallery entry).
+// MechaKaiban (docs/MECHAKAIBAN_KIT.md): playable later; for now his kit runs here on a placeholder silhouette.
+export const FREE_PLAY_ONLY=['MechaKaiban'];
 // The campaign route: city ids in order. Each city's final boss is (in the redesign) the next city's kaiju.
 export const CAMPAIGN=['sfo','nyc','mex','par','syd','hkg','tyo'];
 // v3 (route shuffle): Sydney joins the route after Paris, so every checkpoint position from 4 up moves. v2 saves are migrated at boot
@@ -85,11 +88,15 @@ export function exitTarget(cityIndex:number,block:number,side?:ExitSide):number|
 // `cityIndex`: the city the level belongs to (the run's own, unless a test is inside a fixture city such as 'nyc-classic').
 export function nextBlock(run:Run,cityScore:number,side?:ExitSide,cityIndex=campaignCityIndex(run.city)){if(run.phase!=='results')return false;const next=exitTarget(cityIndex,run.block,side);if(next===undefined)return false;run.block=next;run.blockStart=cityScore;run.phase='playing';return true;}
 export function addRecord(p:Permanent,run:Run,score:number,completed:boolean){if(p.scores.some(r=>r.id===run.id))return;p.scores.push({id:run.id,initials:run.initials,kaiju:run.kaiju,score:Math.round(score),cities:completed?CAMPAIGN.length:run.city,completed});p.scores.sort((a,b)=>b.score-a.score);p.scores=p.scores.slice(0,10);}
+// The kaiju beating a city's boss unlocks: the boss himself when he's a roster kaiju, nobody otherwise. A boss can be an identity outside the
+// roster (Tokyo's MechaKaiban, FREE_PLAY_ONLY): conquering his city unlocks nothing, and the ending still belongs to the run's kaiju. Promoting
+// him into KAIJU makes his city's conquest unlock him with no other change.
+export function bossUnlock(boss:string){return KAIJU.includes(boss)?boss:undefined;}
 export function conquerCity(p:Permanent,run:Run,cityScore:number,boss:string){
  if(run.phase!=='playing'||run.block!==finalLevel(run))return false;
  run.phase='conquered';run.banked+=cityScore;
  if(!p.conquered.includes(CAMPAIGN[run.city]))p.conquered.push(CAMPAIGN[run.city]);
- if(!p.unlocked.includes(boss))p.unlocked.push(boss);
+ const unlock=bossUnlock(boss);if(unlock&&!p.unlocked.includes(unlock))p.unlocked.push(unlock);
  if(run.city===CAMPAIGN.length-1){if(!p.gallery.includes(run.kaiju))p.gallery.push(run.kaiju);addRecord(p,run,run.banked,true);run.phase='over';}
  return true;
 }

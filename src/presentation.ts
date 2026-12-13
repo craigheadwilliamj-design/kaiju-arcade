@@ -1,4 +1,4 @@
-import {KAIJU,CAMPAIGN,freePlayLevels} from './campaign.ts';import {CITIES} from './levels.ts';import type {Permanent} from './campaign.ts';
+import {KAIJU,CAMPAIGN,FREE_PLAY_ONLY,freePlayLevels} from './campaign.ts';import {CITIES} from './levels.ts';import type {Permanent} from './campaign.ts';
 export const INTRO_DURATION=12;
 export const INTRO_SCENES=['AN ASTEROID APPROACHES EARTH','IMPACT','PINK CRYSTALS EMERGE','MONSTROUS EVOLUTION'];
 export const ROSTER=[
@@ -12,16 +12,25 @@ export const ROSTER=[
  {name:'Atomotitan',color:'#f291ca',ratings:[4,3,4,4],ending:'King of All Kaiju'},
 ];
 // Original epilogues/illustrations have not been supplied. Do not invent final lore.
+// Free Play-only kaiju (FREE_PLAY_ONLY in src/campaign.ts): roster-card data kept apart from ROSTER, so endings, the gallery and the
+// campaign selection stay at the seven. Promote an entry into ROSTER (and KAIJU) when he becomes a full roster kaiju.
+export const GUESTS=[
+ // docs/MECHAKAIBAN_KIT.md: slow, good ranged damage, tough. Gunmetal blue; the reactor and cannon are crystal magenta.
+ {name:'MechaKaiban',color:'#8ea4b8',ratings:[3,2,4,5],ending:'Artificial Apex'},
+];
+export function rosterInfo(name:string){return ROSTER.find(r=>r.name===name)??GUESTS.find(r=>r.name===name);}
 export const ENDINGS=ROSTER.map(r=>({name:r.name,title:r.ending,epilogue:null as string|null}));
 export const ART_SLOTS:{menu:string|null,intro:(string|null)[],endings:Record<string,string|null>}={menu:null,intro:[null,null,null,null],endings:Object.fromEntries(KAIJU.map(k=>[k,null]))};
 // HUD score: sign first, then zero-padded magnitude (-12 -> '-00012'). Scores may go negative.
 export function hudScore(n:number,width=6){const v=Math.round(n);const d=String(Math.abs(v));return v<0?'-'+d.padStart(width-1,'0'):d.padStart(width,'0');}
 export function introScene(elapsed:number){return Math.max(0,Math.min(3,Math.floor(elapsed/3)));}
 export function selectable(p:Permanent,name:string){return KAIJU.includes(name)&&p.unlocked.includes(name);}
+// Free Play also offers the Free Play-only kaiju, as player and as rival.
+export function freePlayable(p:Permanent,name:string){return selectable(p,name)||FREE_PLAY_ONLY.includes(name);}
 // city: an index into CITIES (it must be conquered). block: which of the city's route levels to start on (absent = the first;
 // a secret level is offered once cleared in the campaign).
 export type FreePlayChoice={kaiju:string,city:number,boss:string,block?:number};
-export function validFreePlay(p:Permanent,c:FreePlayChoice){return selectable(p,c.kaiju)&&selectable(p,c.boss)&&Number.isInteger(c.city)&&!!CITIES[c.city]&&CAMPAIGN.includes(CITIES[c.city].id)&&p.conquered.includes(CITIES[c.city].id)&&(c.block===undefined||freePlayLevels(p,c.city).includes(c.block));}
+export function validFreePlay(p:Permanent,c:FreePlayChoice){return freePlayable(p,c.kaiju)&&freePlayable(p,c.boss)&&Number.isInteger(c.city)&&!!CITIES[c.city]&&CAMPAIGN.includes(CITIES[c.city].id)&&p.conquered.includes(CITIES[c.city].id)&&(c.block===undefined||freePlayLevels(p,c.city).includes(c.block));}
 export function unlockEnding(p:Permanent,name:string){if(!KAIJU.includes(name)||p.gallery.includes(name))return false;p.gallery.push(name);return true;}
 export function canViewEnding(p:Permanent,name:string){return KAIJU.includes(name)&&p.gallery.includes(name);}
 export function endingFor(name:string){return ENDINGS.find(e=>e.name===name)||ENDINGS[0];}
@@ -1357,7 +1366,7 @@ function box(ctx:CanvasRenderingContext2D,x:number,y:number,w:number,h:number,co
 function polygon(ctx:CanvasRenderingContext2D,points:number[][],color:string){ctx.fillStyle=color;ctx.beginPath();points.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.closePath();ctx.fill();}
 // Deliberately simple replaceable geometric stand-ins, not final sprite designs.
 export function drawSilhouette(ctx:CanvasRenderingContext2D,name:string,x:number,y:number,size:number,t:number,locked=false,anim='idle',stage?:number,glow=0){
- const index=Math.max(0,KAIJU.indexOf(name)),color=locked?'#172022':ROSTER[index].color;
+ const index=name==='MechaKaiban'?7:Math.max(0,KAIJU.indexOf(name)),color=locked?'#172022':(rosterInfo(name)??ROSTER[0]).color;
  if(!locked&&hasSprite(name,stage)){ctx.save();ctx.translate(Math.round(x),Math.round(y));ctx.scale(size,size);drawSprite(ctx,name,t,anim,stage,glow);ctx.restore();return;}
  ctx.save();ctx.translate(Math.round(x),Math.round(y+(locked?0:Math.sin(t*2)*1.5)));ctx.scale(size,size);
  if(index===0){polygon(ctx,[[-27,-12],[-38,-24],[-29,-25],[-34,-42],[-23,-38],[-22,-59],[-10,-48],[0,-65],[12,-48],[25,-38],[37,-25],[26,-12]],color);box(ctx,16,-35,29,13,color);box(ctx,36,-32,10,9,color);}
@@ -1368,8 +1377,11 @@ export function drawSilhouette(ctx:CanvasRenderingContext2D,name:string,x:number
  if(index===5){polygon(ctx,[[-26,-6],[-25,-48],[-13,-64],[-5,-47],[5,-71],[17,-57],[24,-31],[34,-6]],color);for(let n=0;n<6;n++){const px=-39+n*15;polygon(ctx,[[px,-1],[px-7,-28-n%2*15],[px+2,-20],[px+8,-2]],color);}}
  // Atomotitan: a plain block body + head, a generic placeholder (no design yet, card 4).
  if(index===6){box(ctx,-24,-52,44,42,color);box(ctx,4,-66,22,16,color);}
+ // MechaKaiban: a placeholder until his render (docs/MECHAKAIBAN_KIT.md): Kaiban's hunched gorilla block in steel, shoulder pod, chest reactor.
+ if(index===7){box(ctx,-28,-50,50,38,color);box(ctx,10,-60,24,18,color);box(ctx,-34,-38,12,30,color);box(ctx,22,-38,12,30,color);box(ctx,-22,-62,16,12,locked?color:'#6f8396');
+  if(!locked){box(ctx,-8,-40,10,10,'#f291ca');box(ctx,-6,-38,6,6,'#ffbedf');box(ctx,-30,-12,10,4,'#5a6a7a');box(ctx,14,-12,10,4,'#5a6a7a');}}
  if(index!==5){box(ctx,-25,-11,13,12,color);box(ctx,10,-11,15,12,color);}
- if(!locked){box(ctx,index===3?29:index===2?35:18,index===4?-59:index===5?-45:index===1?-55:index===2?-23:-31,4,3,index===5?'#c9fbb1':'#f0b3d0');}
+ if(!locked&&index!==7){box(ctx,index===3?29:index===2?35:18,index===4?-59:index===5?-45:index===1?-55:index===2?-23:-31,4,3,index===5?'#c9fbb1':'#f0b3d0');}
  ctx.restore();
 }
 function ruins(ctx:CanvasRenderingContext2D,color:string,ground=420){
@@ -1404,6 +1416,10 @@ const HEAVY_CHARGE='Hold to charge (up to 1.5s), release to smash. Charged heavi
 const POUND_RULE='On a rooftop it hammers the building under your feet; the third pound in a row is the biggest.';
 const BASICS:Record<string,{light:[string,string],heavy:[string,string],pound:[string,string]}>={
  '':{light:['Light combo','Three-hit string; the third hit is the big one.'],heavy:['Heavy',HEAVY_CHARGE],pound:['Pound',`Beat down on whatever you stand on. ${POUND_RULE}`]},
+ MechaKaiban:{
+  light:['Hydraulic Punches','Two hammer punches, then a two-fisted overhead smash, with thrusters firing on every swing. Three-hit string; the smash is the big one.'],
+  heavy:['Thruster Stampede','Hold to brace while the thrusters build up thrust (nothing knocks you out of it), release to shoulder-check forward a short way through everything in front of you. More thrust: harder, further, more knockback.'],
+  pound:['Boots-Down Slam',`A hop on the boots and down onto both fists. ${POUND_RULE}`]},
  Mogurodon:{
   light:['Quarry Claws','Near paw swipe, far paw swipe, then a lunging bite. Three-hit string; the bite is the big one.'],
   heavy:['Bedrock Breaker',`He rears up onto his hind legs, strains while you hold, then drives both forepaws down. ${HEAVY_CHARGE}`],
@@ -1470,6 +1486,13 @@ export function moveList(kaiju:string):{moves:MoveSection[],controls:MoveSection
   {keys:'L (hold)',name:'Venom Bomb',desc:'Hold to brew a bubble of venom on the stinger (it swells the longer you hold, and you can still creep or float), release to fling it. It bursts on the first thing it hits into a big poison cloud that hangs and drifts for several seconds: every trooper, aircraft or rival inside is poisoned and keeps taking damage. A fuller bomb flies further and makes a bigger cloud. Works on the ground, in the air and on a wall.'},
   {keys:'L+W',name:'Lob',desc:'Hold W as you release to lob the bomb higher and further, over cover and onto rooftops.'},
   {keys:'U',name:'The Swarm',desc:'Full meter. He hunches as his abdomen swells, rears up and it bursts open, releasing a swarm of venomous drones. They hunt down every trooper, aircraft and the rival nearby, stinging and poisoning them, and chew on buildings when there is nothing alive to sting. The swarm keeps going for a few seconds after he settles. Invulnerable while he summons it.'}]
+ :kaiju==='MechaKaiban'?[
+  {keys:'L (tap)',name:'Miniguns',desc:'A burst of tracer rounds from the arm guns. Shreds troops, cars and aircraft; only chips at buildings. Uses ammo (the AMMO bar).'},
+  {keys:'L (hold) › A/D',name:'Missile Lock',desc:'Hold to put a reticle on the nearest enemy in front; A/D step it to the next enemy left or right (you stand still while you lock). Release once the lock fills and the missile homes in; release early and it flies off unguided. It explodes, hitting everything around the target. Four missiles a block (the pips).'},
+  {keys:'SPACE (hold)',name:'Rocket Boots',desc:'Keep Space held after a jump and the boots fire: fly up and steer with A/D. About six seconds of fuel, which recharges whenever you are not flying. While flying you can only use L.'},
+  {keys:'U',name:'Chest Beam Cannon',desc:'Full meter. The chest opens and the reactor fires a massive Fission Beam straight across the screen, through every building in its line. Fires standing or in the air; the boots hold you in place.'},
+  {...slam,name:'Rocket Dive',desc:'The boots fire downward and he drives fists-first into whatever is below, on top of the slam itself.'},
+  {keys:'DEPOT',name:'Munitions depots',desc:'Smash a munitions depot to reload half your missiles and half your ammo.'}]
  :[
   {keys:'L',name:'Spine',desc:'A horizontal ranged spine.'},
   {keys:'U',name:'Seismic Rupture',desc:'Full meter. Shockwaves both ways while invulnerable (shared preview Ultimate).'},
