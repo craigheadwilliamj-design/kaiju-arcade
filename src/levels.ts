@@ -2019,6 +2019,7 @@ function tyoShimbashi():BlockDef{
  const a=sc(500),P=ELEVATED.pillar,spans=[0,1,2,5,6,7].map(i=>a+i*P),arches:[number,number][]=spans.map(x=>[x+18,x+P-18]);
  b=tyoPlace(b,arches.map(([x0,x1],i)=>({x:x0,w:x1-x0,h:ELEVATED.height-8,hp:120,value:220,kind:'medium',label:['BAR','YAKITORI','IZAKAYA','RAMEN','BAR','KARAOKE'][i%6],color:'#7a4a3a',deco:'arch'} as BuildingSpec)));
  return {...railway(b,500,500+9*ELEVATED.pillar/CONFIG.cityScale),arches,night:true,target:{x:sc(4000),label:'RIOT POLICE DEPOT',art:'kidotai'},police:true,
+  // One squad shelters in the third arch, at the end of the first run (one per arch was too much for a Stage 1 Atomotitan: see the plan's card 4 notes).
   units:arches.filter((_,i)=>i===2).map(([x0,x1])=>['police',(x0+x1)/2-8] as ['police',number])};}
 // Level 3. Akihabara: Electric Town. Electronics stores and arcades with signs stacked up every facade (they short out when hit: sparks through the
 // troops, a stun for anything mechanical, charge for his plates); the Chuo line crossing on its bridge. The crystal has grown up through an arcade
