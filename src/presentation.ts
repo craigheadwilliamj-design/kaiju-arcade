@@ -56,7 +56,9 @@ function cell(src:string):{img:HTMLImageElement,x:number,y:number,w:number,h:num
 // mid-height (its centre 0.3 of its width ahead) and keeps it above the feet line.
 // `mouth` (Flame Jet strips): frame px of the jaws, where the flame starts, one [x,y] per frame or a single pair.
 // `angles` (an aim strip): the degrees above level each frame's head points; the game shows the frame nearest the aim instead of playing it.
-type Strip={src:string,frames:number,fps:number,once?:boolean,impact?:number,scale?:number,anchor?:number|number[],hold?:number[]|number[][],pivot?:number[],spinFrom?:number,mouth?:number[]|number[][],angles?:number[],bite?:boolean};
+type Strip={src:string,frames:number,fps:number,once?:boolean,loop?:[number,number],impact?:number,scale?:number,anchor?:number|number[],hold?:number[]|number[][],pivot?:number[],spinFrom?:number,mouth?:number[]|number[][],angles?:number[],bite?:boolean};
+// `loop` [first, last]: the frames before `first` play once as a lead-in, then only first..last repeat (a run whose strip starts and ends on
+// the standing base: lean in once, then keep striding, never popping back upright mid-run). Frames after `last` are not played.
 // Each kaiju has a base form (`width`/`anims`) plus optional per-stage overrides in `stages`. A stage without an entry uses the base form.
 // Mogurodon: the base art is its Stage 2 form; `stages[1]` (animated incrementally) and `stages[3]` (every strip) override Stages 1 and 3.
 // Within a stage form a missing animation falls back to that form's own `idle`, so a new form can ship with only a few strips. With
@@ -89,7 +91,7 @@ const ATOMOTITAN_S2:Form={width:120,borrow:true,anims:{idle:{src:'assets/atomoti
   walk:{src:'assets/atomotitan-s2-walk.png',frames:24,fps:20,...AT2_NATIVE},
   // run: upright pounding strides (PixelLab seed 3). dash: a double-tap plays it once through, dropping him into a near-horizontal
   // bull-rush and back up (seed 7), then hands off to run; both start and end on the base so the cut is seamless.
-  run:{src:'assets/atomotitan-s2-run.png',frames:24,fps:24,...AT2_NATIVE},dash:{src:'assets/atomotitan-s2-dash.png',frames:24,fps:24,...AT2_NATIVE},
+  run:{src:'assets/atomotitan-s2-run.png',frames:24,fps:24,loop:[7,18],...AT2_NATIVE},dash:{src:'assets/atomotitan-s2-dash.png',frames:24,fps:24,...AT2_NATIVE},
   // jump (seed 5, all bottom-aligned; physics moves him): a three-frame crouch then the launch; a tucked hang loop (seed 3) made from the
   // rise's last frame; the landing from that pose to the base (its two frames repeating the peak dropped).
   jumpRise:{src:'assets/atomotitan-s2-jump-rise.png',frames:9,fps:24,once:true,...AT2_NATIVE},jumpAir:{src:'assets/atomotitan-s2-jump-air.png',frames:4,fps:8,...AT2_NATIVE},
@@ -150,7 +152,7 @@ const AT3_LEFT={scale:142/256,anchor:20+128*142/256};
 const ATOMOTITAN_S3:Form={width:120,borrow:true,anims:{...ATOMOTITAN_S2.anims,
   idle:{src:'assets/atomotitan-s3-idle.png',frames:8,fps:8,...AT3_NATIVE},
   walk:{src:'assets/atomotitan-s3-walk.png',frames:24,fps:20,...AT3_NATIVE},
-  run:{src:'assets/atomotitan-s3-run.png',frames:24,fps:24,...AT3_NATIVE},dash:{src:'assets/atomotitan-s3-dash.png',frames:24,fps:24,...AT3_NATIVE},
+  run:{src:'assets/atomotitan-s3-run.png',frames:24,fps:24,loop:[10,15],...AT3_NATIVE},dash:{src:'assets/atomotitan-s3-dash.png',frames:24,fps:24,...AT3_NATIVE},
   jumpRise:{src:'assets/atomotitan-s3-jump-rise.png',frames:9,fps:24,once:true,...AT3_NATIVE},jumpAir:{src:'assets/atomotitan-s3-jump-air.png',frames:4,fps:8,...AT3_NATIVE},
   jumpLand:{src:'assets/atomotitan-s3-jump-land.png',frames:7,fps:24,once:true,...AT3_NATIVE},
   crouchDown:{src:'assets/atomotitan-s3-crouch-down.png',frames:8,fps:22,once:true,...AT3_NATIVE},crouch:{src:'assets/atomotitan-s3-crouch.png',frames:4,fps:6,...AT3_NATIVE},
@@ -1298,7 +1300,12 @@ function pick(name:string,anim:string,stage?:number):{f:Form,a:Strip}|null{const
 export function hasAnim(name:string,anim:string,stage?:number){const f=form(name,stage);return ready(f?.anims[anim]?.src)||(!!f?.borrow&&ready(SPRITES[name].anims[anim]?.src));}
 export function hasSprite(name:string,stage?:number){return ready(form(name,stage)?.anims.idle?.src);}
 function strip(name:string,anim:string,stage?:number){return pick(name,anim,stage)?.a;}
-export function spriteFrame(name:string,t:number,anim='idle',stage?:number){const a=strip(name,anim,stage);if(!a)return 0;const f=Math.floor(Math.max(0,t)*a.fps);return a.once?Math.min(f,a.frames-1):f%a.frames;}
+export function spriteFrame(name:string,t:number,anim='idle',stage?:number){const a=strip(name,anim,stage);if(!a)return 0;const f=Math.floor(Math.max(0,t)*a.fps);
+ if(a.loop&&f>=a.loop[0])return a.loop[0]+(f-a.loop[0])%(a.loop[1]-a.loop[0]+1);
+ return a.once?Math.min(f,a.frames-1):f%a.frames;}
+// Seconds of a strip's lead-in (the frames before its `loop`); 0 without one. A move that carries on from another (a run after a dash,
+// a landing, a swing) starts here so it does not replay the lean-in.
+export function loopLead(name:string,anim:string,stage?:number){const a=strip(name,anim,stage);return a?.loop?a.loop[0]/a.fps:0;}
 // Gameplay timing (attack length, intros, impact frame) is data only so headless runs match the browser. A stage form that has not
 // animated a strip yet borrows the base form's timing, so combat plays identically while the art catches up.
 function timing(name:string,anim:string,stage?:number){return form(name,stage)?.anims[anim]??SPRITES[name]?.anims[anim];}

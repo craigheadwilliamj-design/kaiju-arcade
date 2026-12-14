@@ -28,7 +28,7 @@ import {createRival,hitRival,tickRival,surfaceBelow,lavaPool,beginBelial,belialT
 import type {Rival} from './rival.ts';
 import {hitParts,solidParts,partHit,hitsBox,partAt,circleHits,topAt,roofUnder,nearestPart,clipParts,shapeParts,resetParts} from './hitbox.ts';
 import type {HitPart,Part} from './hitbox.ts';
-import {artHeight,SPRITES,moveList,hudScore,ROSTER,ENDINGS,INTRO_DURATION,INTRO_SCENES,introScene,selectable,freePlayable,rosterInfo,validFreePlay,canViewEnding,endingFor,loadPresentationArt,loadKaijuArt,loadBossArt,hasSprite,hasAnim,framePoint,holdPoint,holdBite,aimTime,spinFrom,animDuration,animImpact,drawSilhouette,drawMenuBackdrop,drawIntro,drawEnding} from './presentation.ts';
+import {loopLead,artHeight,SPRITES,moveList,hudScore,ROSTER,ENDINGS,INTRO_DURATION,INTRO_SCENES,introScene,selectable,freePlayable,rosterInfo,validFreePlay,canViewEnding,endingFor,loadPresentationArt,loadKaijuArt,loadBossArt,hasSprite,hasAnim,framePoint,holdPoint,holdBite,aimTime,spinFrom,animDuration,animImpact,drawSilhouette,drawMenuBackdrop,drawIntro,drawEnding} from './presentation.ts';
 import type {FreePlayChoice} from './presentation.ts';
 import {createTouch,touchDevice} from './touch.ts';
 const canvas=document.querySelector<HTMLCanvasElement>('#game')!;
@@ -942,7 +942,8 @@ let walking=false;
 // While clinging to a wall every light hit is the one-armed climbPunch into the wall (combo damage still counts).
 const LIGHT_ANIMS=['light1','light2','light3'];let attack:{anim:string,t:number}|null=null;
 // Idle/walk loops restart at frame 0 whenever they begin (attacks start and end on idle frame 0).
-let loopAnim='idle',loopT=0;
+// loopSkip: seconds added to the loop's own clock after any intro (a run carried on from a dash or a landing skips its lean-in).
+let loopAnim='idle',loopT=0,loopSkip=0;
 // Holding heavy: rear back once, then loop the hold pose until release triggers heavySlam.
 let heavyT=0,holdfastT=0;
 // Crouch: entering plays crouchDown, leaving plays crouchUp, before the next loop starts. The old 0.6 vertical squash is only a
@@ -987,7 +988,7 @@ function currentAnim():[string,number]{
  // Myrmex brewing a Venom Bomb: the brew strip, then its hold loop until L is released.
  if(brew){const r=animDuration(activeKaiju,'spitBrew',combat.stage);return brew.t<r?['spitBrew',brew.t]:['spitHold',brew.t-r];}
  const intro=loopIntro?animDuration(activeKaiju,loopIntro,combat.stage):0;
- return loopIntro&&loopT<intro?[loopIntro,loopT]:[loopAnim,loopT-intro];
+ return loopIntro&&loopT<intro?[loopIntro,loopT]:[loopAnim,loopT-intro+loopSkip];
 }
 let player={x:110,y:groundAt(110)-C.playerHeight,vy:0,face:1,grounded:true,crouched:false,cooldown:0,pose:0};
 type Particle={x:number,y:number,vx:number,vy:number,life:number,color:string,size:number};
@@ -4879,8 +4880,10 @@ function update(dt:number){
  heavyT=combat.charging?heavyT+dt:0;
  if((!running&&dashT<=0)||attack||(loopAnim==='dash'&&loopT>=animDuration(activeKaiju,'dash',combat.stage)))dashAnim=false;
  {const next=isClimbing?'climb':!player.grounded?'jumpAir':player.crouched?'crouch':walking?(held&&hasAnim(activeKaiju,'carryWalk',combat.stage)?'carryWalk':running&&!held&&dashAnim&&hasAnim(activeKaiju,'dash',combat.stage)?'dash':running&&!held&&hasAnim(activeKaiju,'run',combat.stage)?'run':'walk'):held&&hasAnim(activeKaiju,'carry',combat.stage)?'carry':'idle';
-  if(attack||combat.charging||combat.ultimateTime>0||jet){loopAnim=next;loopT=0;loopIntro=null;}
-  else if(next!==loopAnim){loopIntro=next==='climb'?'climbGrab':loopAnim==='climb'?(mantled?'climbMantle':null):next==='jumpAir'?(player.vy<0?'jumpRise':null):loopAnim==='jumpAir'?'jumpLand':next==='crouch'?'crouchDown':loopAnim==='crouch'?'crouchUp':null;loopAnim=next;loopT=0;}
+  // A run picked up from a standstill or a walk plays its lean-in; one carried on from a dash, a landing or a swing starts striding.
+  const lead=next==='run'?loopLead(activeKaiju,'run',combat.stage):0;
+  if(attack||combat.charging||combat.ultimateTime>0||jet){loopAnim=next;loopT=0;loopSkip=lead;loopIntro=null;}
+  else if(next!==loopAnim){loopIntro=next==='climb'?'climbGrab':loopAnim==='climb'?(mantled?'climbMantle':null):next==='jumpAir'?(player.vy<0?'jumpRise':null):loopAnim==='jumpAir'?'jumpLand':next==='crouch'?'crouchDown':loopAnim==='crouch'?'crouchUp':null;loopSkip=['idle','walk','carry','carryWalk','crouch'].includes(loopAnim)?0:lead;loopAnim=next;loopT=0;}
   else loopT+=next==='climb'&&climbDir===0?0:next==='walk'&&running?dt*MV.runSpeed*.8:(next==='run'||next==='dash')&&dashT>0?dt*1.3:dt;}
  // Duck or charge, not both: crouch is ignored while a heavy is charging (starting one while ducked stands you up).
  const crouch=keys.has('KeyS')&&player.grounded&&!combat.charging&&!roll&&!jet&&!swimming;
