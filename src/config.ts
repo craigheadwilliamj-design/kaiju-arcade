@@ -62,10 +62,10 @@ export const COMBAT = {
  // While it fires W/S swing it up to beamUp / down to beamDown degrees at beamTurn deg/s, and it stays where you leave it. It leaves
  // nothing behind (no fire, no status). He shuffles at beamSlow walking speed while charging or firing.
  // It's a cutting beam: a building it's on takes beamBuilding x the tick, and once that building falls the beam runs on to the next one, so
- // a full beam swept along the block burns through two or three of them. Where it strikes (a wall or the street) it blasts beamBlast px
+ // a full beam swept along the block burns through one or two of them. Where it strikes (a wall or the street) it blasts beamBlast px
  // round the hit point for beamBlastDamage x the tick (troops, cars, aircraft caught near it).
- beamBuilding:4.5,beamBlast:36,beamBlastDamage:.6,
- beamChargeTime:1.4,beamFire:[.35,2.1],beamDamage:[5,13],beamTick:.1,beamWidth:[6,16],beamRange:520,beamUp:45,beamDown:35,beamTurn:80,
+ beamBuilding:2.5,beamBlast:30,beamBlastDamage:.5,
+ beamChargeTime:1.4,beamFire:[.35,1.9],beamDamage:[5,13],beamTick:.1,beamWidth:[6,16],beamRange:520,beamUp:45,beamDown:35,beamTurn:80,
  beamKnockback:[20,70],beamAirMult:1.3,beamCarPush:.3,beamSlow:.15,beamCooldown:.5,
  // Plate charge (Atomotitan): landed melee hits and toppled buildings bank charge in his plates (0..1). It is a head start on the
  // Fission Beam: holding L starts the charge at plateHeadStart x the bank and fills from there, so a full bank lets a tap fire a full beam.
@@ -78,9 +78,9 @@ export const COMBAT = {
  // out to raveRange (x sqrt(stage scale)), raveWidth thick (the jaw beam raveJawWidth), stopping only at the street: it cuts through
  // every building on its line, each taking raveBuilding x the tick, and hits raveDamage every raveTick (aircraft x beamAirMult). As the
  // settle starts, the final flare: everything within raveFlareRange of his chest takes raveFlareDamage once (buildings raveFlareBuilding,
- // enough to level a high-rise).
- raveCharge:.5,raveRange:560,raveWidth:11,raveJawWidth:18,raveDamage:9,raveTick:.1,raveSweep:8,raveBuilding:4,
- raveFlareRange:340,raveFlareDamage:90,raveFlareBuilding:650,raveFlareKnockback:420,
+ // enough to bring down most mid-rises).
+ raveCharge:.5,raveRange:560,raveWidth:11,raveJawWidth:18,raveDamage:8,raveTick:.1,raveSweep:8,raveBuilding:2.5,
+ raveFlareRange:280,raveFlareDamage:75,raveFlareBuilding:420,raveFlareKnockback:400,
  // Lingering fire, kept on a short leash so it never burns the block down on its own. Where the flame washes along the street it
  // leaves fire patches (one per jetFireCell px, at most jetFireCap; patch width, flame height and burn zone grow with sqrt(stage scale)) that burn for jetFireSeconds after the flame leaves, jetFireDamage
  // every jetFireTick. Walls the flame touches catch the same way, in jetWallCell rows (x sqrt(stage scale)), so tilting across a wall
