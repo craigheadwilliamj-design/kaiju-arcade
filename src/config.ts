@@ -385,8 +385,8 @@ export const FLOORS = {
 };
 
 // Chunked buildings (docs/CHUNKED_BUILDINGS.md, opt-in per level with BlockDef `chunked`). A chunked building is a grid of cells,
-// rows are floors (FLOORS.floorHeight tall, the same count as the floor stack) and columns split each floor side to side. Card 1 only
-// builds the grid and the hitbox from it; damage, gravity, tipping and the beam cut arrive in later cards and read these knobs.
+// rows are floors (FLOORS.floorHeight tall, the same count as the floor stack) and columns split each floor side to side. Card 1
+// built the grid and the hitbox from it; card 2 routes damage to cells; gravity, tipping and the beam cut arrive in later cards.
 export const CHUNK = {
  // Cell size: columns = clamp(round(w / colWidth), 1, maxCols), so cells come out roughly square. A slim tower is 1-2 columns, a wide block 3-4.
  colWidth:FLOORS.floorHeight,maxCols:4,
@@ -394,6 +394,9 @@ export const CHUNK = {
  integrity:1,
  // Melee splash: this share of a hit's damage reaches the struck cell's four neighbours. Slams and stomps damage the bottom slamRows rows.
  splash:.3,slamRows:2,
+ // Slams lose this share per column away from the blow and per row up. A thrown object's splash is splash x its mass (a car is 1), up
+ // to thrownMassMax. A blast with no radius of its own reaches blastCells cells, falling off to nothing at the edge.
+ slamFalloff:.6,thrownMassMax:3,blastCells:1.5,
  // Sideways speed (px/s) a freed cluster leaves with: freeShove x the blow's direction, cutShove along a beam that cut it free.
  freeShove:60,cutShove:140,
  // Landing energy (cells x fall distance x impactK) and the per-cell price of crushing a row on landing.

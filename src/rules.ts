@@ -1,6 +1,6 @@
 import {groundUnder} from './terrain.ts';
 import {CONFIG,FEEL,FLOORS,CHUNK} from './config.ts';
-import {topAt,type Part} from './hitbox.ts';
+import {topAt,resetParts,type Part} from './hitbox.ts';
 import type {BuildingSpec} from './levels.ts';
 // Hole positions are relative to the building: x from its left edge, y as height above the street.
 export type Hole={x:number,y:number,r:number,seed:number};
@@ -30,12 +30,16 @@ export function crushDamage(height:number,index:number,generation:number,multipl
 export function toppleSpan(b:Building):[number,number]{const pivot=b.tiltDir>0?b.x+b.w:b.x,end=pivot+b.tiltDir*b.h;return [Math.min(pivot,end),Math.max(pivot,end)];}
 export function damageBuilding(b:Building,amount:number,source='player'):{damage:number,points:number,destroyed:boolean}{
  if((source!=='player'&&source!=='impact')||b.hpNow<=0||amount<=0)return {damage:0,points:0,destroyed:false};
+ // Chunked: callers that don't go through hit() (the rival, shells, collisions, lifting) have no impact point. A blow that would empty
+ // the old pool takes every cell; anything less lands low on the facade, at the middle, where a street fighter hits.
+ if(b.grid){const r=damageChunk(b,amount>=b.hpNow?'whole':'melee',amount,{x:b.x+b.w/2,y:b.base-b.h*.25},1,{},source);return {damage:r.damage,points:r.points,destroyed:r.destroyed};}
  const damage=Math.min(b.hpNow,amount);b.hpNow-=damage;
  const destroyed=b.hpNow===0&&!b.rewarded;
  if(destroyed){b.rewarded=source==='player';b.collapse=CONFIG.collapseDuration;}
  return {damage,points:destroyed&&source==='player'?b.value*10:0,destroyed};
 }
-export function destruction(buildings:Building[]):number {const total=buildings.reduce((n,b)=>n+b.value,0);return total?buildings.reduce((n,b)=>n+(b.rewarded?b.value:0),0)/total:0;}
+// Chunked buildings count the cells the player has destroyed (value x paid / cells); old-model ones count whole once rewarded.
+export function destruction(buildings:Building[]):number {const total=buildings.reduce((n,b)=>n+b.value,0);return total?buildings.reduce((n,b)=>n+(b.grid?b.value*b.grid.paid/b.grid.hp.length:b.rewarded?b.value:0),0)/total:0;}
 export function exitUnlocked(buildings:Building[],threshold=CONFIG.exitThreshold):boolean{return destruction(buildings)>=threshold;}
 export function perfectBonus(buildings:Building[]):number{return destruction(buildings)===1?CONFIG.perfectBonus:0;}
 export function solid(b:Building):boolean{return b.kind!=='tiny'&&(b.hpNow>0||b.creak>0);}
@@ -72,13 +76,14 @@ export function wearFloor(b:Building,amount:number,height:number):null|'pancake'
 // ---- Chunked buildings (docs/CHUNKED_BUILDINGS.md) ----
 // A chunked building is a grid of cells: rows are floors (bottom row first), columns split each floor side to side. hp holds each
 // cell's integrity (intact while > 0), rows x cols of them, index r*cols+c; max is a fresh cell's integrity; cw and ch are a cell's size.
-export type Grid={rows:number,cols:number,cw:number,ch:number,hp:Float32Array,max:number};
+// paid: cells the player has destroyed (points and quota); down: the once-per-building destroyed latch (CHUNK.downFrac) has fired.
+export type Grid={rows:number,cols:number,cw:number,ch:number,hp:Float32Array,max:number,paid:number,down:boolean};
 // Which buildings get a grid: not tiny, no utility role. Landmarks (authored parts or a drawn shape) and street props keep the old
 // model until their own card (card 8).
 function gridded(b:BuildingSpec){return b.kind!=='tiny'&&!b.role&&!b.landmark&&!b.parts&&!b.shape&&!b.prop;}
 function makeGrid(b:BuildingSpec):Grid|null{if(!gridded(b))return null;
  const rows=Math.max(1,Math.round(b.h/FLOORS.floorHeight)),cols=Math.max(1,Math.min(CHUNK.maxCols,Math.round(b.w/CHUNK.colWidth))),max=b.hp/(rows*cols)*CHUNK.integrity;
- return {rows,cols,cw:b.w/cols,ch:b.h/rows,hp:new Float32Array(rows*cols).fill(max),max};}
+ return {rows,cols,cw:b.w/cols,ch:b.h/rows,hp:new Float32Array(rows*cols).fill(max),max,paid:0,down:false};}
 export function chunked(b:{grid?:Grid}):boolean{return !!b.grid;}
 // World point to the [row, col] of the cell it falls in (edges inclusive), or null when it misses the grid.
 export function cellAt(b:Building,x:number,y:number):[number,number]|null{const g=b.grid;if(!g)return null;
@@ -109,7 +114,67 @@ export function partsFromCells(b:{w:number,h:number,grid?:Grid}):Part[]{const g=
 // Still there: not destroyed, not falling or fallen, not picked up. A chunked building also needs intact cells (anchored cells once
 // gravity lands in card 3). Until card 2 routes damage to cells, chunked buildings still lose the old HP pool, so the old test applies too.
 export function standing(b:Building):boolean{return b.hpNow>0&&!b.topple&&!b.lifted&&(!b.grid||cellsLeft(b)>0);}
-// Past the destroyed latch: paid out and counted for the quota. Card 2 sets `rewarded` for chunked buildings from CHUNK.downFrac.
-export function down(b:Building):boolean{return b.rewarded||b.hpNow<=0;}
+// Past the destroyed latch: paid out and counted for the quota. A chunked building latches when under CHUNK.downFrac of its cells stand.
+export function down(b:Building):boolean{return b.grid?b.grid.down||b.hpNow<=0:b.rewarded||b.hpNow<=0;}
 // Roof height above the building's foot over street column x (its tallest solid part there), or 0 if the column misses it.
 export function heightAt(b:Building,x:number):number{const t=topAt(b,x,true);return t===null?0:b.base-t;}
+
+// ---- Damage to cells (card 2) ----
+// How an attack spreads over a chunked building's cells (docs/CHUNKED_BUILDINGS.md, "Damage: where the hit lands").
+// 'whole' is the kill-shot path (hit(b, b.hpNow) and friends): every intact cell takes all it has left.
+export type DamageShape='melee'|'heavy'|'slam'|'thrown'|'shot'|'beam'|'surface'|'fire'|'blast'|'ult'|'whole';
+// radius: blast falloff radius, or the beam head's radius (px); box: an Ultimate wave's world box; mass: a thrown object's mass
+// (vehicles.ts mass(), 1 = a car); seed: picks the burning cell for 'fire' (deterministic, no Math.random).
+export type SpreadOpts={radius?:number,box?:{x:number,y:number,w:number,h:number},mass?:number,seed?:number};
+type Cell=[number,number,number];
+// A cell's world rect: x from the building's left, y top-down like the screen.
+function cellRect(b:Building,r:number,c:number){const g=b.grid!;return {x:b.x+c*g.cw,y:b.base-(r+1)*g.ch,w:g.cw,h:g.ch};}
+function distToRect(px:number,py:number,q:{x:number,y:number,w:number,h:number}){const dx=px-Math.max(q.x,Math.min(px,q.x+q.w)),dy=py-Math.max(q.y,Math.min(py,q.y+q.h));return Math.hypot(dx,dy);}
+// The intact cell the point is in, or else the intact cell nearest it (ties: lower row, then lower column). Null when none are left.
+export function nearestCell(b:Building,x:number,y:number):[number,number]|null{const g=b.grid;if(!g)return null;const hit=cellAt(b,x,y);if(hit&&cellIntact(b,hit[0],hit[1]))return hit;
+ let best:[number,number]|null=null,bd=Infinity;for(let r=0;r<g.rows;r++)for(let c=0;c<g.cols;c++)if(cellIntact(b,r,c)){const d=distToRect(x,y,cellRect(b,r,c));if(d<bd-1e-9){bd=d;best=[r,c];}}return best;}
+// Exposed: an intact cell with open air (a gone cell or the outside) on its top or on the side facing the attacker (-dir).
+function exposed(b:Building,r:number,c:number,dir:number){return !cellIntact(b,r+1,c)||!cellIntact(b,r,c-(Math.sign(dir)||1));}
+// Spread `damage` from a blow at world point `at`, travelling along `dir` (+1 east), over the intact cells. Returns [row, col, amount]
+// per cell, each cell at most once. Pure: reads the grid, changes nothing.
+export function spreadDamage(b:Building,shape:DamageShape,damage:number,at:{x:number,y:number},dir:number,opts:SpreadOpts={}):Cell[]{
+ const g=b.grid;if(!g||damage<=0)return [];const out=new Map<number,number>(),d=Math.sign(dir)||1;
+ const add=(r:number,c:number,n:number)=>{if(n>0&&cellIntact(b,r,c)){const i=r*g.cols+c;out.set(i,Math.max(out.get(i)??0,n));}};
+ const all=(f:(r:number,c:number)=>number)=>{for(let r=0;r<g.rows;r++)for(let c=0;c<g.cols;c++)if(cellIntact(b,r,c))add(r,c,f(r,c));};
+ const t=nearestCell(b,at.x,at.y);if(!t)return [];const [r0,c0]=t;
+ const cross=(k:number)=>{add(r0,c0,damage);for(const [dr,dc] of [[1,0],[-1,0],[0,1],[0,-1]])add(r0+dr,c0+dc,damage*k);};
+ switch(shape){
+  case 'melee':cross(CHUNK.splash);break;
+  // The splash runs two cells deep along the blow, so heavy hits punch in.
+  case 'heavy':cross(CHUNK.splash);add(r0,c0+2*d,damage*CHUNK.splash);break;
+  case 'thrown':cross(CHUNK.splash*Math.max(0,Math.min(CHUNK.thrownMassMax,opts.mass??1)));break;
+  case 'shot':add(r0,c0,damage);break;
+  // The bottom slamRows rows, falling off by slamFalloff per column away from the blow and per row up.
+  case 'slam':{const c=Math.max(0,Math.min(g.cols-1,Math.floor((at.x-b.x)/g.cw)));all((r,k)=>r<CHUNK.slamRows?damage*CHUNK.slamFalloff**(Math.abs(k-c)+r):0);break;}
+  // Every cell the beam's head touches (card 5 steps the line through the building).
+  case 'beam':{const R=opts.radius??0;add(r0,c0,damage);if(R>0)all((r,c)=>distToRect(at.x,at.y,cellRect(b,r,c))<=R?damage:0);break;}
+  // Flame and acid eat the face: the exposed cell nearest the blow, and the exposed cells touching it at splash.
+  case 'surface':{let best:[number,number]|null=null,bd=Infinity;all((r,c)=>{if(exposed(b,r,c,d)){const dd=distToRect(at.x,at.y,cellRect(b,r,c));if(dd<bd-1e-9){bd=dd;best=[r,c];}}return 0;});
+   const [r1,c1]=best??t;add(r1,c1,damage);for(const [dr,dc] of [[1,0],[-1,0],[0,1],[0,-1]])if(exposed(b,r1+dr,c1+dc,d))add(r1+dr,c1+dc,damage*CHUNK.splash);break;}
+  // Burning eats in from the roof: one intact cell in the top half per tick, picked by the seed.
+  case 'fire':{const top:number[]=[],any:number[]=[];for(let r=0;r<g.rows;r++)for(let c=0;c<g.cols;c++)if(cellIntact(b,r,c)){any.push(r*g.cols+c);if(r>=Math.floor(g.rows/2))top.push(r*g.cols+c);}
+   const pool=top.length?top:any,i=pool[Math.abs(Math.imul((opts.seed??0)|0,2654435761)>>>0)%pool.length];add(Math.floor(i/g.cols),i%g.cols,damage);break;}
+  case 'blast':{const R=opts.radius??Math.max(g.cw,g.ch)*CHUNK.blastCells;all((r,c)=>damage*Math.max(0,1-distToRect(at.x,at.y,cellRect(b,r,c))/R));break;}
+  case 'ult':{const q=opts.box;if(!q){add(r0,c0,damage);break;}all((r,c)=>{const p=cellRect(b,r,c);return p.x<q.x+q.w&&p.x+p.w>q.x&&p.y<q.y+q.h&&p.y+p.h>q.y?damage:0;});if(!out.size)add(r0,c0,damage);break;}
+  case 'whole':all((r,c)=>g.hp[r*g.cols+c]);break;}
+ return [...out].sort((p,q)=>p[0]-q[0]).map(([i,n])=>[Math.floor(i/g.cols),i%g.cols,n] as Cell);}
+// Apply a spread to the cells. Destroyed cells pay value x 10 / cells each to the player (rounded on the running total, so a building
+// taken apart cell by cell pays exactly value x 10), take their hole decals with them and refit the hitbox. `destroyed` is true on the
+// one blow that drops the building under CHUNK.downFrac of its cells: the latch, which only fires once (grid.down), and sets `rewarded`
+// when the player did it.
+export function hitCells(b:Building,cells:Cell[],source='player'):{damage:number,points:number,destroyed:boolean,broken:[number,number][]}{
+ const g=b.grid;if(!g||(source!=='player'&&source!=='impact'))return {damage:0,points:0,destroyed:false,broken:[]};
+ let damage=0;const broken:[number,number][]=[];for(const [r,c,n] of cells){const x=damageCell(b,r,c,n);damage+=x.damage;if(x.destroyed)broken.push([r,c]);}
+ let points=0;if(broken.length){const n=g.hp.length,pay=(k:number)=>Math.round(b.value*10*k/n);
+  if(source==='player'){points=pay(g.paid+broken.length)-pay(g.paid);g.paid+=broken.length;}
+  b.holes=b.holes.filter(o=>!broken.some(([r,c])=>o.x>=c*g.cw&&o.x<(c+1)*g.cw&&o.y>=r*g.ch&&o.y<(r+1)*g.ch));
+  b.parts=partsFromCells(b);resetParts(b);}
+ const destroyed=!g.down&&cellsLeft(b)<CHUNK.downFrac*g.hp.length;if(destroyed){g.down=true;if(source==='player')b.rewarded=true;}
+ return {damage,points,destroyed,broken};}
+export function damageChunk(b:Building,shape:DamageShape,damage:number,at:{x:number,y:number},dir:number,opts:SpreadOpts={},source='player'){
+ return hitCells(b,spreadDamage(b,shape,damage,at,dir,opts),source);}

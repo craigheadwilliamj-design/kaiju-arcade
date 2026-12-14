@@ -1,7 +1,7 @@
 import {test} from 'node:test';import assert from 'node:assert/strict';
 import {bootGame} from './helpers/game-harness.ts';
-import {createBuildings,chunked,cellAt,cellIntact,damageCell,cellsLeft,cellsHP,partsFromCells,standing,down,heightAt,damageBuilding} from '../src/rules.ts';
-import {CHUNK,FLOORS} from '../src/config.ts';
+import {createBuildings,chunked,cellAt,cellIntact,damageCell,cellsLeft,cellsHP,partsFromCells,standing,down,heightAt,damageBuilding,spreadDamage,damageChunk,hitCells,destruction,type Building} from '../src/rules.ts';
+import {CHUNK,FLOORS,COMBAT as B} from '../src/config.ts';
 import {LEVELS,DRILL_BLOCK,WATER_DRILL,CHUNK_DRILL} from '../src/levels.ts';
 import {hitParts,resetParts} from '../src/hitbox.ts';
 import type {BuildingSpec} from '../src/levels.ts';
@@ -55,7 +55,7 @@ test('predicates: standing, down and heightAt agree with the old reads',()=>{
  const [b]=createBuildings([spec(100,300)]);assert.equal(standing(b),true);assert.equal(down(b),false);assert.equal(heightAt(b,b.x+50),300);assert.equal(heightAt(b,b.x-10),0);
  damageBuilding(b,1e6);assert.equal(standing(b),false);assert.equal(down(b),true);
  const c=one(spec(100,300));assert.equal(standing(c),true);assert.equal(down(c),false);
- // Card 1: chunked buildings still lose the old pool, so running it out still brings them down.
+ // A blow that would empty the old pool takes every cell (callers outside hit(): the rival, lifting, collisions).
  damageBuilding(c,1e6);assert.equal(standing(c),false);assert.equal(down(c),true);
  const d=one(spec(100,300));for(let r=0;r<d.grid!.rows;r++)for(let k=0;k<d.grid!.cols;k++)damageCell(d,r,k,1e6);assert.equal(standing(d),false,'no cells, not standing');
 });
@@ -80,17 +80,118 @@ test('Demolition Drills boots with full cell masks and footprint hitboxes',async
  }finally{h.release();h.cleanup();}
 });
 
-// Same seed, same inputs: the old HP pool still decides everything in card 1, so Demolition plays like Combat Drills. The one known
-// difference is floor wear: chunked buildings carry no floor stack, so Combat Drills' pancake (and its bonus) doesn't happen on them.
-test('Demolition Drills plays like Combat Drills (damage still uses the old pool)',async()=>{
- const run=async(map:'combat'|'chunk')=>{const h=await drill(map);const log:number[][]=[],acts=new Set<string>();
-  try{const heavy=()=>{h.down('KeyK');h.step(20);h.up('KeyK');};h.down('KeyD');h.step(150);h.up('KeyD');
-   for(let n=0;n<30&&h.state().buildings[0].hp>0;n++){h.step(40);heavy();log.push([Math.round(h.state().buildings[0].hp*1e3)/1e3,h.state().x]);const a=h.state().action;if(a)acts.add(a);}
-   h.step(80);const s=h.state();return {log,acts,hp0:s.buildings[0].hp,topple0:s.buildings[0].topple,destruction:s.destruction,score:s.score,mult:s.rampage.mult};}
-  finally{h.release();h.cleanup();}};
- const a=await run('combat'),b=await run('chunk');
- assert.deepEqual(b.log,a.log,'the same hits do the same damage');assert.equal(b.hp0,0);assert.equal(b.topple0,a.topple0);
- assert.equal(b.destruction,a.destruction);
- assert.ok(a.acts.has('FLOOR COLLAPSED')&&!b.acts.has('FLOOR COLLAPSED'),'only the old model pancakes');
- assert.ok(b.score<a.score&&a.score-b.score<=FLOORS.pancakePoints*Math.max(a.mult,b.mult)+1,'the score differs by the pancake bonus and nothing else');
+// ---- Card 2: damage goes to cells ----
+// A 5-row, 4-column block: cell (r, c) centre in world space, and the spread as a map 'r,c' -> amount.
+const block=(o:Partial<BuildingSpec>={})=>one(spec(4*CHUNK.colWidth,5*fh,{hp:400,...o}));
+const mid=(b:Building,r:number,c:number)=>({x:b.x+(c+.5)*b.grid!.cw,y:b.base-(r+.5)*b.grid!.ch});
+const spread=(b:Building,shape:Parameters<typeof spreadDamage>[1],r:number,c:number,dir=1,opts={},at=mid(b,r,c))=>new Map(spreadDamage(b,shape,10,at,dir,opts).map(([r,c,n])=>[`${r},${c}`,Math.round(n*1e4)/1e4]));
+const near=(a:number,b:number)=>Math.abs(a-b)<1e-6;
+const S=CHUNK.splash;
+
+test('spreadDamage: melee, heavy, thrown and shot',()=>{
+ const b=block();
+ assert.deepEqual(spread(b,'melee',2,1),new Map([['1,1',10*S],['2,0',10*S],['2,1',10],['2,2',10*S],['3,1',10*S]]),'the struck cell, splash to its four neighbours');
+ // Heavy: the splash also reaches two cells deep along the blow.
+ assert.deepEqual([...spread(b,'heavy',2,1,1).keys()].sort(),['1,1','2,0','2,1','2,2','2,3','3,1']);assert.equal(spread(b,'heavy',2,1,1).get('2,3'),10*S);
+ assert.ok(spread(b,'heavy',2,2,-1).has('2,0'),'westward, it punches west');
+ // Thrown: splash scales with mass, up to thrownMassMax.
+ assert.ok(near(spread(b,'thrown',2,1,1,{mass:2}).get('2,2')!,10*S*2));assert.ok(near(spread(b,'thrown',2,1,1,{mass:50}).get('2,2')!,Math.round(10*S*CHUNK.thrownMassMax*1e4)/1e4));
+ assert.deepEqual(spread(b,'shot',2,1),new Map([['2,1',10]]),'a shot: the cell hit, no splash');
+ // Corners lose the splash that would fall outside; a blow on a gone cell lands on the nearest intact one.
+ assert.equal(spread(b,'melee',0,0).size,3);damageCell(b,2,1,1e6);assert.ok(spread(b,'shot',2,1).size===1&&!spread(b,'shot',2,1).has('2,1'));
+});
+
+test('spreadDamage: slam, beam, blast, Ultimate box, surface, fire and whole',()=>{
+ const b=block();
+ // Slam: the bottom slamRows rows, falling off per column away and per row up.
+ const sl=spread(b,'slam',0,1);assert.ok([...sl.keys()].every(k=>+k.split(',')[0]<CHUNK.slamRows),'only the bottom rows');
+ assert.equal(sl.get('0,1'),10);assert.ok(near(sl.get('0,3')!,Math.round(10*CHUNK.slamFalloff**2*1e4)/1e4));assert.ok(near(sl.get('1,1')!,Math.round(10*CHUNK.slamFalloff*1e4)/1e4));
+ // Beam: the cells its head touches.
+ assert.deepEqual([...spread(b,'beam',2,1).keys()],['2,1']);assert.equal(spread(b,'beam',2,1,1,{radius:b.grid!.cw*.6}).size,5);
+ // Blast: everything in radius, falling off to nothing at the edge.
+ const bl=spread(b,'blast',2,1,1,{radius:b.grid!.cw*1.2});assert.equal(bl.get('2,1'),10);assert.ok(bl.get('2,2')!<10&&bl.get('2,2')!>0);assert.equal(bl.has('0,3'),false);
+ // Ultimate: every cell in the box, full damage.
+ const ub=spread(b,'ult',4,0,1,{box:{x:b.x-50,y:b.base-b.h-10,w:b.w+100,h:b.grid!.ch*2}});assert.equal(ub.size,8);assert.ok([...ub].every(([k,n])=>+k.split(',')[0]>=3&&n===10));
+ // Surface: the exposed face only. From the west at row 2: the west column, splash up and down the face, nothing inside.
+ const sf=spread(b,'surface',2,0,1,{},{x:b.x+2,y:mid(b,2,0).y});assert.deepEqual(sf,new Map([['1,0',10*S],['2,0',10],['3,0',10*S]]));
+ damageCell(b,2,0,1e6);assert.equal([...spread(b,'surface',2,0,1,{},{x:b.x+b.grid!.cw*.9,y:mid(b,2,0).y}).entries()].find(([,n])=>n===10)![0],'2,1','with the face cell gone, the one behind it is the surface');
+ // Fire: one intact cell in the top half, picked by the seed, the same every time.
+ for(let seed=0;seed<12;seed++){const f=spread(b,'fire',0,0,1,{seed});assert.equal(f.size,1);assert.ok(+[...f.keys()][0].split(',')[0]>=2,'top half');assert.deepEqual(f,spread(b,'fire',0,0,1,{seed}));}
+ // Whole: every intact cell, all it has left.
+ const w=spreadDamage(b,'whole',1,mid(b,0,0),1);assert.equal(w.length,cellsLeft(b));assert.ok(w.every(([r,c,n])=>near(n,b.grid!.hp[r*4+c])));
+ assert.deepEqual(spreadDamage(createBuildings([spec(100,200)])[0],'melee',10,{x:550,y:300},1),[],'old-model buildings have no cells');
+});
+
+test('scoring: a building taken apart cell by cell pays exactly the old payout and its whole quota share',()=>{
+ for(const value of [7,10,23]){const b=block({value}),g=b.grid!;let points=0;
+  for(let r=0;r<g.rows;r++)for(let c=0;c<g.cols;c++)points+=damageChunk(b,'shot',g.max,mid(b,r,c),1).points;
+  assert.equal(points,value*10,`value ${value}: the same as the old single payout`);assert.equal(g.paid,g.hp.length);assert.equal(destruction([b]),1);}
+ // The quota counts the share of cells destroyed; old-model buildings still count whole once rewarded.
+ const [old]=createBuildings([spec(100,200,{value:30})]),c=block({value:10}),g=c.grid!;
+ for(let k=0;k<4;k++)damageChunk(c,'shot',g.max,mid(c,0,k),1);for(let k=0;k<4;k++)damageChunk(c,'shot',g.max,mid(c,1,k),1);
+ assert.equal(g.paid,8);assert.ok(near(destruction([old,c]),10*8/20/40));
+ damageBuilding(old,1e6);assert.ok(near(destruction([old,c]),(30+10*8/20)/40));
+ // Cells broken by anyone but the player (the rival, collisions) pay nothing and don't count.
+ const d=block();damageChunk(d,'shot',1e6,mid(d,0,0),1,{},'impact');assert.equal(d.grid!.paid,0);assert.equal(destruction([d]),0);assert.equal(cellsLeft(d),19);
+});
+
+test('the down latch: fires once, when under downFrac of the cells stand; holes go with their cell',()=>{
+ const b=block(),g=b.grid!,n=g.hp.length,fire:number[]=[];
+ b.holes.push({x:g.cw*.5,y:g.ch*.5,r:6,seed:1},{x:g.cw*1.5,y:g.ch*.5,r:6,seed:2});
+ let k=0;for(let r=0;r<g.rows;r++)for(let c=0;c<g.cols;c++){k++;if(damageChunk(b,'shot',g.max,mid(b,r,c),1).destroyed)fire.push(k);
+  if(k===1)assert.deepEqual(b.holes.map(o=>o.seed),[2],'the broken cell took its hole');}
+ assert.deepEqual(fire,[n-Math.ceil(CHUNK.downFrac*n)+1],'once, on the blow that leaves fewer than downFrac standing');
+ assert.equal(b.rewarded,true);assert.equal(down(b),true);
+ // Standing while cells are left, past the latch (nothing falls until card 3).
+ const c=block();for(let i=0;i<n-1;i++)damageChunk(c,'shot',c.grid!.max,mid(c,Math.floor(i/4),i%4),1);assert.equal(down(c),true);assert.equal(standing(c),true,'one cell left still stands');
+ // Not by the player: latched (down) but not rewarded.
+ const e=block();assert.equal(damageBuilding(e,1e6,'impact').destroyed,true);assert.equal(e.rewarded,false);assert.equal(down(e),true);assert.equal(hitCells(e,[[0,0,5]]).destroyed,false);
+ // A blow under the old pool through damageBuilding lands low in the middle, like a street fighter's.
+ const f=block();damageBuilding(f,f.grid!.max);assert.equal(cellsLeft(f),19);assert.ok(f.hpNow<f.hp);
+});
+
+test('Demolition Drills: the down latch fires its events once, and only then',async()=>{
+ const h=await drill('chunk');
+ try{const t=h.test(),S=()=>h.state(),b=S().buildings[0],g=S().chunk.buildings.find((x:any)=>x.i===0),n=g.rows*g.cols,ch=b.h/g.rows,cw=b.w/g.cols;
+  const civ0=S().entityCounts.civilians,shards0=S().shards,score0=S().score;let breaks=0;
+  for(let r=0;r<g.rows;r++)for(let c=0;c<g.cols;c++){t.hitCells(0,1e4,'shot',b.x+(c+.5)*cw,b.base-(r+.5)*ch);h.step();breaks++;
+   const left=n-breaks,latched=left<CHUNK.downFrac*n;
+   assert.deepEqual(S().chunk.latched,latched?[0]:[],`after ${breaks} cells`);
+   if(!latched){assert.equal(S().shards,shards0,'no shards before the latch');assert.equal(S().entityCounts.civilians,civ0,'occupants stay in until the latch');}
+   if(left===Math.ceil(CHUNK.downFrac*n)-1){assert.equal(S().action,'STRUCTURE COLLAPSED');assert.equal(S().shards-shards0,B.buildingShards,'shards drop once');assert.ok(S().entityCounts.civilians>civ0,'occupants pour out');}}
+  const after=S();assert.match(after.chunk.buildings.find((x:any)=>x.i===0).mask,/^\.+$/);assert.equal(after.buildings[0].hp,0);
+  assert.ok(after.score>score0);
+  assert.ok(after.destruction>0,'the quota counts it');
+ }finally{h.release();h.cleanup();}
+});
+
+test('Demolition Drills: Kaiban punches a notch mid-height, the rest stands, and he can climb into it',async()=>{
+ const h=await drill('chunk');
+ try{const t=h.test(),S=()=>h.state();t.setKaiju('Kaiban');h.step(5);
+  const b0=S().buildings[0],b=S().buildings[1],g=S().chunk.buildings.find((x:any)=>x.i===1),ch=b.h/g.rows;
+  const cell=(r:number,c:number)=>S().chunk.buildings.find((x:any)=>x.i===1).mask[r*g.cols+c]==='#';
+  // Onto the low building next door, across its roof to the tall one, and up the tall one's wall to mid-height.
+  h.down('KeyD');h.step(150);h.up('KeyD');h.down('KeyW');for(let i=0;i<600&&S().y+S().height>b0.y+1;i++)h.step();h.up('KeyW');h.step(10);
+  h.down('KeyD');h.step(60);h.up('KeyD');assert.equal(S().x+S().width,b.x,'against the tall wall');
+  h.down('KeyW');for(let i=0;i<600&&S().y+S().height>b.base-5*ch;i++)h.step();h.up('KeyW');h.step(5);assert.equal(S().clinging,true);
+  const row=Math.floor((b.base-(S().y+S().height*.45))/ch);
+  h.down('KeyK');h.step(8);h.up('KeyK');h.step(40);
+  // Cells near the impact are gone; everything away from it is intact.
+  assert.equal(cell(row,0),false,'the struck cell broke');assert.ok(!cell(row-1,0)||!cell(row+1,0),'the splash broke a neighbour on the face');
+  for(let r=0;r<g.rows;r++){assert.ok(cell(r,g.cols-1),`the far column is intact at row ${r}`);if(Math.abs(r-row)>1)assert.ok(cell(r,0),`row ${r} on the face is intact`);}
+  assert.ok(S().buildings[1].hp>0&&S().chunk.latched.length===0,'it stands: nothing falls yet');
+  assert.equal(S().clinging,false,'his handhold broke, so he let go');
+  // The hitbox is the cells: climbing the face again tops out on the cell below the notch and he steps in.
+  let below=row-1;while(below>=0&&!cell(below,0))below--;
+  h.down('KeyW');for(let i=0;i<300;i++)h.step();h.up('KeyW');h.step(20);
+  const s=S();assert.equal(s.grounded,true);assert.ok(Math.abs(s.y+s.height-(b.base-(below+1)*ch))<1,`stands on the cell under the notch (feet ${s.y+s.height}, cell top ${b.base-(below+1)*ch})`);
+  assert.ok(s.x+s.width>b.x+4,'inside the footprint, in the notch');
+ }finally{h.release();h.cleanup();}
+});
+
+test('determinism: the same blows give the same cells',async()=>{
+ const run=async()=>{const h=await drill('chunk');try{const t=h.test(),b=h.state().buildings[4];
+  for(let k=0;k<6;k++){t.hitCells(4,60,(['melee','heavy','slam','blast','fire','surface'] as const)[k],b.x+10+k*17,b.base-20-k*41,k%2?-1:1);h.step(3);}
+  return h.state().chunk.buildings.find((x:any)=>x.i===4).mask;}finally{h.release();h.cleanup();}};
+ const a=await run();assert.match(a,/\./,'something broke');assert.equal(await run(),a);
 });
