@@ -18,7 +18,8 @@ export type Vehicle={id:number,kind:VehicleKind,x:number,y:number,w:number,h:num
 // it was cut; parent: the building's index; age: seconds since it came free (past CHUNK.cap the oldest breaks up).
 // tip (card 4): a chunk tipping off its stump turns about the hinge (px, py), reaching `reach` px from it (its top's height above the hinge), by tilt toward dir instead of falling straight; gen is its
 // topple generation, row the hinge row (-1: the ground) and hinge the support cell it turns on.
-export type FallingCells={parent:number,mask:{r0:number,c0:number,rows:number,cols:number,hp:Float32Array},cw:number,ch:number,age:number,
+// cut: a beam cut it free (card 5): resting on its own stump it slides along the cut with its shove, and tips off the edge.
+export type FallingCells={parent:number,mask:{r0:number,c0:number,rows:number,cols:number,hp:Float32Array},cw:number,ch:number,age:number,cut?:boolean,
  tip?:{px:number,py:number,reach:number,tilt:number,tiltV:number,dir:number,gen:number,row:number,hinge:[number,number]|null}};
 // chunk: a sheared-off top of a shaped landmark: the shape it was cut from, that shape's full height and how far up it was cut.
 // pole: a power pole (lamp-kind prop) on that grid index; snapped once it has been knocked out of upright.

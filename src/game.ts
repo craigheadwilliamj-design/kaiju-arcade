@@ -13,7 +13,7 @@ import type {Ship} from './ship.ts';
 import {fogAt} from './fog.ts';
 import {NEW_YORK_BLOCK_ONE,DRILL_BLOCK,WATER_DRILL,CHUNK_DRILL,CITIES,LEVELS,levelWidth,cityIndexOf} from './levels.ts';
 import type {BlockDef,Mood} from './levels.ts';
-import {createBuildings,damageBuilding,destruction,exitUnlocked,perfectBonus,solid,overlaps,canExitBlock,damageObjective,separateHorizontal,canTopple,toppleSpan,crushDamage,liftable,chunked,partsFromCells,standing,damageChunk,cellsLeft,hitCells,solveSupport,detachCluster,maskCells,crushRows,maskLow,columnTop,mergeMask,loseCells,stressCells,balance,cellIntact,heightAt,type Tip,type DamageShape,type SpreadOpts} from './rules.ts';
+import {createBuildings,damageBuilding,destruction,exitUnlocked,perfectBonus,solid,overlaps,canExitBlock,damageObjective,separateHorizontal,canTopple,toppleSpan,crushDamage,liftable,chunked,partsFromCells,standing,damageChunk,cellsLeft,hitCells,solveSupport,detachCluster,maskCells,crushRows,maskLow,columnTop,mergeMask,loseCells,stressCells,balance,cellIntact,heightAt,cutLine,type Tip,type DamageShape,type SpreadOpts,type BeamLine} from './rules.ts';
 import {wearFloor,floorAt,floorHeightOf} from './rules.ts';
 import {createCombat,setGrowth,liftCap,canAct,scale,damageMultiplier,collectCrystal,creditDamage,tickCombat,light,beginHeavy,releaseHeavy,ranged,activateUltimate,activateSuper,cancelCharge,receiveHit,vulnerability,chargeArmor,holdfast,regenHP} from './combat.ts';
 import type {Strike} from './combat.ts';
@@ -738,7 +738,7 @@ let burns:Burn[]=[],burnHits=new Map<object,number>();
 // negative = down), `end` plays the wind-down. `on` is time spent breathing; `hits` is the last tick time per target. The cone's
 // current origin, direction and length are kept for drawing. Fuel (0-1) drains while breathing; running dry locks it until jetRelight.
 // `bend` is the distance where the flame meets the street and washes along it (Infinity if it never does).
-type Jet={phase:'charge'|'start'|'on'|'end',charge?:number,burst?:number,plate?:number,t:number,on:number,angle:number,hits:Map<object,number>,ox:number,oy:number,dx:number,dy:number,len:number,stop:boolean,bend:number,bx:number,face:number,legs?:{d0:number,x:number,y:number,dx:number,dy:number}[]};
+type Jet={phase:'charge'|'start'|'on'|'end',charge?:number,burst?:number,plate?:number,t:number,on:number,angle:number,hits:Map<object,number>,ox:number,oy:number,dx:number,dy:number,len:number,stop:boolean,bend:number,bx:number,face:number,legs?:{d0:number,x:number,y:number,dx:number,dy:number}[],faces?:Map<object,number>};
 let jet:Jet|null=null,jetFuel=1,jetLocked=false;
 // Belial's Acid Vomit rides the same state machine (start / on / end, `angle`, `on`, `hits`; jetFuel is his gland pressure). While it is
 // on, `pts` is the stream's arc (world points from the jaws to where it stops) and `land`/`landOn` where it came down this frame.
@@ -913,7 +913,10 @@ function tickCannon(dt:number,w:number,h:number){const c=mkCannon!,g=Math.sqrt(s
  const end=c.dir>0?camera+viewW()+40:camera-40;c.len=Math.max(0,(end-c.ox)*c.dir);
  const zone={x:c.dir>0?c.ox:c.ox-c.len,y:c.oy-c.half,w:c.len,h:c.half*2},dmg=MK.cannonDamage*damageMultiplier(combat),dir=c.dir;
  const tick=(o:object,f:()=>void)=>{if(time-(c.hits.get(o)??-9)<MK.cannonTick)return;c.hits.set(o,time);mkStats.cannonTicks++;f();};
- for(const b of buildings)if(b.hpNow>0&&overlaps(zone,{x:b.x,y:b.base-b.h,w:b.w,h:b.h}))tick(b,()=>{ultKill.add(b);hit(b,dmg*MK.cannonBuilding,true,dir,{x:b.x+b.w/2,y:c.oy},false,'ult',{box:zone});});
+ for(const b of buildings)if(b.hpNow>0&&overlaps(zone,{x:b.x,y:b.base-b.h,w:b.w,h:b.h}))tick(b,()=>{ultKill.add(b);
+  // Chunked (card 5): a level cut through every cell along its line, nothing stops it, and what it frees is shoved along it.
+  const line:BeamLine={ox:c.ox,oy:c.oy,dx:dir,dy:0,d0:0,r:c.half,depth:Infinity,pierce:true,shove:CHUNK.cutShove[1]};
+  hit(b,dmg*MK.cannonBuilding,true,dir,{x:b.x+b.w/2,y:c.oy},false,chunked(b)?'beam':'ult',chunked(b)?{radius:c.half,line}:{box:zone});});
  for(const u of military.units)if(u.hp>0&&overlaps(zone,u))tick(u,()=>hitUnit(military,u,dmg,'player',140,dir,true,'ultimate'));
  for(const p of military.projectiles)if(!p.dead&&overlaps(zone,{x:p.x-8,y:p.y-8,w:16,h:16}))intercept(military,p);
  for(const v of vehicles)if(loose(v)&&overlaps(zone,vehicleBox(v)))tick(v,()=>puntVehicle(v,dmg,dir,true,1.4));
@@ -3199,11 +3202,13 @@ function hitChunked(b:typeof buildings[number],damage:number,fromUltimate:boolea
  b.grid!.gen=crushGen>=0?crushGen+1:0;
  // Clinging to a part that just broke: hold on to whatever is still there at the same spot, else let go.
  if(r.broken.length)regrip(b);b.grid!.dir=Math.sign(dir)||1;
+ // A beam's cut (card 5): whatever it frees leaves along the beam at its shove (dropCluster); any other blow, the blow's freeShove.
+ b.grid!.cut=shape==='beam'&&opts.line?[opts.line.dx*(opts.line.shove??CHUNK.cutShove[1]),opts.line.dy*(opts.line.shove??CHUNK.cutShove[1])]:null;
  const g=b.grid!;for(const [row,c] of r.broken)burst(b.x+(c+.5)*g.cw,b.base-(row+.5)*g.ch,'#d8cfb2',quiet?3:6);
  if(r.broken.length)spawnDebris(b.x+(r.broken[0][1]+.5)*g.cw,b.base-(r.broken[0][0]+.5)*g.ch,dir,Math.min(8,2+2*r.broken.length));
  if(r.destroyed)chunkDown(b,fromUltimate);
  if(!quiet||r.destroyed)burst(b.x+b.w/2,groundAt(b.x+b.w/2)-Math.min(b.h,60),'#e8d8ab',r.destroyed?23:7);if(!quiet||r.destroyed)shake=r.destroyed?5:2;
- if(r.destroyed||!quiet||!fromUltimate){action=r.destroyed?'STRUCTURE COLLAPSED':quiet?(isBelial()?'ACID':'FLAME JET'):`IMPACT −${Math.round(r.damage)}`;actionTime=1.2;}
+ if(r.destroyed||!quiet||!fromUltimate){action=r.destroyed?'STRUCTURE COLLAPSED':quiet?(isBelial()?'ACID':shape==='beam'?'FISSION BEAM':'FLAME JET'):`IMPACT −${Math.round(r.damage)}`;actionTime=1.2;}
  if(!r.destroyed&&b.hpNow>0&&b.hpNow<=b.hp*(b.iron?IRON.break:B.corrodeBreak)&&(corr.get(b)?.stacks??0)>=B.corrodeMax){corr.delete(b);if(b.iron)ironStats.dissolved++;acidly(()=>hit(b,b.hpNow,fromUltimate,dir,at,false,'whole'));action=b.iron?'IRON GIVES WAY':'DISSOLVED';actionTime=1.4;return;}
  if(quiet&&!r.destroyed){b.jolt=F.joltSeconds*.5;b.joltDir=dir;return;}
  // Per-hit feedback without the canned deaths (no squash, no topple): a hole only where the blow didn't break a cell.
@@ -3228,11 +3233,14 @@ const quakeProof=(b:typeof buildings[number])=>style()==='tyo'&&b.h>=TW.quakeHei
 function tickChunked(dt:number){
  for(const b of buildings){const g=b.grid;if(!g||b.lifted)continue;const n=cellsLeft(b);if(!n||n===g.hp.length)continue;
   const s=stressCells(b,dt,quakeProof(b));if(s.over>0){b.creak=Math.max(b.creak,CHUNK.creakSeconds);gravityCells(b,s.cells);}}
- buildings.forEach((b,i)=>{const g=b.grid;if(!g?.dirty)return;g.dirty=false;for(const cl of solveSupport(b).clusters)dropCluster(b,i,cl);settle(b,i);});
+ buildings.forEach((b,i)=>{const g=b.grid;if(!g?.dirty)return;g.dirty=false;for(const cl of solveSupport(b).clusters)dropCluster(b,i,cl);g.cut=null;settle(b,i);});
  for(const v of [...fallers])tickFaller(v,dt);}
 function dropCluster(b:typeof buildings[number],i:number,cl:number[]){const g=b.grid!,m=detachCluster(b,cl);
  const v=liftedBuilding(nextVehicle++,{x:b.x+m.c0*g.cw,w:m.cols*g.cw,h:m.rows*g.ch,color:b.color,label:''});
- v.y=b.base-(m.r0+m.rows)*g.ch;v.state='flying';v.vx=g.dir*CHUNK.freeShove;v.vy=0;v.spin=0;v.angle=0;v.mass=cl.length;v.cells={parent:i,mask:m,cw:g.cw,ch:g.ch,age:0};
+ // A beam's cut shoves it along the beam, so a top slides off its stump; an undercut (nothing of the stump left under it: it will come down
+ // on the street) drops with the ordinary freeShove and lands on its own footprint (card 3), so a low cut is a controlled demolition.
+ let stump=false;for(let k=0;k<m.cols;k++)if(columnTop(b,m.c0+k)>=0)stump=true;const cut=g.cut&&stump?g.cut:null;
+ v.y=b.base-(m.r0+m.rows)*g.ch;v.state='flying';v.vx=cut?cut[0]:(g.cut?Math.sign(g.cut[0]):g.dir)*CHUNK.freeShove;v.vy=cut?Math.min(0,cut[1]):0;v.spin=0;v.angle=0;v.mass=cl.length;v.cells={parent:i,mask:m,cw:g.cw,ch:g.ch,age:0,cut:!!cut};
  fallers.push(v);regrip(b);while(fallers.length>CHUNK.cap)breakUp(fallers[0],false);}
 // Where a chunk's column [x0, x1] whose lowest cell's bottom is at `foot` comes to rest: the highest of the street, the parent's columns
 // under it (their top intact cell) and other buildings' solid roofs, at or below the foot. `on` is the building it rests on, if not the parent.
@@ -3243,10 +3251,36 @@ function restUnder(b:typeof buildings[number],x0:number,x1:number,foot:number){c
 function tickFaller(v:Vehicle,dt:number){const c=v.cells!,b=buildings[c.parent],m=c.mask;if(c.tip){tickTip(v,dt);return;}c.age+=dt;
  // Sideways: the shove carries it until a neighbour's wall is in the way.
  const nx=Math.max(0,Math.min(worldWidth-v.w,v.x+v.vx*dt)),box={x:nx,y:v.y,w:v.w,h:v.h-2};
- if(buildings.some(t=>t!==b&&solid(t)&&hitsBox(t,box,true)))v.vx=0;else v.x=nx;
+ // A beam-cut chunk (card 5) also stops against a step of its own stump (an angled cut), column by column.
+ if(buildings.some(t=>t!==b&&solid(t)&&hitsBox(t,box,true))||(c.cut&&nx!==v.x&&cutColumns(v,nx).some(q=>hitsBox(b,q,true))))v.vx=0;else v.x=nx;
  v.vy+=VC.gravity*dt;const step=v.vy*dt;let dist=Infinity,on:typeof buildings[number]|null=null;
  for(let k=0;k<m.cols;k++){const lo=maskLow(m,k);if(lo<0)continue;const x0=v.x+k*c.cw+1,foot=v.y+v.h-lo*c.ch,r=restUnder(b,x0,x0+c.cw-2,foot);if(r.y-foot<dist){dist=r.y-foot;on=r.on;}}
- if(step<dist){v.y+=step;return;}v.y+=Math.max(0,dist);landFaller(v,on);}
+ if(step<dist){v.y+=step;return;}v.y+=Math.max(0,dist);if(c.cut&&!on&&slideCut(v,dt))return;landFaller(v,on);}
+// A beam-cut chunk's columns at x: one box per column of cells, from its top cell to 2px above its lowest.
+function cutColumns(v:Vehicle,x:number){const c=v.cells!,m=c.mask,out:{x:number,y:number,w:number,h:number}[]=[];
+ for(let k=0;k<m.cols;k++){const lo=maskLow(m,k);if(lo<0)continue;let hi=lo;for(let j=lo;j<m.rows;j++)if(m.hp[j*m.cols+k]>0)hi=j;
+  const foot=v.y+v.h-lo*c.ch,top=v.y+v.h-(hi+1)*c.ch;out.push({x:x+k*c.cw+1,y:top,w:c.cw-2,h:foot-top-2});}
+ return out;}
+// A chunk a beam cut free, come down on its own stump (card 5): while it still has its shove it slides along the cut (losing cutFriction
+// px/s each second) instead of landing, and once its centre of mass is more than tipMargin cells past the edge of the stump under it, it
+// turns off that edge as a tipping chunk (card 4: tickTip, landTip). True while it is handled here; false lands it as usual (its shove
+// ran out on the stump, or there is no stump under it).
+function slideCut(v:Vehicle,dt:number){const c=v.cells!,b=buildings[c.parent],g=b.grid!,m=c.mask,dir=Math.sign(v.vx);
+ if(Math.abs(v.vx)<=CHUNK.slideMin)return false;
+ // The stump under it: the parent's columns whose top meets one of its columns' lowest cell.
+ let s0=Infinity,s1=-Infinity,foot=0,edge=-1;
+ for(let k=0;k<m.cols;k++){const lo=maskLow(m,k);if(lo<0)continue;const x0=v.x+k*c.cw,x1=x0+c.cw,f=v.y+v.h-lo*c.ch;
+  for(let q=0;q<g.cols;q++){const a=b.x+q*g.cw,z=a+g.cw,t=b.base-(columnTop(b,q)+1)*g.ch;if(z<=x0||a>=x1||Math.abs(t-f)>1||columnTop(b,q)<0)continue;
+   const lo2=Math.max(a,x0),hi2=Math.min(z,x1);if(lo2<s0){s0=lo2;if(dir<0){edge=q;foot=t;}}if(hi2>s1){s1=hi2;if(dir>0){edge=q;foot=t;}}}}
+ if(s0>s1||edge<0)return false;
+ v.vy=0;v.vx=dir*Math.max(0,Math.abs(v.vx)-CHUNK.cutFriction*dt);
+ let n=0,sx=0;for(let j=0;j<m.rows;j++)for(let k=0;k<m.cols;k++)if(m.hp[j*m.cols+k]>0){n++;sx+=v.x+(k+.5)*c.cw;}
+ const com=sx/Math.max(1,n),px=dir>0?s1:s0;
+ if(dir*(com-px)<=CHUNK.tipMargin*g.cw){burst(v.x+(dir>0?0:v.w),foot,'#d8cfb2',1);return true;}
+ // Over the edge: it turns about it, toward where it was going.
+ c.tip={px,py:foot,reach:Math.max(g.ch,foot-v.y),tilt:0,tiltV:CHUNK.tipKick,dir,gen:g.gen,row:columnTop(b,edge),hinge:[columnTop(b,edge),edge]};v.vx=0;
+ tips.push({i:c.parent,row:c.tip.row,dir,gen:g.gen,cells:n});if(tips.length>32)tips.shift();
+ spawnSlabs(px,foot,dir,b.color,2,false,.8);action='TOP BLOWN OFF';actionTime=1.4;return true;}
 // A chunk lands. E = cells x fall x impactK crushes rows (its own bottom, the parent's top under it, alternately). On its own footprint
 // (overlapping it by half its width, not resting on a neighbour) what survives merges back into the grid, snapped to whole columns.
 // Off it, every cell breaks into rubble, and the crush (cells x landing speed x crushK) lands on whatever is under it.
@@ -3557,22 +3591,36 @@ function tickBeam(j:Jet,dt:number){j.t+=dt;const c=j.charge??0;
 // Crystal-pink sparks crawling up off his plates while he charges, more of them the fuller the charge.
 function beamSparks(c:number){const w=bodyWidth(),h=bodyHeight();if(particles.length>=C.particleCap||Math.random()>.25+.6*c)return;
  particles.push({x:player.x+w*(.25+Math.random()*.45),y:player.y+h*(.1+Math.random()*.25),vx:(Math.random()-.5)*30,vy:-(30+Math.random()*60),life:.25+Math.random()*.3,color:['#ffbedf','#f291ca','#d46fae'][Math.floor(Math.random()*3)],size:2});}
+// A beam meets a chunked building (docs/CHUNKED_BUILDINGS.md card 5): `strike` deals this frame's tick (the beam's own rate limit decides
+// whether it lands: it cuts along the line, see cutLine), then the line is walked again with no damage to find where it now ends on the
+// building: px along the line, or null when the cut has come out the far side and the beam goes on to whatever is next.
+// `faces` (the Fission Beam's, per firing): the depth is counted from the face this firing first met on the building, so a tap cuts one cell.
+function cutBeam(b:typeof buildings[number],line:BeamLine,strike:()=>void,faces?:Map<object,number>):number|null{
+ if(faces){let f=faces.get(b);if(f===undefined){f=cutLine(b,line,0).face;if(f!==undefined)faces.set(b,f);}line.face=f;}
+ strike();return cutLine(b,line,0).stop;}
 // The beam: a straight line out of the jaws (mouth point from the strip). It stops at the first building or the street; everything
 // along it before that takes a damage tick every beamTick (it pierces). It leaves nothing behind.
-function fireBeam(j:Jet,c:number){const s=scale(combat),g=Math.sqrt(s),w=bodyWidth(),h=bodyHeight(),[anim,t]=currentAnim();
+function fireBeam(j:Jet,c:number){const s=scale(combat),g=Math.sqrt(s),w=bodyWidth(),h=bodyHeight(),[anim,t]=currentAnim(),met=new Set<typeof buildings[number]>();
  const top=onMast(),mast=top?mastTower():null,through=new Map<typeof buildings[number],[number,number]>();// ON THE SKYTREE (TYO card 7): through buildings, further
  const m=holdPoint(activeKaiju,anim,t,combat.stage,'mouth')??[58,-26],a=j.angle*Math.PI/180,R=Math.max(B.beamRange*g,offscreenReach())*(top?TYO3.mast.range:1),r=(B.beamWidth[0]+(B.beamWidth[1]-B.beamWidth[0])*c)*g/2;
  j.ox=player.x+w/2+player.face*m[0]*s;j.oy=player.y+h+C.spriteDrop+m[1]*s;j.dx=player.face*Math.cos(a);j.dy=-Math.sin(a);j.face=player.face;
  const full=R*Math.min(1,j.on/.08),pts:number[][]=[];let len=full,wall:typeof buildings[number]|null=null;j.stop=false;
+ const dmg=(B.beamDamage[0]+(B.beamDamage[1]-B.beamDamage[0])*c)*damageMultiplier(combat),kb=(B.beamKnockback[0]+(B.beamKnockback[1]-B.beamKnockback[0])*c)*(combat.superTime>0?B.superKnockback:1),dir=player.face;
+ const tick=(o:object,f:()=>void)=>{if(time-(j.hits.get(o)??-9)<B.beamTick)return;j.hits.set(o,time);f();};
+ // Cutting ticks fall due on the frame (beamTick is a whole number of frames; float drift in `time` must not push one a frame late).
+ const cutTick=(o:object,f:()=>void)=>{if(time-(j.hits.get(o)??-9)<B.beamTick-1e-6)return;j.hits.set(o,time);f();};
+ const depth=CHUNK.beamCut[0]+(CHUNK.beamCut[1]-CHUNK.beamCut[0])*c,shove=CHUNK.cutShove[0]+(CHUNK.cutShove[1]-CHUNK.cutShove[0])*c;
  for(let d=0;d<=full;d+=8){const x=j.ox+j.dx*d,y=j.oy+j.dy*d;
   if(y>=groundAt(x)-2){len=d;j.stop=true;break;}
   pts.push([x,y]);if(top){for(const b of buildings)if(b!==mast&&!through.has(b)&&solid(b)&&b.hpNow>0&&circleHits(b,x,y,r))through.set(b,[x,y]);continue;}
-  wall=buildings.find(b=>solid(b)&&b.hpNow>0&&circleHits(b,x,y,r))??null;if(wall){len=d;j.stop=true;break;}}
+  const o=buildings.find(b=>!met.has(b)&&solid(b)&&b.hpNow>0&&circleHits(b,x,y,r))??null;if(!o)continue;
+  // A chunked building (card 5): cut through its cells, out to the charge's depth; the beam goes on past it if the cut came out the far side.
+  if(chunked(o)){met.add(o);const line:BeamLine={ox:j.ox,oy:j.oy,dx:j.dx,dy:j.dy,d0:Math.max(0,d-8),r,depth,shove},stop=cutBeam(o,line,()=>cutTick(o,()=>hit(o,dmg,false,dir,{x,y},true,'beam',{radius:r,line})),j.faces??=new Map());
+   if(stop!==null){len=stop;j.stop=true;break;}continue;}
+  wall=o;len=d;j.stop=true;break;}
  j.len=len;
- const dmg=(B.beamDamage[0]+(B.beamDamage[1]-B.beamDamage[0])*c)*damageMultiplier(combat),kb=(B.beamKnockback[0]+(B.beamKnockback[1]-B.beamKnockback[0])*c)*(combat.superTime>0?B.superKnockback:1),dir=player.face;
  const inBeam=(q:{x:number,y:number,w:number,h:number})=>pts.some(([x,y])=>circleRect(x,y,r+4*g,q));
  if(anyDrones())for(const [x,y] of pts)killDrones(x,y,r+4*g);
- const tick=(o:object,f:()=>void)=>{if(time-(j.hits.get(o)??-9)<B.beamTick)return;j.hits.set(o,time);f();};
  const [ex,ey]=[j.ox+j.dx*len,j.oy+j.dy*len];
  if(wall){const b=wall;tick(b,()=>hit(b,dmg,false,dir,{x:ex,y:ey},true,'beam',{radius:r}));}
  for(const [b,[hx,hy]] of through)tick(b,()=>{hit(b,dmg,false,dir,{x:hx,y:hy},true,'beam',{radius:r});tyo3Stats.beamThrough++;});
@@ -4697,10 +4745,14 @@ function tickRave(dt:number,w:number,h:number){const r=rave!,el=B.ultimateDurati
  r.beams=raveSet().beams.map((b,i)=>{const q=ravePoint(anim,t,b.p),a=(b.base+b.amp*Math.sin(tt*B.raveSweep*b.spd+b.ph))*Math.PI/180,rad=(b.jaw?B.raveJawWidth:B.raveWidth)*g/2;
   const ox=player.x+w/2+player.face*(q[0]+sx)*s,oy=player.y+h+C.spriteDrop+(q[1]+sy)*s,dx=player.face*Math.cos(a),dy=Math.sin(a),dir=Math.sign(dx)||player.face;
   const full=R*Math.min(1,tt/.08),pts:number[][]=[];let len=full,wall:typeof buildings[number]|null=null,stop=false;
+  const hits=r.hits[i],tick=(o:object,f:()=>void)=>{if(time-(hits.get(o)??-9)<B.raveTick)return;hits.set(o,time);f();},dmg=B.raveDamage*dm,met=new Set<typeof buildings[number]>();
   for(let d=0;d<=full;d+=8){const x=ox+dx*d,y=oy+dy*d;if(y>=groundAt(x)-2){len=d;stop=true;break;}
-   pts.push([x,y]);wall=buildings.find(o=>solid(o)&&o.hpNow>0&&circleHits(o,x,y,rad))??null;if(wall){len=d;stop=true;break;}}
-  const hits=r.hits[i],tick=(o:object,f:()=>void)=>{if(time-(hits.get(o)??-9)<B.raveTick)return;hits.set(o,time);f();};
-  const inBeam=(o:{x:number,y:number,w:number,h:number})=>pts.some(([x,y])=>circleRect(x,y,rad+4*g,o)),ex=ox+dx*len,ey=oy+dy*len,dmg=B.raveDamage*dm;
+   pts.push([x,y]);const o=buildings.find(o=>!met.has(o)&&solid(o)&&o.hpNow>0&&circleHits(o,x,y,rad))??null;if(!o)continue;
+   // Chunked (card 5): every Rave beam cuts at full-charge depth.
+   if(chunked(o)){met.add(o);const line:BeamLine={ox,oy,dx,dy,d0:Math.max(0,d-8),r:rad,depth:CHUNK.beamCut[1],shove:CHUNK.cutShove[1]},s=cutBeam(o,line,()=>{if(time-(hits.get(o)??-9)<B.raveTick-1e-6)return;hits.set(o,time);hit(o,dmg,true,dir,{x,y},true,'beam',{radius:rad,line});});
+    if(s!==null){len=s;stop=true;break;}continue;}
+   wall=o;len=d;stop=true;break;}
+  const inBeam=(o:{x:number,y:number,w:number,h:number})=>pts.some(([x,y])=>circleRect(x,y,rad+4*g,o)),ex=ox+dx*len,ey=oy+dy*len;
   if(wall){const o=wall;tick(o,()=>hit(o,dmg,true,dir,{x:ex,y:ey},true,'beam',{radius:rad}));}
   if(anyDrones())for(const [x,y] of pts)killDrones(x,y,rad+4*g);
   for(const bl of balloons)if(balloonLive(bl)&&inBeam(balloonBox(bl)))popBalloon(bl);

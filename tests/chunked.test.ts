@@ -1,6 +1,6 @@
 import {test} from 'node:test';import assert from 'node:assert/strict';
 import {bootGame} from './helpers/game-harness.ts';
-import {createBuildings,chunked,cellAt,cellIntact,damageCell,cellsLeft,cellsHP,partsFromCells,standing,down,heightAt,damageBuilding,spreadDamage,damageChunk,hitCells,destruction,solveSupport,crushRows,detachCluster,mergeMask,loseCells,maskCells,stressCells,balance,tipCheck,canTopple,type Building} from '../src/rules.ts';
+import {createBuildings,chunked,cellAt,cellIntact,damageCell,cellsLeft,cellsHP,partsFromCells,standing,down,heightAt,damageBuilding,spreadDamage,damageChunk,hitCells,destruction,solveSupport,crushRows,detachCluster,mergeMask,loseCells,maskCells,stressCells,balance,tipCheck,canTopple,cutLine,type Building} from '../src/rules.ts';
 import {CHUNK,FLOORS,COMBAT as B} from '../src/config.ts';
 import {LEVELS,DRILL_BLOCK,WATER_DRILL,CHUNK_DRILL} from '../src/levels.ts';
 import {hitParts,resetParts} from '../src/hitbox.ts';
@@ -360,4 +360,55 @@ test('Demolition Drills: a tower tipped into an undermined tall tower tips that 
   assert.deepEqual(S().chunk.tips.map((x:any)=>({i:x.i,dir:x.dir,gen:x.gen})),[{i:5,dir:-1,gen:0},{i:4,dir:-1,gen:1}]);
   stepUntil(h,()=>!S().chunk.chunks.length,400);assert.match(maskI(h,4),/^\.+$/,'it went over too');
  }finally{h.release();h.cleanup();}
+});
+
+
+// ---- Card 5: the beam cuts ----
+test('cutLine: a level beam cuts depth cells deep from the first cell it meets; a cell that holds stops it; with no damage it ends at the first intact cell; pierce goes through',()=>{
+ const b=one(spec(210,588,{x:676,hp:620}));const g=b.grid!,y=b.base-4.5*g.ch,line=(o:any)=>({ox:600,oy:y,dx:1,dy:0,d0:0,r:5,depth:4,...o});
+ const cols=(c:[number,number,number][])=>[...new Set(c.map(x=>x[1]))].sort();
+ assert.deepEqual(cols(cutLine(b,line({depth:1}),100).cells),[0],'a tap: one cell deep');
+ assert.deepEqual(cols(cutLine(b,line({depth:2.5}),100).cells),[0,1],'part charge: whole cells only (2.5 is 2)');
+ const full=cutLine(b,line({}),100);assert.deepEqual(cols(full.cells),[0,1,2,3]);assert.equal(full.stop,null,'full charge comes out the far side');
+ assert.ok(full.cells.every(([r])=>r===4),'one floor, the one it is level with');
+ const weak=cutLine(b,line({}),5);assert.deepEqual(weak.cells,[[4,0,5]],'a cell that holds takes the tick and stops the beam');assert.ok(Math.abs(600+weak.stop!-(b.x-5))<5,'at the face');
+ const none=cutLine(b,line({}),0);assert.deepEqual(none.cells,[]);assert.equal(none.stop,weak.stop,'no damage: it ends on the first intact cell');
+ // Out of reach: the second cell along the line stops a tap there, untouched, even with the first one gone.
+ damageCell(b,4,0,1e4);const tap=cutLine(b,line({depth:1}),100);assert.deepEqual(cols(tap.cells),[1],'the depth counts from the first intact cell met');
+ assert.deepEqual(cols(cutLine(b,line({depth:1,pierce:true}),5).cells),[1,2,3],'pierce: nothing stops it');
+ // An angled cut is a staircase of cells joined edge to edge, so it frees what is above it.
+ const c=one(spec(210,588,{x:676,hp:620})),a=Math.PI/7,cut=cutLine(c,{ox:600,oy:c.base-2.4*g.ch,dx:Math.cos(a),dy:-Math.sin(a),d0:0,r:5,depth:4},1e4);
+ assert.equal(cut.stop,null);for(const [r,k] of cut.cells)damageCell(c,r,k,1e4);const sol=solveSupport(c);assert.equal(sol.clusters.length,1,'one piece comes free above the cut');
+ assert.ok(sol.clusters[0].length>=4*6,'the whole top');
+});
+
+// Atomotitan at Stage 2 on the roof of the short building west of the tall tower (building 0), facing it: his jaws are level with the
+// tower's fifth floor (row 4). `charge`: hold L that long (frames), then fire; returns what happened to the tower and the next ones east.
+const beamRun=async(hold:number)=>{const h=await drill('chunk');
+ try{const t=h.test(),S=()=>h.state();t.setKaiju('Atomotitan');t.grow(2);h.step(5);t.shield(999);t.dropFrom(580,400);h.step(90);
+  assert.equal(S().face,1);assert.ok(Math.abs(S().y+S().height-S().buildings[0].y)<2,'standing on the roof');
+  const hp0=S().buildingHP.slice(),masks0=[1,4].map(i=>maskI(h,i));
+  h.down('KeyL');h.step(hold);h.up('KeyL');let vx=0,blown=false,on=false;
+  const frames=stepUntil(h,()=>{const s=S();for(const c of s.chunk.chunks)if(c.parent===T&&!c.tip)vx=Math.max(vx,c.vx);if(s.action==='TOP BLOWN OFF')blown=true;if(s.jet==='on')on=true;return on&&!s.jet&&!s.chunk.chunks.length;},900);
+  return {hurt:S().buildingHP[T]<hp0[T],masks0,me:maskI(h,T),m4:maskI(h,4),m2:maskI(h,2),tips:S().chunk.tips.map((x:any)=>({i:x.i,dir:x.dir,row:x.row})),vx,blown,frames};}finally{h.release();h.cleanup();}};
+const rowsOf=(m:string,cols:number)=>Array.from({length:m.length/cols},(_,r)=>m.slice(r*cols,(r+1)*cols));
+test('Demolition Drills: a full-charge Fission Beam held level cuts a tower\'s upper floors right across; the top slides off the stump, tips off its edge and lands off the footprint',async()=>{
+ const r=await beamRun(Math.round(B.beamChargeTime*60)+2),rows=rowsOf(r.me,4);
+ assert.deepEqual(rows.slice(4),Array(rows.length-4).fill('....'),`cut through at the fifth floor, nothing above it stands (${r.me})`);
+ assert.ok(rows.slice(0,3).every(x=>x==='####'),'the floors under the cut stand');assert.match(rows[3],/#/,'the stump stands at the cut');
+ assert.ok(r.vx>=CHUNK.cutShove[1]*.9,`the top came off moving along the beam (${r.vx})`);
+ assert.ok(r.tips.some(x=>x.i===T&&x.dir===1&&x.row===3),'it tipped off the stump\'s east edge');assert.ok(r.blown,'TOP BLOWN OFF');
+ assert.match(r.m2,/\./,'it came down on the short building east of it');
+ // Deterministic: the same beam, the same cut.
+ assert.deepEqual(await beamRun(Math.round(B.beamChargeTime*60)+2),r);
+});
+test('Demolition Drills: a tap of the Fission Beam burns the cells it touches but cuts one cell deep at most, and the tower stays whole above it',async()=>{
+ const r=await beamRun(2),rows=rowsOf(r.me,4);
+ assert.ok(r.hurt,'the tower took damage');assert.deepEqual(r.tips,[]);
+ assert.ok(rows.every(x=>/^.###$/.test(x)),`only the first column was cut (${r.me})`);assert.ok(rows.slice(5).every(x=>x==='####'),'whole above the cut');
+ assert.equal(r.m4,r.masks0[1],'it never reached the next tower');
+});
+test('Demolition Drills: a full beam held level cuts through the tall tower and on through the next tall one',async()=>{
+ const r=await beamRun(Math.round(B.beamChargeTime*60)+2),rows=rowsOf(r.m4,3);
+ assert.ok(rows.some(x=>x==='...')&&rows[0]==='###',`building 4 was cut through a floor (${r.m4})`);assert.ok(r.tips.some(x=>x.i===4),'its top came off too');
 });

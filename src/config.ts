@@ -399,7 +399,12 @@ export const CHUNK = {
  slamFalloff:.6,thrownMassMax:3,blastCells:1.5,
  // Sideways speed (px/s) a freed cluster leaves with: freeShove x the blow's direction, cutShove along a beam that cut it free. freeShove
  // is low enough that a top dropped two floors drifts under half a column and lands back on its own footprint (card 3 tuning; was 60).
- freeShove:30,cutShove:140,
+ // cutShove is [tap, full charge] for the Fission Beam (by its charge); Atom Rave, the Chest Beam Cannon and the boss beam shove at full.
+ freeShove:30,cutShove:[80,260] as [number,number],
+ // A beam-cut top resting on its own stump slides along the cut, losing cutFriction px/s each second, until it is down to slideMin (then
+ // it lands and settles as usual) or its centre of mass is tipMargin cells past the stump's edge (then it tips off that edge, card 4).
+ // A level full-charge cut through a 4-wide drills tower slides its top off every time; a tap's shove lets a short top stay put.
+ cutFriction:200,slideMin:10,
  // Landing energy (cells x fall distance in px x impactK) and the per-cell price of crushing a row on landing. Rows lost come to about
  // chunk rows x fall px x impactK / rowCost: a 9-floor top dropped two floors (~107px) loses two, dropped one loses one.
  impactK:.1,rowCost:40,
@@ -436,6 +441,8 @@ export const CHUNK = {
  crushK:.02,crushKaiju:.3,cap:24,downFrac:.25,
  // Fission Beam cut depth in cells per building, tap to full charge.
  beamCut:[1,4] as [number,number],
+ // The Atomotitan boss's beam (ATOMOTITAN_BOSS.beamBuilding) cuts this many cells deep (his Atom Rave beams too).
+ bossBeamCut:3,
 };
 
 // Depth bands (blocks with `bands`, src/water.ts): the water's depth at x (surface to bed) against the kaiju's standing height.

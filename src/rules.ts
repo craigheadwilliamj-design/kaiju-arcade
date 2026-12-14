@@ -86,13 +86,13 @@ export function wearFloor(b:Building,amount:number,height:number):null|'pancake'
 // chains die out like landTopple's. lean (card 4): degrees the building leans toward its centre of mass over an off-centre support (+ east),
 // for drawing only (card 6). push (card 4): a one-off shove on the centre of mass in cells (+ east) from a tipping chunk landing on it,
 // weighed at the next balance and then cleared.
-export type Grid={rows:number,cols:number,cw:number,ch:number,hp:Float32Array,max:number,paid:number,down:boolean,air:number,dirty:boolean,by:string,dir:number,gen:number,lean:number,push:number};
+export type Grid={rows:number,cols:number,cw:number,ch:number,hp:Float32Array,max:number,paid:number,down:boolean,air:number,dirty:boolean,by:string,dir:number,gen:number,lean:number,push:number,cut:[number,number]|null};
 // Which buildings get a grid: not tiny, no utility role. Landmarks (authored parts or a drawn shape) and street props keep the old
 // model until their own card (card 8).
 function gridded(b:BuildingSpec){return b.kind!=='tiny'&&!b.role&&!b.landmark&&!b.parts&&!b.shape&&!b.prop;}
 function makeGrid(b:BuildingSpec):Grid|null{if(!gridded(b))return null;
  const rows=Math.max(1,Math.round(b.h/FLOORS.floorHeight)),cols=Math.max(1,Math.min(CHUNK.maxCols,Math.round(b.w/CHUNK.colWidth))),max=b.hp/(rows*cols)*CHUNK.integrity;
- return {rows,cols,cw:b.w/cols,ch:b.h/rows,hp:new Float32Array(rows*cols).fill(max),max,paid:0,down:false,air:0,dirty:false,by:'player',dir:1,gen:0,lean:0,push:0};}
+ return {rows,cols,cw:b.w/cols,ch:b.h/rows,hp:new Float32Array(rows*cols).fill(max),max,paid:0,down:false,air:0,dirty:false,by:'player',dir:1,gen:0,lean:0,push:0,cut:null};}
 export function chunked(b:{grid?:Grid}):boolean{return !!b.grid;}
 // World point to the [row, col] of the cell it falls in (edges inclusive), or null when it misses the grid.
 export function cellAt(b:Building,x:number,y:number):[number,number]|null{const g=b.grid;if(!g)return null;
@@ -135,7 +135,8 @@ export function heightAt(b:Building,x:number):number{const t=topAt(b,x,true);ret
 export type DamageShape='melee'|'heavy'|'slam'|'thrown'|'shot'|'beam'|'surface'|'fire'|'blast'|'ult'|'whole';
 // radius: blast falloff radius, or the beam head's radius (px); box: an Ultimate wave's world box; mass: a thrown object's mass
 // (vehicles.ts mass(), 1 = a car); seed: picks the burning cell for 'fire' (deterministic, no Math.random).
-export type SpreadOpts={radius?:number,box?:{x:number,y:number,w:number,h:number},mass?:number,seed?:number};
+// line: a beam's line through the building (card 5): with it, 'beam' cuts along the line (cutLine) instead of burning where the head is.
+export type SpreadOpts={radius?:number,box?:{x:number,y:number,w:number,h:number},mass?:number,seed?:number,line?:BeamLine};
 type Cell=[number,number,number];
 // A cell's world rect: x from the building's left, y top-down like the screen.
 function cellRect(b:Building,r:number,c:number){const g=b.grid!;return {x:b.x+c*g.cw,y:b.base-(r+1)*g.ch,w:g.cw,h:g.ch};}
@@ -162,7 +163,7 @@ export function spreadDamage(b:Building,shape:DamageShape,damage:number,at:{x:nu
   // The bottom slamRows rows, falling off by slamFalloff per column away from the blow and per row up.
   case 'slam':{const c=Math.max(0,Math.min(g.cols-1,Math.floor((at.x-b.x)/g.cw)));all((r,k)=>r<CHUNK.slamRows?damage*CHUNK.slamFalloff**(Math.abs(k-c)+r):0);break;}
   // Every cell the beam's head touches (card 5 steps the line through the building).
-  case 'beam':{const R=opts.radius??0;add(r0,c0,damage);if(R>0)all((r,c)=>distToRect(at.x,at.y,cellRect(b,r,c))<=R?damage:0);break;}
+  case 'beam':{if(opts.line)return cutLine(b,opts.line,damage).cells;const R=opts.radius??0;add(r0,c0,damage);if(R>0)all((r,c)=>distToRect(at.x,at.y,cellRect(b,r,c))<=R?damage:0);break;}
   // Flame and acid eat the face: the exposed cell nearest the blow, and the exposed cells touching it at splash.
   case 'surface':{let best:[number,number]|null=null,bd=Infinity;all((r,c)=>{if(exposed(b,r,c,d)){const dd=distToRect(at.x,at.y,cellRect(b,r,c));if(dd<bd-1e-9){bd=dd;best=[r,c];}}return 0;});
    const [r1,c1]=best??t;add(r1,c1,damage);for(const [dr,dc] of [[1,0],[-1,0],[0,1],[0,-1]])if(exposed(b,r1+dr,c1+dc,d))add(r1+dr,c1+dc,damage*CHUNK.splash);break;}
@@ -173,6 +174,36 @@ export function spreadDamage(b:Building,shape:DamageShape,damage:number,at:{x:nu
   case 'ult':{const q=opts.box;if(!q){add(r0,c0,damage);break;}all((r,c)=>{const p=cellRect(b,r,c);return p.x<q.x+q.w&&p.x+p.w>q.x&&p.y<q.y+q.h&&p.y+p.h>q.y?damage:0;});if(!out.size)add(r0,c0,damage);break;}
   case 'whole':all((r,c)=>g.hp[r*g.cols+c]);break;}
  return [...out].sort((p,q)=>p[0]-q[0]).map(([i,n])=>[Math.floor(i/g.cols),i%g.cols,n] as Cell);}
+// ---- The beam cuts (card 5) ----
+// A beam's line: from (ox, oy) along the unit (dx, dy), a head of radius r. It is walked from d0 (px along the line, just before the head
+// first touched this building). depth: how many cells deep it goes through, counted from the first intact cell it touches: a cell is in
+// reach when its near edge along the line is less than depth (whole cells: 2.5 is 2) cell-lengths (min(cw / |dx|, ch / |dy|)) past that cell's near edge, so a
+// level beam with depth 1 cuts one column and with 4 the whole width of a 4-column tower. pierce: nothing stops it (the Chest Beam
+// Cannon). shove: px/s a cluster it cuts free leaves with, along (dx, dy). face: count the depth from here (a near edge, px along the
+// line) instead of from the first intact cell met: a Fission Beam keeps the face it first met for the whole firing, so a tap cuts one cell
+// however long it burns.
+export type BeamLine={ox:number,oy:number,dx:number,dy:number,d0:number,r:number,depth:number,pierce?:boolean,shove?:number,face?:number};
+// Walk a beam's line through a chunked building in BEAM_STEP px steps: every intact cell the head covers takes `damage` (once per call); a
+// cell that breaks lets the line on, a cell that holds stops it there, and a cell out of reach (past `depth`) stops it where the head
+// meets it, taking nothing. stop: px along the line where it stopped, or null when it came out the far side (or never met a cell). With
+// damage 0 nothing breaks: stop is where the beam now ends on this building. face: the near edge the depth was counted from. Pure.
+const BEAM_STEP=4;
+export function cutLine(b:Building,l:BeamLine,damage:number):{cells:Cell[],stop:number|null,face?:number}{
+ const g=b.grid,out:Cell[]=[];if(!g)return {cells:out,stop:null};const {ox,oy,dx,dy,r}=l,box={x:b.x-r,y:b.base-g.rows*g.ch-r,w:b.w+2*r,h:g.rows*g.ch+2*r};
+ const L=Math.min(Math.abs(dx)>1e-6?g.cw/Math.abs(dx):Infinity,Math.abs(dy)>1e-6?g.ch/Math.abs(dy):Infinity),hit=new Map<number,boolean>();// cell -> broke
+ // A cell's near edge along the line (px from the origin): the least projection of its corners.
+ const near=(q:{x:number,y:number,w:number,h:number})=>Math.min((q.x-ox)*dx,(q.x+q.w-ox)*dx)+Math.min((q.y-oy)*dy,(q.y+q.h-oy)*dy);
+ let inside=false,face=l.face??NaN;
+ for(let d=l.d0;;d+=BEAM_STEP){const x=ox+dx*d,y=oy+dy*d,within=x>=box.x&&x<=box.x+box.w&&y>=box.y&&y<=box.y+box.h;
+  if(!within){if(inside||d>l.d0+4000)break;continue;}inside=true;
+  const c0=Math.max(0,Math.floor((x-r-b.x)/g.cw)),c1=Math.min(g.cols-1,Math.floor((x+r-b.x)/g.cw)),r0=Math.max(0,Math.floor((b.base-(y+r))/g.ch)),r1=Math.min(g.rows-1,Math.floor((b.base-(y-r))/g.ch));
+  let met=false,holds=false;
+  for(let row=r0;row<=r1;row++)for(let c=c0;c<=c1;c++){const i=row*g.cols+c,q=cellRect(b,row,c);if(!(g.hp[i]>0)||hit.get(i)||distToRect(x,y,q)>r)continue;
+   const e=near(q);if(face!==face)face=e;
+   if(!l.pierce&&e-face>=Math.max(1,Math.floor(l.depth+1e-6))*L-.5)return {cells:out,stop:d,face};
+   met=true;if(hit.has(i)){holds=true;continue;}const broke=damage>=g.hp[i];hit.set(i,broke);if(damage>0)out.push([row,c,damage]);if(!broke)holds=true;}
+  if(met&&holds&&!l.pierce)return {cells:out,stop:d,face};}
+ return {cells:out,stop:null,face:face===face?face:undefined};}
 // Apply a spread to the cells. Destroyed cells pay value x 10 / cells each to the player (rounded on the running total, so a building
 // taken apart cell by cell pays exactly value x 10), take their hole decals with them and refit the hitbox. `destroyed` is true on the
 // one blow that drops the building under CHUNK.downFrac of its cells: the latch, which only fires once (grid.down), and sets `rewarded`
