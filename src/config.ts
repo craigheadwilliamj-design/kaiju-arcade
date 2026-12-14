@@ -443,6 +443,13 @@ export const CHUNK = {
  beamCut:[1,4] as [number,number],
  // The Atomotitan boss's beam (ATOMOTITAN_BOSS.beamBuilding) cuts this many cells deep (his Atom Rave beams too).
  bossBeamCut:3,
+ // Grabbing a falling chunk (card 7, open question 1): one of smallChunk cells or fewer can be grabbed at any stage; a bigger one only at
+ // Stage 3 and under the lift limits (FEEL.liftHeightStage3 / liftWidthStage3), like lifting a building.
+ smallChunk:4,
+ // Soft ground (Mexico City, BlockDef.sinking) on a chunked building: each sink step adds LEAN.sinkStep degrees toward the slam as on the
+ // old model, but nothing is destroyed at LEAN.topple; the lean (up to sinkLeanMax degrees) moves the centre of mass (balance, card 4)
+ // until it is past the edge of the base and the building tips: a narrow tower sooner, the drills' 11-floor 4-wide tower at about 21.
+ sinkLeanMax:24,
 };
 
 // Depth bands (blocks with `bands`, src/water.ts): the water's depth at x (surface to bed) against the kaiju's standing height.

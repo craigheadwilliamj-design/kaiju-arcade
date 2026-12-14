@@ -6,7 +6,7 @@ import type {Deck} from './terrain.ts';
 import {createRampage,feedRampage,tickRampage,rampageLevel,rampageMult,pointsHeat,gridOf,substations,gridPowered,createRoofProps,roofBox,wireSpan} from './city.ts';
 import type {RoofProp,LiveWire} from './city.ts';
 import {createParked,createLamps,createPoles,setVehicleLook,uproot,upright,impact,makeProp,spawnTraffic,tickDriving,onWater,tickFlying,launch,vehicleBox,mass,loose,grounded,liftedBuilding,VEHICLE_SPECS,EXPLOSIVE,CIVILIAN,createFleet,createGarageCars,BURNS} from './vehicles.ts';
-import type {Vehicle} from './vehicles.ts';
+import type {Vehicle,FallingCells} from './vehicles.ts';
 import {startRolling,tickRolling,putOnCable,tickCable,releaseCables,rollDamage,downhill,tickTrain,derail,startRunaway} from './rolling.ts';
 import {createShip,sinkShip,tickShip,shipSunk,hullBox,deckY} from './ship.ts';
 import type {Ship} from './ship.ts';
@@ -1935,7 +1935,10 @@ function heavyLanding(v:Vehicle){const a=v.x,z=v.x+v.w,cx=(a+z)/2;
 // kaijuDebug.chunk: each chunked building on screen with its cell mask, bottom row first ('#' intact, '.' gone).
 // latched: building indices whose down latch has fired (card 2), in order, one entry per firing.
 // chunks: the falling chunks (card 3), with the cells each carries and its parent's index; creak: the building is overloaded (stress).
-function chunkDebug(){const vw=viewW();return {latched:[...chunkLatched],buildings:buildings.flatMap((b,i)=>b.grid&&b.x+b.w>=camera&&b.x<=camera+vw?[{i,rows:b.grid.rows,cols:b.grid.cols,mask:Array.from(b.grid.hp,v=>v>0?'#':'.').join(''),creak:b.creak>0,air:b.grid.air,lean:b.grid.lean,gen:b.grid.gen,drawn:cellsDrawn.get(i)??null}]:[]),
+function chunkDebug(){const vw=viewW();return {latched:[...chunkLatched],buildings:buildings.flatMap((b,i)=>b.grid&&b.x+b.w>=camera&&b.x<=camera+vw?[{i,rows:b.grid.rows,cols:b.grid.cols,mask:Array.from(b.grid.hp,v=>v>0?'#':'.').join(''),creak:b.creak>0,air:b.grid.air,lean:b.grid.lean,gen:b.grid.gen,drawn:cellsDrawn.get(i)??null,
+  // card 7: each cell's integrity as a share of a fresh one (bottom row first), the columns over a pit, the foot, the authored/sunk lean and sway.
+  f:Array.from(b.grid.hp,v=>Math.round(v/b.grid!.max*1e3)/1e3),pit:Array.from(b.grid.pit,v=>v?'v':'-').join(''),base:b.base,sink:b.sink,tilt:b.lean??0,sway:b.sway,lifted:b.lifted}]:[]),
+ grabbed:grabbedChunks,carried:held?.carried?{cells:maskCells(held.carried.mask),parent:held.carried.parent,w:held.w,h:held.h,mass:mass(held)}:null,
  chunks:fallers.map(v=>{const t=v.cells!.tip;return {x:v.x,y:v.y,vx:v.vx,vy:v.vy,cells:maskCells(v.cells!.mask),parent:v.cells!.parent,tip:t?{tilt:t.tilt,dir:t.dir,gen:t.gen,row:t.row,px:t.px,py:t.py}:null};}),tips:tips.map(t=>({...t}))};}
 function refitCells(b:typeof buildings[number]){if(!chunked(b))return;b.parts=partsFromCells(b);resetParts(b);}
 function refit(b:typeof buildings[number]){if(!b.landmark||!b.parts)return;b.parts=b.shape?shapeParts(b.shape,CITIES[cityIndex].style,b.w,b.h):clipParts(b.parts,b.h);}
@@ -2250,8 +2253,11 @@ let yardFall=new Map<typeof buildings[number],YardFall>(),yardDrops=0,yardBuildi
 function yardDrop(s:Span){addPit(s.x0,s.x1,tunnelFloor());yardDrops++;award(NYC3.yard.points);sinkBuildings(s.x0,s.x1,tunnelFloor());
  for(let x=s.x0;x<s.x1;x+=22)burst(x,C.ground-4,'#b9b4a2',2);}
 // Every building whose middle stands over [x0,x1) sinks towards a pit floor at `floor`, leaning to the hole's middle, and comes down where it stands (tickYard). Also the Calzada's sinkholes.
+// Chunked (card 7): no sinking animation and no canned collapse. The ground goes from under the columns whose middle is over the pit
+// (grid.pit), and gravity does the rest on the next solve: some columns over it and the support span shrinks, so it leans or tips toward
+// the hole (balance); all of them and the whole building drops into the pit (lowerFoot).
 function sinkBuildings(x0:number,x1:number,floor:number){const cx=(x0+x1)/2;
- for(const b of buildings){if(b.hpNow<=0||b.lifted||b.topple||b.creak>0||yardFall.has(b)||b.role==='substation'||b.upperDeck)continue;const c=b.x+b.w/2;if(c<x0||c>=x1)continue;
+ for(const b of buildings){if(b.grid){pitUnder(b,x0,x1,floor);continue;}if(b.hpNow<=0||b.lifted||b.topple||b.creak>0||yardFall.has(b)||b.role==='substation'||b.upperDeck)continue;const c=b.x+b.w/2;if(c<x0||c>=x1)continue;
   if(b.kind==='tiny'){b.hpNow=0;b.lifted=true;continue;}
   yardFall.set(b,{dir:Math.sign(cx-c)||1,sunk:0,depth:Math.max(0,floor-b.base),lean:0,wait:NYC3.yard.landDelay});yardBuildings++;}}
 // ---- Mexico City Act 3: sinkholes (a level's `sinkholes`, src/config.ts SINKHOLE) ----
@@ -2259,6 +2265,9 @@ function sinkBuildings(x0:number,x1:number,floor:number){const cx=(x0+x1)/2;
 // a toppling tower) opens it into a pit SINKHOLE.depth deep: troops in it fall (R.fallDamage and SINKHOLE.damage), loose vehicles are thrown in, every building standing on it sinks and collapses
 // (sinkBuildings). The pit is shallow, so a kaiju standing there drops in waist-deep and simply walks out: terrain never blocks walking. Each opens once.
 let sinkOpen=new Set<number>(),sinkholeDrops=0,sinkholeKaiju=0;
+function pitUnder(b:typeof buildings[number],x0:number,x1:number,floor:number){const g=b.grid!;if(!standing(b)||b.upperDeck)return;let any=false;
+ for(let c=0;c<g.cols;c++){const m=b.x+(c+.5)*g.cw;if(m>=x0&&m<x1&&!g.pit[c]){g.pit[c]=1;any=true;}}
+ if(!any)return;if(!g.pitY)yardBuildings++;g.pitY=Math.max(g.pitY,floor);g.dirty=true;}
 function sinkholeAt(cx:number,reach:number){const l=block.sinkholes;if(!l)return -1;return l.findIndex(([a,z],i)=>!sinkOpen.has(i)&&cx>=a-reach&&cx<=z+reach);}
 function openSinkhole(i:number,ult=false){const [a,z]=block.sinkholes![i];sinkOpen.add(i);sinkholeDrops++;const cx=(a+z)/2;
  addPit(a,z,groundAt(cx)+SINKHOLE.depth);
@@ -2578,13 +2587,15 @@ function tickClimbFinale(dt:number,w:number,h:number){const f=finale!,c=f.climb!
 // The cut: the slab of the tier above the next one down is gone (its west face steps in to the next tier's), rubble falls to the street and the damage
 // stays; the kaiju (no ledge under them now) drop, and Tlézcatl comes down with them.
 function cutLedge(j:number){const f=finale!,c=f.climb!,r=rival!,t=c.tower!,E=EMP,pl=c.perches[j];if(!pl)return;
- const part=(t.parts??[]).find(p=>!p.spire&&p.top===pl.h&&t.x+p.x<=pl.x0+1&&t.x+p.x+p.w>=pl.x1-1);if(!part)return;
+ const part=(t.parts??[]).find(p=>!p.spire&&p.top===pl.h&&t.x+p.x<=pl.x0+1&&t.x+p.x+p.w>=pl.x1-1);if(!part&&!t.grid)return;
  const len=pl.x1-pl.x0,oldTop=pl.h,y0=t.base-oldTop,wasOn=c.i===j&&!!r.perch;
  const below=Math.max(0,...(t.parts??[]).filter(p=>!p.spire&&p.top<oldTop&&t.x+p.x<pl.x1&&t.x+p.x+p.w>pl.x0).map(p=>p.top));
+ // A chunked tower (card 7): the setback's cells go, and gravity decides what that does to the tiers above (cutSetback).
+ if(t.grid)cutSetback(t,pl.x0,pl.x1,below,oldTop);else{
  const newParts=(t.parts??[]).map(p=>p===part?{...p,x:p.x+len,w:p.w-len}:p);t.parts=newParts;resetParts(t);
  // Visible damage: a torn face from the old surface down to the ledge below, holes in it, rubble and dust.
  const faceX=pl.x1;c.scars.push({x:faceX,y0:t.base-oldTop,y1:t.base-below});
- for(let n=0;n<5;n++)t.holes.push({x:faceX-t.x+18+n*7,y:below+(oldTop-below)*(.15+.18*n),r:20+(n%3)*6,seed:(n+1)*7+c.scars.length*13});
+ for(let n=0;n<5;n++)t.holes.push({x:faceX-t.x+18+n*7,y:below+(oldTop-below)*(.15+.18*n),r:20+(n%3)*6,seed:(n+1)*7+c.scars.length*13});}
  for(let n=0;n<E.rubble;n++)spawnSlabs(pl.x0+Math.random()*len,y0-Math.random()*40,Math.random()<.5?-1:1,t.color,1,false,1.4);
  for(let n=0;n<8;n++)burst(pl.x0+Math.random()*len,y0+Math.random()*60,'#d8cfb2',4);
  shake=Math.max(shake,14);banner={label:'THE TOWER GIVES WAY',side:0,life:1.6};action='A SETBACK COLLAPSES';actionTime=1.4;
@@ -2597,6 +2608,14 @@ function cutLedge(j:number){const f=finale!,c=f.climb!,r=rival!,t=c.tower!,E=EMP
  c.i=ti;r.perch=null;c.fall={vy:0,toY:target-r.h,toI:ti};c.press=0;c.idle=0;
  // Kaiju are rocked too.
  combat.knockback=0;}
+// The Tokyo setback collapse on a chunked building (card 7): every cell whose middle lies over [x0, x1] between `lo` and `hi` px above the
+// foot is gone at once (unpaid, like the old cut: it's the finale's doing), with dust and rubble. Nothing else is decided here: the grid is
+// dirty, so the next support solve drops what lost its support and the tip check turns what is left hanging off one side.
+function cutSetback(b:typeof buildings[number],x0:number,x1:number,lo:number,hi:number){const g=b.grid!,cells:[number,number,number][]=[];
+ for(let r=0;r<g.rows;r++){const y=(r+.5)*g.ch;if(y<lo||y>hi)continue;for(let c=0;c<g.cols;c++){const x=b.x+(c+.5)*g.cw;if(x>=x0&&x<=x1&&g.hp[r*g.cols+c]>0)cells.push([r,c,g.hp[r*g.cols+c]]);}}
+ const r=hitCells(b,cells,'impact');for(const [row,c] of r.broken){burst(b.x+(c+.5)*g.cw,b.base-(row+.5)*g.ch,'#d8cfb2',6);rubbleAt(b,c);}
+ if(r.broken.length){regrip(b);spawnSlabs((x0+x1)/2,b.base-hi,-1,b.color,4,false,1.4);dustWall(x0,x1,b.base-lo,r.broken.length);shake=Math.max(shake,14);action='A SETBACK COLLAPSES';actionTime=1.4;}
+ return r.broken.length;}
 function tickClimbRetreat(dt:number,w:number,h:number){const f=finale!,c=f.climb!,r=rival!,E=EMP;void w;void h;
  if(!c.retreat){cancelMoves(r);r.perch=null;c.move=null;c.pending=null;c.fall=null;r.hidden=false;f.started=true;const gy=groundAt(c.crackX),x1=c.crackX-r.w/2,dy=Math.max(0,gy-r.h-r.y);
   c.retreat={t:0,dur:Math.max(E.diveTime*.7,Math.sqrt(2*dy/2200)+.35),x0:r.x,y0:r.y,x1,y1:gy-r.h,phase:'dive',landed:false};r.face=x1>=r.x?1:-1;
@@ -2868,7 +2887,10 @@ function tickFloodRetreat(dt:number){const f=finale!,fl=f.flood!,r=rival!,F=FLOO
  const k=Math.min(1,m.t/m.dur);r.y=m.y1+r.h*1.1*k;r.alpha=1-k*.6;if(Math.random()<dt*30)burst(fl.crackX+(Math.random()-.5)*70,Math.min(fl.surface,groundAt(fl.crackX))-8,'#b8e63a',2);
  if(k>=1){r.dead=true;r.retreated=true;r.alpha=0;}}
 // ---- Phase 5: fire, rubble, city twists ----
-const style=()=>CITIES[cityIndex].style;
+// Test only (kaijuTest.patchDrill, card 7): Demolition Drills with a city's style, so a city's one-off (Tokyo's quake-proofing, Hong
+// Kong's dominoes) can be checked on chunked buildings before that city is cut over. Cleared by the next non-drill load.
+let styleOverride:string|null=null,drillPatch:Partial<BlockDef>={};
+const style=()=>styleOverride??CITIES[cityIndex].style;
 // Sydney's southerly buster: the wind's direction along x on this level (+1 east, -1 west), 0 in every other city.
 // The southerly buster: opt-in per level (BlockDef.wind), Sydney style only. A Sydney level without the field has no wind (SYD rework card 1: was a default of 1).
 const windDir=():number=>style()==='syd'?(block.wind??0):0;
@@ -2913,12 +2935,22 @@ const leanDir=(b:typeof buildings[number])=>Math.sign(b.lean??0);
 const leanTilt=(b:typeof buildings[number])=>Math.abs(b.lean??0)*Math.PI/180;
 function sinkAround(cx:number,ult=false){if(!block.sinking)return;let any=false;
  for(const b of buildings){if(b.hpNow<=0||b.kind==='tiny'||b.role)continue;const d=Math.abs(b.x+b.w/2-cx);if(d>TW.sinkRadius)continue;
+  if(b.grid){sinkCells(b,cx,ult);any=true;continue;}
   b.sink+=TW.sinkStep;b.base+=TW.sinkStep;any=true;for(let x=b.x;x<b.x+b.w;x+=14)burst(x,b.base-b.sink,'#c9b79c',2);
   // The ground giving way tips a tall building: it leans towards the slam (further the way it already leans), and past LEAN.topple it gives way and topples that way.
   if(canTopple(b)&&!b.landmark){const to=leanDir(b)||Math.sign(cx-(b.x+b.w/2))||1;b.lean=Math.max(-LEAN.max,Math.min(LEAN.max,(b.lean??0)+to*LEAN.sinkStep));
    if(Math.abs(b.lean)>=LEAN.topple){hit(b,b.hpNow,ult,to,{x:b.x+b.w/2,y:b.base-10},false,'whole');continue;}}
   if(b.sink>=b.h*TW.sinkMax)hit(b,b.hpNow,ult,Math.sign(b.x+b.w/2-cx)||1,{x:b.x+b.w/2,y:b.base-10},false,'whole');else hit(b,TW.sinkDamage,ult,Math.sign(b.x+b.w/2-cx)||1,{x:Math.max(b.x,Math.min(b.x+b.w,cx)),y:b.base},true,'slam');}
  if(any){action='THE GROUND GIVES WAY';actionTime=1.4;shake=Math.max(shake,6);}}
+// Chunked (card 7): it sinks the same step (down to sinkMax of its height, then no further) and leans toward the slam by LEAN.sinkStep, up
+// to CHUNK.sinkLeanMax, but nothing is destroyed outright: the lean moves its centre of mass (balance), and once that is past the edge of
+// its base it tips that way. The ground giving way strains the whole building evenly: sinkDamage spread over its intact cells, the same
+// share of its integrity it took from the old pool (as a slam on the bottom rows it broke two or three base cells a step, and the tower
+// ground itself down floor by floor before it could lean).
+function sinkCells(b:typeof buildings[number],cx:number,ult:boolean){const g=b.grid!,to=leanDir(b)||Math.sign(cx-(b.x+b.w/2))||1;
+ if(b.sink<b.h*TW.sinkMax){b.sink+=TW.sinkStep;b.base+=TW.sinkStep;}for(let x=b.x;x<b.x+b.w;x+=14)burst(x,b.base,'#c9b79c',2);
+ b.lean=Math.max(-CHUNK.sinkLeanMax,Math.min(CHUNK.sinkLeanMax,(b.lean??0)+to*LEAN.sinkStep));g.dirty=true;
+ hit(b,TW.sinkDamage/Math.max(1,cellsLeft(b)),ult,Math.sign(b.x+b.w/2-cx)||1,{x:b.x+b.w/2,y:b.base-b.h/2},true,'ult',{box:{x:b.x,y:b.base-g.rows*g.ch,w:b.w,h:g.rows*g.ch}});}
 function powered(x:number){const g=gridOf(x,block.grids);return g<0||power[g];}
 // Hitstop belongs to the blow itself. `echo` is set while follow-up hits resolve (shockwaves, flying rocks and lava, burning
 // pools, punted cars): they still jolt, hole and shed chunks, but freeze the game at most once per F.hitstopEcho seconds and never
@@ -3107,7 +3139,7 @@ function mex2Debug(){const d=domeOf(),st=vehicles.find(o=>o.kind==='stone');
   dome:{dropped:domeDropped,sink:d?.sink??0,lean:d?.lean??0,base:d?.base??0},campo:{woke:campoWoke,t:campoT,launched:campoLaunched},
   stone:st?{x:st.x,y:st.y,w:st.w,vx:st.vx,state:st.state,angle:st.angle}:null,stoneStats:{thrown:stoneThrown,rolled:stoneRolled}};}
 function loadBlock(drill=false){
- block=drill?(drillMap==='water'?WATER_DRILL:drillMap==='chunk'?CHUNK_DRILL:DRILL_BLOCK):LEVELS[cityIndex][blockIndex];drown=null;swimming=false;wetWings=false;charges=[];bubbles=[];depthWarned=false;deepStats.absorbed=deepStats.dropped=deepStats.hits=deepStats.dragged=0;booms=(block.booms??[]).map(([x,kind])=>({x,kind,hits:0,down:false,t:0}));boomStats.hits=boomStats.broken=boomStats.blocked=0;sinkers=[];combat.mercy=0;spans=makeSpans(block);carrierDeck=makeCarrierDeck();setTerrain(block.ground??null,(block.water??[]).map(v=>[...v] as [number,number,number]),carrierDeck?[...spans,carrierDeck]:spans);setNavyUnderDecks(!drill&&!!block.warships);trains=[];wrecked=0;tunnels=new Set();rails=makeRails(block);railTrains=[];railTimer=EL.trainEvery*.4;blazes=new Map();mounded=new Set();exposure=new Map();alert=0;bombQueue=[];bombTimer=0;reinforced=new Set();geysers=[];trainTimer=R.trainEvery*.5;pitted=new WeakSet();worldWidth=levelWidth(block);time=0;actionTime=0;military=createMilitary(drill?selectedTier:block.tier??blockIndex+1,CITIES[cityIndex].difficulty);resetMilitaryFeel();population=createPopulation(Math.random,block.street,block.cars);buildings=createBuildings(block.buildings,{chunked:!!block.chunked});cellTicks=0;chunkLatched=[];for(const b of buildings)if(chunked(b)){refitCells(b);b.grid!.dirty=true;}tips=[];camera=0;cameraY=0;cleared=false;particles=[];chunks=[];hitstop=0;echo=false;lastFreeze=-9;setVehicleLook(CITIES[cityIndex].cars,CITIES[cityIndex].taxi);fallers=[];vehicles=[...createParked(block.cars),...createLamps(worldWidth,500).filter(l=>!(block.poles??[]).some(x=>Math.abs(x-l.x)<70)&&!stationBoxes().some(([p,q])=>l.x+l.w>p-70&&l.x<q+70))];
+ block=drill?(drillMap==='water'?WATER_DRILL:drillMap==='chunk'?{...CHUNK_DRILL,...drillPatch}:DRILL_BLOCK):LEVELS[cityIndex][blockIndex];if(!drill){drillPatch={};styleOverride=null;}grabbedChunks=0;drown=null;swimming=false;wetWings=false;charges=[];bubbles=[];depthWarned=false;deepStats.absorbed=deepStats.dropped=deepStats.hits=deepStats.dragged=0;booms=(block.booms??[]).map(([x,kind])=>({x,kind,hits:0,down:false,t:0}));boomStats.hits=boomStats.broken=boomStats.blocked=0;sinkers=[];combat.mercy=0;spans=makeSpans(block);carrierDeck=makeCarrierDeck();setTerrain(block.ground??null,(block.water??[]).map(v=>[...v] as [number,number,number]),carrierDeck?[...spans,carrierDeck]:spans);setNavyUnderDecks(!drill&&!!block.warships);trains=[];wrecked=0;tunnels=new Set();rails=makeRails(block);railTrains=[];railTimer=EL.trainEvery*.4;blazes=new Map();mounded=new Set();exposure=new Map();alert=0;bombQueue=[];bombTimer=0;reinforced=new Set();geysers=[];trainTimer=R.trainEvery*.5;pitted=new WeakSet();worldWidth=levelWidth(block);time=0;actionTime=0;military=createMilitary(drill?selectedTier:block.tier??blockIndex+1,CITIES[cityIndex].difficulty);resetMilitaryFeel();population=createPopulation(Math.random,block.street,block.cars);buildings=createBuildings(block.buildings,{chunked:!!block.chunked});cellTicks=0;chunkLatched=[];for(const b of buildings)if(chunked(b)){refitCells(b);b.grid!.dirty=true;}tips=[];camera=0;cameraY=0;cleared=false;particles=[];chunks=[];hitstop=0;echo=false;lastFreeze=-9;setVehicleLook(CITIES[cityIndex].cars,CITIES[cityIndex].taxi);fallers=[];vehicles=[...createParked(block.cars),...createLamps(worldWidth,500).filter(l=>!(block.poles??[]).some(x=>Math.abs(x-l.x)<70)&&!stationBoxes().some(([p,q])=>l.x+l.w>p-70&&l.x<q+70))];
   if(!drill)setupPocket();else pocketRoof=null;
   stations=[];garageDrops=[];rampage=createRampage();rampFlash=0;wires=[];splashes=[];fired=new Set();ultKill=new Set();
   subs=substations(buildings,block.grids);boReset();pjReset();power=gridNow();roofs=createRoofProps(buildings,block.grids);roofOf=new Map(roofs.map(p=>[p.b,p]));gridOfB=new Map(buildings.map(b=>[b,gridOf(b.x+b.w/2,block.grids)]));
@@ -3233,17 +3265,25 @@ const quakeProof=(b:typeof buildings[number])=>style()==='tyo'&&b.h>=TW.quakeHei
 function tickChunked(dt:number){
  for(const b of buildings){const g=b.grid;if(!g||b.lifted)continue;const n=cellsLeft(b);if(!n||n===g.hp.length)continue;
   const s=stressCells(b,dt,quakeProof(b));if(s.over>0){b.creak=Math.max(b.creak,CHUNK.creakSeconds);gravityCells(b,s.cells);}}
- buildings.forEach((b,i)=>{const g=b.grid;if(!g?.dirty)return;g.dirty=false;for(const cl of solveSupport(b).clusters)dropCluster(b,i,cl);g.cut=null;settle(b,i);});
+ buildings.forEach((b,i)=>{const g=b.grid;if(!g?.dirty)return;g.dirty=false;
+  // Every column still holding cells over a pit: nothing is left to stand on, so the foot goes down to the pit floor (lowerFoot).
+  const held=g.pitY>0?[...Array(g.cols).keys()].filter(c=>columnTop(b,c)>=0):[],sunk=held.length>0&&held.every(c=>g.pit[c]);
+  for(const cl of solveSupport(b).clusters)dropCluster(b,i,cl);if(sunk)lowerFoot(b,held);g.cut=null;settle(b,i);});
  // A roof prop sits on the top-row cell under it (card 6): once that cell is gone, or has dropped away from the roof, the prop goes too.
  for(const p of roofs){const g=p.b.grid;if(p.dead||!g)continue;const r=roofBox(p),c=Math.max(0,Math.min(g.cols-1,Math.floor((r.x+r.w/2-p.b.x)/g.cw))),t=(g.rows-1)*g.cols+c;
   if(!(g.hp[t]>0)||g.src[t]!==t)breakRoof(p,false);}
  for(const v of [...fallers])tickFaller(v,dt);}
+// A pit under every column that holds cells (card 7): with nothing left to stand on, everything has just come off the grid as falling
+// chunks. The foot drops to the pit floor, so they fall into the pit, crush on landing by the depth they fell (card 3) and stand again
+// down there. The foot is the pit's floor as the terrain has it (the shallowest point under those columns), so it stands on what it landed on.
+function lowerFoot(b:typeof buildings[number],cols:number[]){const g=b.grid!;let y=Infinity;for(const c of cols)y=Math.min(y,groundAt(b.x+(c+.5)*g.cw));
+ const d=y-b.base;if(d>0&&d<Infinity){b.base=y;b.sink+=d;}g.pit.fill(0);g.pitY=0;refitCells(b);}
 function dropCluster(b:typeof buildings[number],i:number,cl:number[]){const g=b.grid!,m=detachCluster(b,cl);
  const v=liftedBuilding(nextVehicle++,{x:b.x+m.c0*g.cw,w:m.cols*g.cw,h:m.rows*g.ch,color:b.color,label:''});
  // A beam's cut shoves it along the beam, so a top slides off its stump; an undercut (nothing of the stump left under it: it will come down
  // on the street) drops with the ordinary freeShove and lands on its own footprint (card 3), so a low cut is a controlled demolition.
  let stump=false;for(let k=0;k<m.cols;k++)if(columnTop(b,m.c0+k)>=0)stump=true;const cut=g.cut&&stump?g.cut:null;
- v.y=b.base-(m.r0+m.rows)*g.ch;v.state='flying';v.vx=cut?cut[0]:(g.cut?Math.sign(g.cut[0]):g.dir)*CHUNK.freeShove;v.vy=cut?Math.min(0,cut[1]):0;v.spin=0;v.angle=0;v.mass=cl.length;v.cells={parent:i,mask:m,cw:g.cw,ch:g.ch,age:0,cut:!!cut};
+ v.y=b.base-(m.r0+m.rows)*g.ch;v.state='flying';v.vx=cut?cut[0]:(g.cut?Math.sign(g.cut[0]):g.dir)*CHUNK.freeShove;v.vy=cut?Math.min(0,cut[1]):0;v.spin=0;v.angle=0;v.mass=cl.length;v.cells={parent:i,mask:m,cw:g.cw,ch:g.ch,age:0,cut:!!cut,y0:v.y+v.h};
  fallers.push(v);regrip(b);while(fallers.length>CHUNK.cap)breakUp(fallers[0],false);}
 // Where a chunk's column [x0, x1] whose lowest cell's bottom is at `foot` comes to rest: the highest of the street, the parent's columns
 // under it (their top intact cell) and other buildings' solid roofs, at or below the foot. `on` is the building it rests on, if not the parent.
@@ -3288,7 +3328,7 @@ function slideCut(v:Vehicle,dt:number){const c=v.cells!,b=buildings[c.parent],g=
 // (overlapping it by half its width, not resting on a neighbour) what survives merges back into the grid, snapped to whole columns.
 // Off it, every cell breaks into rubble, and the crush (cells x landing speed x crushK) lands on whatever is under it.
 function landFaller(v:Vehicle,on:typeof buildings[number]|null){fallers.splice(fallers.indexOf(v),1);
- const c=v.cells!,b=buildings[c.parent],g=b.grid!,m=c.mask,n=maskCells(m),fall=Math.max(0,v.y+v.h-(b.base-m.r0*g.ch)),speed=v.vy,dir=Math.sign(v.vx)||g.dir;
+ const c=v.cells!,b=buildings[c.parent],g=b.grid!,m=c.mask,n=maskCells(m),fall=Math.max(0,v.y+v.h-(c.y0??b.base-m.r0*g.ch)),speed=v.vy,dir=Math.sign(v.vx)||g.dir;
  const over=Math.min(v.x+v.w,b.x+b.w)-Math.max(v.x,b.x),foot=v.y+v.h-maskLowest(m)*c.ch;
  for(let x=v.x+6;x<v.x+v.w;x+=14)burst(x,foot,'#d8cfb2',3);spawnDebris(v.x+v.w/2,foot,dir,Math.min(10,3+n/3));shake=Math.max(shake,Math.min(12,3+n/4));
  if(!on&&over>=v.w/2){const c0=Math.round((v.x-b.x)/g.cw),own:{j:number,n:number}[]=[],under:{r:number,n:number}[]=[];
@@ -4553,6 +4593,19 @@ function grabBox(){const w=bodyWidth(),reach=VC.grabReach*scale(combat)*(activeK
  const s=bands()?waterAt(gx+(w*.5+reach)/2):null,base=s!==null&&submerged(gx+(w*.5+reach)/2)?Math.min(groundAt(gx),s+12):groundAt(gx);
  return {x:gx,y:base-46,w:w*.5+reach,h:46};}
 // Lifting a small structure destroys it for score/quota on the spot and leaves no rubble.
+// Chunked (card 7): the building's intact cells come up as one chunk (the vehicle carries them and draws them with the building's facade);
+// every cell lifted pays like a broken one, and its mass is its cells' area, not its original box.
+function liftCells(b:typeof buildings[number]){const g=b.grid!,cl:number[]=[];for(let i=0;i<g.hp.length;i++)if(g.hp[i]>0)cl.push(i);
+ const hp0=b.hpNow,m=detachCluster(b,cl),r=loseCells(b,cl.length);award(r.points);creditDamage(combat,hp0,'player');if(r.destroyed)chunkLatched.push(buildings.indexOf(b));
+ releaseOccupants(population,buildings.indexOf(b),b.x+b.w/2);b.collapse=0;b.lifted=true;exploreReward(b,false);
+ const v=liftedBuilding(nextVehicle++,{x:b.x+m.c0*g.cw,w:m.cols*g.cw,h:m.rows*g.ch,color:b.color,label:''});v.y=b.base-(m.r0+m.rows)*g.ch;carry(v,buildings.indexOf(b),m);return v;}
+function carry(v:Vehicle,parent:number,m:FallingCells['mask']){const b=buildings[parent],g=b.grid!;v.carried={parent,mask:m};v.cells=undefined;
+ v.mass=Math.max(1,Math.min(F.liftMassRange[1],maskCells(m)*g.cw*g.ch/F.liftMassArea));}
+// A falling chunk grabbed out of the air (card 7): its cells leave the building (paid, like any lost in the air) and it is held like a
+// lifted building. Small ones (CHUNK.smallChunk cells) at any stage; bigger ones at Stage 3, under the lift limits.
+const grabbableFaller=(v:Vehicle)=>!v.cells!.tip&&(maskCells(v.cells!.mask)<=CHUNK.smallChunk||combat.stage>=3&&v.h<=F.liftHeightStage3&&v.w<=F.liftWidthStage3);
+function grabFaller(v:Vehicle){const c=v.cells!;fallers.splice(fallers.indexOf(v),1);lost(buildings[c.parent],maskCells(c.mask));carry(v,c.parent,c.mask);v.spin=0;vehicles.push(v);grabbedChunks++;return v;}
+let grabbedChunks=0;
 function liftBuilding(b:typeof buildings[number]){const r=damageBuilding(b,b.hpNow);award(r.points);creditDamage(combat,r.damage,'player');releaseOccupants(population,buildings.indexOf(b),b.x+b.w/2);b.collapse=0;b.lifted=true;exploreReward(b,false);}
 const UNIT_COLORS:Record<string,string>={gunboat:'#7f8b8f',destroyer:'#6f7c82',boat:'#e6eaec',patrol:'#557288',apc:'#7b8c61',tank:'#65795b',artillery:'#65795b',cannon:'#e7ebee',walker:'#7d90a3'};
 // A tree pulled out of the ground is a lamp-kind prop (laid flat, thrown crown first, spears what it hits) drawn as a tree.
@@ -4596,7 +4649,13 @@ function tryGrab(){if(held||!canAct(combat)||combat.charging||clingTo||combat.ul
  // A balloon's tether (Herald Square): grabbed, it drags the balloon along overhead.
  for(const v of vehicles)if(v.kind==='tether'&&v.state==='parked'&&overlaps(box,vehicleBox(v)))options.push({d:dist(v),take:()=>v});
  for(const u of military.units)if(u.hp>0&&GRABBABLE_UNITS.has(u.type)&&overlaps(box,u)){if(u.type==='walker'&&combat.stage<WALKER.stage){action='TOO HEAVY';actionTime=.9;continue;}options.push({d:dist(u),take:()=>{captureUnit(military,u);drainMilitary();const p=makeProp(nextVehicle++,u.type as Vehicle['kind'],u.x,UNIT_COLORS[u.type]);vehicles.push(p);return p;}});}
- for(const b of buildings)if(liftable(b,combat.stage)&&hitsBox(b,box))options.push({d:dist(b),take:()=>{liftBuilding(b);const p=b.prop==='palm'||b.prop==='tree'||b.prop==='ahuejote'?uprootedTree(b):b.h>F.liftHeight?liftedBuilding(nextVehicle++,b):makeProp(nextVehicle++,b.kind==='tiny'?'stand':'barrier',b.x,b.color,b.label);vehicles.push(p);return p;}});
+ for(const b of buildings)if(b.grid&&liftable(b,combat.stage)&&hitsBox(b,box))options.push({d:dist(b),take:()=>{const p=liftCells(b);vehicles.push(p);return p;}});
+ // A chunk coming down in reach (card 7): small ones at any stage, a severed top at Stage 3 under the lift limits.
+ // It is reached anywhere from the kaiju's head down to the street in front of it (it may never come down that far: one dropping
+ // onto its own stump stops above street level).
+ const air={x:box.x,y:Math.min(box.y,player.y),w:box.w,h:box.y+box.h-Math.min(box.y,player.y)};
+ for(const v of fallers)if(!v.cells!.tip&&overlaps(air,{x:v.x,y:v.y,w:v.w,h:v.h})){if(grabbableFaller(v))options.push({d:dist(v),take:()=>grabFaller(v)});else{action='TOO HEAVY';actionTime=.9;}}
+ for(const b of buildings)if(!b.grid&&liftable(b,combat.stage)&&hitsBox(b,box))options.push({d:dist(b),take:()=>{liftBuilding(b);const p=b.prop==='palm'||b.prop==='tree'||b.prop==='ahuejote'?uprootedTree(b):b.h>F.liftHeight?liftedBuilding(nextVehicle++,b):makeProp(nextVehicle++,b.kind==='tiny'?'stand':'barrier',b.x,b.color,b.label);vehicles.push(p);return p;}});
  // Stage 3 reaches down through an open pit and pulls a whole subway train out of the tunnel (running or wrecked).
  if(combat.stage>=3)for(const t of trains){const r={x:t.x,w:R.trainLength};if(r.x+r.w<box.x||r.x>box.x+box.w)continue;
   if(!t.surface&&!pitList().some(p=>p.x0<Math.min(box.x+box.w,r.x+r.w)&&p.x1>Math.max(box.x,r.x)))continue;
@@ -6395,6 +6454,7 @@ function drawVehicle(v:Vehicle){
  else if(v.kind==='building'&&v.chunk){// the sheared top of a shaped landmark: the full monument drawn so its top lines up with the chunk, clipped to the chunk
   ctx.save();ctx.beginPath();ctx.rect(L-14,T-260,w+28,h+260);ctx.clip();ctx.translate(0,h/2-C.ground);
   drawStructure({x:0,w,h:v.chunk.H,base:C.ground+v.chunk.cut,color:v.color,label:'',landmark:true,shape:v.chunk.shape,cache:false,hpNow:1,hp:1,holes:[],floors:[],floorMax:0} as unknown as typeof buildings[number],L,v.chunk.H);ctx.restore();}
+ else if(v.kind==='building'&&v.carried&&buildings[v.carried.parent]?.grid){drawCells(buildings[v.carried.parent],v.carried.mask,L+camera,T+h,0,false);}// a lifted or grabbed chunk (card 7): its cells, the parent's facade
  else if(v.kind==='building'){ctx.translate(0,h/2-C.ground);drawStructure({x:0,w,h,base:C.ground,color:v.color,label:v.label,landmark:false,cache:false,hpNow:1,hp:1,holes:[],floors:[],floorMax:0} as unknown as typeof buildings[number],L,h);ctx.translate(0,C.ground-h/2);}
  else if(v.kind==='wheel'){// The Ferris wheel: a rim, spokes, a hub and gondolas that swing level as it turns (v.angle is the wheel's turn).
   const R=w/2-3,gond=['#d9822b','#3a6ea5','#b9402f','#4f9a62','#d4b13a','#8a5fa0'];ctx.strokeStyle='#cfd2c8';ctx.lineWidth=5;ctx.beginPath();ctx.arc(0,0,R,0,Math.PI*2);ctx.stroke();ctx.lineWidth=3;ctx.beginPath();ctx.arc(0,0,R*.62,0,Math.PI*2);ctx.stroke();
@@ -7785,6 +7845,11 @@ if((window as any).__kaijuTest)Object.defineProperty(window,'kaijuTest',{value:{
  throughLeg:()=>{const l=curLeg();if(!l)return false;l.wear=Math.max(l.wear,EIFFEL.legHP-l.chip);legCheck(l);return true;},
  eiffelBreakNow:()=>{const e=eiffel,f=finale;if(!e||!f||e.stage>=e.legs.length)return false;f.woke=true;rival!.dormant=false;f.nextBreak=e.stage+1;f.breaks++;eiffelBreak(e.stage);return true;},
  caveAt:(x:number)=>caveIn(x,R.pitMin),
+ // Card 7 (chunked one-offs on Demolition Drills): reload the drill with temporary block fields and/or a city's style; soft-ground sinking
+ // from a slam at x; set a building's authored lean; the Tokyo setback collapse over [x0, x1] between lo and hi px above the foot.
+ patchDrill:(fields:Partial<BlockDef>={},st:string|null=null)=>{if(drillMap!=='chunk')return false;drillPatch=fields;styleOverride=st;loadBlock(true);return true;},
+ sinkAt:(x:number)=>sinkAround(x),setLean:(i:number,deg:number)=>{const b=buildings[i];if(b){b.lean=deg;if(b.grid)b.grid.dirty=true;}},
+ setback:(i:number,x0:number,x1:number,lo:number,hi:number)=>{const b=buildings[i];return b?.grid?cutSetback(b,x0,x1,lo,hi):0;},
  // Versailles (PAR rework card 8): throw a shot of a kind straight from (x, y) at (vx, vy) px/s (a Debris Shotgun rock, a lava glob, a Venom Bomb, a basic shot: vy ignored),
  // wear a mirror span by n, break fountain i's basin.
  fireShot:(kind:'rock'|'glob'|'bomb'|'shot'|'bladder',x:number,y:number,vx:number,vy:number,damage=10,life=4)=>{if(kind==='rock')rocks.push({x,y,vx,vy,life,damage,knockback:40,spin:0,size:8});

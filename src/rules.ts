@@ -19,10 +19,20 @@ export function createBuildings(specs:BuildingSpec[],opts:{chunked?:boolean}={})
 function floorStack(b:BuildingSpec){const n=Math.round(b.h/FLOORS.floorHeight);if(b.kind==='tiny'||b.role||n<FLOORS.minFloors)return {floors:[] as number[],floorMax:0};
  const max=b.hp/n*FLOORS.integrity;return {floors:Array(n).fill(max),floorMax:max};}
 // Small enough for the kaiju to pick up whole (newsstands, stronghold barricades); Stage 3 can lift small buildings too.
-export function liftable(b:Building,stage=1){if(b.hpNow<=0||b.lifted||b.role==='hydrant')return false;if(b.h<=FEEL.liftHeight)return true;
+export function liftable(b:Building,stage=1){if(b.grid)return liftableCells(b,stage);if(b.hpNow<=0||b.lifted||b.role==='hydrant')return false;if(b.h<=FEEL.liftHeight)return true;
  // Trees come up by the roots at every stage, however tall: they are uprooted and carried like a lamppost.
  if(b.prop==='palm'||b.prop==='tree')return true;
  return stage>=3&&!b.landmark&&b.h<=FEEL.liftHeightStage3&&b.w<=FEEL.liftWidthStage3;}
+// Chunked (card 7): what's left of the building is judged, not its original box. Its intact cells' bounding box (from the street up to
+// its highest intact cell, across the columns that hold any) must be under the same limits: liftHeight at any stage, the Stage 3 limits
+// at Stage 3. A notched building can be lifted while what's left is under them; one that has lost floors can come up earlier.
+function liftableCells(b:Building,stage:number){if(!standing(b))return false;const q=intactBox(b)!;
+ return q.h<=FEEL.liftHeight||stage>=3&&q.h<=FEEL.liftHeightStage3&&q.w<=FEEL.liftWidthStage3;}
+// The intact cells' box on a chunked building: columns c0..c1 and rows 0..r1 (the street up to the highest intact cell), in px (x from the
+// building's left), plus the cells it holds. Null when nothing is left.
+export function intactBox(b:{w:number,h:number,grid?:Grid}):{c0:number,c1:number,r1:number,x:number,w:number,h:number,cells:number}|null{const g=b.grid;if(!g)return null;
+ let c0=Infinity,c1=-1,r1=-1,cells=0;for(let r=0;r<g.rows;r++)for(let c=0;c<g.cols;c++)if(g.hp[r*g.cols+c]>0){cells++;c0=Math.min(c0,c);c1=Math.max(c1,c);r1=Math.max(r1,r);}
+ return cells?{c0,c1,r1,x:c0*g.cw,w:(c1-c0+1)*g.cw,h:(r1+1)*g.ch,cells}:null;}
 // Old model only: a chunked building never topples on HP; it tips when it loses support on one side (balance, card 4).
 export function canTopple(b:Building){return !b.grid&&b.kind!=='tiny'&&b.h>=FEEL.toppleMinHeight;}
 // Ground span [from,to] a fallen building covers: its pivot edge out to its full height in the fall direction.
@@ -86,15 +96,19 @@ export function wearFloor(b:Building,amount:number,height:number):null|'pancake'
 // chains die out like landTopple's. lean (card 4): degrees the building leans toward its centre of mass over an off-centre support (+ east),
 // for drawing only (card 6). push (card 4): a one-off shove on the centre of mass in cells (+ east) from a tipping chunk landing on it,
 // weighed at the next balance and then cleared.
+// pit (card 7): 1 for a column whose ground has gone (a gallery, sinkhole or yard pit opened under it): its bottom cell has nothing under
+// it, so it holds only through its neighbours (solveSupport) and doesn't bear (balance). pitY: the deepest pit floor reported under it
+// (world y), 0 when there is none. Once every column still holding cells is over a pit, the game drops the building's foot to the pit
+// floor as the terrain has it (lowerFoot in src/game.ts) and clears both.
 // src (card 6): the cell each grid slot's contents came from, as an index into the building's original grid (r*cols+c), so a section that
 // dropped and merged back draws its own floors (its roof stays its roof), and drawing can tell a crush line from a break. Drawing only.
-export type Grid={rows:number,cols:number,cw:number,ch:number,hp:Float32Array,max:number,paid:number,down:boolean,air:number,dirty:boolean,by:string,dir:number,gen:number,lean:number,push:number,cut:[number,number]|null,src:Int16Array};
+export type Grid={rows:number,cols:number,cw:number,ch:number,hp:Float32Array,max:number,paid:number,down:boolean,air:number,dirty:boolean,by:string,dir:number,gen:number,lean:number,push:number,cut:[number,number]|null,src:Int16Array,pit:Uint8Array,pitY:number};
 // Which buildings get a grid: not tiny, no utility role. Landmarks (authored parts or a drawn shape) and street props keep the old
 // model until their own card (card 8).
 function gridded(b:BuildingSpec){return b.kind!=='tiny'&&!b.role&&!b.landmark&&!b.parts&&!b.shape&&!b.prop;}
 function makeGrid(b:BuildingSpec):Grid|null{if(!gridded(b))return null;
  const rows=Math.max(1,Math.round(b.h/FLOORS.floorHeight)),cols=Math.max(1,Math.min(CHUNK.maxCols,Math.round(b.w/CHUNK.colWidth))),max=b.hp/(rows*cols)*CHUNK.integrity;
- return {rows,cols,cw:b.w/cols,ch:b.h/rows,hp:new Float32Array(rows*cols).fill(max),max,paid:0,down:false,air:0,dirty:false,by:'player',dir:1,gen:0,lean:0,push:0,cut:null,src:Int16Array.from({length:rows*cols},(_,i)=>i)};}
+ return {rows,cols,cw:b.w/cols,ch:b.h/rows,hp:new Float32Array(rows*cols).fill(max),max,paid:0,down:false,air:0,dirty:false,by:'player',dir:1,gen:0,lean:0,push:0,cut:null,src:Int16Array.from({length:rows*cols},(_,i)=>i),pit:new Uint8Array(cols),pitY:0};}
 export function chunked(b:{grid?:Grid}):boolean{return !!b.grid;}
 // World point to the [row, col] of the cell it falls in (edges inclusive), or null when it misses the grid.
 export function cellAt(b:Building,x:number,y:number):[number,number]|null{const g=b.grid;if(!g)return null;
@@ -226,10 +240,11 @@ export function damageChunk(b:Building,shape:DamageShape,damage:number,at:{x:num
  return hitCells(b,spreadDamage(b,shape,damage,at,dir,opts),source);}
 
 // ---- Gravity (card 3) ----
-// Support: flood fill (four directions) from the bottom-row cells that have ground under them (`ground(col)`, default: all of them; card 7
-// takes the ground away over pits). anchored[i] is 1 for a cell held up; clusters are the intact cells that aren't, split by connectivity,
+// Support: flood fill (four directions) from the bottom-row cells that have ground under them (`ground(col)`, default: every column not
+// over a pit, grid.pit, card 7). anchored[i] is 1 for a cell held up; clusters are the intact cells that aren't, split by connectivity,
 // each a list of cell indices in ascending order. Pure.
-export function solveSupport(b:{grid?:Grid},ground:(c:number)=>boolean=()=>true):{anchored:Uint8Array,clusters:number[][]}{
+export const footing=(b:{grid?:Grid})=>(c:number)=>!b.grid?.pit?.[c];
+export function solveSupport(b:{grid?:Grid},ground:(c:number)=>boolean=footing(b)):{anchored:Uint8Array,clusters:number[][]}{
  const g=b.grid;if(!g)return {anchored:new Uint8Array(0),clusters:[]};const {rows,cols,hp}=g,n=rows*cols,anchored=new Uint8Array(n),seen=new Uint8Array(n);
  const fill=(start:number[],mark:Uint8Array)=>{const out:number[]=[],stack=[...start];for(const i of start)mark[i]=1;
   while(stack.length){const i=stack.pop()!;out.push(i);const r=Math.floor(i/cols),c=i%cols;
@@ -325,7 +340,7 @@ export function stressCells(b:{grid?:Grid},dt:number,quake=false):{cells:[number
 //   row: the hinge row (-1: the ground); pivotX, pivotY: the hinge in world coordinates; dir: -1 west, +1 east; cells: the piece (grid
 //   cell indices, ascending), which comes off the grid and turns about the hinge.
 export type Tip={row:number,pivotX:number,pivotY:number,dir:number,cells:number[]};
-export function balance(b:Building,lean=0,ground:(c:number)=>boolean=()=>true,push=0):{tip:Tip|null,lean:number}{
+export function balance(b:Building,lean=0,ground:(c:number)=>boolean=footing(b),push=0):{tip:Tip|null,lean:number}{
  const g=b.grid;if(!g)return {tip:null,lean:0};const {rows,cols,hp,cw,ch}=g,n=rows*cols,{anchored}=solveSupport(b,ground),slope=Math.tan(lean*Math.PI/180);
  let worst=0;
  for(let r=-1;r<rows-1;r++){const seen=new Uint8Array(n);
