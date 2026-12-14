@@ -1,6 +1,6 @@
 import {test} from 'node:test';import assert from 'node:assert/strict';
 import {bootGame} from './helpers/game-harness.ts';
-import {createBuildings,chunked,cellAt,cellIntact,damageCell,cellsLeft,cellsHP,partsFromCells,standing,down,heightAt,damageBuilding,spreadDamage,damageChunk,hitCells,destruction,solveSupport,crushRows,detachCluster,mergeMask,loseCells,maskCells,stressCells,balance,tipCheck,canTopple,cutLine,type Building} from '../src/rules.ts';
+import {createBuildings,chunked,cellAt,cellIntact,damageCell,cellsLeft,cellsHP,partsFromCells,standing,down,heightAt,damageBuilding,spreadDamage,damageChunk,hitCells,destruction,solveSupport,crushRows,detachCluster,mergeMask,loseCells,maskCells,stressCells,balance,tipCheck,canTopple,cutLine,cellLooks,CELL_SIDE,type Building} from '../src/rules.ts';
 import {CHUNK,FLOORS,COMBAT as B} from '../src/config.ts';
 import {LEVELS,DRILL_BLOCK,WATER_DRILL,CHUNK_DRILL} from '../src/levels.ts';
 import {hitParts,resetParts} from '../src/hitbox.ts';
@@ -411,4 +411,32 @@ test('Demolition Drills: a tap of the Fission Beam burns the cells it touches bu
 test('Demolition Drills: a full beam held level cuts through the tall tower and on through the next tall one',async()=>{
  const r=await beamRun(Math.round(B.beamChargeTime*60)+2),rows=rowsOf(r.m4,3);
  assert.ok(rows.some(x=>x==='...')&&rows[0]==='###',`building 4 was cut through a floor (${r.m4})`);assert.ok(r.tips.some(x=>x.i===4),'its top came off too');
+});
+
+// ---- Card 6: look ----
+test('cellLooks: intact cells are clean with no edges; damage stages; torn edges face destroyed cells; a dropped section keeps its own floors and rests on a seam',()=>{
+ const b=block(),g=b.grid!,looks=()=>cellLooks(g,g),at=(r:number,c:number)=>looks().find(L=>L.r===r&&L.c===c)!;
+ assert.equal(looks().length,20);assert.ok(looks().every(L=>L.stage===0&&!L.broken&&!L.seam&&L.s===L.i),'intact: clean, no edges, every cell from itself');
+ g.hp[2*4+1]=g.max*.5;g.hp[2*4+2]=g.max*.2;assert.equal(at(2,1).stage,1,'cracked');assert.equal(at(2,2).stage,2,'broken');assert.equal(at(2,0).stage,0);
+ g.hp[3*4+1]=0;const {left,right,top,bottom}=CELL_SIDE;
+ assert.equal(at(3,0).broken,right);assert.equal(at(3,2).broken,left);assert.equal(at(4,1).broken,bottom);assert.equal(at(2,1).broken,top);
+ assert.equal(looks().length,19);assert.equal(at(4,0).broken,0,'the roof and outside walls are not torn');
+ // The top two rows drop two floors onto what is left of row 1 (rows 2 and 3 gone): their src keeps the roof row; the seam is where they rest.
+ const c=one(spec(4*CHUNK.colWidth,5*fh,{hp:400})),cg=c.grid!;for(let i=2*4;i<4*4;i++)cg.hp[i]=0;
+ const m=detachCluster(c,solveSupport(c).clusters[0]);assert.deepEqual([...m.src!],[16,17,18,19]);mergeMask(c,m,0);
+ const L=cellLooks(cg,cg),top2=L.filter(x=>x.r===2);assert.equal(top2.length,4);assert.ok(top2.every(x=>x.sr===4&&x.seam===bottom&&!x.broken),'the old roof row sits on row 1 along a crush line');
+ assert.ok(L.filter(x=>x.r===1).every(x=>x.seam===top&&!x.broken));
+ // A falling chunk (not grounded) shows its torn bottom.
+ assert.ok(cellLooks(m,cg,false).every(x=>x.broken===bottom||x.broken===(bottom|left)||x.broken===(bottom|right)||!x.broken));
+});
+test('Demolition Drills: a notched building draws without throwing, and every intact cell on screen is drawn',async()=>{
+ const h=await drill('chunk');
+ try{h.step(2);for(const g of h.state().chunk.buildings)assert.equal(g.drawn,g.rows*g.cols,'intact buildings draw all their cells');
+  for(const [r,c] of [[5,0],[5,1],[6,0],[2,3]] as const)breakCell(h,r,c);
+  const {b,ch,cw}=tower(h);h.test().hitCells(T,b.hp/(tower(h).g.rows*tower(h).g.cols)*.6,'shot',b.x+1.5*cw,b.base-6.5*ch,1);h.step(3);
+  for(const g of h.state().chunk.buildings)assert.equal(g.drawn,[...g.mask].filter((x:string)=>x==='#').length,`building ${g.i}: drawn cells match the intact ones`);
+  // A dropped section draws too (one floor out right across: the top drops onto the stump and stands).
+  for(let c=0;c<4;c++)breakCell(h,8,c);stepUntil(h,()=>h.state().chunk.chunks.length>0,30);h.step(1);stepUntil(h,()=>h.state().chunk.chunks.length===0);h.step(2);
+  const t=h.state().chunk.buildings.find((x:any)=>x.i===T);assert.equal(t.drawn,[...t.mask].filter((x:string)=>x==='#').length);
+ }finally{h.release();h.cleanup();}
 });

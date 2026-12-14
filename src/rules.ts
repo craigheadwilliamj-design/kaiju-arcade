@@ -86,13 +86,15 @@ export function wearFloor(b:Building,amount:number,height:number):null|'pancake'
 // chains die out like landTopple's. lean (card 4): degrees the building leans toward its centre of mass over an off-centre support (+ east),
 // for drawing only (card 6). push (card 4): a one-off shove on the centre of mass in cells (+ east) from a tipping chunk landing on it,
 // weighed at the next balance and then cleared.
-export type Grid={rows:number,cols:number,cw:number,ch:number,hp:Float32Array,max:number,paid:number,down:boolean,air:number,dirty:boolean,by:string,dir:number,gen:number,lean:number,push:number,cut:[number,number]|null};
+// src (card 6): the cell each grid slot's contents came from, as an index into the building's original grid (r*cols+c), so a section that
+// dropped and merged back draws its own floors (its roof stays its roof), and drawing can tell a crush line from a break. Drawing only.
+export type Grid={rows:number,cols:number,cw:number,ch:number,hp:Float32Array,max:number,paid:number,down:boolean,air:number,dirty:boolean,by:string,dir:number,gen:number,lean:number,push:number,cut:[number,number]|null,src:Int16Array};
 // Which buildings get a grid: not tiny, no utility role. Landmarks (authored parts or a drawn shape) and street props keep the old
 // model until their own card (card 8).
 function gridded(b:BuildingSpec){return b.kind!=='tiny'&&!b.role&&!b.landmark&&!b.parts&&!b.shape&&!b.prop;}
 function makeGrid(b:BuildingSpec):Grid|null{if(!gridded(b))return null;
  const rows=Math.max(1,Math.round(b.h/FLOORS.floorHeight)),cols=Math.max(1,Math.min(CHUNK.maxCols,Math.round(b.w/CHUNK.colWidth))),max=b.hp/(rows*cols)*CHUNK.integrity;
- return {rows,cols,cw:b.w/cols,ch:b.h/rows,hp:new Float32Array(rows*cols).fill(max),max,paid:0,down:false,air:0,dirty:false,by:'player',dir:1,gen:0,lean:0,push:0,cut:null};}
+ return {rows,cols,cw:b.w/cols,ch:b.h/rows,hp:new Float32Array(rows*cols).fill(max),max,paid:0,down:false,air:0,dirty:false,by:'player',dir:1,gen:0,lean:0,push:0,cut:null,src:Int16Array.from({length:rows*cols},(_,i)=>i)};}
 export function chunked(b:{grid?:Grid}):boolean{return !!b.grid;}
 // World point to the [row, col] of the cell it falls in (edges inclusive), or null when it misses the grid.
 export function cellAt(b:Building,x:number,y:number):[number,number]|null{const g=b.grid;if(!g)return null;
@@ -239,13 +241,33 @@ export function solveSupport(b:{grid?:Grid},ground:(c:number)=>boolean=()=>true)
  return {anchored,clusters};}
 // A free cluster as a chunk: its bounding box in grid coordinates (r0, c0 = the box's bottom-left cell; rows, cols) and the cells' integrity,
 // bottom row first like a grid (0 where the box holds no cell of the cluster).
-export type CellMask={r0:number,c0:number,rows:number,cols:number,hp:Float32Array};
+export type CellMask={r0:number,c0:number,rows:number,cols:number,hp:Float32Array,src?:Int16Array};
 // Lift a cluster off the grid: its cells leave (not destroyed, nothing paid) and count as `air` until they land. Refits the hitbox.
 export function detachCluster(b:Building,cluster:number[]):CellMask{const g=b.grid!;
  let r0=Infinity,r1=-1,c0=Infinity,c1=-1;for(const i of cluster){const r=Math.floor(i/g.cols),c=i%g.cols;r0=Math.min(r0,r);r1=Math.max(r1,r);c0=Math.min(c0,c);c1=Math.max(c1,c);}
- const rows=r1-r0+1,cols=c1-c0+1,hp=new Float32Array(rows*cols);
- for(const i of cluster){const r=Math.floor(i/g.cols),c=i%g.cols;hp[(r-r0)*cols+(c-c0)]=g.hp[i];g.hp[i]=0;}
- g.air+=cluster.length;b.hpNow=cellsHP(b);b.parts=partsFromCells(b);resetParts(b);return {r0,c0,rows,cols,hp};}
+ const rows=r1-r0+1,cols=c1-c0+1,hp=new Float32Array(rows*cols),src=new Int16Array(rows*cols).fill(-1);
+ for(const i of cluster){const r=Math.floor(i/g.cols),c=i%g.cols,j=(r-r0)*cols+(c-c0);hp[j]=g.hp[i];src[j]=g.src?.[i]??i;g.hp[i]=0;}
+ g.air+=cluster.length;b.hpNow=cellsHP(b);b.parts=partsFromCells(b);resetParts(b);return {r0,c0,rows,cols,hp,src};}
+// ---- Look (card 6) ----
+// How each intact cell of a grid (or of a chunk's mask: pass its rows, cols, hp and src, plus the building's original grid size) should be
+// drawn. For a cell: i (index in the view), r and c (in the view), s (the original cell it came from), sr and sc (that cell's row and column
+// in the original grid), stage (0 clean above .66 of a fresh cell's integrity, 1 cracked above .33, 2 broken below), broken (a bitmask of
+// sides, CELL_SIDE, that face a destroyed cell or the air where one was: a torn edge) and seam (sides that meet an intact cell that wasn't
+// its neighbour in the original building: the crush line where a dropped section came to rest on its stump). An original outside face
+// (the roof, the street front, the walls) is neither. `grounded`: the view's bottom row stands on the street (a grid; not a falling chunk),
+// so a dropped section's bottom resting there is a seam, not a torn edge. Pure.
+export const CELL_SIDE={left:1,right:2,top:4,bottom:8};
+export type CellLook={i:number,r:number,c:number,s:number,sr:number,sc:number,stage:0|1|2,broken:number,seam:number};
+export function cellLooks(v:{rows:number,cols:number,hp:Float32Array,src?:Int16Array,r0?:number,c0?:number},orig:{rows:number,cols:number,max:number},grounded=true):CellLook[]{
+ const {rows,cols,hp}=v,out:CellLook[]=[],src=(j:number,k:number)=>{const n=j*cols+k,x=v.src?.[n];return x!==undefined&&x>=0?x:((v.r0??0)+j)*orig.cols+(v.c0??0)+k;};
+ for(let j=0;j<rows;j++)for(let k=0;k<cols;k++){const i=j*cols+k;if(!(hp[i]>0))continue;const s=src(j,k),sr=Math.floor(s/orig.cols),sc=s%orig.cols,f=hp[i]/orig.max;
+  let broken=0,seam=0;
+  // [side, neighbour in the view, the original neighbour (or -1 on an outside face)]
+  for(const [side,nj,nk,o] of [[CELL_SIDE.left,j,k-1,sc>0?s-1:-1],[CELL_SIDE.right,j,k+1,sc<orig.cols-1?s+1:-1],[CELL_SIDE.top,j+1,k,sr<orig.rows-1?s+orig.cols:-1],[CELL_SIDE.bottom,j-1,k,sr>0?s-orig.cols:-1]] as const){
+   const there=nj>=0&&nj<rows&&nk>=0&&nk<cols&&hp[nj*cols+nk]>0;
+   if(there){if(src(nj,nk)!==o)seam|=side;}else if(grounded&&nj<0){if(sr>0)seam|=side;}else if(o>=0)broken|=side;}
+  out.push({i,r:j,c:k,s,sr,sc,stage:f>.66?0:f>.33?1:2,broken,seam});}
+ return out;}
 export function maskCells(m:{hp:Float32Array}):number{let n=0;for(let i=0;i<m.hp.length;i++)if(m.hp[i]>0)n++;return n;}
 // Landing arithmetic: energy E eats rows, alternating the chunk's bottom row and the top row of what it landed on, starting with the chunk.
 // `chunk` and `target` are the rows' cell counts in the order they would be crushed (chunk bottom up, target top down; empty rows are left
@@ -268,7 +290,7 @@ export function mergeMask(b:Building,m:CellMask,c0:number):{merged:number,lost:n
  for(let k=0;k<m.cols;k++){const c=c0+k,lo=maskLow(m,k);if(lo<0||c<0||c>=g.cols)continue;row=Math.max(row,columnTop(b,c)+1-lo);}if(row===-Infinity)row=0;
  let merged=0,lost=0;
  for(let j=0;j<m.rows;j++)for(let k=0;k<m.cols;k++){const v=m.hp[j*m.cols+k];if(!(v>0))continue;const r=row+j,c=c0+k;
-  if(r<0||r>=g.rows||c<0||c>=g.cols||g.hp[r*g.cols+c]>0){lost++;continue;}g.hp[r*g.cols+c]=v;merged++;}
+  if(r<0||r>=g.rows||c<0||c>=g.cols||g.hp[r*g.cols+c]>0){lost++;continue;}g.hp[r*g.cols+c]=v;if(g.src)g.src[r*g.cols+c]=m.src?.[j*m.cols+k]??(m.r0+j)*g.cols+m.c0+k;merged++;}
  g.air-=merged+lost;g.dirty=true;b.hpNow=cellsHP(b);b.parts=partsFromCells(b);resetParts(b);return {merged,lost,row};}
 // Cells of a chunk lost in the air or on landing (crushed, or broken into rubble off the footprint): they leave `air` and pay like broken
 // cells, credited to whoever last broke the building (grid.by). `destroyed` is the down latch.

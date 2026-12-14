@@ -14,7 +14,7 @@ import {fogAt} from './fog.ts';
 import {NEW_YORK_BLOCK_ONE,DRILL_BLOCK,WATER_DRILL,CHUNK_DRILL,CITIES,LEVELS,levelWidth,cityIndexOf} from './levels.ts';
 import type {BlockDef,Mood} from './levels.ts';
 import {createBuildings,damageBuilding,destruction,exitUnlocked,perfectBonus,solid,overlaps,canExitBlock,damageObjective,separateHorizontal,canTopple,toppleSpan,crushDamage,liftable,chunked,partsFromCells,standing,damageChunk,cellsLeft,hitCells,solveSupport,detachCluster,maskCells,crushRows,maskLow,columnTop,mergeMask,loseCells,stressCells,balance,cellIntact,heightAt,cutLine,type Tip,type DamageShape,type SpreadOpts,type BeamLine} from './rules.ts';
-import {wearFloor,floorAt,floorHeightOf} from './rules.ts';
+import {wearFloor,floorAt,floorHeightOf,cellLooks,CELL_SIDE,type CellLook} from './rules.ts';
 import {createCombat,setGrowth,liftCap,canAct,scale,damageMultiplier,collectCrystal,creditDamage,tickCombat,light,beginHeavy,releaseHeavy,ranged,activateUltimate,activateSuper,cancelCharge,receiveHit,vulnerability,chargeArmor,holdfast,regenHP} from './combat.ts';
 import type {Strike} from './combat.ts';
 import {createMilitary,tickMilitary,spawnUnit,hitUnit as hitUnitBase,intercept,segmentHits,captureUnit,callStrike,GRABBABLE_UNITS,UNITS,WEAPONS,roadLane,ROAD_UNITS,smallArmsScale,blast,NAVAL_UNITS,setNavyUnderDecks,cruiseY,setCover,floatY} from './military.ts';
@@ -32,7 +32,7 @@ import {loopLead,artHeight,SPRITES,moveList,hudScore,ROSTER,ENDINGS,INTRO_DURATI
 import type {FreePlayChoice} from './presentation.ts';
 import {createTouch,touchDevice} from './touch.ts';
 const canvas=document.querySelector<HTMLCanvasElement>('#game')!;
-const ctx=canvas.getContext('2d')!;ctx.imageSmoothingEnabled=false;
+let ctx=canvas.getContext('2d')!;ctx.imageSmoothingEnabled=false;
 // The game draws in 960x540 units, but the canvas holds a whole number of device pixels per unit (enough to cover its on-screen
 // size) and the browser smooths that down to fit. At 960x540 stretched by CSS, sprites were resampled twice by uneven amounts,
 // which left ragged edges and stray pixels on enlarged art (Stage 3).
@@ -1935,7 +1935,7 @@ function heavyLanding(v:Vehicle){const a=v.x,z=v.x+v.w,cx=(a+z)/2;
 // kaijuDebug.chunk: each chunked building on screen with its cell mask, bottom row first ('#' intact, '.' gone).
 // latched: building indices whose down latch has fired (card 2), in order, one entry per firing.
 // chunks: the falling chunks (card 3), with the cells each carries and its parent's index; creak: the building is overloaded (stress).
-function chunkDebug(){const vw=viewW();return {latched:[...chunkLatched],buildings:buildings.flatMap((b,i)=>b.grid&&b.x+b.w>=camera&&b.x<=camera+vw?[{i,rows:b.grid.rows,cols:b.grid.cols,mask:Array.from(b.grid.hp,v=>v>0?'#':'.').join(''),creak:b.creak>0,air:b.grid.air,lean:b.grid.lean,gen:b.grid.gen}]:[]),
+function chunkDebug(){const vw=viewW();return {latched:[...chunkLatched],buildings:buildings.flatMap((b,i)=>b.grid&&b.x+b.w>=camera&&b.x<=camera+vw?[{i,rows:b.grid.rows,cols:b.grid.cols,mask:Array.from(b.grid.hp,v=>v>0?'#':'.').join(''),creak:b.creak>0,air:b.grid.air,lean:b.grid.lean,gen:b.grid.gen,drawn:cellsDrawn.get(i)??null}]:[]),
  chunks:fallers.map(v=>{const t=v.cells!.tip;return {x:v.x,y:v.y,vx:v.vx,vy:v.vy,cells:maskCells(v.cells!.mask),parent:v.cells!.parent,tip:t?{tilt:t.tilt,dir:t.dir,gen:t.gen,row:t.row,px:t.px,py:t.py}:null};}),tips:tips.map(t=>({...t}))};}
 function refitCells(b:typeof buildings[number]){if(!chunked(b))return;b.parts=partsFromCells(b);resetParts(b);}
 function refit(b:typeof buildings[number]){if(!b.landmark||!b.parts)return;b.parts=b.shape?shapeParts(b.shape,CITIES[cityIndex].style,b.w,b.h):clipParts(b.parts,b.h);}
@@ -3204,7 +3204,7 @@ function hitChunked(b:typeof buildings[number],damage:number,fromUltimate:boolea
  if(r.broken.length)regrip(b);b.grid!.dir=Math.sign(dir)||1;
  // A beam's cut (card 5): whatever it frees leaves along the beam at its shove (dropCluster); any other blow, the blow's freeShove.
  b.grid!.cut=shape==='beam'&&opts.line?[opts.line.dx*(opts.line.shove??CHUNK.cutShove[1]),opts.line.dy*(opts.line.shove??CHUNK.cutShove[1])]:null;
- const g=b.grid!;for(const [row,c] of r.broken)burst(b.x+(c+.5)*g.cw,b.base-(row+.5)*g.ch,'#d8cfb2',quiet?3:6);
+ const g=b.grid!;for(const [row,c] of r.broken){burst(b.x+(c+.5)*g.cw,b.base-(row+.5)*g.ch,'#d8cfb2',quiet?3:6);rubbleAt(b,c);}
  if(r.broken.length)spawnDebris(b.x+(r.broken[0][1]+.5)*g.cw,b.base-(r.broken[0][0]+.5)*g.ch,dir,Math.min(8,2+2*r.broken.length));
  if(r.destroyed)chunkDown(b,fromUltimate);
  if(!quiet||r.destroyed)burst(b.x+b.w/2,groundAt(b.x+b.w/2)-Math.min(b.h,60),'#e8d8ab',r.destroyed?23:7);if(!quiet||r.destroyed)shake=r.destroyed?5:2;
@@ -3226,7 +3226,7 @@ let fallers:Vehicle[]=[];
 // Cells lost to gravity (stress, crush) on a building's grid: paid and credited to whoever last broke it (grid.by), with dust per cell.
 function gravityCells(b:typeof buildings[number],cells:[number,number,number][]){if(!cells.length)return;const g=b.grid!,r=hitCells(b,cells,g.by);
  award(r.points);if(g.by==='player'&&r.damage){heatUp(r.damage*Y.gainPerDamage);creditDamage(combat,r.damage,'player',false);}
- for(const [row,c] of r.broken)burst(b.x+(c+.5)*g.cw,b.base-(row+.5)*g.ch,'#d8cfb2',5);if(r.broken.length)regrip(b);if(r.destroyed)fellDown(b);}
+ for(const [row,c] of r.broken){burst(b.x+(c+.5)*g.cw,b.base-(row+.5)*g.ch,'#d8cfb2',5);rubbleAt(b,c);}if(r.broken.length)regrip(b);if(r.destroyed)fellDown(b);}
 function fellDown(b:typeof buildings[number]){chunkDown(b,false);action='STRUCTURE COLLAPSED';actionTime=1.2;exploreReward(b,false);}
 function lost(b:typeof buildings[number],n:number){const r=loseCells(b,n);award(r.points);if(r.destroyed)fellDown(b);}
 const quakeProof=(b:typeof buildings[number])=>style()==='tyo'&&b.h>=TW.quakeHeight&&!b.damped;
@@ -3234,6 +3234,9 @@ function tickChunked(dt:number){
  for(const b of buildings){const g=b.grid;if(!g||b.lifted)continue;const n=cellsLeft(b);if(!n||n===g.hp.length)continue;
   const s=stressCells(b,dt,quakeProof(b));if(s.over>0){b.creak=Math.max(b.creak,CHUNK.creakSeconds);gravityCells(b,s.cells);}}
  buildings.forEach((b,i)=>{const g=b.grid;if(!g?.dirty)return;g.dirty=false;for(const cl of solveSupport(b).clusters)dropCluster(b,i,cl);g.cut=null;settle(b,i);});
+ // A roof prop sits on the top-row cell under it (card 6): once that cell is gone, or has dropped away from the roof, the prop goes too.
+ for(const p of roofs){const g=p.b.grid;if(p.dead||!g)continue;const r=roofBox(p),c=Math.max(0,Math.min(g.cols-1,Math.floor((r.x+r.w/2-p.b.x)/g.cw))),t=(g.rows-1)*g.cols+c;
+  if(!(g.hp[t]>0)||g.src[t]!==t)breakRoof(p,false);}
  for(const v of [...fallers])tickFaller(v,dt);}
 function dropCluster(b:typeof buildings[number],i:number,cl:number[]){const g=b.grid!,m=detachCluster(b,cl);
  const v=liftedBuilding(nextVehicle++,{x:b.x+m.c0*g.cw,w:m.cols*g.cw,h:m.rows*g.ch,color:b.color,label:''});
@@ -3293,9 +3296,9 @@ function landFaller(v:Vehicle,on:typeof buildings[number]|null){fallers.splice(f
   const cols=[...Array(m.cols).keys()].map(q=>c0+q).filter(q=>q>=0&&q<g.cols);
   for(let r=g.rows-1;r>=0;r--){const k=cols.filter(q=>g.hp[r*g.cols+q]>0).length;if(k)under.push({r,n:k});}
   const k=crushRows(n*fall*CHUNK.impactK,own.map(o=>o.n),under.map(o=>o.n));let crushed=0;
-  for(let q=0;q<k.chunk;q++){const j=own[q].j;for(let x=0;x<m.cols;x++)if(m.hp[j*m.cols+x]>0){m.hp[j*m.cols+x]=0;crushed++;}}
+  for(let q=0;q<k.chunk;q++){const j=own[q].j;for(let x=0;x<m.cols;x++)if(m.hp[j*m.cols+x]>0){m.hp[j*m.cols+x]=0;crushed++;rubbleAt(b,c0+x);}}
   const cells:[number,number,number][]=[];for(let q=0;q<k.target;q++){const r=under[q].r;for(const x of cols)if(g.hp[r*g.cols+x]>0)cells.push([r,x,g.hp[r*g.cols+x]]);}
-  gravityCells(b,cells);const res=mergeMask(b,m,c0);lost(b,crushed+res.lost);regrip(b);
+  gravityCells(b,cells);const res=mergeMask(b,m,c0);lost(b,crushed+res.lost);regrip(b);dustWall(v.x,v.x+v.w,foot,crushed+cells.length);
   if(crushed+cells.length){for(let x=v.x+6;x<v.x+v.w;x+=10)burst(x,foot,'#cfc6a8',2+Math.round((crushed+cells.length)/m.cols));spawnSlabs(v.x+v.w/2,foot,dir,b.color,Math.min(6,1+crushed),false,1.2);}
   action=res.merged?'DROPPED · STILL STANDING':'STRUCTURE COLLAPSED';actionTime=1.4;return;}
  breakUp(v,true,speed,on);}
@@ -3312,7 +3315,7 @@ function breakUp(v:Vehicle,landed:boolean,speed=0,on:typeof buildings[number]|nu
  for(const o of vehicles)if(grounded(o)&&o.state!=='flat'&&overlaps(zone,vehicleBox(o)))flattenVehicle(o,true,false);
  if(rival&&!rival.dead&&overlaps(zone,rival))strikeRival(dmg,200,dir);
  {const w=bodyWidth(),h=bodyHeight();if(overlaps(zone,{x:player.x,y:player.y,w,h})&&receiveHit(combat,dmg*CHUNK.crushKaiju,'environment',200,Math.sign(player.x+w/2-cx)||dir)>0){hurtFlash=MF.hurtFlash;hurtRed=true;}}
- heavyLanding(v);addMound(v.x-4,v.x+v.w+4,Math.max(RB.min,Math.min(RB.max,n*c.ch*RB.heightK/Math.max(1,c.mask.cols))),RB.side);
+ heavyLanding(v);dustWall(v.x,v.x+v.w,foot,n);addMound(v.x-4,v.x+v.w+4,Math.max(RB.min,Math.min(RB.max,n*c.ch*RB.heightK/Math.max(1,c.mask.cols))),RB.side);
  action='CHUNK CRASHED DOWN';actionTime=1.4;}
 // ---- Tipping (docs/CHUNKED_BUILDINGS.md card 4) ----
 // After a dirty building's support is solved: weigh it (balance in src/rules.ts). An off-centre load that holds sets the drawn lean; one
@@ -3362,15 +3365,15 @@ function landTip(v:Vehicle){const i=fallers.indexOf(v);if(i>=0)fallers.splice(i,
  const tx=t.px+t.dir*reach*.6;spawnChunks(tx,groundAt(tx)-30,t.dir,b.color,Math.min(14,4+n),2);
  addMound(from,to,Math.max(RB.min,Math.min(RB.max,n*c.ch*c.cw*RB.heightK/Math.max(1,to-from))),RB.side);sinkAround((from+to)/2,false);
  spawnSlabs((from+to)/2,groundAt((from+to)/2)-30,t.dir,b.color,Y.slabCount,false,2);heatUp(Y.toppleHeat*(1+crushed));
- for(let x=from;x<to;x+=40)burst(x,groundAt(x)-10,'#c9c1a3',3);shake=Math.max(shake,Math.min(12,4+n/4));freeze(F.hitstopTopple);
+ for(let x=from;x<to;x+=40)burst(x,groundAt(x)-10,'#c9c1a3',3);dustWall(from,to,groundAt((from+to)/2),n);shake=Math.max(shake,Math.min(12,4+n/4));freeze(F.hitstopTopple);
  action=crushed?`TOPPLED · CRUSHED ${crushed}`:'TOPPLED';actionTime=1.6;}
-// Falling chunks: the parent's facade shifted with the chunk, clipped to the cells it carries (card 6 adds broken edges).
+// Falling chunks: the parent's facade shifted with the chunk, cell by cell (drawCells), turning about the hinge if it is tipping.
 function drawFallers(){for(const v of fallers){const c=v.cells!,b=buildings[c.parent],m=c.mask,x=v.x-camera;if(x>viewW()+40||x+v.w<-40)continue;
- const dx=v.x-(b.x+m.c0*c.cw),dy=v.y+v.h-(b.base-m.r0*c.ch);ctx.save();
+ ctx.save();
  // A tipping chunk turns about its hinge (card 4), the old topple's rotation generalized.
- if(c.tip){const t=c.tip,px=t.px-camera;ctx.translate(px,t.py);ctx.rotate(t.dir*t.tilt);ctx.translate(-px,-t.py);}ctx.beginPath();
- for(let j=0;j<m.rows;j++)for(let k=0;k<m.cols;k++)if(m.hp[j*m.cols+k]>0)ctx.rect(x+k*c.cw-.5,v.y+v.h-(j+1)*c.ch-.5,c.cw+1,c.ch+1);
- ctx.clip();ctx.translate(dx,dy);drawStructure(b,b.x-camera,b.h);ctx.restore();}}
+ if(c.tip){const t=c.tip,px=t.px-camera;ctx.translate(px,t.py);ctx.rotate(t.dir*t.tilt);ctx.translate(-px,-t.py);}
+ // Card 6: the same facade, damage and torn edges as the building it came from (each cell drawn from the floor it was).
+ drawCells(b,m,v.x,v.y+v.h,0,false);ctx.restore();}}
 function rand(){return Math.random();}
 // Building debris in the city's material: brick, stucco, heavy limestone blocks, glass that glints, steel and glass.
 function spawnDebris(x:number,y:number,dir:number,count:number,spread=1){const mt=CITIES[cityIndex].material;
@@ -5384,6 +5387,8 @@ function drawBuilding(b:typeof buildings[number]){
  // Falling: draw the intact structure rotated about its base corner on the fall side.
  if(b.topple===1){const px=(b.tiltDir>0?b.x+b.w:b.x)-camera;if(px+b.h<-60||px-b.h>viewW()+60)return;ctx.save();ctx.translate(px,b.base);ctx.rotate(b.tiltDir*b.tilt);ctx.translate(-px,-b.base);drawStructure(b,b.x-camera,b.h);ctx.restore();return;}
  const x=b.x-camera+(b.jolt>0?b.joltDir*F.joltPixels*b.jolt/F.joltSeconds:0)+(b.grid&&b.creak>0?Math.sin(time*70)*2:0);if(x>viewW()+40||x+b.w<-40)return;
+ // Chunked (card 6): drawn cell by cell (drawCells); nothing left on the grid draws nothing (its rubble is the mounds).
+ if(b.grid){drawChunked(b,x);return;}
  // Creaking: shudder and start to lean the way it will fall.
  if(b.creak>0&&b.topple===0&&!b.grid){const lean=.05*(1-Math.min(1,b.creak/Y.creakSeconds)),px=(b.tiltDir>0?b.x+b.w:b.x)-camera,sx=Math.sin(time*70)*2;
   ctx.save();ctx.translate(px,b.base);ctx.rotate(b.tiltDir*(lean+leanTilt(b)));ctx.translate(-px,-b.base);drawStructure(b,x+sx,b.h);ctx.restore();return;}
@@ -5398,11 +5403,105 @@ function drawBuilding(b:typeof buildings[number]){
  const squash=b.hpNow<=0?b.collapse/C.collapseDuration:1,sunk=b.sink>0,sw=b.sway>0?Math.sin(b.sway*18)*.012*b.sway:0;
  const tilted=!!b.lean&&b.kind!=='tiny';
  if(sunk||sw||tilted){ctx.save();if(sunk){ctx.beginPath();ctx.rect(x-LEAN.drawMax*b.h/20-20,-4000,b.w+LEAN.drawMax*b.h/10+40,4000+b.base-b.sink);ctx.clip();}if(tilted){const px=b.lean!>0?x+b.w:x;ctx.translate(px,b.base);ctx.rotate(b.lean!*Math.PI/180);ctx.translate(-px,-b.base);}if(sw){ctx.translate(x+b.w/2,b.base);ctx.rotate(sw);ctx.translate(-(x+b.w/2),-b.base);}}
- // Chunked with cells gone: draw the facade only where cells are intact (card 2's stand-in; card 6 draws the broken edges).
- const holed=!!b.grid&&cellsLeft(b)<b.grid.hp.length;if(holed){ctx.save();ctx.beginPath();for(const p of solidParts(b))ctx.rect(p.x-camera+(x-(b.x-camera)),p.y,p.w,p.h);ctx.clip();}
- drawStructure(b,x,b.h*squash);if(holed)ctx.restore();if(sunk||sw||tilted)ctx.restore();if(b.hpNow>0){if(tiered(b)){for(const t of drawnParts(b,x,b.h))if(!t.spire)drawCorrosion(b,t.x,t.h,t.w,t.y);}else drawCorrosion(b,x,b.h);}
+ drawStructure(b,x,b.h*squash);if(sunk||sw||tilted)ctx.restore();if(b.hpNow>0){if(tiered(b)){for(const t of drawnParts(b,x,b.h))if(!t.spire)drawCorrosion(b,t.x,t.h,t.w,t.y);}else drawCorrosion(b,x,b.h);}
  if(b.collapse>0){rect(x-5,b.base-14,b.w+10,14,'#b1ac91');}
 }
+// ---- Look (docs/CHUNKED_BUILDINGS.md card 6) ----
+// A chunked building is drawn cell by cell: the city's facade (drawStructure) clipped to the intact cells, each cell showing the floor it came
+// from (a section that dropped and stood again keeps its own roof and windows), then per cell its damage stage, torn edges (slab ends and
+// rebar) where it faces a destroyed cell, and the crush line where a dropped section came to rest. Every mark is seeded from the building,
+// the cell it came from and the side, so nothing flickers. cellsDrawn: cells drawn this frame per building index (debug).
+let cellsDrawn=new Map<number,number>();
+const cellRand=(bi:number,s:number,side:number,k:number)=>{let h=Math.imul(bi+1,73856093)^Math.imul(s+1,19349663)^Math.imul(side+1,83492791)^Math.imul(k+1,2654435761);h=Math.imul(h^(h>>>13),1274126177);return ((h^(h>>>16))>>>0)/4294967296;};
+function drawChunked(b:typeof buildings[number],x:number){const g=b.grid!,bi=buildings.indexOf(b);if(!cellsLeft(b)){cellsDrawn.set(bi,0);return;}
+ // Lean (card 4's grid.lean, degrees, + east): the building tilts about its base centre toward its centre of mass. Drawing only.
+ const lean=g.lean*Math.PI/180,sw=b.sway>0?Math.sin(b.sway*18)*.012*b.sway:0,cx=x+b.w/2;
+ const draw=()=>{cellsDrawn.set(bi,drawCells(b,g,b.x,b.base,x-(b.x-camera),true));if(b.hpNow>0)drawCorrosion(b,x,b.h);};
+ if(!lean&&!sw){draw();return;}
+ // Rotating the facade itself makes the canvas rasterize every window as a rotated, antialiased shape (it doubled the frame's raster time
+ // with a few leaning towers on screen). So it is drawn upright into the building's own offscreen canvas at the screen's scale and that
+ // one image is rotated. The image is redrawn when the building changes (cells, damage, holes, fire, a jolt) and every quarter second
+ // (window lights, flames); in between it is only blitted.
+ const pad=12,top=roofOf.get(b)?260:40,X0=x-pad,Y0=b.base-b.h-top,W=b.w+2*pad,H=b.h+top+pad,m=ctx.getTransform?.(),s=m?Math.hypot(m.a,m.b)||1:0;
+ let k=s?leanCanvas.get(b):null;
+ if(s&&!k){try{const cv=document.createElement('canvas'),c=cv.getContext('2d');if(c){k={canvas:cv,c,key:''};leanCanvas.set(b,k);}}catch{k=null;}}
+ ctx.save();ctx.translate(cx,b.base);ctx.rotate(lean+sw);ctx.translate(-cx,-b.base);
+ if(k){const w=Math.ceil(W*s),h=Math.ceil(H*s),key=[w,h,b.hpNow,b.holes.length,g.air,cellsLeft(b),b.jolt>F.joltSeconds*.55,blazes.has(b),Math.floor(time*4)].join();
+  if(k.key!==key){k.key=key;const cv=k.canvas,c=k.c;if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h;}else{c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,w,h);}
+   c.setTransform(s,0,0,s,-X0*s,-Y0*s);c.imageSmoothingEnabled=false;const main=ctx;ctx=c;try{draw();}finally{ctx=main;}}
+  else cellsDrawn.set(bi,cellsLeft(b));
+  ctx.drawImage(k.canvas,X0,Y0,k.canvas.width/s,k.canvas.height/s);}
+ else draw();// no offscreen canvas (headless tests): rotate the drawing itself
+ ctx.restore();}
+// Each leaning building's upright image (drawChunked), with the state it was drawn in.
+const leanCanvas=new WeakMap<object,{canvas:HTMLCanvasElement,c:CanvasRenderingContext2D,key:string}>();
+// Draw cells of b (its grid, or a falling chunk's mask) with column 0's left at world x ox and row 0's bottom at world y oy; jx shifts
+// it on screen (jolt, creak). grounded: the bottom row stands on the street. Returns the cells drawn.
+function drawCells(b:typeof buildings[number],v:{rows:number,cols:number,hp:Float32Array,src?:Int16Array,r0?:number,c0?:number},ox:number,oy:number,jx:number,grounded:boolean){
+ const g=b.grid!,cw=g.cw,ch=g.ch,bi=buildings.indexOf(b),looks=cellLooks(v,g,grounded),sx=ox-camera+jx;if(!looks.length)return 0;
+ // Cells that came from the same place relative to where they are now share one facade draw.
+ const groups=new Map<string,CellLook[]>();for(const L of looks){const k=(L.c-L.sc)+','+(L.r-L.sr);(groups.get(k)??groups.set(k,[]).get(k)!).push(L);}
+ const whole=looks.length===g.rows*g.cols&&groups.size===1&&looks[0].c===looks[0].sc&&looks[0].r===looks[0].sr&&ox===b.x&&oy===b.base;
+ if(whole)drawStructure(b,b.x-camera+jx,b.h);// intact: exactly the old drawing
+ else for(const cells of groups.values()){const L0=cells[0],dc=L0.c-L0.sc,dr=L0.r-L0.sr;ctx.save();ctx.beginPath();
+  // A cell on the building's original outside also keeps what overhangs it there: the cornice, the shadow, the roofline and roof props.
+  // The clip is a few big rectangles, not one per cell (runs along each row, stacked where rows match): a cheap clip to rasterize.
+  // Whole pixels, so the clip stays a plain pixel region (a fractional edge makes the browser build an antialiased mask every frame).
+  for(const q of clipRuns(cells,sx,oy,cw,ch,g.cols,g.rows)){const x0=Math.floor(q[0]),y0=Math.floor(q[1]);ctx.rect(x0,y0,Math.ceil(q[2])-x0,Math.ceil(q[3])-y0);}
+  ctx.clip();ctx.translate(ox-b.x+dc*cw,oy-b.base-dr*ch);drawStructure(b,b.x-camera+jx,b.h);ctx.restore();}
+ for(const L of looks)if(L.stage)cellDamage(bi,L,sx+L.c*cw,oy-(L.r+1)*ch,L.sc===g.cols-1?cw-7:cw,ch);
+ for(const L of looks)if(L.broken)tornEdges(b,bi,L,sx+L.c*cw,oy-(L.r+1)*ch,L.sc===g.cols-1?cw-7:cw,ch);
+ for(const L of looks)if(L.seam&(CELL_SIDE.bottom|CELL_SIDE.right))crushLine(bi,L,sx+L.c*cw,oy-(L.r+1)*ch,cw,ch);
+ return looks.length;}
+// One group's cells as clip rectangles [x0, y0, x1, y1] on screen: each row's runs of neighbouring cells (cellLooks lists them row by row),
+// widened where a cell is on the original outside, and a run stacked onto the one below when they span the same columns.
+function clipRuns(cells:CellLook[],sx:number,oy:number,cw:number,ch:number,cols:number,rows:number){const out:number[][]=[],below=new Map<string,number[]>();let prev=new Map<string,number[]>();
+ for(let i=0;i<cells.length;){const L=cells[i];let e=i;while(e+1<cells.length&&cells[e+1].r===L.r&&cells[e+1].c===cells[e].c+1)e++;const R=cells[e];
+  let x0=sx+L.c*cw-.5,x1=sx+(R.c+1)*cw+.5,y0=oy-(L.r+1)*ch-.5,y1=oy-L.r*ch+.5;if(L.sc===0)x0-=10;if(R.sc===cols-1)x1+=10;if(L.sr===rows-1)y0-=240;if(L.sr===0)y1+=6;
+  const k=x0+','+x1+','+(L.r-1),o=prev.get(k);if(o&&o[1]<=y1+1){o[1]=y0;below.set(x0+','+x1+','+L.r,o);}else{const q=[x0,y0,x1,y1];out.push(q);below.set(x0+','+x1+','+L.r,q);}
+  i=e+1;if(i>=cells.length||cells[i].r!==L.r){prev=new Map(below);below.clear();}}
+ return out;}
+// Damage stage of one cell (cellLooks): cracked (a seeded crack and a chip), or broken (dark smashed windows, a deeper crack, and the floor
+// sagging along the cell's bottom edge).
+function cellDamage(bi:number,L:CellLook,x:number,y:number,w:number,h:number){const R=(k:number)=>cellRand(bi,L.s,9,k);
+ if(L.stage===2){for(let k=0;k<3;k++){const wx=x+4+R(k)*(w-16),wy=y+6+R(k+7)*(h-22);rect(wx,wy,8+R(k+3)*5,10+R(k+5)*4,'#101416');rect(wx,wy,3,2,'#c9d2cf');}
+  ctx.fillStyle='rgba(16,18,18,.5)';ctx.beginPath();ctx.moveTo(x,y+h-5);ctx.quadraticCurveTo(x+w*(.3+R(20)*.4),y+h+3+R(21)*3,x+w,y+h-5);ctx.lineTo(x+w,y+h);ctx.lineTo(x,y+h);ctx.closePath();ctx.fill();}
+ ctx.strokeStyle='#1d2729';ctx.lineWidth=L.stage===2?2.4:1.6;ctx.beginPath();let px=x+w*(.2+R(30)*.6),py=y+2;ctx.moveTo(px,py);
+ for(let k=0;k<4;k++){px=Math.max(x+2,Math.min(x+w-2,px+(R(31+k)-.5)*w*.45));py=y+2+(k+1)*(h-4)/4*(L.stage===2?1:.8);ctx.lineTo(px,py);}ctx.stroke();ctx.lineWidth=1;
+ rect(x+R(40)*(w-8),y+R(41)*(h-8),5,4,'#3e4a4c');}
+// A torn edge on each broken side: a jagged bite of exposed interior with a pale rim, the floor slabs' ends sticking out past it and a
+// couple of bent rebar strokes. Sides: left/right show the slab ends at each floor line, the top an exposed floor slab, the bottom its underside.
+function tornEdges(b:typeof buildings[number],bi:number,L:CellLook,x:number,y:number,w:number,h:number){
+ for(const side of [CELL_SIDE.left,CELL_SIDE.right,CELL_SIDE.top,CELL_SIDE.bottom]){if(!(L.broken&side))continue;const R=(k:number)=>cellRand(bi,L.s,side,k),vert=side<=CELL_SIDE.right,n=5;
+  // Along the side from a to b (edge points) with the inward normal (nx, ny).
+  const [ax,ay,bx,by,nx,ny]=side===CELL_SIDE.left?[x,y,x,y+h,1,0]:side===CELL_SIDE.right?[x+w,y,x+w,y+h,-1,0]:side===CELL_SIDE.top?[x,y,x+w,y,0,1]:[x,y+h,x+w,y+h,0,-1];
+  const pts:[number,number][]=[];for(let k=0;k<=n;k++){const t=k/n,d=(k===0||k===n)?1:3+R(k)*7;pts.push([ax+(bx-ax)*t+nx*d,ay+(by-ay)*t+ny*d]);}
+  ctx.fillStyle='#221d1a';ctx.beginPath();ctx.moveTo(ax,ay);for(const [px,py] of pts)ctx.lineTo(px,py);ctx.lineTo(bx,by);ctx.closePath();ctx.fill();
+  ctx.strokeStyle='#c8bfa6';ctx.lineWidth=1.5;ctx.beginPath();pts.forEach(([px,py],k)=>k?ctx.lineTo(px,py):ctx.moveTo(px,py));ctx.stroke();
+  // Slab ends and rebar stick out past the edge (outward is -normal).
+  if(vert){for(const sy of [y,y+h]){const out=4+R(sy===y?11:12)*6,sxp=nx>0?ax-out:ax-3;rect(sxp,sy-3,out+3,5,'#a8a191');rect(sxp,sy+2,out+3,1,'#5e5950');}}
+  else{const sy=side===CELL_SIDE.top?y-2:y+h-3;rect(x,sy,w,4,side===CELL_SIDE.top?'#a8a191':'#6f6a5e');for(let k=0;k<3;k++)rect(x+R(13+k)*(w-6),sy+(side===CELL_SIDE.top?-2:2),5,2,'#8a8476');}
+  ctx.strokeStyle='#7a4e33';ctx.lineWidth=1.6;ctx.beginPath();
+  for(let k=0;k<3;k++){const t=.15+R(20+k)*.7,ex=ax+(bx-ax)*t,ey=ay+(by-ay)*t,len=7+R(23+k)*8,bend=(R(26+k)-.5)*8;
+   ctx.moveTo(ex+nx*3,ey+ny*3);ctx.lineTo(ex-nx*len*.6+(vert?0:bend),ey-ny*len*.6+(vert?bend:0));ctx.lineTo(ex-nx*len+(vert?0:bend*1.6),ey-ny*len+(vert?bend*1.6:0));}
+  ctx.stroke();ctx.lineWidth=1;}}
+// The crush line where a dropped section came to rest (a seam: cells meeting that weren't neighbours): a ground-down band of grit with
+// cracks running off it. Drawn from the cell above (bottom) or to the left (right), so each seam is drawn once.
+function crushLine(bi:number,L:CellLook,x:number,y:number,w:number,h:number){
+ for(const side of [CELL_SIDE.bottom,CELL_SIDE.right]){if(!(L.seam&side))continue;const R=(k:number)=>cellRand(bi,L.s,side+16,k);
+  if(side===CELL_SIDE.bottom){const yy=y+h;ctx.fillStyle='#3b3631';ctx.beginPath();ctx.moveTo(x,yy-2);for(let k=1;k<=6;k++)ctx.lineTo(x+w*k/6,yy-2-R(k)*4);ctx.lineTo(x+w,yy+3);for(let k=5;k>=0;k--)ctx.lineTo(x+w*k/6,yy+2+R(k+8)*3);ctx.closePath();ctx.fill();
+   for(let k=0;k<4;k++)rect(x+R(20+k)*(w-3),yy-1-R(30+k)*3,3,2,'#d8cfb2');
+   ctx.strokeStyle='#20302f';ctx.lineWidth=1.2;ctx.beginPath();for(let k=0;k<2;k++){const cx=x+w*(.15+R(40+k)*.7);ctx.moveTo(cx,yy-3);ctx.lineTo(cx+(R(42+k)-.5)*10,yy-8-R(44+k)*h*.3);}ctx.stroke();ctx.lineWidth=1;}
+  else{const xx=x+w;rect(xx-2,y,4,h,'#3b3631');for(let k=0;k<3;k++)rect(xx-1,y+R(50+k)*(h-3),2,3,'#d8cfb2');}}}
+// Rubble per cell (card 6): every cell that breaks on a building's footprint heaps RUBBLE.heightK x a cell's height onto a mound at the foot
+// of its column (at least RUBBLE.min, at most RUBBLE.max), so a building ground down to its stump stands in its own rubble.
+const rubble=new WeakMap<object,ReturnType<typeof addMound>[]>();
+function rubbleAt(b:typeof buildings[number],c:number,n=1){const g=b.grid;if(!g||n<=0||c<0||c>=g.cols)return;let list=rubble.get(b);if(!list){list=new Array(g.cols).fill(null);rubble.set(b,list);}
+ const per=RB.heightK*g.ch*n,m=list[c];if(m&&moundList().includes(m)){m.h=Math.min(RB.max,m.h+per);return;}
+ list[c]=addMound(b.x+c*g.cw-4,b.x+(c+1)*g.cw+4,Math.max(RB.min,Math.min(RB.max,per)),RB.side);}
+// A dust wall along a landing line, thicker the more cells were crushed (card 6).
+function dustWall(x0:number,x1:number,y:number,n:number){const k=Math.min(4,1+Math.round(n/5));
+ for(let x=x0;x<x1;x+=8)for(let q=0;q<k&&particles.length<C.particleCap;q++)particles.push({x:x+rand()*8,y:y-rand()*8,vx:(rand()-.5)*80,vy:-(60+rand()*150),life:.5+rand()*.6,color:rand()<.5?'#d8cfb2':'#b9b09a',size:3+Math.floor(rand()*5)});}
 // Named NYC landmarks (no drawn `shape`) are drawn tier by tier from their hitbox parts.
 const tiered=(b:typeof buildings[number])=>!!(b.landmark&&!b.shape&&b.parts);
 // Parts in screen space for drawing: building-local parts squashed by h/b.h (collapse), shifted to screen x.
@@ -5476,8 +5575,8 @@ function drawStructure(b:typeof buildings[number],x:number,h:number){
  if(b.landmark&&!tiers&&h>70){const cx=x+(b.w-7)/2;rect(x+6,y+h-58,b.w-19,21,'#3a3524');rect(x+6,y+h-58,b.w-19,2,'#e4cf8a');text(b.label,cx,y+h-43,11,'#f1dc96','center');}
  // Caches look ordinary but one window flashes crystal pink now and then; damage exposes the vein.
  if(b.cache&&b.hpNow>0){if((time*1.3+b.x*.01)%3<.3)rect(x+Math.round(b.w*.45),y+Math.round(h*.45),10,13,'#f6a8d6');if(b.hpNow/b.hp<.68)poly([[x+b.w*.3,y+h*.3],[x+b.w*.45,y+h*.5],[x+b.w*.35,y+h*.7],[x+b.w*.55,y+h*.55],[x+b.w*.42,y+h*.32]],'#f39bd0');}
- if(b.hpNow/b.hp<.68){poly([[fx+20,fy+13],[fx+25,fy+38],[fx+16,fy+51],[fx+31,fy+41],[fx+24,fy+11]],'#293e44');rect(fx+fw-32,fy+fh*.4,19,22,'#3e4a4c');}
- if(b.hpNow/b.hp<.34){poly([[fx+45,fy+7],[fx+36,fy+63],[fx+52,fy+87],[fx+44,fy+61],[fx+54,fy+9]],'#283b3f');rect(fx+10,fy+fh*.55,20,30,'#304347');for(let n=0;n<3;n++)rect(fx+fw*.6+Math.sin(time*2+n)*5,fy+15-n*14-(time*8%14),14+n*5,12,'#69736c');}
+ if(b.hpNow/b.hp<.68&&!b.grid){poly([[fx+20,fy+13],[fx+25,fy+38],[fx+16,fy+51],[fx+31,fy+41],[fx+24,fy+11]],'#293e44');rect(fx+fw-32,fy+fh*.4,19,22,'#3e4a4c');}
+ if(b.hpNow/b.hp<.34&&!b.grid){poly([[fx+45,fy+7],[fx+36,fy+63],[fx+52,fy+87],[fx+44,fy+61],[fx+54,fy+9]],'#283b3f');rect(fx+10,fy+fh*.55,20,30,'#304347');for(let n=0;n<3;n++)rect(fx+fw*.6+Math.sin(time*2+n)*5,fy+15-n*14-(time*8%14),14+n*5,12,'#69736c');}
  // Holes stay where each blow landed (scaled with any squash); jagged, darker core, pale broken rim.
  for(const o of b.holes as (typeof b.holes[number]&{shape?:number[]})[]){if(o.y>b.h)continue;const cx=x+o.x,cy=b.base-o.y*h/b.h;
   if(!o.shape){o.shape=[];for(let k=0;k<8;k++){const a=k/8*Math.PI*2,j=.62+.38*Math.abs(Math.sin(o.seed*12.9898+k*78.233));o.shape.push(Math.cos(a)*o.r*j,Math.sin(a)*o.r*j);}}
@@ -7521,7 +7620,7 @@ function render(){
  if(mode==='ending'){drawEnding(ctx,endingName);return;}
  if(['title','setup','selection','freeplay-select','gallery','settings','scores','confirm','progress','conquered'].includes(mode)){drawMenuBackdrop(ctx,time);if(mode==='selection')paintPreviews();return;}
  ctx.clearRect(0,0,960,540);rect(0,0,960,540,CITIES[cityIndex].sky);ctx.save();if(display.shake&&(shake>0||Math.abs(kickX)+Math.abs(kickY)>.3))ctx.translate(Math.round(Math.sin(time*63)*shake+kickX),Math.round(Math.cos(time*77)*shake*.5+kickY));
- rect(0,0,960,540,CITIES[cityIndex].sky);ctx.save();ctx.translate(0,C.ground);ctx.scale(zoom,zoom);ctx.translate(0,-C.ground+cameraY);background();drawKaiban();drawProjectSky();drawSubway();drawPits();drawFloodway();drawPitRuins();drawRock();drawSoft();drawBowl();drawSails();drawSinkholes();drawGalleries();drawCableLines();drawSubwayTrains();drawTren();drawBridge();drawCracks();for(const b of buildings)if(b.topple===2)drawFallen(b);for(const b of buildings)if(b.topple!==1)drawBuilding(b);for(const b of buildings)if(b.topple===1)drawBuilding(b);drawFallers();if(showHitboxes)drawHitboxes();drawMounds();drawTarps();drawBamboo();drawBurns();drawMirrors();drawVerdantWater();drawSnares();drawLine();drawDecals();drawPowerLines();drawLanterns();drawFireworks();drawNeon();drawPortal();drawEscalator();drawStray();drawFeed();drawFloats();drawBuns();drawPicados();for(const c of chunks){const cx=c.x-camera;if(cx<-20||cx>viewW()+20)continue;ctx.globalAlpha=Math.min(1,c.life/.5);rect(cx,c.y,c.s,c.s,c.color);rect(cx,c.y+c.s-1,c.s,1,'#26343a');ctx.globalAlpha=1;}drawVehicles(0);drawPopulation();drawMilitary(0);drawSprays();drawTangles();drawCampaignObjective();
+ rect(0,0,960,540,CITIES[cityIndex].sky);ctx.save();ctx.translate(0,C.ground);ctx.scale(zoom,zoom);ctx.translate(0,-C.ground+cameraY);background();drawKaiban();drawProjectSky();drawSubway();drawPits();drawFloodway();drawPitRuins();drawRock();drawSoft();drawBowl();drawSails();drawSinkholes();drawGalleries();drawCableLines();drawSubwayTrains();drawTren();drawBridge();drawCracks();cellsDrawn.clear();for(const b of buildings)if(b.topple===2)drawFallen(b);for(const b of buildings)if(b.topple!==1)drawBuilding(b);for(const b of buildings)if(b.topple===1)drawBuilding(b);drawFallers();if(showHitboxes)drawHitboxes();drawMounds();drawTarps();drawBamboo();drawBurns();drawMirrors();drawVerdantWater();drawSnares();drawLine();drawDecals();drawPowerLines();drawLanterns();drawFireworks();drawNeon();drawPortal();drawEscalator();drawStray();drawFeed();drawFloats();drawBuns();drawPicados();for(const c of chunks){const cx=c.x-camera;if(cx<-20||cx>viewW()+20)continue;ctx.globalAlpha=Math.min(1,c.life/.5);rect(cx,c.y,c.s,c.s,c.color);rect(cx,c.y+c.s-1,c.s,1,'#26343a');ctx.globalAlpha=1;}drawVehicles(0);drawPopulation();drawMilitary(0);drawSprays();drawTangles();drawCampaignObjective();
  const exitX=worldWidth-65-camera;
  rect(exitX,groundAt(worldWidth-65)-90,5,90,objectiveOpen()?'#c7ee83':'#6a7d75');
  if(objectiveOpen()){poly([[exitX-20,358],[exitX+6,358],[exitX+6,348],[exitX+27,365],[exitX+6,382],[exitX+6,372],[exitX-20,372]],'#c7ee83');text('EXIT',exitX,342,10,'#213d35','center');}
