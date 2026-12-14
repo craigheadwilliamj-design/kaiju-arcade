@@ -3400,8 +3400,12 @@ function fireBeam(j:Jet,c:number){const s=scale(combat),g=Math.sqrt(s),w=bodyWid
  if(anyDrones())for(const [x,y] of pts)killDrones(x,y,r+4*g);
  const tick=(o:object,f:()=>void)=>{if(time-(j.hits.get(o)??-9)<B.beamTick)return;j.hits.set(o,time);f();};
  const [ex,ey]=[j.ox+j.dx*len,j.oy+j.dy*len];
- if(wall){const b=wall;tick(b,()=>hit(b,dmg,false,dir,{x:ex,y:ey},true));}
- for(const [b,[hx,hy]] of through)tick(b,()=>{hit(b,dmg,false,dir,{x:hx,y:hy},true);tyo3Stats.beamThrough++;});
+ if(wall){const b=wall;tick(b,()=>hit(b,dmg*B.beamBuilding,false,dir,{x:ex,y:ey},true));}
+ for(const [b,[hx,hy]] of through)tick(b,()=>{hit(b,dmg*B.beamBuilding,false,dir,{x:hx,y:hy},true);tyo3Stats.beamThrough++;});
+ // The blast where it strikes: troops, cars and aircraft round the hit point get caught too.
+ if(j.stop){const br=B.beamBlast*g,bd=dmg*B.beamBlastDamage,near=(q:{x:number,y:number,w:number,h:number})=>circleRect(ex,ey,br,q);
+  for(const u of military.units)if(u.hp>0&&near(u)&&!inBeam(u))tick(u,()=>hitUnit(military,u,bd,'player',kb,dir,false,'ranged'));
+  for(const v of vehicles)if(loose(v)&&!(v.calm>0)&&near(vehicleBox(v))&&!inBeam(vehicleBox(v)))tick(v,()=>puntVehicle(v,bd*B.beamCarPush*2,dir));}
  for(const bl of balloons)if(balloonLive(bl)&&inBeam(balloonBox(bl)))popBalloon(bl);
  if(objective&&!objective.shattered&&inBeam(obox()))tick(objective,()=>hitObjective(dmg));
  if(rival&&!rival.dead&&inBeam(rival))tick(rival,()=>strikeRival(dmg,kb,dir));
@@ -4522,12 +4526,14 @@ function tickRave(dt:number,w:number,h:number){const r=rave!,el=B.ultimateDurati
  const tt=el-r.t0,R=Math.max(B.raveRange*g,offscreenReach()),dm=damageMultiplier(combat),kb=B.beamKnockback[1]*(combat.superTime>0?B.superKnockback:1);shake=Math.max(shake,4);
  r.beams=raveSet().beams.map((b,i)=>{const q=ravePoint(anim,t,b.p),a=(b.base+b.amp*Math.sin(tt*B.raveSweep*b.spd+b.ph))*Math.PI/180,rad=(b.jaw?B.raveJawWidth:B.raveWidth)*g/2;
   const ox=player.x+w/2+player.face*(q[0]+sx)*s,oy=player.y+h+C.spriteDrop+(q[1]+sy)*s,dx=player.face*Math.cos(a),dy=Math.sin(a),dir=Math.sign(dx)||player.face;
-  const full=R*Math.min(1,tt/.08),pts:number[][]=[];let len=full,wall:typeof buildings[number]|null=null,stop=false;
+  const full=R*Math.min(1,tt/.08),pts:number[][]=[],cut=new Map<typeof buildings[number],[number,number]>();let len=full,stop=false;
+  // It cuts through every building on its line; only the street stops it.
   for(let d=0;d<=full;d+=8){const x=ox+dx*d,y=oy+dy*d;if(y>=groundAt(x)-2){len=d;stop=true;break;}
-   pts.push([x,y]);wall=buildings.find(o=>solid(o)&&o.hpNow>0&&circleHits(o,x,y,rad))??null;if(wall){len=d;stop=true;break;}}
+   pts.push([x,y]);for(const o of buildings)if(!cut.has(o)&&solid(o)&&o.hpNow>0&&circleHits(o,x,y,rad))cut.set(o,[x,y]);}
   const hits=r.hits[i],tick=(o:object,f:()=>void)=>{if(time-(hits.get(o)??-9)<B.raveTick)return;hits.set(o,time);f();};
   const inBeam=(o:{x:number,y:number,w:number,h:number})=>pts.some(([x,y])=>circleRect(x,y,rad+4*g,o)),ex=ox+dx*len,ey=oy+dy*len,dmg=B.raveDamage*dm;
-  if(wall){const o=wall;tick(o,()=>hit(o,dmg,true,dir,{x:ex,y:ey},true));}
+  for(const [o,[hx,hy]] of cut)tick(o,()=>hit(o,dmg*B.raveBuilding,true,dir,{x:hx,y:hy},true));
+  if(cut.size&&particles.length<C.particleCap&&Math.random()<.6){const [[hx,hy]]=[...cut.values()];particles.push({x:hx,y:hy,vx:(Math.random()-.5)*160,vy:-(40+Math.random()*120)*g,life:.2+Math.random()*.3,color:['#ffbedf','#f291ca','#ffffff'][Math.floor(Math.random()*3)],size:2});}
   if(anyDrones())for(const [x,y] of pts)killDrones(x,y,rad+4*g);
   for(const bl of balloons)if(balloonLive(bl)&&inBeam(balloonBox(bl)))popBalloon(bl);
   if(objective&&!objective.shattered&&inBeam(obox()))tick(objective,()=>hitObjective(dmg));
@@ -4543,7 +4549,7 @@ function raveFlare(w:number,h:number){const g=Math.sqrt(scale(combat)),cx=player
  const side=(x:number)=>Math.sign(x-cx)||player.face,near=(o:{x:number,y:number,w:number,h:number})=>circleRect(cx,cy,R,o);
  raveFlash={x:cx,y:cy,r:R,t:0};shake=Math.max(shake,18);freeze(.1);burst(cx,cy,'#ffffff',16);burst(cx,cy,'#f291ca',24);
  if(anyDrones())killDrones(cx,cy,R);
- for(const b of buildings)if(solid(b)&&b.hpNow>0&&circleHits(b,cx,cy,R))hit(b,dmg,true,side(b.x+b.w/2),{x:Math.max(b.x,Math.min(cx,b.x+b.w)),y:cy},true);
+ for(const b of buildings)if(solid(b)&&b.hpNow>0&&circleHits(b,cx,cy,R))hit(b,B.raveFlareBuilding*damageMultiplier(combat),true,side(b.x+b.w/2),{x:Math.max(b.x,Math.min(cx,b.x+b.w)),y:cy},true);
  for(const bl of balloons)if(balloonLive(bl)&&near(balloonBox(bl)))popBalloon(bl);
  if(objective&&!objective.shattered&&near(obox()))hitObjective(dmg);
  if(rival&&!rival.dead&&near(rival))strikeRival(dmg,kb,side(rival.x+rival.w/2),true);
