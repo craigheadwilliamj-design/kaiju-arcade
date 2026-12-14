@@ -1,6 +1,6 @@
 import {test} from 'node:test';import assert from 'node:assert/strict';
 import {bootGame} from './helpers/game-harness.ts';
-import {createBuildings,chunked,cellAt,cellIntact,damageCell,cellsLeft,cellsHP,partsFromCells,standing,down,heightAt,damageBuilding,spreadDamage,damageChunk,hitCells,destruction,type Building} from '../src/rules.ts';
+import {createBuildings,chunked,cellAt,cellIntact,damageCell,cellsLeft,cellsHP,partsFromCells,standing,down,heightAt,damageBuilding,spreadDamage,damageChunk,hitCells,destruction,solveSupport,crushRows,detachCluster,mergeMask,loseCells,maskCells,stressCells,type Building} from '../src/rules.ts';
 import {CHUNK,FLOORS,COMBAT as B} from '../src/config.ts';
 import {LEVELS,DRILL_BLOCK,WATER_DRILL,CHUNK_DRILL} from '../src/levels.ts';
 import {hitParts,resetParts} from '../src/hitbox.ts';
@@ -194,4 +194,91 @@ test('determinism: the same blows give the same cells',async()=>{
   for(let k=0;k<6;k++){t.hitCells(4,60,(['melee','heavy','slam','blast','fire','surface'] as const)[k],b.x+10+k*17,b.base-20-k*41,k%2?-1:1);h.step(3);}
   return h.state().chunk.buildings.find((x:any)=>x.i===4).mask;}finally{h.release();h.cleanup();}};
  const a=await run();assert.match(a,/\./,'something broke');assert.equal(await run(),a);
+});
+
+// ---- Card 3: gravity ----
+const grid=(b:Building,rows:string[])=>{const g=b.grid!;rows.forEach((row,r)=>[...row].forEach((ch,c)=>{if(ch==='.')g.hp[r*g.cols+c]=0;}));b.hpNow=cellsHP(b);return b;};
+const maskOf=(b:Building)=>Array.from(b.grid!.hp,v=>v>0?'#':'.').join('');
+
+test('solveSupport: intact is all anchored; no bottom row frees everything; a cut splits clusters; a cell can hang off a neighbour',()=>{
+ const a=block();let s=solveSupport(a);assert.equal(s.clusters.length,0);assert.ok(s.anchored.every(x=>x===1));
+ const b=grid(block(),['....']);s=solveSupport(b);assert.equal(s.clusters.length,1);assert.equal(s.clusters[0].length,16,'rows 1-4 all free, as one piece');assert.ok(s.anchored.every(x=>x===0));
+ // Row 1 cut right across, and column 1 cut above it: the top falls as two separate pieces.
+ const c=grid(block(),['####','....','#.##','#.##','#.##']);s=solveSupport(c);
+ assert.deepEqual(s.clusters,[[8,12,16],[10,11,14,15,18,19]]);assert.deepEqual([...s.anchored.slice(0,4)],[1,1,1,1]);
+ // Hanging: row 0 is only under column 0, and the rest of row 1 hangs off it sideways.
+ const d=grid(block(),['#...','####','....','....','....']);s=solveSupport(d);assert.equal(s.clusters.length,0,'held by the neighbour');
+ // Ground taken away under column 0 (card 7 uses this): it all drops.
+ assert.equal(solveSupport(d,c=>c!==0).clusters.length,1);
+});
+
+test('landing arithmetic: energy eats rows, the chunk first, then alternating with what it landed on',()=>{
+ const R=CHUNK.rowCost;
+ assert.deepEqual(crushRows(0,[4,4],[4]),{chunk:0,target:0,left:0});
+ assert.deepEqual(crushRows(4*R*2+10,[4,4,4],[]),{chunk:2,target:0,left:10},'on the street only the chunk loses rows');
+ assert.deepEqual(crushRows(4*R*3,[4,4,4],[4,4]),{chunk:2,target:1,left:0},'chunk, stump, chunk');
+ assert.deepEqual(crushRows(3*R,[4,2],[2,2]),{chunk:0,target:1,left:R},'the chunk\'s row costs too much, the stump\'s lighter one still goes');
+ // A short drop loses a floor or two: a 9-floor, 4-wide top dropped one and two floors of the 11x4 drills tower.
+ const ch=588/11,rows=Array(9).fill(4);assert.equal(crushRows(36*ch*CHUNK.impactK,rows,[]).chunk,1);assert.equal(crushRows(36*2*ch*CHUNK.impactK,rows,[]).chunk,2);
+});
+
+test('detach, merge and lose: cells leave as a chunk, come back shifted, and every cell still pays exactly once',()=>{
+ const b=block({value:10}),g=b.grid!;grid(b,['####','....']);g.paid=4;// row 1 broken by the player (paid 4)
+ const {clusters}=solveSupport(b),m=detachCluster(b,clusters[0]);
+ assert.deepEqual({r0:m.r0,c0:m.c0,rows:m.rows,cols:m.cols},{r0:2,c0:0,rows:3,cols:4});assert.equal(maskCells(m),12);assert.equal(g.air,12);
+ assert.equal(cellsLeft(b),4);assert.equal(standing(b),true);assert.equal(down(b),false,'the falling cells still count');
+ assert.deepEqual(hitParts(b).map(p=>p.h),[g.ch],'the hitbox is the stump');
+ // Crush the chunk's bottom row, merge one column east: it rests on the stump, the east column falls off the grid.
+ for(let k=0;k<4;k++)m.hp[k]=0;const r=mergeMask(b,m,1);assert.deepEqual(r,{merged:6,lost:2,row:0},'mask row 1 (its lowest left) rests on the stump at grid row 1');assert.equal(g.air,4);
+ assert.equal(maskOf(b),'####'+'.###'+'.###'+'....'+'....');assert.equal(g.dirty,true);
+ const p=loseCells(b,4+2);assert.equal(g.air,0);assert.equal(g.paid,10);assert.equal(p.points,Math.round(100*10/20)-Math.round(100*4/20));
+ // Taking the rest apart pays the remainder: 100 in all.
+ let total=Math.round(100*4/20)+p.points;for(let i=0;i<20;i++)if(g.hp[i]>0)total+=hitCells(b,[[Math.floor(i/4),i%4,1e6]]).points;assert.equal(total,100);
+});
+
+test('stress: an intact building is never over; a heavy stack on one cell fails; a light one on a bite holds',()=>{
+ for(const [w,h] of [[1,14],[4,14],[3,8],[2,4]]){const b=one(spec(w*CHUNK.colWidth,h*fh));assert.equal(stressCells(b,1).over,0,`${w}x${h} intact`);}
+ const tall=one(spec(4*CHUNK.colWidth,11*fh,{hp:620}));grid(tall,['#...']);const s=stressCells(tall,1/60);
+ assert.ok(s.over>20,'ten floors on one cell');assert.deepEqual(s.cells.map(([r,c])=>[r,c]),[[0,0]],'only the supporting cell takes it');
+ assert.ok(Math.abs(s.cells[0][2]-CHUNK.stressDamage*tall.grid!.max*s.over/60)<1e-6);
+ const half=one(spec(4*CHUNK.colWidth,11*fh,{hp:620}));grid(half,['##..']);assert.ok(stressCells(half,1).over>0,'half the base under eleven floors creaks');
+ const light=one(spec(2*CHUNK.colWidth,4*fh));grid(light,['#.']);assert.equal(stressCells(light,1).over,0,'a light building holds on one cell');
+ // Quake-proof towers carry more.
+ const q=one(spec(4*CHUNK.colWidth,11*fh,{hp:620}));grid(q,['##..']);assert.ok(stressCells(q,1,true).over<stressCells(half,1).over);
+});
+
+// The tall 11x4 tower next to the start on Demolition Drills (building 1).
+const T=1;
+const tower=(h:any)=>{const s=h.state(),b=s.buildings[T],g=s.chunk.buildings.find((x:any)=>x.i===T);return {b,g,ch:b.h/g.rows,cw:b.w/g.cols};};
+const towerMask=(h:any)=>h.state().chunk.buildings.find((x:any)=>x.i===T).mask as string;
+const breakCell=(h:any,r:number,c:number)=>{const {b,ch,cw}=tower(h);h.test().hitCells(T,1e4,'shot',b.x+(c+.5)*cw,b.base-(r+.5)*ch,1);};
+const stepUntil=(h:any,f:()=>boolean,max=600)=>{let i=0;for(;i<max&&!f();i++)h.step();return i;};
+
+test('Demolition Drills: taking out the bottom two floors drops the rest; it loses floors landing and stands again on its footprint',async()=>{
+ const h=await drill('chunk');
+ try{const {g,b}=tower(h),n=g.rows*g.cols,score0=h.state().score;
+  for(let r=0;r<2;r++)for(let c=0;c<g.cols;c++)breakCell(h,r,c);
+  stepUntil(h,()=>h.state().chunk.chunks.length>0,30);let c=h.state().chunk;assert.equal(c.chunks.length,1,'the nine floors above come free as one chunk');
+  assert.deepEqual({cells:c.chunks[0].cells,parent:c.chunks[0].parent},{cells:n-8,parent:T});assert.ok(c.chunks[0].vx>0,'shoved along the blow');
+  assert.match(towerMask(h),/^\.+$/,'nothing left on the grid while it falls');
+  const frames=stepUntil(h,()=>h.state().chunk.chunks.length===0);assert.ok(frames>5&&frames<120,`it falls for a while (${frames} frames)`);
+  const m=towerMask(h),cols=g.cols,rows=m.length/cols,full=(r:number)=>m.slice(r*cols,(r+1)*cols)==='#'.repeat(cols);
+  let k=0;while(k<rows&&full(k))k++;assert.ok(k>=5&&k<=8,`lost a floor or two on landing, stands ${k} floors (${m})`);assert.match(m.slice(k*cols),/^\.*$/,'nothing above it');
+  const s=h.state(),nb=s.buildings[T];assert.equal(nb.x,b.x,'the same footprint');assert.deepEqual(s.chunk.latched,[],'still a building, not destroyed');
+  assert.ok(Math.abs(nb.parts[0].y-(b.base-k*(b.h/g.rows)))<1,'its hitbox is the shorter building');assert.equal(nb.parts.length,1);
+  assert.ok(s.score-score0>0,'the broken and crushed cells paid');
+ }finally{h.release();h.cleanup();}
+});
+
+const stressRun=async()=>{const h=await drill('chunk');
+ try{const {g}=tower(h);for(let c=1;c<g.cols;c++)breakCell(h,0,c);h.step(12);// past the hits' hitstop
+  const m0=towerMask(h);assert.equal(h.state().chunk.chunks.length,0,'one cell still holds it up');assert.equal(h.state().chunk.buildings.find((x:any)=>x.i===T).creak,true,'it creaks');
+  h.step(30);assert.equal(towerMask(h),m0,'it holds a while');assert.equal(h.state().chunk.buildings.find((x:any)=>x.i===T).creak,true);
+  const fell=stepUntil(h,()=>h.state().chunk.chunks.length>0,400);assert.ok(fell<400,'the stack comes down without another hit');
+  stepUntil(h,()=>h.state().chunk.chunks.length===0);return {fell:fell+42,mask:towerMask(h)};}finally{h.release();h.cleanup();}};
+test('Demolition Drills: a tower chewed down to one cell under its full stack creaks, then pancakes on its own',async()=>{
+ const r=await stressRun(),cols=4,rows=r.mask.length/cols;assert.ok(r.fell>40&&r.fell<200,`about a second or two of creaking (${r.fell} frames)`);
+ let k=0;while(k<rows&&r.mask.slice(k*cols,(k+1)*cols)==='####')k++;assert.ok(k>=8&&k<rows-1,`it pancaked a floor or two and stands ${k} floors (${r.mask})`);
+ // Deterministic: the same chewing gives the same collapse.
+ assert.deepEqual(await stressRun(),r);
 });

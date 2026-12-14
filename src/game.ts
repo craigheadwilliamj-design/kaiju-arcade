@@ -1,4 +1,4 @@
-import {MECHA as MK,OPERA,HIVE,BLOOM,WHARF,NEST,HANGER,SYD1,THERMAL,TRAM,BATS,SYD2,SURF,KELP,SHELL,SYD3,SARG,XOCHI,CONEY,CONFIG as C,COMBAT as B,MILITARY as M,MILITARY_FEEL as MF,CAMPAIGN as P,EXPLORE as X,FEEL as F,VEHICLES as VC,MOVE as MV,CITY as Y,FLOORS as FL,RIVER as R,FIRE as FI,RUBBLE as RB,TWISTS as TW,RESPONSE as RS,MAINS as MN,TUNNEL as TN,ELEVATED as EL,WATER as W,SWIM,EBB,BOOM,SEABED as SB3,DEPTH,BLACKOUT as BO,JUNK,BAMBOO,NEON,BOXES,PORTAL,GRIDLOCK,FERRY,ESCALATOR,STRAY,FEEDER,BUNS,PIU_SIK,SF as SFC,RUNAWAY as RN,SF2,FOG as FOGC,CRACK as CK,GAS as GS,BRIDGE as BR,GATE as GT,KAIBAN_BOSS as KB,TLEZCATL_BOSS as TB,BELIAL_BOSS as BB,MYRMEX_BOSS as MB,SARGATHOTH_BOSS as SB,ATOMOTITAN_BOSS as AB,MECHAKAIBAN_BOSS as MKB,EMPIRE as EMP,NYC1,NYC3,PARADE as PD,BULL as BL,STEAM as ST,NYC2,NYC5,VOLCANO as VO,MEX1,MEX2,MEX3,ROCK,SINKHOLE,PICADO,STONE,LEAN,FLAG,TARP,ACID,AZTECA,FLOOD,EIFFEL,PAR1,PAR2,PAR3,GALLERY,IRON,FLYPAST,DRAIN,CANNON,MIRROR,FOUNTAIN,PROJECT,WALKER,LOCK,RESONANCE,TYO1,TYO2,TYO3,BEAMLOCK,FIREWORKS} from './config.ts';
+import {MECHA as MK,OPERA,HIVE,BLOOM,WHARF,NEST,HANGER,SYD1,THERMAL,TRAM,BATS,SYD2,SURF,KELP,SHELL,SYD3,SARG,XOCHI,CONEY,CONFIG as C,COMBAT as B,MILITARY as M,MILITARY_FEEL as MF,CAMPAIGN as P,EXPLORE as X,FEEL as F,VEHICLES as VC,MOVE as MV,CITY as Y,FLOORS as FL,RIVER as R,FIRE as FI,RUBBLE as RB,CHUNK,TWISTS as TW,RESPONSE as RS,MAINS as MN,TUNNEL as TN,ELEVATED as EL,WATER as W,SWIM,EBB,BOOM,SEABED as SB3,DEPTH,BLACKOUT as BO,JUNK,BAMBOO,NEON,BOXES,PORTAL,GRIDLOCK,FERRY,ESCALATOR,STRAY,FEEDER,BUNS,PIU_SIK,SF as SFC,RUNAWAY as RN,SF2,FOG as FOGC,CRACK as CK,GAS as GS,BRIDGE as BR,GATE as GT,KAIBAN_BOSS as KB,TLEZCATL_BOSS as TB,BELIAL_BOSS as BB,MYRMEX_BOSS as MB,SARGATHOTH_BOSS as SB,ATOMOTITAN_BOSS as AB,MECHAKAIBAN_BOSS as MKB,EMPIRE as EMP,NYC1,NYC3,PARADE as PD,BULL as BL,STEAM as ST,NYC2,NYC5,VOLCANO as VO,MEX1,MEX2,MEX3,ROCK,SINKHOLE,PICADO,STONE,LEAN,FLAG,TARP,ACID,AZTECA,FLOOD,EIFFEL,PAR1,PAR2,PAR3,GALLERY,IRON,FLYPAST,DRAIN,CANNON,MIRROR,FOUNTAIN,PROJECT,WALKER,LOCK,RESONANCE,TYO1,TYO2,TYO3,BEAMLOCK,FIREWORKS} from './config.ts';
 import {groundAt,groundUnder,setTerrain,terrainPoints,hasTerrain,profileFrom,submerged,waterAt,waterSpans,bedAt,addMound,moundList,deckAt,pitAt,pitList,addPit,depthAt,setPlatforms,platformFloor,slopeAt} from './terrain.ts';
 import {bandAt,bandSpeed,bandRuns,bandJump,blockedStep,drowning,safeGround,nearestDry,startDrown,tickDrown,slideX} from './water.ts';
 import type {Band,Drown} from './water.ts';
@@ -13,7 +13,7 @@ import type {Ship} from './ship.ts';
 import {fogAt} from './fog.ts';
 import {NEW_YORK_BLOCK_ONE,DRILL_BLOCK,WATER_DRILL,CHUNK_DRILL,CITIES,LEVELS,levelWidth,cityIndexOf} from './levels.ts';
 import type {BlockDef,Mood} from './levels.ts';
-import {createBuildings,damageBuilding,destruction,exitUnlocked,perfectBonus,solid,overlaps,canExitBlock,damageObjective,separateHorizontal,canTopple,toppleSpan,crushDamage,liftable,chunked,partsFromCells,standing,damageChunk,cellsLeft,type DamageShape,type SpreadOpts} from './rules.ts';
+import {createBuildings,damageBuilding,destruction,exitUnlocked,perfectBonus,solid,overlaps,canExitBlock,damageObjective,separateHorizontal,canTopple,toppleSpan,crushDamage,liftable,chunked,partsFromCells,standing,damageChunk,cellsLeft,hitCells,solveSupport,detachCluster,maskCells,crushRows,maskLow,columnTop,mergeMask,loseCells,stressCells,type DamageShape,type SpreadOpts} from './rules.ts';
 import {wearFloor,floorAt,floorHeightOf} from './rules.ts';
 import {createCombat,setGrowth,liftCap,canAct,scale,damageMultiplier,collectCrystal,creditDamage,tickCombat,light,beginHeavy,releaseHeavy,ranged,activateUltimate,activateSuper,cancelCharge,receiveHit,vulnerability,chargeArmor,holdfast,regenHP} from './combat.ts';
 import type {Strike} from './combat.ts';
@@ -1929,9 +1929,11 @@ function heavyLanding(v:Vehicle){const a=v.x,z=v.x+v.w,cx=(a+z)/2;
 // rebuilt for the new height. Without this the old, taller hitbox kept standing in the air over the stump.
 // A chunked building's hitbox is its intact cells (docs/CHUNKED_BUILDINGS.md): rebuild the parts whenever a cell is destroyed.
 // Card 1 only calls it at build time; card 2 calls it after every damageCell that breaks a cell.
-// kaijuDebug.chunk: each chunked building on screen with its cell mask, bottom row first ('#' intact, '.' gone). chunks fills in with card 3.
+// kaijuDebug.chunk: each chunked building on screen with its cell mask, bottom row first ('#' intact, '.' gone).
 // latched: building indices whose down latch has fired (card 2), in order, one entry per firing.
-function chunkDebug(){const vw=viewW();return {latched:[...chunkLatched],buildings:buildings.flatMap((b,i)=>b.grid&&b.x+b.w>=camera&&b.x<=camera+vw?[{i,rows:b.grid.rows,cols:b.grid.cols,mask:Array.from(b.grid.hp,v=>v>0?'#':'.').join('')}]:[]),chunks:[] as unknown[]};}
+// chunks: the falling chunks (card 3), with the cells each carries and its parent's index; creak: the building is overloaded (stress).
+function chunkDebug(){const vw=viewW();return {latched:[...chunkLatched],buildings:buildings.flatMap((b,i)=>b.grid&&b.x+b.w>=camera&&b.x<=camera+vw?[{i,rows:b.grid.rows,cols:b.grid.cols,mask:Array.from(b.grid.hp,v=>v>0?'#':'.').join(''),creak:b.creak>0,air:b.grid.air}]:[]),
+ chunks:fallers.map(v=>({x:v.x,y:v.y,vx:v.vx,vy:v.vy,cells:maskCells(v.cells!.mask),parent:v.cells!.parent}))};}
 function refitCells(b:typeof buildings[number]){if(!chunked(b))return;b.parts=partsFromCells(b);resetParts(b);}
 function refit(b:typeof buildings[number]){if(!b.landmark||!b.parts)return;b.parts=b.shape?shapeParts(b.shape,CITIES[cityIndex].style,b.w,b.h):clipParts(b.parts,b.h);}
 // Shearing: a hard blow to a middle floor breaks the building there and throws everything above it off as one chunk.
@@ -3102,7 +3104,7 @@ function mex2Debug(){const d=domeOf(),st=vehicles.find(o=>o.kind==='stone');
   dome:{dropped:domeDropped,sink:d?.sink??0,lean:d?.lean??0,base:d?.base??0},campo:{woke:campoWoke,t:campoT,launched:campoLaunched},
   stone:st?{x:st.x,y:st.y,w:st.w,vx:st.vx,state:st.state,angle:st.angle}:null,stoneStats:{thrown:stoneThrown,rolled:stoneRolled}};}
 function loadBlock(drill=false){
- block=drill?(drillMap==='water'?WATER_DRILL:drillMap==='chunk'?CHUNK_DRILL:DRILL_BLOCK):LEVELS[cityIndex][blockIndex];drown=null;swimming=false;wetWings=false;charges=[];bubbles=[];depthWarned=false;deepStats.absorbed=deepStats.dropped=deepStats.hits=deepStats.dragged=0;booms=(block.booms??[]).map(([x,kind])=>({x,kind,hits:0,down:false,t:0}));boomStats.hits=boomStats.broken=boomStats.blocked=0;sinkers=[];combat.mercy=0;spans=makeSpans(block);carrierDeck=makeCarrierDeck();setTerrain(block.ground??null,(block.water??[]).map(v=>[...v] as [number,number,number]),carrierDeck?[...spans,carrierDeck]:spans);setNavyUnderDecks(!drill&&!!block.warships);trains=[];wrecked=0;tunnels=new Set();rails=makeRails(block);railTrains=[];railTimer=EL.trainEvery*.4;blazes=new Map();mounded=new Set();exposure=new Map();alert=0;bombQueue=[];bombTimer=0;reinforced=new Set();geysers=[];trainTimer=R.trainEvery*.5;pitted=new WeakSet();worldWidth=levelWidth(block);time=0;actionTime=0;military=createMilitary(drill?selectedTier:block.tier??blockIndex+1,CITIES[cityIndex].difficulty);resetMilitaryFeel();population=createPopulation(Math.random,block.street,block.cars);buildings=createBuildings(block.buildings,{chunked:!!block.chunked});cellTicks=0;chunkLatched=[];for(const b of buildings)if(chunked(b))refitCells(b);camera=0;cameraY=0;cleared=false;particles=[];chunks=[];hitstop=0;echo=false;lastFreeze=-9;setVehicleLook(CITIES[cityIndex].cars,CITIES[cityIndex].taxi);vehicles=[...createParked(block.cars),...createLamps(worldWidth,500).filter(l=>!(block.poles??[]).some(x=>Math.abs(x-l.x)<70)&&!stationBoxes().some(([p,q])=>l.x+l.w>p-70&&l.x<q+70))];
+ block=drill?(drillMap==='water'?WATER_DRILL:drillMap==='chunk'?CHUNK_DRILL:DRILL_BLOCK):LEVELS[cityIndex][blockIndex];drown=null;swimming=false;wetWings=false;charges=[];bubbles=[];depthWarned=false;deepStats.absorbed=deepStats.dropped=deepStats.hits=deepStats.dragged=0;booms=(block.booms??[]).map(([x,kind])=>({x,kind,hits:0,down:false,t:0}));boomStats.hits=boomStats.broken=boomStats.blocked=0;sinkers=[];combat.mercy=0;spans=makeSpans(block);carrierDeck=makeCarrierDeck();setTerrain(block.ground??null,(block.water??[]).map(v=>[...v] as [number,number,number]),carrierDeck?[...spans,carrierDeck]:spans);setNavyUnderDecks(!drill&&!!block.warships);trains=[];wrecked=0;tunnels=new Set();rails=makeRails(block);railTrains=[];railTimer=EL.trainEvery*.4;blazes=new Map();mounded=new Set();exposure=new Map();alert=0;bombQueue=[];bombTimer=0;reinforced=new Set();geysers=[];trainTimer=R.trainEvery*.5;pitted=new WeakSet();worldWidth=levelWidth(block);time=0;actionTime=0;military=createMilitary(drill?selectedTier:block.tier??blockIndex+1,CITIES[cityIndex].difficulty);resetMilitaryFeel();population=createPopulation(Math.random,block.street,block.cars);buildings=createBuildings(block.buildings,{chunked:!!block.chunked});cellTicks=0;chunkLatched=[];for(const b of buildings)if(chunked(b))refitCells(b);camera=0;cameraY=0;cleared=false;particles=[];chunks=[];hitstop=0;echo=false;lastFreeze=-9;setVehicleLook(CITIES[cityIndex].cars,CITIES[cityIndex].taxi);fallers=[];vehicles=[...createParked(block.cars),...createLamps(worldWidth,500).filter(l=>!(block.poles??[]).some(x=>Math.abs(x-l.x)<70)&&!stationBoxes().some(([p,q])=>l.x+l.w>p-70&&l.x<q+70))];
   if(!drill)setupPocket();else pocketRoof=null;
   stations=[];garageDrops=[];rampage=createRampage();rampFlash=0;wires=[];splashes=[];fired=new Set();ultKill=new Set();
   subs=substations(buildings,block.grids);boReset();pjReset();power=gridNow();roofs=createRoofProps(buildings,block.grids);roofOf=new Map(roofs.map(p=>[p.b,p]));gridOfB=new Map(buildings.map(b=>[b,gridOf(b.x+b.w/2,block.grids)]));
@@ -3186,18 +3188,18 @@ function hit(b:typeof buildings[number],damage:number,fromUltimate=false,dir=pla
  if(!r.destroyed&&!tryShear(b,r.damage,at,fromUltimate,dir))floorWear(b,r.damage,at,fromUltimate,dir);
  if(r.destroyed)exploreReward(b,fromUltimate);}
 // The cell route (docs/CHUNKED_BUILDINGS.md card 2): the multiplied damage is spread over the cells by shape. Broken cells pay as they go,
-// and the building's once-only events (shards, plate, Ultimate kill, occupants, STRUCTURE COLLAPSED) wait for the down latch. Nothing
-// falls yet (card 3): a broken cell just leaves a gap. With no impact point the blow lands on the cell nearest the kaiju's middle.
+// and the building's once-only events (shards, plate, Ultimate kill, occupants, STRUCTURE COLLAPSED) wait for the down latch. A broken
+// cell marks the grid dirty, and tickChunked drops whatever lost its support (card 3). With no impact point the blow lands on the cell nearest the kaiju's middle.
 let cellTicks=0,chunkLatched:number[]=[];
 function hitChunked(b:typeof buildings[number],damage:number,fromUltimate:boolean,dir:number,at:{x:number,y:number}|undefined,quiet:boolean,shape:DamageShape,opts:SpreadOpts){
  const h=bodyHeight(),pt=at??{x:Math.max(b.x,Math.min(b.x+b.w,player.x+bodyWidth()/2)),y:Math.max(b.base-b.h,Math.min(b.base,player.y+h/2))};
  const r=damageChunk(b,shape,damage,pt,dir,shape==='fire'&&opts.seed===undefined?{...opts,seed:buildings.indexOf(b)*977+cellTicks++}:opts);if(!r.damage)return;
  award(r.points);heatUp(r.damage*Y.gainPerDamage);creditDamage(combat,r.damage,'player',fromUltimate);
  // Clinging to a part that just broke: hold on to whatever is still there at the same spot, else let go.
- if(r.broken.length&&clingTo===b){const w=bodyWidth();clingPart=solidParts(b).find(p=>player.x+w>=p.x-4&&player.x<=p.x+p.w+4&&player.y+h>p.y+2&&player.y<p.y+p.h)??null;if(!clingPart)clingTo=null;}
+ if(r.broken.length)regrip(b);b.grid!.dir=Math.sign(dir)||1;
  const g=b.grid!;for(const [row,c] of r.broken)burst(b.x+(c+.5)*g.cw,b.base-(row+.5)*g.ch,'#d8cfb2',quiet?3:6);
  if(r.broken.length)spawnDebris(b.x+(r.broken[0][1]+.5)*g.cw,b.base-(r.broken[0][0]+.5)*g.ch,dir,Math.min(8,2+2*r.broken.length));
- if(r.destroyed){chunkLatched.push(buildings.indexOf(b));releaseOccupants(population,buildings.indexOf(b),b.x+b.w/2);if(fromUltimate)ultKill.add(b);else gainPlate(B.plateBuilding);dropShards(b.x+b.w/2,B.buildingShards);}
+ if(r.destroyed)chunkDown(b,fromUltimate);
  if(!quiet||r.destroyed)burst(b.x+b.w/2,groundAt(b.x+b.w/2)-Math.min(b.h,60),'#e8d8ab',r.destroyed?23:7);if(!quiet||r.destroyed)shake=r.destroyed?5:2;
  if(r.destroyed||!quiet||!fromUltimate){action=r.destroyed?'STRUCTURE COLLAPSED':quiet?(isBelial()?'ACID':'FLAME JET'):`IMPACT −${Math.round(r.damage)}`;actionTime=1.2;}
  if(!r.destroyed&&b.hpNow>0&&b.hpNow<=b.hp*(b.iron?IRON.break:B.corrodeBreak)&&(corr.get(b)?.stacks??0)>=B.corrodeMax){corr.delete(b);if(b.iron)ironStats.dissolved++;acidly(()=>hit(b,b.hpNow,fromUltimate,dir,at,false,'whole'));action=b.iron?'IRON GIVES WAY':'DISSOLVED';actionTime=1.4;return;}
@@ -3205,6 +3207,82 @@ function hitChunked(b:typeof buildings[number],damage:number,fromUltimate:boolea
  // Per-hit feedback without the canned deaths (no squash, no topple): a hole only where the blow didn't break a cell.
  impactFeel(b,r.damage,false,fromUltimate,dir,at,!r.broken.length);
  if(r.destroyed){if(!fromUltimate)freeze(F.hitstopCollapse);spawnSlabs(b.x+b.w/2,b.base-b.h*.5,dir,b.color,Math.ceil(Y.slabCount*.4),fromUltimate);exploreReward(b,fromUltimate);}}
+// Clinging to a part that just changed (a cell broke, a cluster dropped away): hold on to whatever is still there at the same spot, else let go.
+function regrip(b:typeof buildings[number]){if(clingTo!==b)return;const w=bodyWidth(),h=bodyHeight();clingPart=solidParts(b).find(p=>player.x+w>=p.x-4&&player.x<=p.x+p.w+4&&player.y+h>p.y+2&&player.y<p.y+p.h)??null;if(!clingPart)clingTo=null;}
+// The down latch's once-per-building events (card 2), however the latch fired: a blow, stress or a landing.
+function chunkDown(b:typeof buildings[number],fromUltimate:boolean){chunkLatched.push(buildings.indexOf(b));releaseOccupants(population,buildings.indexOf(b),b.x+b.w/2);if(fromUltimate)ultKill.add(b);else gainPlate(B.plateBuilding);dropShards(b.x+b.w/2,B.buildingShards);}
+// ---- Gravity on chunked buildings (docs/CHUNKED_BUILDINGS.md card 3) ----
+// Once per frame: overloaded rows creak and lose integrity (stress), every building that lost a cell has its support solved and each free
+// cluster leaves as a chunk (a 'building' vehicle carrying a cell mask, in `fallers`), and the chunks fall. A chunk that lands on its own
+// footprint loses rows to the impact and merges back into the grid; one that lands off it breaks up and crushes what's under it.
+let fallers:Vehicle[]=[];
+// Cells lost to gravity (stress, crush) on a building's grid: paid and credited to whoever last broke it (grid.by), with dust per cell.
+function gravityCells(b:typeof buildings[number],cells:[number,number,number][]){if(!cells.length)return;const g=b.grid!,r=hitCells(b,cells,g.by);
+ award(r.points);if(g.by==='player'&&r.damage){heatUp(r.damage*Y.gainPerDamage);creditDamage(combat,r.damage,'player',false);}
+ for(const [row,c] of r.broken)burst(b.x+(c+.5)*g.cw,b.base-(row+.5)*g.ch,'#d8cfb2',5);if(r.broken.length)regrip(b);if(r.destroyed)fellDown(b);}
+function fellDown(b:typeof buildings[number]){chunkDown(b,false);action='STRUCTURE COLLAPSED';actionTime=1.2;exploreReward(b,false);}
+function lost(b:typeof buildings[number],n:number){const r=loseCells(b,n);award(r.points);if(r.destroyed)fellDown(b);}
+const quakeProof=(b:typeof buildings[number])=>style()==='tyo'&&b.h>=TW.quakeHeight&&!b.damped;
+function tickChunked(dt:number){
+ for(const b of buildings){const g=b.grid;if(!g||b.lifted)continue;const n=cellsLeft(b);if(!n||n===g.hp.length)continue;
+  const s=stressCells(b,dt,quakeProof(b));if(s.over>0){b.creak=Math.max(b.creak,CHUNK.creakSeconds);gravityCells(b,s.cells);}}
+ buildings.forEach((b,i)=>{const g=b.grid;if(!g?.dirty)return;g.dirty=false;for(const cl of solveSupport(b).clusters)dropCluster(b,i,cl);});
+ for(const v of [...fallers])tickFaller(v,dt);}
+function dropCluster(b:typeof buildings[number],i:number,cl:number[]){const g=b.grid!,m=detachCluster(b,cl);
+ const v=liftedBuilding(nextVehicle++,{x:b.x+m.c0*g.cw,w:m.cols*g.cw,h:m.rows*g.ch,color:b.color,label:''});
+ v.y=b.base-(m.r0+m.rows)*g.ch;v.state='flying';v.vx=g.dir*CHUNK.freeShove;v.vy=0;v.spin=0;v.angle=0;v.mass=cl.length;v.cells={parent:i,mask:m,cw:g.cw,ch:g.ch,age:0};
+ fallers.push(v);regrip(b);while(fallers.length>CHUNK.cap)breakUp(fallers[0],false);}
+// Where a chunk's column [x0, x1] whose lowest cell's bottom is at `foot` comes to rest: the highest of the street, the parent's columns
+// under it (their top intact cell) and other buildings' solid roofs, at or below the foot. `on` is the building it rests on, if not the parent.
+function restUnder(b:typeof buildings[number],x0:number,x1:number,foot:number){const g=b.grid!;let y=groundAt((x0+x1)/2),on:typeof buildings[number]|null=null;
+ for(let c=0;c<g.cols;c++){const a=b.x+c*g.cw;if(a+g.cw<=x0||a>=x1)continue;const t=b.base-(columnTop(b,c)+1)*g.ch;if(t>=foot-1&&t<y){y=t;on=null;}}
+ for(const t of buildings)if(t!==b&&solid(t)&&t.x<x1&&t.x+t.w>x0)for(const p of solidParts(t))if(p.x<x1&&p.x+p.w>x0&&p.y>=foot-1&&p.y<y){y=p.y;on=t;}
+ return {y,on};}
+function tickFaller(v:Vehicle,dt:number){const c=v.cells!,b=buildings[c.parent],m=c.mask;c.age+=dt;
+ // Sideways: the shove carries it until a neighbour's wall is in the way.
+ const nx=Math.max(0,Math.min(worldWidth-v.w,v.x+v.vx*dt)),box={x:nx,y:v.y,w:v.w,h:v.h-2};
+ if(buildings.some(t=>t!==b&&solid(t)&&hitsBox(t,box,true)))v.vx=0;else v.x=nx;
+ v.vy+=VC.gravity*dt;const step=v.vy*dt;let dist=Infinity,on:typeof buildings[number]|null=null;
+ for(let k=0;k<m.cols;k++){const lo=maskLow(m,k);if(lo<0)continue;const x0=v.x+k*c.cw+1,foot=v.y+v.h-lo*c.ch,r=restUnder(b,x0,x0+c.cw-2,foot);if(r.y-foot<dist){dist=r.y-foot;on=r.on;}}
+ if(step<dist){v.y+=step;return;}v.y+=Math.max(0,dist);landFaller(v,on);}
+// A chunk lands. E = cells x fall x impactK crushes rows (its own bottom, the parent's top under it, alternately). On its own footprint
+// (overlapping it by half its width, not resting on a neighbour) what survives merges back into the grid, snapped to whole columns.
+// Off it, every cell breaks into rubble, and the crush (cells x landing speed x crushK) lands on whatever is under it.
+function landFaller(v:Vehicle,on:typeof buildings[number]|null){fallers.splice(fallers.indexOf(v),1);
+ const c=v.cells!,b=buildings[c.parent],g=b.grid!,m=c.mask,n=maskCells(m),fall=Math.max(0,v.y+v.h-(b.base-m.r0*g.ch)),speed=v.vy,dir=Math.sign(v.vx)||g.dir;
+ const over=Math.min(v.x+v.w,b.x+b.w)-Math.max(v.x,b.x),foot=v.y+v.h-maskLowest(m)*c.ch;
+ for(let x=v.x+6;x<v.x+v.w;x+=14)burst(x,foot,'#d8cfb2',3);spawnDebris(v.x+v.w/2,foot,dir,Math.min(10,3+n/3));shake=Math.max(shake,Math.min(12,3+n/4));
+ if(!on&&over>=v.w/2){const c0=Math.round((v.x-b.x)/g.cw),own:{j:number,n:number}[]=[],under:{r:number,n:number}[]=[];
+  for(let j=0;j<m.rows;j++){let k=0;for(let q=0;q<m.cols;q++)if(m.hp[j*m.cols+q]>0)k++;if(k)own.push({j,n:k});}
+  const cols=[...Array(m.cols).keys()].map(q=>c0+q).filter(q=>q>=0&&q<g.cols);
+  for(let r=g.rows-1;r>=0;r--){const k=cols.filter(q=>g.hp[r*g.cols+q]>0).length;if(k)under.push({r,n:k});}
+  const k=crushRows(n*fall*CHUNK.impactK,own.map(o=>o.n),under.map(o=>o.n));let crushed=0;
+  for(let q=0;q<k.chunk;q++){const j=own[q].j;for(let x=0;x<m.cols;x++)if(m.hp[j*m.cols+x]>0){m.hp[j*m.cols+x]=0;crushed++;}}
+  const cells:[number,number,number][]=[];for(let q=0;q<k.target;q++){const r=under[q].r;for(const x of cols)if(g.hp[r*g.cols+x]>0)cells.push([r,x,g.hp[r*g.cols+x]]);}
+  gravityCells(b,cells);const res=mergeMask(b,m,c0);lost(b,crushed+res.lost);regrip(b);
+  if(crushed+cells.length){for(let x=v.x+6;x<v.x+v.w;x+=10)burst(x,foot,'#cfc6a8',2+Math.round((crushed+cells.length)/m.cols));spawnSlabs(v.x+v.w/2,foot,dir,b.color,Math.min(6,1+crushed),false,1.2);}
+  action=res.merged?'DROPPED · STILL STANDING':'STRUCTURE COLLAPSED';actionTime=1.4;return;}
+ breakUp(v,true,speed,on);}
+function maskLowest(m:{rows:number,cols:number,hp:Float32Array}){for(let j=0;j<m.rows;j++)for(let k=0;k<m.cols;k++)if(m.hp[j*m.cols+k]>0)return j;return 0;}
+// A chunk breaks into rubble (it landed off its footprint, or the chunk cap broke the oldest up in the air): every cell is lost and paid.
+// Landing, it crushes the buildings, ground units, cars, rival and kaiju under it, and lands heavily (bridges, subways, catacombs).
+function breakUp(v:Vehicle,landed:boolean,speed=0,on:typeof buildings[number]|null=null){const i=fallers.indexOf(v);if(i>=0)fallers.splice(i,1);
+ const c=v.cells!,b=buildings[c.parent],n=maskCells(c.mask),dir=Math.sign(v.vx)||b.grid!.dir,cx=v.x+v.w/2,foot=v.y+v.h;
+ lost(b,n);spawnChunks(cx,v.y+v.h/2,dir,b.color,Math.min(14,4+n),1.6);spawnSlabs(cx,v.y+v.h*.6,dir,b.color,Math.min(8,2+Math.round(n/3)),false,1.6);
+ for(let x=v.x;x<v.x+v.w;x+=12)burst(x,v.y+v.h*.5,'#d8cfb2',2);if(!landed)return;
+ const dmg=n*Math.abs(speed)*CHUNK.crushK,zone={x:v.x,y:v.y,w:v.w,h:v.h+12};
+ for(const t of buildings)if(t!==b&&solid(t)&&(t===on||hitsBox(t,{x:v.x,y:foot-2,w:v.w,h:10},true)))hit(t,dmg,false,dir,{x:Math.max(t.x+4,Math.min(t.x+t.w-4,cx)),y:foot+4},false,'heavy');
+ for(const u of military.units)if(u.hp>0&&!UNITS[u.type].air&&overlaps(zone,u))hitUnit(military,u,dmg,'player',240,Math.sign(u.x+u.w/2-cx)||dir,false,'crush');
+ for(const o of vehicles)if(grounded(o)&&o.state!=='flat'&&overlaps(zone,vehicleBox(o)))flattenVehicle(o,true,false);
+ if(rival&&!rival.dead&&overlaps(zone,rival))strikeRival(dmg,200,dir);
+ {const w=bodyWidth(),h=bodyHeight();if(overlaps(zone,{x:player.x,y:player.y,w,h})&&receiveHit(combat,dmg*CHUNK.crushKaiju,'environment',200,Math.sign(player.x+w/2-cx)||dir)>0){hurtFlash=MF.hurtFlash;hurtRed=true;}}
+ heavyLanding(v);addMound(v.x-4,v.x+v.w+4,Math.max(RB.min,Math.min(RB.max,n*c.ch*RB.heightK/Math.max(1,c.mask.cols))),RB.side);
+ action='CHUNK CRASHED DOWN';actionTime=1.4;}
+// Falling chunks: the parent's facade shifted with the chunk, clipped to the cells it carries (card 6 adds broken edges).
+function drawFallers(){for(const v of fallers){const c=v.cells!,b=buildings[c.parent],m=c.mask,x=v.x-camera;if(x>viewW()+40||x+v.w<-40)continue;
+ const dx=v.x-(b.x+m.c0*c.cw),dy=v.y+v.h-(b.base-m.r0*c.ch);ctx.save();ctx.beginPath();
+ for(let j=0;j<m.rows;j++)for(let k=0;k<m.cols;k++)if(m.hp[j*m.cols+k]>0)ctx.rect(x+k*c.cw-.5,v.y+v.h-(j+1)*c.ch-.5,c.cw+1,c.ch+1);
+ ctx.clip();ctx.translate(dx,dy);drawStructure(b,b.x-camera,b.h);ctx.restore();}}
 function rand(){return Math.random();}
 // Building debris in the city's material: brick, stucco, heavy limestone blocks, glass that glints, steel and glass.
 function spawnDebris(x:number,y:number,dir:number,count:number,spread=1){const mt=CITIES[cityIndex].material;
@@ -5038,9 +5116,10 @@ function update(dt:number){
  // Creaking towers shudder and shed slabs off the facade, then go over.
  for(const b of buildings)if(b.creak>0){b.creak=Math.max(0,b.creak-dt);if(rand()<dt*7)spawnSlabs(b.x+b.w*rand(),b.base-b.h*(.5+rand()*.45),b.tiltDir,b.color,1,b.toppleUlt,.6);
   if(rand()<dt*30&&particles.length<C.particleCap)particles.push({x:b.x+rand()*b.w,y:b.base-b.h*rand(),vx:(rand()-.5)*30,vy:20,life:.6,color:'#cfc6a8',size:2});
-  if(b.creak===0){b.topple=1;b.tilt=leanTilt(b);b.tiltV=F.toppleKick;}}
+  if(b.creak===0&&!b.grid){b.topple=1;b.tilt=leanTilt(b);b.tiltV=F.toppleKick;}}
  for(const b of buildings)if(b.topple===1){b.tiltV+=F.toppleAccel*Math.sin(b.tilt+.2)*dt;b.tilt+=b.tiltV*dt;if(b.tilt>=Math.PI/2){b.tilt=Math.PI/2;b.topple=2;landTopple(b);}}
  for(const b of buildings){if(b.hpNow<=0&&b.collapse>0&&b.collapse<=dt&&!b.topple&&!b.creak)heapRubble(b);b.sway=Math.max(0,b.sway-dt);if(b.res&&b.sway<=0&&!b.damped)b.res=Math.max(0,b.res-RESONANCE.decay*dt);b.collapse=Math.max(0,b.collapse-dt);b.jolt=Math.max(0,b.jolt-dt);if(b.kind==='tiny'&&(!b.role||b.role==='hydrant')&&b.deco!=='bassin'&&b.hpNow>0&&overlaps({x:player.x,y:player.y,w,h},{x:b.x,y:b.base-b.h,w:b.w,h:b.h})){if(Math.abs(kb)>.01){damageBuilding(b,b.hpNow,'impact');releaseOccupants(population,buildings.indexOf(b),b.x+b.w/2);}else hit(b,b.hpNow);}}
+ tickChunked(dt);
  for(const v of vehicles)if(loose(v)&&!(isBateau(v)&&combat.stage<=carries(v))&&overlaps({x:player.x+w*.18,y:player.y,w:w*.64,h},vehicleBox(v)))flattenVehicle(v,Math.abs(kb)<.01);
  echo=true;tickVehicles(dt);echo=false;
  award(tickPopulation(population,dt,{x:player.x,y:player.y,w,h},worldWidth,Math.abs(kb)<.01));
@@ -5184,9 +5263,9 @@ function drawBuilding(b:typeof buildings[number]){
  if(b.deco==='btower'){drawBridgeTower(b);return;}
  // Falling: draw the intact structure rotated about its base corner on the fall side.
  if(b.topple===1){const px=(b.tiltDir>0?b.x+b.w:b.x)-camera;if(px+b.h<-60||px-b.h>viewW()+60)return;ctx.save();ctx.translate(px,b.base);ctx.rotate(b.tiltDir*b.tilt);ctx.translate(-px,-b.base);drawStructure(b,b.x-camera,b.h);ctx.restore();return;}
- const x=b.x-camera+(b.jolt>0?b.joltDir*F.joltPixels*b.jolt/F.joltSeconds:0);if(x>viewW()+40||x+b.w<-40)return;
+ const x=b.x-camera+(b.jolt>0?b.joltDir*F.joltPixels*b.jolt/F.joltSeconds:0)+(b.grid&&b.creak>0?Math.sin(time*70)*2:0);if(x>viewW()+40||x+b.w<-40)return;
  // Creaking: shudder and start to lean the way it will fall.
- if(b.creak>0&&b.topple===0){const lean=.05*(1-Math.min(1,b.creak/Y.creakSeconds)),px=(b.tiltDir>0?b.x+b.w:b.x)-camera,sx=Math.sin(time*70)*2;
+ if(b.creak>0&&b.topple===0&&!b.grid){const lean=.05*(1-Math.min(1,b.creak/Y.creakSeconds)),px=(b.tiltDir>0?b.x+b.w:b.x)-camera,sx=Math.sin(time*70)*2;
   ctx.save();ctx.translate(px,b.base);ctx.rotate(b.tiltDir*(lean+leanTilt(b)));ctx.translate(-px,-b.base);drawStructure(b,x+sx,b.h);ctx.restore();return;}
  if(b.hpNow<=0&&b.collapse<=0&&b.iron&&b.kind!=='tiny'){drawIronWreck(b,x);return;}
  if(b.hpNow<=0&&b.collapse<=0&&CITIES[cityIndex].material.frame&&b.kind!=='tiny'&&!b.role){// Steel-framed towers leave their skeleton standing.
@@ -7322,7 +7401,7 @@ function render(){
  if(mode==='ending'){drawEnding(ctx,endingName);return;}
  if(['title','setup','selection','freeplay-select','gallery','settings','scores','confirm','progress','conquered'].includes(mode)){drawMenuBackdrop(ctx,time);if(mode==='selection')paintPreviews();return;}
  ctx.clearRect(0,0,960,540);rect(0,0,960,540,CITIES[cityIndex].sky);ctx.save();if(display.shake&&(shake>0||Math.abs(kickX)+Math.abs(kickY)>.3))ctx.translate(Math.round(Math.sin(time*63)*shake+kickX),Math.round(Math.cos(time*77)*shake*.5+kickY));
- rect(0,0,960,540,CITIES[cityIndex].sky);ctx.save();ctx.translate(0,C.ground);ctx.scale(zoom,zoom);ctx.translate(0,-C.ground+cameraY);background();drawKaiban();drawProjectSky();drawSubway();drawPits();drawFloodway();drawPitRuins();drawRock();drawSoft();drawBowl();drawSails();drawSinkholes();drawGalleries();drawCableLines();drawSubwayTrains();drawTren();drawBridge();drawCracks();for(const b of buildings)if(b.topple===2)drawFallen(b);for(const b of buildings)if(b.topple!==1)drawBuilding(b);for(const b of buildings)if(b.topple===1)drawBuilding(b);if(showHitboxes)drawHitboxes();drawMounds();drawTarps();drawBamboo();drawBurns();drawMirrors();drawVerdantWater();drawSnares();drawLine();drawDecals();drawPowerLines();drawLanterns();drawFireworks();drawNeon();drawPortal();drawEscalator();drawStray();drawFeed();drawFloats();drawBuns();drawPicados();for(const c of chunks){const cx=c.x-camera;if(cx<-20||cx>viewW()+20)continue;ctx.globalAlpha=Math.min(1,c.life/.5);rect(cx,c.y,c.s,c.s,c.color);rect(cx,c.y+c.s-1,c.s,1,'#26343a');ctx.globalAlpha=1;}drawVehicles(0);drawPopulation();drawMilitary(0);drawSprays();drawTangles();drawCampaignObjective();
+ rect(0,0,960,540,CITIES[cityIndex].sky);ctx.save();ctx.translate(0,C.ground);ctx.scale(zoom,zoom);ctx.translate(0,-C.ground+cameraY);background();drawKaiban();drawProjectSky();drawSubway();drawPits();drawFloodway();drawPitRuins();drawRock();drawSoft();drawBowl();drawSails();drawSinkholes();drawGalleries();drawCableLines();drawSubwayTrains();drawTren();drawBridge();drawCracks();for(const b of buildings)if(b.topple===2)drawFallen(b);for(const b of buildings)if(b.topple!==1)drawBuilding(b);for(const b of buildings)if(b.topple===1)drawBuilding(b);drawFallers();if(showHitboxes)drawHitboxes();drawMounds();drawTarps();drawBamboo();drawBurns();drawMirrors();drawVerdantWater();drawSnares();drawLine();drawDecals();drawPowerLines();drawLanterns();drawFireworks();drawNeon();drawPortal();drawEscalator();drawStray();drawFeed();drawFloats();drawBuns();drawPicados();for(const c of chunks){const cx=c.x-camera;if(cx<-20||cx>viewW()+20)continue;ctx.globalAlpha=Math.min(1,c.life/.5);rect(cx,c.y,c.s,c.s,c.color);rect(cx,c.y+c.s-1,c.s,1,'#26343a');ctx.globalAlpha=1;}drawVehicles(0);drawPopulation();drawMilitary(0);drawSprays();drawTangles();drawCampaignObjective();
  const exitX=worldWidth-65-camera;
  rect(exitX,groundAt(worldWidth-65)-90,5,90,objectiveOpen()?'#c7ee83':'#6a7d75');
  if(objectiveOpen()){poly([[exitX-20,358],[exitX+6,358],[exitX+6,348],[exitX+27,365],[exitX+6,382],[exitX+6,372],[exitX-20,372]],'#c7ee83');text('EXIT',exitX,342,10,'#213d35','center');}

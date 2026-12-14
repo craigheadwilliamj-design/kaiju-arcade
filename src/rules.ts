@@ -42,7 +42,8 @@ export function damageBuilding(b:Building,amount:number,source='player'):{damage
 export function destruction(buildings:Building[]):number {const total=buildings.reduce((n,b)=>n+b.value,0);return total?buildings.reduce((n,b)=>n+(b.grid?b.value*b.grid.paid/b.grid.hp.length:b.rewarded?b.value:0),0)/total:0;}
 export function exitUnlocked(buildings:Building[],threshold=CONFIG.exitThreshold):boolean{return destruction(buildings)>=threshold;}
 export function perfectBonus(buildings:Building[]):number{return destruction(buildings)===1?CONFIG.perfectBonus:0;}
-export function solid(b:Building):boolean{return b.kind!=='tiny'&&(b.hpNow>0||b.creak>0);}
+// A chunked building's creak (stress) never keeps an empty grid solid: its hitbox is its cells.
+export function solid(b:Building):boolean{return b.kind!=='tiny'&&(b.hpNow>0||(!b.grid&&b.creak>0));}
 export function overlaps(a:{x:number,y:number,w:number,h:number},b:{x:number,y:number,w:number,h:number}){return a.x<b.x+b.w&&a.x+a.w>b.x&&a.y<b.y+b.h&&a.y+a.h>b.y;}
 
 export type CrystalObjective={x:number,hp:number,maxHP:number,shattered:boolean};
@@ -77,13 +78,16 @@ export function wearFloor(b:Building,amount:number,height:number):null|'pancake'
 // A chunked building is a grid of cells: rows are floors (bottom row first), columns split each floor side to side. hp holds each
 // cell's integrity (intact while > 0), rows x cols of them, index r*cols+c; max is a fresh cell's integrity; cw and ch are a cell's size.
 // paid: cells the player has destroyed (points and quota); down: the once-per-building destroyed latch (CHUNK.downFrac) has fired.
-export type Grid={rows:number,cols:number,cw:number,ch:number,hp:Float32Array,max:number,paid:number,down:boolean};
+// air: the building's cells currently falling in a free chunk (card 3): not on the grid, not lost yet, so they still count as standing for
+// the latch until they land. dirty: a cell broke since the last support solve. by: who last broke cells ('player' pays, 'impact' doesn't),
+// credited with stress and crush losses. dir: the direction of the last blow (+1 east), which a freed cluster is shoved along.
+export type Grid={rows:number,cols:number,cw:number,ch:number,hp:Float32Array,max:number,paid:number,down:boolean,air:number,dirty:boolean,by:string,dir:number};
 // Which buildings get a grid: not tiny, no utility role. Landmarks (authored parts or a drawn shape) and street props keep the old
 // model until their own card (card 8).
 function gridded(b:BuildingSpec){return b.kind!=='tiny'&&!b.role&&!b.landmark&&!b.parts&&!b.shape&&!b.prop;}
 function makeGrid(b:BuildingSpec):Grid|null{if(!gridded(b))return null;
  const rows=Math.max(1,Math.round(b.h/FLOORS.floorHeight)),cols=Math.max(1,Math.min(CHUNK.maxCols,Math.round(b.w/CHUNK.colWidth))),max=b.hp/(rows*cols)*CHUNK.integrity;
- return {rows,cols,cw:b.w/cols,ch:b.h/rows,hp:new Float32Array(rows*cols).fill(max),max,paid:0,down:false};}
+ return {rows,cols,cw:b.w/cols,ch:b.h/rows,hp:new Float32Array(rows*cols).fill(max),max,paid:0,down:false,air:0,dirty:false,by:'player',dir:1};}
 export function chunked(b:{grid?:Grid}):boolean{return !!b.grid;}
 // World point to the [row, col] of the cell it falls in (edges inclusive), or null when it misses the grid.
 export function cellAt(b:Building,x:number,y:number):[number,number]|null{const g=b.grid;if(!g)return null;
@@ -97,7 +101,7 @@ export function cellsHP(b:Building):number{const g=b.grid;if(!g)return 0;let n=0
 // The caller refits the hitbox (refitCells in src/game.ts) when a cell is destroyed.
 export function damageCell(b:Building,r:number,c:number,amount:number):{destroyed:boolean,damage:number}{
  if(!cellIntact(b,r,c)||amount<=0)return {destroyed:false,damage:0};const g=b.grid!,i=r*g.cols+c,damage=Math.min(g.hp[i],amount);
- g.hp[i]=g.hp[i]-damage<=1e-6?0:g.hp[i]-damage;b.hpNow=cellsHP(b);return {destroyed:g.hp[i]===0,damage};}
+ g.hp[i]=g.hp[i]-damage<=1e-6?0:g.hp[i]-damage;b.hpNow=cellsHP(b);if(g.hp[i]===0)g.dirty=true;return {destroyed:g.hp[i]===0,damage};}
 // The hitbox from the intact cells: one part per vertical run of intact cells per column, and neighbouring columns with the same run
 // merged into one part. An intact grid gives exactly one part covering the footprint (the same box as an unparted building).
 export function partsFromCells(b:{w:number,h:number,grid?:Grid}):Part[]{const g=b.grid;if(!g)return [];
@@ -111,11 +115,12 @@ export function partsFromCells(b:{w:number,h:number,grid?:Grid}):Part[]{const g=
  return out.sort((p,q)=>p.x-q.x||(p.base??0)-(q.base??0));}
 
 // ---- Predicates: ask these instead of reading hpNow / topple / lifted / rewarded directly ----
-// Still there: not destroyed, not falling or fallen, not picked up. A chunked building also needs intact cells (anchored cells once
-// gravity lands in card 3). Until card 2 routes damage to cells, chunked buildings still lose the old HP pool, so the old test applies too.
-export function standing(b:Building):boolean{return b.hpNow>0&&!b.topple&&!b.lifted&&(!b.grid||cellsLeft(b)>0);}
+// Still there: not destroyed, not falling or fallen, not picked up. Chunked (card 3): every cell left on the grid is anchored once support
+// is solved (free clusters leave as chunks), so it stands while any are.
+export function standing(b:Building):boolean{return b.grid?!b.lifted&&cellsLeft(b)>0:b.hpNow>0&&!b.topple&&!b.lifted;}
 // Past the destroyed latch: paid out and counted for the quota. A chunked building latches when under CHUNK.downFrac of its cells stand.
-export function down(b:Building):boolean{return b.grid?b.grid.down||b.hpNow<=0:b.rewarded||b.hpNow<=0;}
+// A chunked building whose cells are all in the air isn't down yet: they may land on the footprint and stand again.
+export function down(b:Building):boolean{return b.grid?b.grid.down||cellsLeft(b)+b.grid.air===0:b.rewarded||b.hpNow<=0;}
 // Roof height above the building's foot over street column x (its tallest solid part there), or 0 if the column misses it.
 export function heightAt(b:Building,x:number):number{const t=topAt(b,x,true);return t===null?0:b.base-t;}
 
@@ -169,12 +174,81 @@ export function spreadDamage(b:Building,shape:DamageShape,damage:number,at:{x:nu
 // when the player did it.
 export function hitCells(b:Building,cells:Cell[],source='player'):{damage:number,points:number,destroyed:boolean,broken:[number,number][]}{
  const g=b.grid;if(!g||(source!=='player'&&source!=='impact'))return {damage:0,points:0,destroyed:false,broken:[]};
- let damage=0;const broken:[number,number][]=[];for(const [r,c,n] of cells){const x=damageCell(b,r,c,n);damage+=x.damage;if(x.destroyed)broken.push([r,c]);}
+ let damage=0;const broken:[number,number][]=[];if(cells.length)g.by=source;for(const [r,c,n] of cells){const x=damageCell(b,r,c,n);damage+=x.damage;if(x.destroyed)broken.push([r,c]);}
  let points=0;if(broken.length){const n=g.hp.length,pay=(k:number)=>Math.round(b.value*10*k/n);
   if(source==='player'){points=pay(g.paid+broken.length)-pay(g.paid);g.paid+=broken.length;}
   b.holes=b.holes.filter(o=>!broken.some(([r,c])=>o.x>=c*g.cw&&o.x<(c+1)*g.cw&&o.y>=r*g.ch&&o.y<(r+1)*g.ch));
   b.parts=partsFromCells(b);resetParts(b);}
- const destroyed=!g.down&&cellsLeft(b)<CHUNK.downFrac*g.hp.length;if(destroyed){g.down=true;if(source==='player')b.rewarded=true;}
- return {damage,points,destroyed,broken};}
+ return {damage,points,destroyed:latch(b,source),broken};}
+// The down latch: true on the one call that finds the building under CHUNK.downFrac of its cells standing (on the grid or still falling
+// in a chunk that may land on its footprint). Fires once; sets `rewarded` when the player did it.
+export function latch(b:Building,source='player'):boolean{const g=b.grid;if(!g||g.down||cellsLeft(b)+g.air>=CHUNK.downFrac*g.hp.length)return false;
+ g.down=true;if(source==='player')b.rewarded=true;return true;}
 export function damageChunk(b:Building,shape:DamageShape,damage:number,at:{x:number,y:number},dir:number,opts:SpreadOpts={},source='player'){
  return hitCells(b,spreadDamage(b,shape,damage,at,dir,opts),source);}
+
+// ---- Gravity (card 3) ----
+// Support: flood fill (four directions) from the bottom-row cells that have ground under them (`ground(col)`, default: all of them; card 7
+// takes the ground away over pits). anchored[i] is 1 for a cell held up; clusters are the intact cells that aren't, split by connectivity,
+// each a list of cell indices in ascending order. Pure.
+export function solveSupport(b:{grid?:Grid},ground:(c:number)=>boolean=()=>true):{anchored:Uint8Array,clusters:number[][]}{
+ const g=b.grid;if(!g)return {anchored:new Uint8Array(0),clusters:[]};const {rows,cols,hp}=g,n=rows*cols,anchored=new Uint8Array(n),seen=new Uint8Array(n);
+ const fill=(start:number[],mark:Uint8Array)=>{const out:number[]=[],stack=[...start];for(const i of start)mark[i]=1;
+  while(stack.length){const i=stack.pop()!;out.push(i);const r=Math.floor(i/cols),c=i%cols;
+   for(const j of [r>0?i-cols:-1,r<rows-1?i+cols:-1,c>0?i-1:-1,c<cols-1?i+1:-1])if(j>=0&&!mark[j]&&hp[j]>0){mark[j]=1;stack.push(j);}}
+  return out.sort((p,q)=>p-q);};
+ const roots:number[]=[];for(let c=0;c<cols;c++)if(hp[c]>0&&ground(c))roots.push(c);
+ if(roots.length)for(const i of fill(roots,anchored))seen[i]=1;
+ const clusters:number[][]=[];for(let i=0;i<n;i++)if(hp[i]>0&&!seen[i])clusters.push(fill([i],seen));
+ return {anchored,clusters};}
+// A free cluster as a chunk: its bounding box in grid coordinates (r0, c0 = the box's bottom-left cell; rows, cols) and the cells' integrity,
+// bottom row first like a grid (0 where the box holds no cell of the cluster).
+export type CellMask={r0:number,c0:number,rows:number,cols:number,hp:Float32Array};
+// Lift a cluster off the grid: its cells leave (not destroyed, nothing paid) and count as `air` until they land. Refits the hitbox.
+export function detachCluster(b:Building,cluster:number[]):CellMask{const g=b.grid!;
+ let r0=Infinity,r1=-1,c0=Infinity,c1=-1;for(const i of cluster){const r=Math.floor(i/g.cols),c=i%g.cols;r0=Math.min(r0,r);r1=Math.max(r1,r);c0=Math.min(c0,c);c1=Math.max(c1,c);}
+ const rows=r1-r0+1,cols=c1-c0+1,hp=new Float32Array(rows*cols);
+ for(const i of cluster){const r=Math.floor(i/g.cols),c=i%g.cols;hp[(r-r0)*cols+(c-c0)]=g.hp[i];g.hp[i]=0;}
+ g.air+=cluster.length;b.hpNow=cellsHP(b);b.parts=partsFromCells(b);resetParts(b);return {r0,c0,rows,cols,hp};}
+export function maskCells(m:{hp:Float32Array}):number{let n=0;for(let i=0;i<m.hp.length;i++)if(m.hp[i]>0)n++;return n;}
+// Landing arithmetic: energy E eats rows, alternating the chunk's bottom row and the top row of what it landed on, starting with the chunk.
+// `chunk` and `target` are the rows' cell counts in the order they would be crushed (chunk bottom up, target top down; empty rows are left
+// out by the caller). Each row costs CHUNK.rowCost x its cells; a row is only crushed when the energy left covers it, and when one side
+// can't be paid for (or has no rows left) the other keeps going until neither can. Returns how many rows each side lost and the energy left.
+export function crushRows(E:number,chunk:number[],target:number[]):{chunk:number,target:number,left:number}{
+ let a=0,t=0,turn=0;const cost=(n:number)=>n*CHUNK.rowCost;
+ for(;;){const ca=a<chunk.length?cost(chunk[a]):Infinity,ct=t<target.length?cost(target[t]):Infinity;
+  const pick=turn===0?(ca<=E?0:ct<=E?1:-1):(ct<=E?1:ca<=E?0:-1);if(pick<0)break;
+  if(pick===0){E-=ca;a++;}else{E-=ct;t++;}turn=1-pick;}
+ return {chunk:a,target:t,left:E};}
+// Lowest row of the mask holding a cell in mask column k, or -1.
+export function maskLow(m:CellMask,k:number):number{for(let j=0;j<m.rows;j++)if(m.hp[j*m.cols+k]>0)return j;return -1;}
+// Top intact grid row in column c, or -1.
+export function columnTop(b:{grid?:Grid},c:number):number{const g=b.grid!;for(let r=g.rows-1;r>=0;r--)if(g.hp[r*g.cols+c]>0)return r;return -1;}
+// Put a landed mask back into the grid with its bottom-left box cell at grid column `c0`, resting on what is under it: each mask column sits
+// on the top intact cell of its grid column (or the street), and the whole mask drops until its lowest-resting column touches. Cells that
+// would fall outside the grid are lost. Returns the cells merged and lost; air drops by both. Refits; marks the grid dirty to re-solve.
+export function mergeMask(b:Building,m:CellMask,c0:number):{merged:number,lost:number,row:number}{const g=b.grid!;let row=-Infinity;
+ for(let k=0;k<m.cols;k++){const c=c0+k,lo=maskLow(m,k);if(lo<0||c<0||c>=g.cols)continue;row=Math.max(row,columnTop(b,c)+1-lo);}if(row===-Infinity)row=0;
+ let merged=0,lost=0;
+ for(let j=0;j<m.rows;j++)for(let k=0;k<m.cols;k++){const v=m.hp[j*m.cols+k];if(!(v>0))continue;const r=row+j,c=c0+k;
+  if(r<0||r>=g.rows||c<0||c>=g.cols||g.hp[r*g.cols+c]>0){lost++;continue;}g.hp[r*g.cols+c]=v;merged++;}
+ g.air-=merged+lost;g.dirty=true;b.hpNow=cellsHP(b);b.parts=partsFromCells(b);resetParts(b);return {merged,lost,row};}
+// Cells of a chunk lost in the air or on landing (crushed, or broken into rubble off the footprint): they leave `air` and pay like broken
+// cells, credited to whoever last broke the building (grid.by). `destroyed` is the down latch.
+export function loseCells(b:Building,n:number):{points:number,destroyed:boolean}{const g=b.grid;if(!g||n<=0)return {points:0,destroyed:false};
+ g.air=Math.max(0,g.air-n);let points=0;if(g.by==='player'){const N=g.hp.length,pay=(k:number)=>Math.round(b.value*10*k/N);points=pay(g.paid+n)-pay(g.paid);g.paid+=n;}
+ return {points,destroyed:latch(b,g.by)};}
+// Stress: for every row of each anchored component, load = the component's cells above the row and support = its cells in the row. A row
+// carries up to max(stressRatio, its intact load per cell x stressMargin) (x quakeStress on a quake-proof tower), so an intact building is
+// never over and a heavy one tolerates the load it was built for with some margin. Over the limit, each supporting cell takes
+// stressDamage x a fresh cell's integrity x (load/support - limit) per second. Returns the damage for this step and the worst overload.
+export function stressCells(b:{grid?:Grid},dt:number,quake=false):{cells:[number,number,number][],over:number}{
+ const g=b.grid;if(!g)return {cells:[],over:0};const {rows,cols,hp}=g,{anchored}=solveSupport(b),seen=new Uint8Array(rows*cols),out:[number,number,number][]=[];let over=0;
+ for(let s=0;s<rows*cols;s++){if(!anchored[s]||seen[s])continue;
+  const comp:number[]=[],stack=[s];seen[s]=1;while(stack.length){const i=stack.pop()!;comp.push(i);const r=Math.floor(i/cols),c=i%cols;
+   for(const j of [r>0?i-cols:-1,r<rows-1?i+cols:-1,c>0?i-1:-1,c<cols-1?i+1:-1])if(j>=0&&!seen[j]&&hp[j]>0){seen[j]=1;stack.push(j);}}
+  const per=new Array(rows).fill(0);for(const i of comp)per[Math.floor(i/cols)]++;
+  let above=0;for(let r=rows-1;r>=0;r--){const support=per[r];if(support&&above){const limit=Math.max(CHUNK.stressRatio,(rows-1-r)*CHUNK.stressMargin)*(quake?CHUNK.quakeStress:1),x=above/support-limit;
+    if(x>0){over=Math.max(over,x);for(const i of comp)if(Math.floor(i/cols)===r)out.push([r,i%cols,CHUNK.stressDamage*g.max*x*dt]);}}above+=support;}}
+ return {cells:out,over};}

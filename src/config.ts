@@ -397,17 +397,26 @@ export const CHUNK = {
  // Slams lose this share per column away from the blow and per row up. A thrown object's splash is splash x its mass (a car is 1), up
  // to thrownMassMax. A blast with no radius of its own reaches blastCells cells, falling off to nothing at the edge.
  slamFalloff:.6,thrownMassMax:3,blastCells:1.5,
- // Sideways speed (px/s) a freed cluster leaves with: freeShove x the blow's direction, cutShove along a beam that cut it free.
- freeShove:60,cutShove:140,
- // Landing energy (cells x fall distance x impactK) and the per-cell price of crushing a row on landing.
- impactK:1,rowCost:40,
- // Stress: load/support above which a row's supporting cells creak and fail, and how fast (damage per second per unit over the ratio).
- stressRatio:6,stressDamage:8,
+ // Sideways speed (px/s) a freed cluster leaves with: freeShove x the blow's direction, cutShove along a beam that cut it free. freeShove
+ // is low enough that a top dropped two floors drifts under half a column and lands back on its own footprint (card 3 tuning; was 60).
+ freeShove:30,cutShove:140,
+ // Landing energy (cells x fall distance in px x impactK) and the per-cell price of crushing a row on landing. Rows lost come to about
+ // chunk rows x fall px x impactK / rowCost: a 9-floor top dropped two floors (~107px) loses two, dropped one loses one.
+ impactK:.1,rowCost:40,
+ // Stress (card 3): a row carries load/support (cells above per supporting cell, in its anchored component) up to
+ // max(stressRatio, its intact load per cell x stressMargin), so an intact building is never over and a tall one holds a bite or two.
+ // Over the limit, each supporting cell loses stressDamage x a fresh cell's integrity per second per unit over: a 4-wide tower chewed to
+ // one cell under ten floors (25 over) fails in about 1.5s; a 4-floor block on one of two cells (just at the limit) holds.
+ // quakeStress: Tokyo's quake-proof towers multiply the limit by this.
+ stressRatio:6,stressMargin:1.5,stressDamage:.025,quakeStress:1.6,
+ // A creaking (overloaded) building shudders for at least this long after the overload starts (it keeps creaking while it stays over).
+ creakSeconds:.5,
  // Lean drawn for an off-centre load, in degrees per unit of offset, up to leanMax degrees.
  leanPerOffset:.4,leanMax:6,
  // Landing crush damage = mass x fall speed x crushK; the most free chunks alive at once; the down latch: under downFrac of a building's
  // cells still standing on its footprint, it counts as destroyed.
- crushK:.5,cap:24,downFrac:.25,
+ // (mass in cells, speed in px/s: a 36-cell top hitting a roof at 400px/s deals ~290). The kaiju caught under one takes crushKaiju of that.
+ crushK:.02,crushKaiju:.3,cap:24,downFrac:.25,
  // Fission Beam cut depth in cells per building, tap to full charge.
  beamCut:[1,4] as [number,number],
 };
