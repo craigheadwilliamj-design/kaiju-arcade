@@ -288,9 +288,8 @@ also keeps him clearly his own monster rather than a blue-beam lookalike. No oth
   forward lean), so the whole strip loops with no `loop` range. v1 (24 frames from the base, seed 3, "fast sprint: body pitched far
   forward...") changed gait mid-strip (the far leg light in frames 6-11, a dark blob in 12-17), so no loop range inside it read as one
   run. Seeds 3 and 11 were rolled on the frame-8 key; 3 was picked. PixelLab kept the eye, so no eye fix. Not bottom-aligned.
-- **Dash (approved):** `dash`, 24 frames at 24 fps (seed 7, `--last` the base): drops into a near-horizontal bull-rush and comes back up.
-  Played once through on a double-tap dash, then `run`, as on Stage 2. Eye: `fix_eye.py --radius 45 --offset 15:43,45` (frame 15
-  tracked onto the body).
+- **Dash: cut.** The 24-frame bull-rush (seed 7) dropped him near-horizontal and could not blend into the run, so Stage 3 has no
+  dash strip (Stage 2's is left out of the spread, too): a double-tap goes straight into the run. The speed burst is unchanged.
 - **Jump (approved):** rise 9 @24 (seed 5 from the base: three-frame crouch, launch, legs tucked, tail swinging down); air 4 @8 (seed 3,
   a hang loop on the rise's last frame, `--last` itself, "hold the tucked pose"); land 7 @24 (seed 5, that pose to the base, frames 1-2
   cut as repeats of the peak). All bottom-aligned *before* the eye fix: the raised peak sat 90px up the frame, out of `fix_eye.py`'s

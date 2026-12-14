@@ -8,9 +8,9 @@ test('Stage 3 form registers its own idle (8 @8) and walk (24 @20) on the 142px 
   assert.match(s3.anims[a]?.src??'',new RegExp(`atomotitan-s3-${a}`),a);assert.equal(animDuration('Atomotitan',a,3),f/fps,a);
   assert.equal(s3.anims[a].scale,142/256,a);assert.equal(s3.anims[a].anchor,57+128*142/256,a);}
 });
-test('Stage 3 form registers its own run (16 @24) and dash (24 @24) and jump (rise 9 @24, air 4 @8, land 7 @24)',()=>{
+test('Stage 3 form registers its own run (16 @24) and jump (rise 9 @24, air 4 @8, land 7 @24)',()=>{
  const s3=SPRITES.Atomotitan.stages![3];
- for(const [a,file,f,fps] of [['run','run',16,24],['dash','dash',24,24],['jumpRise','jump-rise',9,24],['jumpAir','jump-air',4,8],['jumpLand','jump-land',7,24]] as [string,string,number,number][]){
+ for(const [a,file,f,fps] of [['run','run',16,24],['jumpRise','jump-rise',9,24],['jumpAir','jump-air',4,8],['jumpLand','jump-land',7,24]] as [string,string,number,number][]){
   assert.match(s3.anims[a]?.src??'',new RegExp(`atomotitan-s3-${file}\\.png`),a);assert.equal(animDuration('Atomotitan',a,3),f/fps,a);
   assert.equal(s3.anims[a].anchor,57+128*142/256,a);}
 });
@@ -71,4 +71,7 @@ test('Stage 3 plays Stage 2 strips (not Stage 1) for every move it has not drawn
  const s2=SPRITES.Atomotitan.stages![2],s3=SPRITES.Atomotitan.stages![3];
  for(const a of Object.keys(s2.anims))if(!OWN.includes(a))assert.equal(s3.anims[a],s2.anims[a],a);
  assert.ok(s3.borrow);
+});
+test('Stage 3 has no dash: a double-tap goes straight into the run',()=>{
+ assert.equal(SPRITES.Atomotitan.stages![3].anims.dash,undefined);assert.ok(SPRITES.Atomotitan.stages![2].anims.dash,'Stage 2 keeps its dash');assert.equal(SPRITES.Atomotitan.anims.dash,undefined,'borrow finds no Stage 1 dash either');
 });
