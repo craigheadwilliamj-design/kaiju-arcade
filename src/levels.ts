@@ -124,7 +124,11 @@ export const CITIES:City[]=[
 // mains). `bull` x of the Charging Bull, a heavy bronze prop (src/config.ts BULL: grabbable by a strong kaiju, thrown short and hard, immune to
 // street damage, destructible only by deliberate force; the street round it is cleared into a plaza). Target art `fort` is Castle Clinton, `exchange` the NYSE command post. `spawn` x the kaiju starts at (like `start` but
 // without making the level a there-and-back with a west exit): The Battery starts in the harbour, over a `bands` water span with a seabed `ground` profile.
-export type BlockDef={name:string,screens:number,kind:'district'|'stronghold'|'boss',startStage?:1|2|3,cap?:1|2|3,capLift?:2|3,tier?:number,secret?:boolean,buildings:BuildingSpec[],street:number[],cars:number[],start?:number,grids?:[number,number][],poles?:number[],ground?:[number,number][],water?:[number,number,number][],bridge?:{x0:number,x1:number,spans:number,rise?:number,more?:[number,number,number][]},subway?:[number,number][],elevated?:[number,number],bands?:boolean,tunnel?:'deep',boats?:number[],wind?:1|-1,
+export type BlockDef={name:string,screens:number,kind:'district'|'stronghold'|'boss',
+ // Chunked buildings (docs/CHUNKED_BUILDINGS.md): the block's buildings are grids of cells held up by gravity instead of HP bars.
+ // Opt-in while the rework lands; until the city cutover (card 9) only CHUNK_DRILL sets it.
+ chunked?:boolean,
+ startStage?:1|2|3,cap?:1|2|3,capLift?:2|3,tier?:number,secret?:boolean,buildings:BuildingSpec[],street:number[],cars:number[],start?:number,grids?:[number,number][],poles?:number[],ground?:[number,number][],water?:[number,number,number][],bridge?:{x0:number,x1:number,spans:number,rise?:number,more?:[number,number,number][]},subway?:[number,number][],elevated?:[number,number],bands?:boolean,tunnel?:'deep',boats?:number[],wind?:1|-1,
  target?:{x:number,label:string,art:'clock'|'command'|'pyramid'|'cutter'|'fort'|'exchange'|'arena'|'terminal'|'palace'|'campo'|'mairie'|'nave'|'invalides'|'signal'|'townhall'|'fleetbase'|'kidotai'|'tocho'|'ichigaya',scale?:number,launch?:boolean,iron?:boolean},pocket?:{x0:number,x1:number,hp:number},garage?:[number,number][],police?:boolean,air?:number[],swat?:number[],
  guard?:boolean,lanterns?:[number,number,number][],crystal?:number,streetcars?:number[],cablecars?:number[],trolleys?:number[],firetrucks?:number[],pier?:{x0:number,x1:number},
  // Phase 4 (SF Act 2), all opt-in. See the notes below.
@@ -407,6 +411,8 @@ function powered(b:BlockDef,grids:[number,number][],poles:number[]):BlockDef{ret
 // The original packed wall-to-wall Lower Manhattan stays as the Combat Drills map.
 // Drills also carry a short subway line at the far east end, to practise cave-ins, trains and (at Stage 3) snatching a train.
 export const DRILL_BLOCK:BlockDef={...district('nyc','Combat Drills',4,[[400,'s'],[483,'l'],[637,'s'],[724,'s'],[807,'h'],[944,'x'],[1059,'n'],[1128,'m'],[1248,'n'],[1316,'h'],[1454,'l'],[1608,'m'],[1727,'s'],[1810,'m'],[1926,'h'],[2061,'l'],[2219,'m'],[2335,'x'],[2446,'m'],[2562,'h'],[2699,'h'],[2835,'n'],[2907,'l'],[3061,'s'],[3149,'m'],[3268,'h'],[3405,'l'],[3560,'m'],[3675,'s']],[175,375,520,805,1005,1185,1425,1605,1715,1920,2160,2330,2570,2815,3130,3390,3630],[230,710,1005,1195,1580,1910,2160,2370,2550,2830,3120,3380,3650]),subway:[[sc(2600),sc(3840)]]};
+// Demolition drills: Combat Drills with chunked buildings, the sandbox for the destruction rework (docs/CHUNKED_BUILDINGS.md).
+export const CHUNK_DRILL:BlockDef={...DRILL_BLOCK,name:'Demolition Drills',chunked:true};
 // Water drills: a stepped lake (12, 34, 56, 90 and 150px deep) east of an open street with a deep subway line, so every depth band
 // shows up at every stage, plus two police boats. World units; the lake runs from WATER_LAKE[0] to WATER_LAKE[1], surface 6px below
 // the street. Steps: Stage 1 is shallow / wading / over its head at 12 / 34 / 56; Stage 2 at 12 / 34-56 / 90; Stage 3 at 12-34 / 56-90 / 150.

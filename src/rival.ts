@@ -3,7 +3,7 @@
 import {groundAt} from './terrain.ts';
 import {CAMPAIGN as P,CONFIG as C,KAIBAN_BOSS as KB,TLEZCATL_BOSS as TB,BELIAL_BOSS as BB,MYRMEX_BOSS as MB,SARGATHOTH_BOSS as SB,ATOMOTITAN_BOSS as AB,MECHAKAIBAN_BOSS as MKB,EMPIRE as EM} from './config.ts';
 import {partHit,solidParts,circleHits} from './hitbox.ts';
-import {overlaps,solid,damageBuilding} from './rules.ts';import type {Building} from './rules.ts';
+import {overlaps,solid,damageBuilding,standing} from './rules.ts';import type {Building} from './rules.ts';
 import {segmentHits} from './military.ts';import type {Rect} from './military.ts';
 export type Rival=Rect&{hp:number,maxHP:number,dead:boolean,face:number,turn:number,cooldown:number,windup:number,attack:'melee'|'ranged'|'shotgun'|'stampede'|'jet'|'lob'|'dive'|'erupt'|'vomit'|'pounce'|'back'|'deluge'|'submerge'|'sting'|'bomb'|'hop'|'swarm'|'line'|'undertow'|'verdant'|'combo'|'stomp'|'butt'|'beam'|'rave',stagger:number,kb:number,shots:{x:number,y:number,vx:number,life:number}[],
  // The Golden Gate finale (src/game.ts): `dormant` = waiting in the fog, untouchable; `hidden` = vanished into the fog (untargetable);
@@ -391,7 +391,7 @@ const standOn=(p:MPost,r:Rival,pcx:number)=>p.x1-p.x0<=r.w?(p.x0+p.x1)/2-r.w/2:c
 export function myrmexPosts(r:Rival,buildings:Building[],env:RivalEnv):MPost[]{void r;
  if(env.perches?.length)return env.perches.map(p=>({x0:p.x0,x1:p.x1,y:p.y}));
  const out:MPost[]=[];
- for(const b of buildings){if(!solid(b)||b.hpNow<=0||b.topple||b.lifted)continue;const ps=solidParts(b);if(!ps.length)continue;
+ for(const b of buildings){if(!solid(b)||!standing(b))continue;const ps=solidParts(b);if(!ps.length)continue;
   const top=ps.reduce((m,p)=>p.y<m.y?p:m),rise=groundAt(top.x+top.w/2)-top.y;
   if(rise>=MB.roofMin&&rise<=MB.roofMax&&top.w>=MB.roofWidth)out.push({x0:top.x,x1:top.x+top.w,y:top.y,b});}
  return out;}
@@ -440,7 +440,7 @@ function tickMyrmex(r:Rival,dt:number,player:Rect,worldWidth:number,buildings:Bu
  tickVenom(r,dt,player,worldWidth,buildings,hits);
  if(r.flight){tickFlight(r,dt,player,hits);return;}
  // A roof that goes from under him (down, toppling, lifted, or shorter than it was) sends him up to another post at once.
- const rb=r.roost;if(r.perch&&rb&&(!solid(rb)||rb.hpNow<=0||rb.topple||rb.lifted||Math.abs(Math.min(...solidParts(rb).map(p=>p.y))-r.perch.y)>2)){r.windup=0;flyTo(r,pickPost(r,player,worldWidth,buildings,env),'rise',pcx);return;}
+ const rb=r.roost;if(r.perch&&rb&&(!solid(rb)||!standing(rb)||Math.abs(Math.min(...solidParts(rb).map(p=>p.y))-r.perch.y)>2)){r.windup=0;flyTo(r,pickPost(r,player,worldWidth,buildings,env),'rise',pcx);return;}
  // In the air he glides down slowly and wing-beats back up to hoverHeight when he gets as low as hoverMin.
  const pr=r.perch;if(pr?.air){const fl=hoverFloor(env,r.x+r.w/2),top=fl-MB.hoverHeight;
   if((r.beat??0)>0){r.beat=Math.max(0,r.beat!-dt);pr.y=Math.max(top,pr.y-(MB.hoverHeight-MB.hoverMin)/MB.beatTime*dt);}

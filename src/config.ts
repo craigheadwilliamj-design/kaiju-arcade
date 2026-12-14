@@ -384,6 +384,31 @@ export const FLOORS = {
  shearDamage:140,shearMinFloors:4,shearSpeed:150,shearLift:140,shearSpin:1.4,shearImpact:16,shearPoints:.5,shearHeat:12,
 };
 
+// Chunked buildings (docs/CHUNKED_BUILDINGS.md, opt-in per level with BlockDef `chunked`). A chunked building is a grid of cells,
+// rows are floors (FLOORS.floorHeight tall, the same count as the floor stack) and columns split each floor side to side. Card 1 only
+// builds the grid and the hitbox from it; damage, gravity, tipping and the beam cut arrive in later cards and read these knobs.
+export const CHUNK = {
+ // Cell size: columns = clamp(round(w / colWidth), 1, maxCols), so cells come out roughly square. A slim tower is 1-2 columns, a wide block 3-4.
+ colWidth:FLOORS.floorHeight,maxCols:4,
+ // A cell's integrity is integrity x its share of the building's HP (b.hp / cell count): removing every cell costs about the old HP pool.
+ integrity:1,
+ // Melee splash: this share of a hit's damage reaches the struck cell's four neighbours. Slams and stomps damage the bottom slamRows rows.
+ splash:.3,slamRows:2,
+ // Sideways speed (px/s) a freed cluster leaves with: freeShove x the blow's direction, cutShove along a beam that cut it free.
+ freeShove:60,cutShove:140,
+ // Landing energy (cells x fall distance x impactK) and the per-cell price of crushing a row on landing.
+ impactK:1,rowCost:40,
+ // Stress: load/support above which a row's supporting cells creak and fail, and how fast (damage per second per unit over the ratio).
+ stressRatio:6,stressDamage:8,
+ // Lean drawn for an off-centre load, in degrees per unit of offset, up to leanMax degrees.
+ leanPerOffset:.4,leanMax:6,
+ // Landing crush damage = mass x fall speed x crushK; the most free chunks alive at once; the down latch: under downFrac of a building's
+ // cells still standing on its footprint, it counts as destroyed.
+ crushK:.5,cap:24,downFrac:.25,
+ // Fission Beam cut depth in cells per building, tap to full charge.
+ beamCut:[1,4] as [number,number],
+};
+
 // Depth bands (blocks with `bands`, src/water.ts): the water's depth at x (surface to bed) against the kaiju's standing height.
 // Under shallow is the shallows (shallowSlow, splashes); up to deep is wading (wadeSlow, no running, jumps at wadeJump, lower body hidden
 // under the front water); over deep is over your head: the shore is a drop-off you won't walk off, and ending up in it drowns you.
