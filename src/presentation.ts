@@ -1,4 +1,4 @@
-import {KAIJU,CAMPAIGN,freePlayLevels} from './campaign.ts';import {CITIES} from './levels.ts';import type {Permanent} from './campaign.ts';
+import {KAIJU,CAMPAIGN,FREE_PLAY_ONLY,freePlayLevels} from './campaign.ts';import {CITIES} from './levels.ts';import type {Permanent} from './campaign.ts';
 export const INTRO_DURATION=12;
 export const INTRO_SCENES=['AN ASTEROID APPROACHES EARTH','IMPACT','PINK CRYSTALS EMERGE','MONSTROUS EVOLUTION'];
 export const ROSTER=[
@@ -8,20 +8,29 @@ export const ROSTER=[
  {name:'Kaiban',color:'#b7a08b',ratings:[5,1,5,2],ending:'King of the Ruins'},
  {name:'Myrmex',color:'#ad9fbf',ratings:[3,4,2,5],ending:'The Swarm Ascendant'},
  {name:'Sargathoth',color:'#79ad91',ratings:[4,1,5,4],ending:'The World Reclaimed'},
- // Placeholder until the designer's concept lands (docs/ROUTE_SHUFFLE.md card 4): neutral colour, flat ratings, no ending title.
- {name:'Atomotitan',color:'#93a2b4',ratings:[3,3,3,3],ending:'TBD'},
+ // Kit in progress (docs/ATOMOTITAN_KIT.md): charge-and-release all-rounder; colour is the crystal magenta (his Fission energy comes from the crystals). Ending: King of All Kaiju.
+ {name:'Atomotitan',color:'#f291ca',ratings:[4,3,4,4],ending:'King of All Kaiju'},
 ];
 // Original epilogues/illustrations have not been supplied. Do not invent final lore.
+// Free Play-only kaiju (FREE_PLAY_ONLY in src/campaign.ts): roster-card data kept apart from ROSTER, so endings, the gallery and the
+// campaign selection stay at the seven. Promote an entry into ROSTER (and KAIJU) when he becomes a full roster kaiju.
+export const GUESTS=[
+ // docs/MECHAKAIBAN_KIT.md: slow, good ranged damage, tough. Gunmetal blue; the reactor and cannon are crystal magenta.
+ {name:'MechaKaiban',color:'#8ea4b8',ratings:[3,2,4,5],ending:'Artificial Apex'},
+];
+export function rosterInfo(name:string){return ROSTER.find(r=>r.name===name)??GUESTS.find(r=>r.name===name);}
 export const ENDINGS=ROSTER.map(r=>({name:r.name,title:r.ending,epilogue:null as string|null}));
 export const ART_SLOTS:{menu:string|null,intro:(string|null)[],endings:Record<string,string|null>}={menu:null,intro:[null,null,null,null],endings:Object.fromEntries(KAIJU.map(k=>[k,null]))};
 // HUD score: sign first, then zero-padded magnitude (-12 -> '-00012'). Scores may go negative.
 export function hudScore(n:number,width=6){const v=Math.round(n);const d=String(Math.abs(v));return v<0?'-'+d.padStart(width-1,'0'):d.padStart(width,'0');}
 export function introScene(elapsed:number){return Math.max(0,Math.min(3,Math.floor(elapsed/3)));}
 export function selectable(p:Permanent,name:string){return KAIJU.includes(name)&&p.unlocked.includes(name);}
+// Free Play also offers the Free Play-only kaiju, as player and as rival.
+export function freePlayable(p:Permanent,name:string){return selectable(p,name)||FREE_PLAY_ONLY.includes(name);}
 // city: an index into CITIES (it must be conquered). block: which of the city's route levels to start on (absent = the first;
 // a secret level is offered once cleared in the campaign).
 export type FreePlayChoice={kaiju:string,city:number,boss:string,block?:number};
-export function validFreePlay(p:Permanent,c:FreePlayChoice){return selectable(p,c.kaiju)&&selectable(p,c.boss)&&Number.isInteger(c.city)&&!!CITIES[c.city]&&CAMPAIGN.includes(CITIES[c.city].id)&&p.conquered.includes(CITIES[c.city].id)&&(c.block===undefined||freePlayLevels(p,c.city).includes(c.block));}
+export function validFreePlay(p:Permanent,c:FreePlayChoice){return freePlayable(p,c.kaiju)&&freePlayable(p,c.boss)&&Number.isInteger(c.city)&&!!CITIES[c.city]&&CAMPAIGN.includes(CITIES[c.city].id)&&p.conquered.includes(CITIES[c.city].id)&&(c.block===undefined||freePlayLevels(p,c.city).includes(c.block));}
 export function unlockEnding(p:Permanent,name:string){if(!KAIJU.includes(name)||p.gallery.includes(name))return false;p.gallery.push(name);return true;}
 export function canViewEnding(p:Permanent,name:string){return KAIJU.includes(name)&&p.gallery.includes(name);}
 export function endingFor(name:string){return ENDINGS.find(e=>e.name===name)||ENDINGS[0];}
@@ -47,7 +56,9 @@ function cell(src:string):{img:HTMLImageElement,x:number,y:number,w:number,h:num
 // mid-height (its centre 0.3 of its width ahead) and keeps it above the feet line.
 // `mouth` (Flame Jet strips): frame px of the jaws, where the flame starts, one [x,y] per frame or a single pair.
 // `angles` (an aim strip): the degrees above level each frame's head points; the game shows the frame nearest the aim instead of playing it.
-type Strip={src:string,frames:number,fps:number,once?:boolean,impact?:number,scale?:number,anchor?:number|number[],hold?:number[]|number[][],pivot?:number[],spinFrom?:number,mouth?:number[]|number[][],angles?:number[],bite?:boolean};
+type Strip={src:string,frames:number,fps:number,once?:boolean,loop?:[number,number],impact?:number,scale?:number,anchor?:number|number[],hold?:number[]|number[][],pivot?:number[],spinFrom?:number,mouth?:number[]|number[][],angles?:number[],bite?:boolean};
+// `loop` [first, last]: the frames before `first` play once as a lead-in, then only first..last repeat (a run whose strip starts and ends on
+// the standing base: lean in once, then keep striding, never popping back upright mid-run). Frames after `last` are not played.
 // Each kaiju has a base form (`width`/`anims`) plus optional per-stage overrides in `stages`. A stage without an entry uses the base form.
 // Mogurodon: the base art is its Stage 2 form; `stages[1]` (animated incrementally) and `stages[3]` (every strip) override Stages 1 and 3.
 // Within a stage form a missing animation falls back to that form's own `idle`, so a new form can ship with only a few strips. With
@@ -65,6 +76,120 @@ const TZ1_NATIVE={scale:128/256,anchor:64+128*128/256};
 // Tlézcatl Stage 1 attack strips: generated from the same base shifted 40px left (sprite at x=24) so lunges and the tail whip stay in the frame.
 // Sargathoth Stage 1 strips (tools/sargathoth_s1_anim.py): the sargathoth-s1 base still, a 236px-wide mound at x=10 in a 256x192 frame.
 const SG1_NATIVE={scale:236/256,anchor:10+128*236/256};
+// Atomotitan Stage 1 strips: the atomotitan-s1 base still, the user's art keyed with tools/key_render.py (a 165x84 low-slung dinosaur with
+// dorsal plates, tail to the left) at x=45 in a 256x192 frame. Idle and walk are PixelLab strips from that base (docs/ATOMOTITAN_KIT.md).
+const AT1_NATIVE={scale:165/256,anchor:45+128*165/256};
+// Atomotitan Stage 1 attack strips: the same base shifted to x=20, leaving 71px in front of the snout for lunges and the tail smack.
+const AT1_LEFT={scale:165/256,anchor:20+128*165/256};
+// Atomotitan Stage 2 strips: the atomotitan-s2 base still, the user's art keyed with tools/key_render.py --square (a 143x98 upright
+// dinosaur at x=56, feet on row 191 of a 256x192 frame).
+const AT2_NATIVE={scale:143/256,anchor:56+128*143/256};
+// Atomotitan Stage 2 attack strips: the same base shifted to x=20, leaving 93px in front of the snout for lunges and the tail smack.
+const AT2_LEFT={scale:143/256,anchor:20+128*143/256};
+// Atomotitan Stage 2 form (in progress): breathing idle, the bobbing walk, the run, the dash charge, the jump, the crouch, the light combo and the heavy so far. `borrow`: every move not drawn yet plays the Stage 1 strip.
+const ATOMOTITAN_S2:Form={width:120,borrow:true,anims:{idle:{src:'assets/atomotitan-s2-idle.png',frames:8,fps:8,...AT2_NATIVE},
+  walk:{src:'assets/atomotitan-s2-walk.png',frames:24,fps:20,...AT2_NATIVE},
+  // run: upright pounding strides (PixelLab seed 3). dash: a double-tap plays it once through, dropping him into a near-horizontal
+  // bull-rush and back up (seed 7), then hands off to run; both start and end on the base so the cut is seamless.
+  run:{src:'assets/atomotitan-s2-run.png',frames:24,fps:24,loop:[7,18],...AT2_NATIVE},dash:{src:'assets/atomotitan-s2-dash.png',frames:24,fps:24,...AT2_NATIVE},
+  // jump (seed 5, all bottom-aligned; physics moves him): a three-frame crouch then the launch; a tucked hang loop (seed 3) made from the
+  // rise's last frame; the landing from that pose to the base (its two frames repeating the peak dropped).
+  jumpRise:{src:'assets/atomotitan-s2-jump-rise.png',frames:9,fps:24,once:true,...AT2_NATIVE},jumpAir:{src:'assets/atomotitan-s2-jump-air.png',frames:4,fps:8,...AT2_NATIVE},
+  jumpLand:{src:'assets/atomotitan-s2-jump-land.png',frames:7,fps:24,once:true,...AT2_NATIVE},
+  // crouch: down to a compact braced squat (seed 6, to a leg-squashed key: tools/atomotitan_s2_crouch_key.py), a breathing hold made
+  // from that key, and up = down reversed. Bottom-aligned; 98px standing to 67px low.
+  crouchDown:{src:'assets/atomotitan-s2-crouch-down.png',frames:8,fps:22,once:true,...AT2_NATIVE},crouch:{src:'assets/atomotitan-s2-crouch.png',frames:5,fps:6,...AT2_NATIVE},
+  crouchUp:{src:'assets/atomotitan-s2-crouch-up.png',frames:8,fps:22,once:true,...AT2_NATIVE},
+  // light combo (AT2_LEFT): double claw swipe (seed 4), chomp (seed 1, jaws snap shut on frame 6), hip-swing tail smack (rigged impact
+  // pose, tools/atomotitan_s2_tailswing.py, held 2 frames between a PixelLab wind-up and recovery).
+  light1:{src:'assets/atomotitan-s2-light1.png',frames:8,fps:20,once:true,impact:4,...AT2_LEFT},light2:{src:'assets/atomotitan-s2-light2.png',frames:12,fps:24,once:true,impact:6,...AT2_LEFT},
+  light3:{src:'assets/atomotitan-s2-light3.png',frames:13,fps:20,once:true,impact:3,...AT2_LEFT},
+  // heavy, charged tail swing (AT2_LEFT): rear to a rigged raised-tail club (tools/atomotitan_s2_tailraise.py, seed 1), a strain hold
+  // from it, and the slam: a hard cut into the tail smack's impact pose held 4 frames, then its recovery (no in-betweens, no whip).
+  heavyRear:{src:'assets/atomotitan-s2-heavy-rear.png',frames:5,fps:10,once:true,...AT2_LEFT},heavyHold:{src:'assets/atomotitan-s2-heavy-hold.png',frames:4,fps:10,...AT2_LEFT},
+  heavySlam:{src:'assets/atomotitan-s2-heavy-slam.png',frames:13,fps:16,once:true,impact:3,...AT2_LEFT},
+  // Fission Beam: start draws the head back jaws shut (impact frame 3), then throws them wide; charge holds the drawn-back pose; loop
+  // shakes while it fires; end closes back to standing; aim is the key's head and neck rotated (tools/atomotitan_s2_headaim.py).
+  beamStart:{src:'assets/atomotitan-s2-beam-start.png',frames:9,fps:14,once:true,impact:3,...AT2_LEFT,mouth:[162,105]},
+  beamLoop:{src:'assets/atomotitan-s2-beam-loop.png',frames:4,fps:16,...AT2_LEFT,mouth:[[162,105],[156,105],[155,102],[158,104]]},
+  beamEnd:{src:'assets/atomotitan-s2-beam-end.png',frames:8,fps:14,once:true,...AT2_LEFT},
+  beamCharge:{src:'assets/atomotitan-s2-beam-charge.png',frames:4,fps:10,...AT2_LEFT},
+  beamAim:{src:'assets/atomotitan-s2-beam-aim.png',frames:4,fps:10,once:true,...AT2_LEFT,angles:[-30,0,20,35],mouth:[[166,118],[162,105],[154,109],[146,103]]},
+  rangedStand:{src:'assets/atomotitan-s2-ranged-stand.png',frames:13,fps:18,once:true,impact:5,...AT2_LEFT},
+  // Stomp (crouch + light): rises out of the crouch, lifts the near foot and stamps it down on frame 7.
+  pound:{src:'assets/atomotitan-s2-stomp.png',frames:13,fps:16,once:true,impact:8,...AT2_NATIVE},
+  // Butt slam: the jump's hang frame drawn 40px up with the tail rigged under his rump; lands seat-first on it and stands.
+  dive:{src:'assets/atomotitan-s2-dive.png',frames:4,fps:24,once:true,...AT2_NATIVE},slamLand:{src:'assets/atomotitan-s2-slam-land.png',frames:8,fps:16,once:true,...AT2_NATIVE},
+  // Bite grab: head down to the street (frame 4), jaws shut and back up; the prop waits at the bite spot until frame 5.
+  // carry and carryWalk reuse idle and walk; `hold` is the jaws, his eye + (3, 7) per frame.
+  grab:{src:'assets/atomotitan-s2-grab.png',frames:9,fps:22,once:true,bite:true,...AT2_LEFT,hold:[[150,172],[150,172],[150,172],[150,172],[150,172],[152,166],[165,147],[167,122],[154,109]]},
+  carry:{src:'assets/atomotitan-s2-idle.png',frames:8,fps:8,bite:true,...AT2_NATIVE,hold:[[190,110],[189,109],[189,108],[189,107],[188,107],[189,107],[189,108],[190,110]]},
+  carryWalk:{src:'assets/atomotitan-s2-walk.png',frames:24,fps:20,bite:true,...AT2_NATIVE,hold:[[191,113],[191,112],[190,110],[189,108],[189,108],[189,107],[189,106],[189,107],[190,108],[191,111],[191,113],[191,114],[191,113],[191,112],[190,110],[189,108],[189,106],[189,105],[189,104],[189,105],[190,106],[191,109],[191,111],[191,112]]},
+  // Throw: dip, head whipped up with the jaws open, settle. The prop leaves on the key press.
+  throw:{src:'assets/atomotitan-s2-throw.png',frames:8,fps:18,once:true,...AT2_LEFT},
+  // Climb: face up so his belly, hands and feet press on the wall; clinging, his wall side is frame x 191, which anchor 162.4 puts
+  // on the edge of the shared 48-wide box. The loop is PixelLab's /animate-with-skeleton-v3 (tools/atomotitan_s2_climb_poses.py),
+  // 13 fps so a gripping hand travels with the wall at climbSpeed. climbGrab eases from the standing anchor to the clinging one;
+  // mantle() moves the box 0.6 x w onto the roof at once, so climbMantle starts 34.3 frame px back and eases to standing.
+  climbGrab:{src:'assets/atomotitan-s2-climb-grab.png',frames:5,fps:20,once:true,...AT2_NATIVE,anchor:[127.5, 136.2, 144.9, 153.7, 162.4]},
+  climb:{src:'assets/atomotitan-s2-climb.png',frames:8,fps:13,...AT2_NATIVE,anchor:162.4},
+  climbPunch:{src:'assets/atomotitan-s2-climb-punch.png',frames:8,fps:24,once:true,impact:5,...AT2_NATIVE,anchor:162.4},
+  climbMantle:{src:'assets/atomotitan-s2-climb-mantle.png',frames:9,fps:20,once:true,...AT2_NATIVE,anchor:[196.7, 188.0, 179.4, 170.8, 162.1, 153.4, 144.8, 136.2, 127.5]},
+  // Atom Rave: ultCharge folds him at the hips and waist into a crunch while the plates flood with light; ultRoar uncurls and rears
+  // up roaring at the sky, beams erupting on impact frame 3; ultPound trembles while every plate, the jaws and the tail fire (the
+  // game's RAVE_BEAMS_S2); ultSettle is the throw's settle. `mouth` is the open jaws, the eye + (10, -4) once his head is up.
+  ultCharge:{src:'assets/atomotitan-s2-ult-charge.png',frames:9,fps:18,once:true,...AT2_LEFT},
+  ultRoar:{src:'assets/atomotitan-s2-ult-roar.png',frames:4,fps:16,once:true,impact:3,...AT2_LEFT,mouth:[[175,134],[153,97],[153,97],[153,97]]},
+  ultPound:{src:'assets/atomotitan-s2-ult-pound.png',frames:4,fps:12,...AT2_LEFT,mouth:[[153,97],[151,96],[153,97],[151,96]]},
+  ultSettle:{src:'assets/atomotitan-s2-ult-settle.png',frames:5,fps:12,once:true,...AT2_LEFT}}};
+// Atomotitan Stage 3 strips: the atomotitan-s3 base still, the designer's second render keyed with tools/key_render.py --period 10
+// --outline 2,2,2 (a 142x100 hunched upright dinosaur at x=57, feet on row 191 of a 256x192 frame).
+const AT3_NATIVE={scale:142/256,anchor:57+128*142/256};
+// Atomotitan Stage 3 attack strips: the same base shifted to x=20, leaving 94px in front of the snout for lunges and the tail smack.
+const AT3_LEFT={scale:142/256,anchor:20+128*142/256};
+// Atomotitan Stage 3 form (in progress): breathing idle, the bobbing walk, the sprint, the jump, the bent-knee crouch and the light combo so far. Every other move plays Stage 2's strip (spread in
+// here, since `borrow` only reaches the base form, Stage 1); `borrow` still covers anything Stage 2 lacks. No dash: its flat bull-rush
+// could not blend into the run, so a double-tap goes straight into the run (Stage 2's dash is left out, not spread in).
+const ATOMOTITAN_S3:Form={width:120,borrow:true,anims:{...(({dash,...a})=>a)(ATOMOTITAN_S2.anims),
+  idle:{src:'assets/atomotitan-s3-idle.png',frames:8,fps:8,...AT3_NATIVE},
+  walk:{src:'assets/atomotitan-s3-walk.png',frames:24,fps:20,...AT3_NATIVE},
+  run:{src:'assets/atomotitan-s3-run.png',frames:16,fps:24,...AT3_NATIVE},
+  jumpRise:{src:'assets/atomotitan-s3-jump-rise.png',frames:9,fps:24,once:true,...AT3_NATIVE},jumpAir:{src:'assets/atomotitan-s3-jump-air.png',frames:4,fps:8,...AT3_NATIVE},
+  jumpLand:{src:'assets/atomotitan-s3-jump-land.png',frames:7,fps:24,once:true,...AT3_NATIVE},
+  crouchDown:{src:'assets/atomotitan-s3-crouch-down.png',frames:8,fps:22,once:true,...AT3_NATIVE},crouch:{src:'assets/atomotitan-s3-crouch.png',frames:4,fps:6,...AT3_NATIVE},
+  crouchUp:{src:'assets/atomotitan-s3-crouch-up.png',frames:8,fps:22,once:true,...AT3_NATIVE},
+  light1:{src:'assets/atomotitan-s3-light1.png',frames:8,fps:20,once:true,impact:4,...AT3_LEFT},light2:{src:'assets/atomotitan-s3-light2.png',frames:12,fps:24,once:true,impact:8,...AT3_LEFT},
+  light3:{src:'assets/atomotitan-s3-light3.png',frames:13,fps:20,once:true,impact:3,...AT3_LEFT},
+  heavyRear:{src:'assets/atomotitan-s3-heavy-rear.png',frames:5,fps:10,once:true,...AT3_LEFT},heavyHold:{src:'assets/atomotitan-s3-heavy-hold.png',frames:4,fps:10,...AT3_LEFT},
+  heavySlam:{src:'assets/atomotitan-s3-heavy-slam.png',frames:13,fps:16,once:true,impact:3,...AT3_LEFT},
+  pound:{src:'assets/atomotitan-s3-stomp.png',frames:13,fps:16,once:true,impact:8,...AT3_NATIVE},
+  dive:{src:'assets/atomotitan-s3-dive.png',frames:4,fps:24,once:true,...AT3_NATIVE},slamLand:{src:'assets/atomotitan-s3-slam-land.png',frames:8,fps:16,once:true,...AT3_NATIVE},
+  // Bite grab: snout down at the street (frames 3-4), jaws shut from 5; the prop waits at the bite spot until then.
+  // carry and carryWalk reuse Stage 3's idle and walk; `hold` is the jaws, his eye + (3, 7) per frame.
+  grab:{src:'assets/atomotitan-s3-grab.png',frames:9,fps:22,once:true,bite:true,...AT3_LEFT,hold:[[154,177],[154,177],[154,177],[154,177],[154,177],[153,170],[157,152],[157,129],[150,109]]},
+  carry:{src:'assets/atomotitan-s3-idle.png',frames:8,fps:8,bite:true,...AT3_NATIVE,hold:[[187,109],[187,109],[187,108],[186,107],[185,106],[185,106],[186,107],[186,108]]},
+  carryWalk:{src:'assets/atomotitan-s3-walk.png',frames:24,fps:20,bite:true,...AT3_NATIVE,hold:[[188,112],[188,112],[188,111],[187,109],[186,107],[186,105],[186,105],[186,104],[186,106],[187,108],[188,111],[188,111],[188,112],[188,112],[188,110],[187,107],[186,105],[186,103],[186,102],[186,102],[186,105],[187,107],[188,110],[188,112]]},
+  throw:{src:'assets/atomotitan-s3-throw.png',frames:8,fps:18,once:true,...AT3_LEFT},
+  // Climb (Stage 2's v3 method): clinging, his wall side is frame x 191; anchor 191 - 24 x 142/120 puts it on the box edge.
+  climbGrab:{src:'assets/atomotitan-s3-climb-grab.png',frames:5,fps:20,once:true,...AT3_NATIVE,anchor:[128.0, 136.7, 145.3, 153.9, 162.6]},
+  climb:{src:'assets/atomotitan-s3-climb.png',frames:8,fps:13,...AT3_NATIVE,anchor:162.6},
+  climbPunch:{src:'assets/atomotitan-s3-climb-punch.png',frames:8,fps:24,once:true,impact:5,...AT3_NATIVE,anchor:162.6},
+  climbMantle:{src:'assets/atomotitan-s3-climb-mantle.png',frames:9,fps:20,once:true,...AT3_NATIVE,anchor:[196.7, 188.1, 179.5, 170.9, 162.3, 153.8, 145.2, 136.6, 128.0]},
+  // Fission Beam (drafts/atomotitan-s3/README.md): Stage 2's recipe on the x=20 base. Start frame 3 (head back, jaws shut) is the charge
+  // pose; the four aims are PixelLab frames (head tipped back for +20/+35, leaning in with the chin tucked for -30).
+  beamStart:{src:'assets/atomotitan-s3-beam-start.png',frames:9,fps:14,once:true,impact:3,...AT3_LEFT,mouth:[155,112]},
+  beamLoop:{src:'assets/atomotitan-s3-beam-loop.png',frames:4,fps:16,...AT3_LEFT,mouth:[[155,112],[154,111],[154,112],[153,111]]},
+  beamEnd:{src:'assets/atomotitan-s3-beam-end.png',frames:8,fps:14,once:true,...AT3_LEFT},
+  beamCharge:{src:'assets/atomotitan-s3-beam-charge.png',frames:4,fps:10,...AT3_LEFT},
+  beamAim:{src:'assets/atomotitan-s3-beam-aim.png',frames:4,fps:10,once:true,...AT3_LEFT,angles:[-30,0,20,35],mouth:[[159,124],[155,112],[153,104],[150,96]]},
+  rangedStand:{src:'assets/atomotitan-s3-ranged-stand.png',frames:13,fps:18,once:true,impact:5,...AT3_LEFT},
+  // Atom Rave (drafts/atomotitan-s3/README.md): ultCharge sinks him into a crunch while the plates fill; ultRoar rises step by step
+  // and throws the head straight up, beams on impact frame 3 (the game's RAVE_BEAMS_S3); ultPound trembles; ultSettle is the throw's
+  // way out. `mouth` is the open jaws, the eye + (8, -7).
+  ultCharge:{src:'assets/atomotitan-s3-ult-charge.png',frames:9,fps:18,once:true,...AT3_LEFT},
+  ultRoar:{src:'assets/atomotitan-s3-ult-roar.png',frames:4,fps:16,once:true,impact:3,...AT3_LEFT,mouth:[[169,130],[182,130],[180,100],[154,96]]},
+  ultPound:{src:'assets/atomotitan-s3-ult-pound.png',frames:4,fps:12,...AT3_LEFT,mouth:[[154,96],[153,95],[154,96],[153,95]]},
+  ultSettle:{src:'assets/atomotitan-s3-ult-settle.png',frames:5,fps:12,once:true,...AT3_LEFT}}};
 // Sargathoth Stage 1 attack strips: generated from that base halved to 118px (PixelLab inputs cap at 256, so there is no room to shift
 // the full-size one for reach) and shifted to x=24. Scale is half the native one, so the mound draws at the same size as the idle.
 const SG1_LEFT={scale:118/256,anchor:24+128*118/256};
@@ -73,18 +198,89 @@ const SG1_LEFT={scale:118/256,anchor:24+128*118/256};
 const SG1_PL={scale:128/256,anchor:24+128*128/256};
 // Sargathoth Stage 1 Ultimate strips (Verdant Eruption): the same 128px PixelLab mound, but centred at x=64 since the Ultimate goes both ways (the roar fans out to either side).
 const SG1_ULT={scale:128/256,anchor:64+128*128/256};
-// Sargathoth Stage 2 strips (tools/sargathoth_s2_anim.py): the sargathoth-s2 base still, the user's render keyed with tools/key_render.py --square
+// Sargathoth Stage 2 strips (base: tools/sargathoth_s2_anim.py): the sargathoth-s2 base still, the user's render keyed with tools/key_render.py --square
 // (a 143x129 slumped kelp giant: mound base, hunched trunk crusted with net, buoys and chain, two clawed frond arms) at x=56 in a 256x192 frame.
 const SG2_NATIVE={scale:143/256,anchor:56+128*143/256};
 // Sargathoth Stage 2 attack strips: the same base shifted to x=8 (tools/sargathoth-s2-left.png), leaving 105px in front of the near claw for
 // swipes, lines and throws. No halving: the S2 sprite is already under PixelLab's 256px cap, and PixelLab kept its size and placement.
 const SG2_LEFT={scale:143/256,anchor:8+128*143/256};
-// Sargathoth Stage 2 form (in progress): breathing idle, the lumbering walk, run, jump, crouch, climb, the Frond Lash, the Undertow and grab, carry and throw so far. `borrow`: every move not drawn yet plays the Stage 1 strip.
+// Sargathoth Stage 2 form (complete): every move has its own strip. `borrow` stays only as a safety net (as on the other complete forms): an animation added
+// to Stage 1 later falls back to its Stage 1 strip instead of the idle until Stage 2 draws it.
+// Sargathoth Stage 3 strips (idle: tools/sargathoth_s3_anim.py; walk: rigged by tools/sargathoth_s3_walk_rig.py, redrawn by PixelLab, tools/sargathoth_s3_walk.py): the sargathoth-s3 base still, the user's 184x120 native art (no keying needed)
+// pasted bottom-aligned at x=36 in a 256x192 frame: a sprawling kelp colossus on four kelp legs with two hooked arms raised, a wrecked hull for a crown, bloom crystals, a lamprey maw.
+const SG3_NATIVE={scale:184/256,anchor:36+128*184/256};
+// The grab and throw reach far out with the near arm, so they're drawn with the base moved 28px left (x 8).
+const SG3_LEFT={scale:184/256,anchor:8+128*184/256};
+// Sargathoth Stage 3 form (in progress): breathing idle, the four-legged walk, the run, the jump, the climb, the crouch, grab/carry/throw, Frond Lash, Undertow and Kelp Line so far. `borrow`: every move not drawn yet plays the Stage 1 strip.
+const SARGATHOTH_S3:Form={width:120,borrow:true,anims:{idle:{src:'assets/sargathoth-s3-idle.png',frames:8,fps:8,...SG3_NATIVE},walk:{src:'assets/sargathoth-s3-walk.png',frames:8,fps:10,...SG3_NATIVE},
+ // Run: the walk rig's run mode (longer, higher strides, sunk and leaning in, arms streaming back), redrawn by PixelLab; keeps the slime globs the strides tear off his feet.
+ run:{src:'assets/sargathoth-s3-run.png',frames:8,fps:16,...SG3_NATIVE},
+ // Jump (tools/sargathoth_s3_slop.py): PixelLab's own motion, free to deform him (he's a pile of slime). 256x256 frames for the
+ // stretch's headroom. Rise (starts airborne) stretches into a tall dripping column and melts into a blob; air wobbles and sags;
+ // land splats into a heap with goo splashing out and oozes back into shape. Frame counts are his own: these are visual intros.
+ jumpRise:{src:'assets/sargathoth-s3-jump-rise.png',frames:7,fps:24,once:true,...SG3_NATIVE},jumpAir:{src:'assets/sargathoth-s3-jump-air.png',frames:4,fps:10,...SG3_NATIVE},jumpLand:{src:'assets/sargathoth-s3-jump-land.png',frames:8,fps:20,once:true,...SG3_NATIVE},
+ // Climb (tools/sargathoth_s3_climb.py): PixelLab's own sloppy motion, 256x256, Stage 1 timing. Grab slumps him against the wall
+ // and rises into a column of goo, maw on top pointing up the wall (its wall side at frame x 165, the edge of his clinging box: SARG.bodyStage[3].climbW/2 ahead); the climb inchworms
+ // up it mouth first; the strike is a bite (the maw chomps the wall on frame 4); the mantle arcs over the roof edge, collapses into a heap
+ // and regrows his legs into the base pose.
+ // Anchored on Stage 3's box (SARG.bodyStage[3]): clinging (climbW 48) frame x 165 sits on the wall edge at the native anchor. climbGrab starts on the
+ // standing pose where the 100-wide standing box left it (its front on the wall, 26 further back) and eases onto the wall by frame 3; climbMantle
+ // starts with frame x 121 on the roof edge (mantle() stands the box 0.3 x w inboard, its centre 32 past the edge) and eases to the base pose
+ // centred on the standing box, so nothing pops either way.
+ climbGrab:{src:'assets/sargathoth-s3-climb-grab.png',frames:5,fps:20,once:true,...SG3_NATIVE,anchor:[167.9,154.6,141.3,128.0,128.0]},climb:{src:'assets/sargathoth-s3-climb.png',frames:8,fps:10,...SG3_NATIVE},
+ climbPunch:{src:'assets/sargathoth-s3-climb-punch.png',frames:8,fps:24,once:true,impact:4,...SG3_NATIVE},climbMantle:{src:'assets/sargathoth-s3-climb-mantle.png',frames:9,fps:20,once:true,...SG3_NATIVE,anchor:[169.7,164.5,159.3,154.1,148.9,143.6,138.4,133.2,128.0]},
+ // Crouch (tools/sargathoth_s3_crouch.py): PixelLab's own motion, Stage 1 timing. The arms flop out and he melts into a mound of goo about 0.7 of
+ // his height, maw and eyes peeking out front; the loop breathes; the rise grows the legs back, peels the arms up and overshoots a little tall.
+ crouchDown:{src:'assets/sargathoth-s3-crouch-down.png',frames:5,fps:22,once:true,...SG3_NATIVE},crouch:{src:'assets/sargathoth-s3-crouch.png',frames:4,fps:6,...SG3_NATIVE},
+ crouchUp:{src:'assets/sargathoth-s3-crouch-up.png',frames:5,fps:22,once:true,...SG3_NATIVE},
+ // Grab and throw (tools/sargathoth_s3_grab.py, PixelLab art, SG3_LEFT, Stage 1 timing): the near hooked arm stretches like rubber out to the street
+ // ahead, hooks the prop and hauls it up onto the top of its arch; he carries it cradled there, so carry and carry-walk are the idle and walk with
+ // hold points on the arch (the floppy arm sways it). The throw whips the arm up into a huge crescent, lashes it far out and recoils.
+ grab:{src:'assets/sargathoth-s3-grab.png',frames:13,fps:22,once:true,...SG3_LEFT,hold:[[244,191],[244,191],[244,191],[244,191],[244,191],[244,191],[244,191],[240,191],[224,182],[209,158],[212,133],[188,109],[164,86]]},
+ carry:{src:'assets/sargathoth-s3-idle.png',frames:8,fps:8,...SG3_NATIVE,hold:[[192,86],[194,84],[198,85],[200,89],[197,92],[191,93],[189,92],[190,89]]},
+ carryWalk:{src:'assets/sargathoth-s3-walk.png',frames:8,fps:10,...SG3_NATIVE,hold:[[194,94],[204,89],[198,80],[186,87],[193,94],[203,88],[198,80],[186,87]]},
+ throw:{src:'assets/sargathoth-s3-throw.png',frames:8,fps:18,once:true,...SG3_LEFT},
+ // Frond Lash (tools/sargathoth_s3_light.py, PixelLab art, SG3_LEFT, Stage 1 timing), fought with the hooked arms as floppy ropes of kelp: light1
+ // whips the near hook down and rakes it along the street; light2 sweeps the far arm across in front at chest height; light3 ropes the near arm
+ // out long low along the street as a whip and reels it in.
+ light1:{src:'assets/sargathoth-s3-light1.png',frames:8,fps:24,once:true,...SG3_LEFT},light2:{src:'assets/sargathoth-s3-light2.png',frames:8,fps:21,once:true,...SG3_LEFT},
+ light3:{src:'assets/sargathoth-s3-light3.png',frames:8,fps:20,once:true,...SG3_LEFT},
+ // Undertow (tools/sargathoth_s3_heavy.py, PixelLab art, SG3_LEFT at 256x256, Stage 1 timing): he IS the wave. Rear swells him into a towering column
+ // leaning over like a crest; hold quivers at the top; slam flings goo off the crest, crashes him forward into a heap and rolls a curling wave of
+ // slime out along the street (biggest on frame 3, the impact), then he re-forms.
+ heavyRear:{src:'assets/sargathoth-s3-heavy-rear.png',frames:5,fps:20,once:true,...SG3_LEFT},heavyHold:{src:'assets/sargathoth-s3-heavy-hold.png',frames:4,fps:10,...SG3_LEFT},
+ heavySlam:{src:'assets/sargathoth-s3-heavy-slam.png',frames:9,fps:18,once:true,impact:3,...SG3_LEFT},
+ // Kelp Line (tools/sargathoth_s3_line.py, PixelLab art, SG3_LEFT, Stage 1 timing): the near hooked arm curls back and flings out, stretching into a
+ // thick kelp rope down to the street off the right edge; the hold quivers taut; the reel whips the rope up into an S and coils it back into the arm.
+ // The strand's far end is drawn in game from where the rope leaves the arm (SARG.lineClawStage[3]).
+ lineStart:{src:'assets/sargathoth-s3-line-start.png',frames:6,fps:24,once:true,...SG3_LEFT},lineHold:{src:'assets/sargathoth-s3-line-hold.png',frames:4,fps:10,...SG3_LEFT},
+ lineReel:{src:'assets/sargathoth-s3-line-reel.png',frames:8,fps:24,once:true,...SG3_LEFT},
+ // Bladder Bomb (tools/sargathoth_s3_bladder.py, PixelLab art, SG3_LEFT, Stage 1 timing): a gas bladder swells up out of the kelp on his back,
+ // the near hooked arm swings back over it and flings it off on frame 4 (the impact), then flops back into its arch. The strip drops the
+ // bladder from the impact frame on; the game's lobbed one leaves from `mouth`, the bladder's centre on that frame.
+ bladderThrow:{src:'assets/sargathoth-s3-bladder-throw.png',frames:8,fps:18,once:true,impact:4,...SG3_LEFT,mouth:[126,54]},
+ // Anchor Drop (tools/sargathoth_s3_dive.py, PixelLab art at SG3_LEFT's scale, Stage 1 timing): dive stretches the heap up off its legs and slumps it
+ // into a dripping ball, the wrecked ship's anchor dropping on its chain below (held on the last frame); slamLand lands on the anchor, splats into a
+ // wide puddle that swallows anchor and chain, then heaves back up onto four legs, arms raised. The landing was drawn centred (the splat needs both
+ // sides of the frame), so every frame has its own anchor, the body's centre: he drops straight down and ends on the base.
+ dive:{src:'assets/sargathoth-s3-dive.png',frames:4,fps:24,once:true,...SG3_LEFT,anchor:[100,100,100,100]},
+ slamLand:{src:'assets/sargathoth-s3-slam-land.png',frames:8,fps:16,once:true,...SG3_LEFT,anchor:[129,131,130,129,125,125,128,128]},
+ // Verdant Eruption (tools/sargathoth_s3_ult.py, PixelLab art, SG3_NATIVE: the base is already centred, as the Ultimate goes both ways; Stage 1 timing):
+ // ultCharge squats him low and wide on splayed legs, hooks dug into the street, eyes flaring as seawater bursts up; ultRoar surges him up into a tall
+ // slime globe, maw roaring and hooks flung wide, the street bursting in a fan of seawater on frame 4 (the impact); ultPound sways the held pose;
+ // ultSettle melts him back down into the heap. The roar, pound and settle are 256x256 (the risen globe needs the headroom), drawn bottom-aligned.
+ ultCharge:{src:'assets/sargathoth-s3-ult-charge.png',frames:12,fps:16,once:true,...SG3_NATIVE},ultRoar:{src:'assets/sargathoth-s3-ult-roar.png',frames:8,fps:16,once:true,impact:4,...SG3_NATIVE},
+ ultPound:{src:'assets/sargathoth-s3-ult-pound.png',frames:4,fps:10,...SG3_NATIVE},ultSettle:{src:'assets/sargathoth-s3-ult-settle.png',frames:8,fps:12,once:true,...SG3_NATIVE}}};
 const SARGATHOTH_S2:Form={width:120,borrow:true,anims:{idle:{src:'assets/sargathoth-s2-idle.png',frames:8,fps:8,...SG2_NATIVE},walk:{src:'assets/sargathoth-s2-walk.png',frames:8,fps:10,...SG2_NATIVE},
- // Run, jump and crouch (tools/sargathoth_s2_moves.py, procedural warps, Stage 1 timing): a forward-pitched surge with the arms pumping; bunch down and stretch tall
- // on his bladders, float with hair and arms trailing up, slap down wide; sink to about 0.6 of his height, mound spread and claws planted (the Holdfast stance).
+ // Idle, walk and run (tools/sargathoth_s2_rig.py, Stage 3's loose slime): the clawed arms flop on a wave lagging out to the claws, never rigid. The idle is the rig itself;
+ // walk and run are the rig's sloshing mound and heaving trunk redrawn by PixelLab (tools/sargathoth_s2_walk.py), the run pitched forward with the arms streaming back.
  run:{src:'assets/sargathoth-s2-run.png',frames:8,fps:16,...SG2_NATIVE},
- jumpRise:{src:'assets/sargathoth-s2-jump-rise.png',frames:6,fps:24,once:true,...SG2_NATIVE},jumpAir:{src:'assets/sargathoth-s2-jump-air.png',frames:4,fps:10,...SG2_NATIVE},jumpLand:{src:'assets/sargathoth-s2-jump-land.png',frames:5,fps:20,once:true,...SG2_NATIVE},
+ // Jump (tools/sargathoth_s2_slop.py): PixelLab's own motion, free to deform him, as Stage 3. 256x256 frames for the stretch. Rise (starts airborne) stretches into a tall
+ // dripping column that pulls up into a hanging blob with the claws flung out; air wobbles and drips; land hits as a column, splats into a heap and oozes back into the giant.
+ // Frame counts are his own: these are visual intros.
+ jumpRise:{src:'assets/sargathoth-s2-jump-rise.png',frames:7,fps:24,once:true,...SG2_NATIVE},jumpAir:{src:'assets/sargathoth-s2-jump-air.png',frames:4,fps:10,...SG2_NATIVE},jumpLand:{src:'assets/sargathoth-s2-jump-land.png',frames:8,fps:20,once:true,...SG2_NATIVE},
+ // Crouch (tools/sargathoth_s2_crouch.py, PixelLab's own motion, Stage 1 timing): the trunk and arms melt down into a low heap of goo (0.64 of his height, the Holdfast
+ // stance), the loop breathes with the maw opening, and the rise bulges the trunk back up and peels the claws out of the goo.
  crouchDown:{src:'assets/sargathoth-s2-crouch-down.png',frames:5,fps:22,once:true,...SG2_NATIVE},crouch:{src:'assets/sargathoth-s2-crouch.png',frames:4,fps:6,...SG2_NATIVE},crouchUp:{src:'assets/sargathoth-s2-crouch-up.png',frames:5,fps:22,once:true,...SG2_NATIVE},
  // Frond Lash (tools/sargathoth_s2_light.py, PixelLab art): near-claw rake down onto the street, chain-arm backhand wound up behind the trunk, net-trailing whip that curls back in.
  light1:{src:'assets/sargathoth-s2-light1.png',frames:8,fps:24,once:true,...SG2_LEFT},light2:{src:'assets/sargathoth-s2-light2.png',frames:8,fps:21,once:true,...SG2_LEFT},
@@ -92,19 +288,33 @@ const SARGATHOTH_S2:Form={width:120,borrow:true,anims:{idle:{src:'assets/sargath
  // Undertow (tools/sargathoth_s2_heavy.py, PixelLab art): both arms swell and rise overhead, tremble while held, then crash down on the street in front, a wave of kelp and spray bursting up on frame 3 (the impact).
  heavyRear:{src:'assets/sargathoth-s2-heavy-rear.png',frames:5,fps:20,once:true,...SG2_LEFT},heavyHold:{src:'assets/sargathoth-s2-heavy-hold.png',frames:4,fps:10,...SG2_LEFT},
  heavySlam:{src:'assets/sargathoth-s2-heavy-slam.png',frames:9,fps:18,once:true,impact:3,...SG2_LEFT},
- // Climb (tools/sargathoth_s2_climb.py, procedural warps, 256x256 frames, Stage 1 timing): turned a quarter, mound to the wall (its underside on the shared body's edge at frame x=156); the near claw reaches up and hauls, rakes the wall on the punch and hooks the roof edge on the mantle.
- climbGrab:{src:'assets/sargathoth-s2-climb-grab.png',frames:5,fps:20,once:true,...SG2_NATIVE},climb:{src:'assets/sargathoth-s2-climb.png',frames:8,fps:10,...SG2_NATIVE},
- climbPunch:{src:'assets/sargathoth-s2-climb-punch.png',frames:8,fps:24,once:true,impact:4,...SG2_NATIVE},climbMantle:{src:'assets/sargathoth-s2-climb-mantle.png',frames:9,fps:20,once:true,...SG2_NATIVE},
+ // Kelp Line (tools/sargathoth_s2_line.py, PixelLab art): the near claw flings a kelp rope out low along the street, strains holding it taut (loop), then hauls it back hand over claw. The far end of the strand is drawn in game, from the claw (SARG.lineClawStage).
+ lineStart:{src:'assets/sargathoth-s2-line-start.png',frames:6,fps:24,once:true,...SG2_LEFT},lineHold:{src:'assets/sargathoth-s2-line-hold.png',frames:4,fps:10,...SG2_LEFT},lineReel:{src:'assets/sargathoth-s2-line-reel.png',frames:8,fps:24,once:true,...SG2_LEFT},
+ // Bladder Bomb (tools/sargathoth_s2_bladder.py, PixelLab art): a gas bladder swells off his shoulder, the claw plucks it and lobs it on the impact frame (the bladder itself is drawn in game, leaving from `mouth`), then settles.
+ bladderThrow:{src:'assets/sargathoth-s2-bladder-throw.png',frames:8,fps:18,once:true,impact:4,...SG2_LEFT,mouth:[185,60]},
+ // Climb (tools/sargathoth_s2_climb.py, PixelLab's own sloppy motion, 256x256 frames, Stage 1 timing): grab splats him against the wall into a sheet of goo, face on top
+ // pointing up (its wall side at frame x=155); the climb inchworms up it; the strike lashes a claw out of the goo and rakes it into the wall on frame 4; the mantle oozes over,
+ // slumps into a heap and rises back into the giant.
+ // Anchored on Stage 2's box (SARG.bodyStage[2]): clinging, frame x 155/156 sits on the box's wall edge (anchor 156-48/k, k=120/143 world units per frame px). climbGrab
+ // starts on the standing pose where the standing box left it (its front on the wall) and eases onto the wall; climbMantle starts with the column's top on the wall line
+ // (mantle() stands the box 0.1 x climbW past the wall) and eases back to the base pose centred on the standing box, so nothing pops either way.
+ climbGrab:{src:'assets/sargathoth-s2-climb-grab.png',frames:5,fps:20,once:true,...SG2_NATIVE,anchor:[122.7,116.8,110.8,104.8,98.8]},climb:{src:'assets/sargathoth-s2-climb.png',frames:8,fps:10,...SG2_NATIVE,anchor:98.8},
+ climbPunch:{src:'assets/sargathoth-s2-climb-punch.png',frames:8,fps:24,once:true,impact:4,...SG2_NATIVE,anchor:98.8},
+ climbMantle:{src:'assets/sargathoth-s2-climb-mantle.png',frames:9,fps:20,once:true,...SG2_NATIVE,anchor:[167.4,162.4,157.5,152.5,147.5,142.5,137.5,132.5,127.5]},
  // Grab (tools/sargathoth_s2_grab.py, PixelLab art, Stage 1 timing): the near claw reaches down to the street, closes round the prop and raises it high overhead; the hold points follow the claw.
- // Carry and carry-walk hold it up in that claw (he carries it in his hand, not on the crown): a breathing loop on the held pose (PixelLab) and the Stage 2 walk warp run on it; the grab ends and the throw starts on the same pose.
+ // Carry and carry-walk hold it up in that claw (he carries it in his hand, not on the crown): a breathing loop on the held pose (PixelLab) and the floppy walk rig run on it, redrawn by PixelLab (tools/sargathoth_s2_rig.py carry); the grab ends and the throw starts on the same pose.
  grab:{src:'assets/sargathoth-s2-grab.png',frames:13,fps:22,once:true,...SG2_LEFT,hold:[[155,190],[155,190],[155,190],[155,190],[155,190],[155,190],[157,142],[140,54],[108,29],[110,35],[110,35],[110,35],[110,35]]},
  carry:{src:'assets/sargathoth-s2-carry.png',frames:8,fps:8,...SG2_LEFT,hold:[[110,35],[110,36],[110,36],[110,36],[112,37],[111,36],[110,36],[110,36]]},
- carryWalk:{src:'assets/sargathoth-s2-carry-walk.png',frames:8,fps:10,...SG2_LEFT,hold:[[108,35],[110,42],[114,45],[114,42],[112,35],[110,28],[110,25],[109,28]]},
+ carryWalk:{src:'assets/sargathoth-s2-carry-walk.png',frames:8,fps:10,...SG2_LEFT,hold:[[107,35],[110,43],[114,45],[116,41],[112,36],[110,29],[108,24],[107,26]]},
  // Throw (tools/sargathoth_s2_grab.py, PixelLab art): the prop leaves on the key press, so it starts on the carry's held pose, claw up overhead, and hurls it forward and down overhand, flinging open at full stretch, then settles on the base.
  throw:{src:'assets/sargathoth-s2-throw.png',frames:8,fps:18,once:true,...SG2_LEFT},
  // Anchor Drop (tools/sargathoth_s2_dive.py, PixelLab art at SG2_LEFT's scale): dive melts the giant down into a round dripping blob of kelp with a rusty anchor dangling under it (held on the last frame); slamLand bursts it on the anchor into a wide wet heap that swallows anchor and chain, then pulls the giant back up out of it.
  // The landing was drawn centred (the splat needs both sides of the frame), so every frame has its own anchor, the body's centre: he drops straight down and ends on the base.
- dive:{src:'assets/sargathoth-s2-dive.png',frames:4,fps:24,once:true,...SG2_LEFT,anchor:[86,90,96,98]},slamLand:{src:'assets/sargathoth-s2-slam-land.png',frames:8,fps:16,once:true,...SG2_LEFT,anchor:[140,132,132,132,130,130,128,128]}}};
+ dive:{src:'assets/sargathoth-s2-dive.png',frames:4,fps:24,once:true,...SG2_LEFT,anchor:[86,90,96,98]},slamLand:{src:'assets/sargathoth-s2-slam-land.png',frames:8,fps:16,once:true,...SG2_LEFT,anchor:[140,132,132,132,130,130,128,128]},
+ // Verdant Eruption (tools/sargathoth_s2_ult.py, PixelLab art, SG2_NATIVE: the base is already centred, as the Ultimate goes both ways): ultCharge hunkers him into the base, arms spread and claws dug in, eyes flaring
+ // as seawater bursts up; ultRoar rears him up, maw open, arms flung wide, the street erupting in a fan of seawater on frame 4 (the impact); ultPound sways the held pose; ultSettle slumps him back onto the base.
+ ultCharge:{src:'assets/sargathoth-s2-ult-charge.png',frames:12,fps:16,once:true,...SG2_NATIVE},ultRoar:{src:'assets/sargathoth-s2-ult-roar.png',frames:8,fps:16,once:true,impact:4,...SG2_NATIVE},
+ ultPound:{src:'assets/sargathoth-s2-ult-pound.png',frames:4,fps:10,...SG2_NATIVE},ultSettle:{src:'assets/sargathoth-s2-ult-settle.png',frames:8,fps:12,once:true,...SG2_NATIVE}}};
 const TZ1_LEFT={scale:128/256,anchor:24+128*128/256};
 // Tlézcatl Stage 2 strips: the tlezcatl-s2 base still, a 157x125 semi-upright sprite at x=49 in a 256x192 frame, keyed with tools/key_render.py.
 const TZ2_NATIVE={scale:157/256,anchor:49+128*157/256};
@@ -974,7 +1184,8 @@ export const SPRITES:Record<string,Form&{stages?:Record<number,Form>}>={
   stages:{1:MYRMEX_S1,3:MYRMEX_S3}},
  // Sargathoth (mass of kelp grown through maritime debris). Stage 1 so far: breathing idle, lumbering walk, surging run (tools/sargathoth_s1_run.py), bladder jump (tools/sargathoth_s1_jump.py), crouch (tools/sargathoth_s1_crouch.py), climb (tools/sargathoth_s1_climb.py), grab, carry and throw (tools/sargathoth_s1_grab.py, tools/sargathoth_s1_throw.py), the Frond Lash light combo
  // (swipe, backhand with a wind-up behind the mound, net-wrapping whip) and the Undertow heavy strips (rear, hold, slam). Everything else falls back to the idle until it is animated.
- // Stage 2 (SARGATHOTH_S2) has its own idle, walk, run, jump, crouch, climb, Frond Lash, Undertow, grab, carry, throw and Anchor Drop and borrows the rest from Stage 1; see docs/SARGATHOTH_KIT.md.
+ // Stage 2 (SARGATHOTH_S2) is complete: every move has its own Stage 2 strip (borrow is only the safety net); see docs/SARGATHOTH_KIT.md.
+ // Stage 3 (SARGATHOTH_S3) has its own idle, walk, run, jump, climb, crouch, grab/carry/throw, Frond Lash, Undertow and Kelp Line so far and borrows the rest from Stage 1.
  'Sargathoth':{width:120,anims:{idle:{src:'assets/sargathoth-s1-idle.png',frames:8,fps:8,...SG1_NATIVE},walk:{src:'assets/sargathoth-s1-walk.png',frames:8,fps:10,...SG1_NATIVE},run:{src:'assets/sargathoth-s1-run.png',frames:8,fps:16,...SG1_NATIVE},
   // Jump (tools/sargathoth_s1_jump.py): bunches down, shoots tall on his gas bladders, slaps flat on landing.
   jumpRise:{src:'assets/sargathoth-s1-jump-rise.png',frames:6,fps:24,once:true,...SG1_NATIVE},jumpAir:{src:'assets/sargathoth-s1-jump-air.png',frames:4,fps:10,...SG1_NATIVE},jumpLand:{src:'assets/sargathoth-s1-jump-land.png',frames:5,fps:20,once:true,...SG1_NATIVE},
@@ -1007,7 +1218,55 @@ export const SPRITES:Record<string,Form&{stages?:Record<number,Form>}>={
   // Undertow (heavy): the mound swells into a tall column whose crest curls forward (tools/sargathoth_s1_heavy.py), trembles while held, then topples and crashes flat like a breaking wave, spraying debris.
   heavyRear:{src:'assets/sargathoth-s1-heavy-rear.png',frames:5,fps:20,once:true,...SG1_LEFT},heavyHold:{src:'assets/sargathoth-s1-heavy-hold.png',frames:4,fps:10,...SG1_LEFT},
   heavySlam:{src:'assets/sargathoth-s1-heavy-slam.png',frames:9,fps:18,once:true,impact:3,...SG1_LEFT}},
-  stages:{2:SARGATHOTH_S2}},
+  stages:{2:SARGATHOTH_S2,3:SARGATHOTH_S3}},
+ // Atomotitan (tokusatsu atomic dinosaur). Stage 1 so far: idle, walk, run, jump (a steep rear-up) crouch (braced, head up) and the light combo (double claw swipe, chomp, hip-swing tail smack). Everything else falls back to the idle until it is animated;
+ // see docs/ATOMOTITAN_KIT.md. Stage 2 is ATOMOTITAN_S2 (borrowing this form for undrawn moves); Stage 3 is ATOMOTITAN_S3 (Stage 2's strips for undrawn moves).
+ 'Atomotitan':{width:120,anims:{idle:{src:'assets/atomotitan-s1-idle.png',frames:9,fps:8,...AT1_NATIVE},walk:{src:'assets/atomotitan-s1-walk.png',frames:24,fps:20,...AT1_NATIVE},
+  run:{src:'assets/atomotitan-s1-run.png',frames:24,fps:24,...AT1_NATIVE},
+  jumpRise:{src:'assets/atomotitan-s1-jump-rise.png',frames:9,fps:24,once:true,...AT1_NATIVE},jumpAir:{src:'assets/atomotitan-s1-jump-air.png',frames:4,fps:8,...AT1_NATIVE},
+  jumpLand:{src:'assets/atomotitan-s1-jump-land.png',frames:9,fps:24,once:true,...AT1_NATIVE},
+  crouchDown:{src:'assets/atomotitan-s1-crouch-down.png',frames:6,fps:22,once:true,...AT1_NATIVE},crouch:{src:'assets/atomotitan-s1-crouch.png',frames:4,fps:6,...AT1_NATIVE},
+  crouchUp:{src:'assets/atomotitan-s1-crouch-up.png',frames:6,fps:22,once:true,...AT1_NATIVE},
+  light1:{src:'assets/atomotitan-s1-light1.png',frames:8,fps:20,once:true,impact:4,...AT1_LEFT},light2:{src:'assets/atomotitan-s1-light2.png',frames:12,fps:24,once:true,impact:4,...AT1_LEFT},
+  light3:{src:'assets/atomotitan-s1-light3.png',frames:13,fps:20,once:true,impact:3,...AT1_LEFT},
+   heavyRear:{src:'assets/atomotitan-s1-heavy-rear.png',frames:5,fps:10,once:true,...AT1_LEFT},heavyHold:{src:'assets/atomotitan-s1-heavy-hold.png',frames:4,fps:10,...AT1_LEFT},
+   heavySlam:{src:'assets/atomotitan-s1-heavy-slam.png',frames:13,fps:16,once:true,impact:3,...AT1_LEFT},
+   // Fission Beam: start into the jaws-wide firing pose (impact = the charge frame: head drawn back, held while L charges), a recoil loop
+   // while it fires, end back to standing. `mouth` is where the beam leaves.
+   beamStart:{src:'assets/atomotitan-s1-beam-start.png',frames:9,fps:14,once:true,impact:3,...AT1_LEFT,mouth:[178,129]},beamLoop:{src:'assets/atomotitan-s1-beam-loop.png',frames:4,fps:16,...AT1_LEFT,mouth:[[178,129],[177,129],[174,129],[176,129]]},
+   beamEnd:{src:'assets/atomotitan-s1-beam-end.png',frames:8,fps:14,once:true,...AT1_LEFT},
+   beamCharge:{src:'assets/atomotitan-s1-beam-charge.png',frames:4,fps:10,...AT1_LEFT},
+   beamAim:{src:'assets/atomotitan-s1-beam-aim.png',frames:4,fps:10,once:true,...AT1_LEFT,angles:[-35,0,22,38],mouth:[[170,136],[173,132],[175,112],[177,111]]},
+   // Butt slam: in the air he sits back and curls the tail under his rump (drawn 50px up in the frame so the tail hangs below his feet),
+   // then lands seat-first on it, bounces and comes down onto his feet.
+   dive:{src:'assets/atomotitan-s1-dive.png',frames:4,fps:24,once:true,...AT1_NATIVE},slamLand:{src:'assets/atomotitan-s1-slam-land.png',frames:8,fps:16,once:true,...AT1_NATIVE},
+   // Stomp (crouch + light): rises out of the crouch, lifts the near foot and stamps it down on frame 8.
+   pound:{src:'assets/atomotitan-s1-stomp.png',frames:13,fps:16,once:true,impact:8,...AT1_NATIVE},
+   rangedStand:{src:'assets/atomotitan-s1-ranged-stand.png',frames:13,fps:18,once:true,impact:5,...AT1_LEFT},
+   // Climb: clinging, his wall side sits at frame x 161, the edge of the shared 48-wide box. The loop is PixelLab's /animate-with-skeleton
+   // from scripted poses (arm up with the opposite knee up, then swap); its hands reach frame x 157, so it sits 4px nearer the wall (anchor 123.5) to touch at 161 like the rest. climbGrab keeps the box where it is (it stops on the wall either
+   // way); mantle() moves the box 0.6 x w onto the roof at once, so climbMantle starts 28.8 world units (39.6 frame px) back and eases home.
+   // Bite grab (bite: the prop rides in the jaws, gripped by its near end): grab is PixelLab from the x=20 base to a head-down key (an
+   // edit on a canvas cropped round him) and back up with the jaws shut; the prop waits at the bite spot until the jaws close on frame 4.
+   // carry and carryWalk reuse idle and walk; `hold` is the jaws, his eye + (2.7, 7.3) per frame.
+   grab:{src:'assets/atomotitan-s1-grab.png',frames:9,fps:22,once:true,bite:true,...AT1_LEFT,hold:[[173,185],[173,185],[173,185],[173,185],[173,185],[178,182],[180,166],[183,143],[176,136]]},
+   carry:{src:'assets/atomotitan-s1-idle.png',frames:9,fps:8,bite:true,...AT1_NATIVE,hold:[[201,136],[202,137],[202,138],[202,138],[202,138],[201,136],[201,135],[200,134],[200,134]]},
+   carryWalk:{src:'assets/atomotitan-s1-walk.png',frames:24,fps:20,bite:true,...AT1_NATIVE,hold:[[201,138],[201,139],[201,138],[201,137],[201,136],[201,134],[201,132],[201,131],[201,132],[201,133],[201,135],[201,138],[201,138],[201,139],[201,138],[201,137],[201,135],[201,132],[201,130],[201,129],[201,130],[201,131],[201,133],[201,136]]},
+   // Throw: a head toss (dip, whip up with the jaws open, settle), PixelLab from the x=20 base to a head-up key edited on a canvas cropped
+   // to rows 96-191 (no room for a giraffe neck) and back. The prop leaves on the key press.
+   throw:{src:'assets/atomotitan-s1-throw.png',frames:8,fps:18,once:true,...AT1_LEFT},
+   climbGrab:{src:'assets/atomotitan-s1-climb-grab.png',frames:5,fps:20,once:true,...AT1_NATIVE},climb:{src:'assets/atomotitan-s1-climb.png',frames:8,fps:10,...AT1_NATIVE,anchor:123.5},
+   climbPunch:{src:'assets/atomotitan-s1-climb-punch.png',frames:8,fps:24,once:true,impact:4,...AT1_NATIVE},
+   climbMantle:{src:'assets/atomotitan-s1-climb-mantle.png',frames:9,fps:20,once:true,...AT1_NATIVE,anchor:[167.1,162.2,157.2,152.3,147.3,142.4,137.4,132.5,127.5]},
+ // Atom Rave (tools/atomotitan_s1_ult.py, PixelLab art, AT1_LEFT): ultCharge hunches him low and braced while the plates flood with light
+ // (the plate glow, game.ts); ultRoar rears him up roaring at the sky, beams erupting on impact frame 3; ultPound trembles the roar
+ // while every plate, the jaws and the tail fire (the beams are drawn by the game from `mouth` and RAVE_SOURCES); ultSettle comes back
+ // down to the stance after the final flare. `mouth` tracks the open jaws (the eye + (10.3,-1.7)).
+ ultCharge:{src:'assets/atomotitan-s1-ult-charge.png',frames:9,fps:18,once:true,...AT1_LEFT},
+ ultRoar:{src:'assets/atomotitan-s1-ult-roar.png',frames:4,fps:16,once:true,impact:3,...AT1_LEFT,mouth:[[187.8,149.8],[183.8,127.3],[172.3,113.3],[168,110]]},
+ ultPound:{src:'assets/atomotitan-s1-ult-pound.png',frames:4,fps:12,...AT1_LEFT,mouth:[[168,110],[167.3,108.3],[166.3,107.3],[166.8,107.8]]},
+ ultSettle:{src:'assets/atomotitan-s1-ult-settle.png',frames:5,fps:12,once:true,...AT1_LEFT}},
+  stages:{2:ATOMOTITAN_S2,3:ATOMOTITAN_S3}},
 };
 // Resolves the form drawn for a kaiju at a stage (stage omitted = base form).
 function form(name:string,stage?:number):Form|undefined{const s=SPRITES[name];return s&&((stage&&s.stages?.[stage])||s);}
@@ -1042,7 +1301,12 @@ function pick(name:string,anim:string,stage?:number):{f:Form,a:Strip}|null{const
 export function hasAnim(name:string,anim:string,stage?:number){const f=form(name,stage);return ready(f?.anims[anim]?.src)||(!!f?.borrow&&ready(SPRITES[name].anims[anim]?.src));}
 export function hasSprite(name:string,stage?:number){return ready(form(name,stage)?.anims.idle?.src);}
 function strip(name:string,anim:string,stage?:number){return pick(name,anim,stage)?.a;}
-export function spriteFrame(name:string,t:number,anim='idle',stage?:number){const a=strip(name,anim,stage);if(!a)return 0;const f=Math.floor(Math.max(0,t)*a.fps);return a.once?Math.min(f,a.frames-1):f%a.frames;}
+export function spriteFrame(name:string,t:number,anim='idle',stage?:number){const a=strip(name,anim,stage);if(!a)return 0;const f=Math.floor(Math.max(0,t)*a.fps);
+ if(a.loop&&f>=a.loop[0])return a.loop[0]+(f-a.loop[0])%(a.loop[1]-a.loop[0]+1);
+ return a.once?Math.min(f,a.frames-1):f%a.frames;}
+// Seconds of a strip's lead-in (the frames before its `loop`); 0 without one. A move that carries on from another (a run after a dash,
+// a landing, a swing) starts here so it does not replay the lean-in.
+export function loopLead(name:string,anim:string,stage?:number){const a=strip(name,anim,stage);return a?.loop?a.loop[0]/a.fps:0;}
 // Gameplay timing (attack length, intros, impact frame) is data only so headless runs match the browser. A stage form that has not
 // animated a strip yet borrows the base form's timing, so combat plays identically while the art catches up.
 function timing(name:string,anim:string,stage?:number){return form(name,stage)?.anims[anim]??SPRITES[name]?.anims[anim];}
@@ -1066,8 +1330,23 @@ export function holdPoint(name:string,anim:string,t:number,stage?:number,key:'ho
  const c=cell(a.src)!,fw=c.w/a.frames,k=s.width/(256*(a.scale??1)),f=spriteFrame(name,t,anim,stage);
  const p=(typeof a[key][0]==='number'?a[key]:(a[key] as number[][])[f]) as number[];
  return [(p[0]-anchorAt(a,f,fw))*k,-(c.h-1-p[1])*k];}
+// How tall the art of a strip's first frame stands above the feet, in the units drawSprite draws in (multiply by the draw size):
+// the top of its opaque pixels, not the frame's empty headroom. Null until the strip has loaded, or where there is no DOM. Cached.
+const artTall=new Map<string,number>();
+export function artHeight(name:string,anim='idle',stage?:number):number|null{
+ const p0=pick(name,anim,stage);if(!p0||typeof document==='undefined')return null;const {f:s,a}=p0,c=cell(a.src);if(!c)return null;
+ const key=`${a.src}`;if(artTall.has(key))return artTall.get(key)!;
+ const fw=Math.round(c.w/a.frames),cv=document.createElement('canvas');cv.width=fw;cv.height=c.h;const g=cv.getContext('2d',{willReadFrequently:true});if(!g)return null;
+ g.drawImage(c.img,c.x,c.y,fw,c.h,0,0,fw,c.h);const d=g.getImageData(0,0,fw,c.h).data;let top=c.h;
+ for(let i=3;i<d.length;i+=4)if(d[i]>0){top=Math.floor((i>>2)/fw);break;}
+ const h=(c.h-top)*s.width/(256*(a.scale??1));artTall.set(key,h);return h;}
+// Any point of a frame (frame px) as an offset from the feet, like holdPoint; for effects that come off fixed spots of the art.
+export function framePoint(name:string,anim:string,t:number,stage:number|undefined,p:[number,number]):[number,number]|null{
+ const p0=pick(name,anim,stage),s=p0?.f,a=p0?.a;if(!s||!a||a!==s.anims[anim])return null;
+ const c=cell(a.src);if(!c)return null;const fw=c.w/a.frames,k=s.width/(256*(a.scale??1)),f=spriteFrame(name,t,anim,stage);
+ return [(p[0]-anchorAt(a,f,fw))*k,-(c.h-1-p[1])*k];}
 // Draws at the current origin (feet) in the caller's scaled space; flipping and Stage scale come from the caller's transform.
-export function drawSprite(ctx:CanvasRenderingContext2D,name:string,t=0,anim='idle',stage?:number){if(!hasSprite(name,stage))return false;
+export function drawSprite(ctx:CanvasRenderingContext2D,name:string,t=0,anim='idle',stage?:number,glow=0,haze=0){if(!hasSprite(name,stage))return false;
  const {f:s,a}=pick(name,anim,stage)!,c=cell(a.src)!,img=c.img,fw=c.w/a.frames,k=s.width/(256*(a.scale??1)),w=fw*k,h=c.h*k;
  const smooth=ctx.imageSmoothingEnabled,fi=spriteFrame(name,t,anim,stage),sx=c.x+fi*fw,sy=c.y,fh=c.h,dx=-anchorAt(a,fi,fw)*k;
  // Enlarged sprites (Stage 3, title art): nearest-neighbour at a non-integer zoom doubles some source pixels and not others, so
@@ -1075,7 +1354,29 @@ export function drawSprite(ctx:CanvasRenderingContext2D,name:string,t=0,anim='id
  const m=ctx.getTransform?.(),zoom=m?Math.hypot(m.a,m.b)*k:0,even=zoom>1.01?evenPixels(img,sx,sy,fw,fh,Math.ceil(zoom)):null;
  if(even){ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';ctx.drawImage(even,0,0,even.width,even.height,dx,-h,w,h);}
  else{ctx.imageSmoothingEnabled=false;ctx.drawImage(img,sx,sy,fw,fh,dx,-h,w,h);}
+ if(glow>0){const g=plateLayer(a.src,img,sx,sy,fw,fh,Math.min(PLATE_SEGMENTS,Math.ceil(glow*PLATE_SEGMENTS)));if(g){ctx.imageSmoothingEnabled=false;ctx.drawImage(g,0,0,fw,fh,dx,-h,w,h);}}
+ // haze: every plate lit at once, faintly (Atomotitan's banked plate charge at rest), at this alpha.
+ if(haze>0&&glow<=0){const g=plateLayer(a.src,img,sx,sy,fw,fh,PLATE_SEGMENTS);if(g){const al=ctx.globalAlpha;ctx.globalAlpha=al*Math.min(1,haze);ctx.imageSmoothingEnabled=false;ctx.drawImage(g,0,0,fw,fh,dx,-h,w,h);ctx.globalAlpha=al;}}
  ctx.imageSmoothingEnabled=smooth;return true;}
+// Atomotitan's plate charge: his rust-orange dorsal plates light up crystal magenta in PLATE_SEGMENTS steps from tail to head. The game
+// draws it over whatever strip is playing, so no art needs lit variants. Plate pixels are found by colour; "tail to head" is the frame's
+// x - y (tail low-left, head high-right, standing or clinging), spread over that frame's plates. Each lit layer is built once and cached.
+const PLATE_SEGMENTS=5,PLATE_RAMP=[[0xb2,0x5f,0x9c],[0xd4,0x6f,0xae],[0xf2,0x91,0xca],[0xff,0xbe,0xdf]],plateCache=new Map<string,HTMLCanvasElement|null>();
+function plateLayer(src:string,img:HTMLImageElement,sx:number,sy:number,fw:number,fh:number,lit:number){
+ const key=`${src}|${sx}|${sy}|${lit}`;if(plateCache.has(key))return plateCache.get(key)!;
+ if(typeof document==='undefined'){plateCache.set(key,null);return null;}
+ const c=document.createElement('canvas');c.width=Math.round(fw);c.height=fh;const g=c.getContext('2d',{willReadFrequently:true});if(!g){plateCache.set(key,null);return null;}
+ g.drawImage(img,sx,sy,fw,fh,0,0,fw,fh);const d=g.getImageData(0,0,c.width,fh),p=d.data,on:number[]=[];let lo=1e9,hi=-1e9;
+ for(let i=0;i<p.length;i+=4){const r=p[i],gg=p[i+1],b=p[i+2];if(isPlatePixel(r,gg,b,p[i+3])){const q=i>>2,v=(q%c.width)-Math.floor(q/c.width);on.push(i,v);lo=Math.min(lo,v);hi=Math.max(hi,v);}}
+ const keep=new Uint8Array(p.length>>2);
+ for(let n=0;n<on.length;n+=2){const i=on[n],u=hi>lo?(on[n+1]-lo)/(hi-lo):0;if(u<=lit/PLATE_SEGMENTS+1e-6){const lum=(p[i]+p[i+1]+p[i+2])/3,k=Math.max(0,Math.min(3,Math.floor((lum-50)/45)));
+  [p[i],p[i+1],p[i+2]]=PLATE_RAMP[k];keep[i>>2]=1;}}
+ for(let q=0;q<keep.length;q++)if(!keep[q])p[q*4+3]=0;
+ g.putImageData(d,0,0);plateCache.set(key,c);return c;}
+// A plate pixel: strongly red-orange (red at least 1.9x green) with blue well under green. That takes the rust plates of Stages 1-2 and
+// the saturated orange of Stage 3, and leaves out Stage 3's salmon belly and tail underside (red ~1.7x green) and the pink inside the
+// jaws (blue about equal to green), which the old looser test lit magenta.
+export function isPlatePixel(r:number,g:number,b:number,a:number){return a>0&&r>110&&r>=1.9*g&&b<=.85*g;}
 let scratch:HTMLCanvasElement|null=null;
 // One frame of a strip, enlarged n times with hard pixel edges, on a reused scratch canvas. Null where there is no DOM (headless tests).
 function evenPixels(img:HTMLImageElement,sx:number,sy:number,fw:number,fh:number,n:number){
@@ -1088,9 +1389,9 @@ function art(ctx:CanvasRenderingContext2D,src:string|null){const c=src?cell(src)
 function box(ctx:CanvasRenderingContext2D,x:number,y:number,w:number,h:number,color:string){ctx.fillStyle=color;ctx.fillRect(Math.round(x),Math.round(y),Math.round(w),Math.round(h));}
 function polygon(ctx:CanvasRenderingContext2D,points:number[][],color:string){ctx.fillStyle=color;ctx.beginPath();points.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.closePath();ctx.fill();}
 // Deliberately simple replaceable geometric stand-ins, not final sprite designs.
-export function drawSilhouette(ctx:CanvasRenderingContext2D,name:string,x:number,y:number,size:number,t:number,locked=false,anim='idle',stage?:number){
- const index=Math.max(0,KAIJU.indexOf(name)),color=locked?'#172022':ROSTER[index].color;
- if(!locked&&hasSprite(name,stage)){ctx.save();ctx.translate(Math.round(x),Math.round(y));ctx.scale(size,size);drawSprite(ctx,name,t,anim,stage);ctx.restore();return;}
+export function drawSilhouette(ctx:CanvasRenderingContext2D,name:string,x:number,y:number,size:number,t:number,locked=false,anim='idle',stage?:number,glow=0,haze=0){
+ const index=name==='MechaKaiban'?7:Math.max(0,KAIJU.indexOf(name)),color=locked?'#172022':(rosterInfo(name)??ROSTER[0]).color;
+ if(!locked&&hasSprite(name,stage)){ctx.save();ctx.translate(Math.round(x),Math.round(y));ctx.scale(size,size);drawSprite(ctx,name,t,anim,stage,glow,haze);ctx.restore();return;}
  ctx.save();ctx.translate(Math.round(x),Math.round(y+(locked?0:Math.sin(t*2)*1.5)));ctx.scale(size,size);
  if(index===0){polygon(ctx,[[-27,-12],[-38,-24],[-29,-25],[-34,-42],[-23,-38],[-22,-59],[-10,-48],[0,-65],[12,-48],[25,-38],[37,-25],[26,-12]],color);box(ctx,16,-35,29,13,color);box(ctx,36,-32,10,9,color);}
  if(index===1){polygon(ctx,[[-44,-8],[-23,-30],[-17,-57],[2,-67],[13,-50],[14,-33],[39,-43],[43,-27],[23,-16],[18,-3]],color);polygon(ctx,[[-17,-44],[-32,-65],[-7,-51]],color);box(ctx,9,-60,27,13,color);polygon(ctx,[[21,-60],[24,-74],[29,-60]],color);}
@@ -1100,8 +1401,11 @@ export function drawSilhouette(ctx:CanvasRenderingContext2D,name:string,x:number
  if(index===5){polygon(ctx,[[-26,-6],[-25,-48],[-13,-64],[-5,-47],[5,-71],[17,-57],[24,-31],[34,-6]],color);for(let n=0;n<6;n++){const px=-39+n*15;polygon(ctx,[[px,-1],[px-7,-28-n%2*15],[px+2,-20],[px+8,-2]],color);}}
  // Atomotitan: a plain block body + head, a generic placeholder (no design yet, card 4).
  if(index===6){box(ctx,-24,-52,44,42,color);box(ctx,4,-66,22,16,color);}
+ // MechaKaiban: a placeholder until his render (docs/MECHAKAIBAN_KIT.md): Kaiban's hunched gorilla block in steel, shoulder pod, chest reactor.
+ if(index===7){box(ctx,-28,-50,50,38,color);box(ctx,10,-60,24,18,color);box(ctx,-34,-38,12,30,color);box(ctx,22,-38,12,30,color);box(ctx,-22,-62,16,12,locked?color:'#6f8396');
+  if(!locked){box(ctx,-8,-40,10,10,'#f291ca');box(ctx,-6,-38,6,6,'#ffbedf');box(ctx,-30,-12,10,4,'#5a6a7a');box(ctx,14,-12,10,4,'#5a6a7a');}}
  if(index!==5){box(ctx,-25,-11,13,12,color);box(ctx,10,-11,15,12,color);}
- if(!locked){box(ctx,index===3?29:index===2?35:18,index===4?-59:index===5?-45:index===1?-55:index===2?-23:-31,4,3,index===5?'#c9fbb1':'#f0b3d0');}
+ if(!locked&&index!==7){box(ctx,index===3?29:index===2?35:18,index===4?-59:index===5?-45:index===1?-55:index===2?-23:-31,4,3,index===5?'#c9fbb1':'#f0b3d0');}
  ctx.restore();
 }
 function ruins(ctx:CanvasRenderingContext2D,color:string,ground=420){
@@ -1130,6 +1434,41 @@ export function drawEnding(ctx:CanvasRenderingContext2D,name:string){if(art(ctx,
 // Signature moves differ per kaiju; combat and controls are shared. Only Mogurodon's dive art spins, so only he rolls.
 export type MoveEntry={keys:string,name:string,desc:string};
 export type MoveSection={title:string,moves:MoveEntry[]};
+// Named basics (light combo, heavy, pound) per kaiju: [name, move-list description]. The names follow each kaiju's strips; where a
+// later stage swaps the body (Kaiban's tusks for fists, Myrmex's bites for scythes) the description says so. '' is the unnamed fallback.
+const HEAVY_CHARGE='Hold to charge (up to 1.5s), release to smash. Charged heavies hit far harder.';
+const POUND_RULE='On a rooftop it hammers the building under your feet; the third pound in a row is the biggest.';
+const BASICS:Record<string,{light:[string,string],heavy:[string,string],pound:[string,string]}>={
+ '':{light:['Light combo','Three-hit string; the third hit is the big one.'],heavy:['Heavy',HEAVY_CHARGE],pound:['Pound',`Beat down on whatever you stand on. ${POUND_RULE}`]},
+ MechaKaiban:{
+  light:['Hydraulic Punches','Two hammer punches, then a two-fisted overhead smash, with thrusters firing on every swing. Three-hit string; the smash is the big one.'],
+  heavy:['Thruster Stampede','Hold to brace while the thrusters build up thrust (nothing knocks you out of it), release to shoulder-check forward a short way through everything in front of you. More thrust: harder, further, more knockback.'],
+  pound:['Boots-Down Slam',`A hop on the boots and down onto both fists. ${POUND_RULE}`]},
+ Mogurodon:{
+  light:['Quarry Claws','Near paw swipe, far paw swipe, then a lunging bite. Three-hit string; the bite is the big one.'],
+  heavy:['Bedrock Breaker',`He rears up onto his hind legs, strains while you hold, then drives both forepaws down. ${HEAVY_CHARGE}`],
+  pound:['Aftershock',`Beat down on whatever you stand on. ${POUND_RULE}`]},
+ Tlézcatl:{
+  light:['Obsidian Rake','A raking claw, a second strike (a lunging bite at Stage 1, a hooking rake later), then the finisher (his scorpion tail cracking down at Stage 1, a lunging bite later). Three-hit string; the third is the big one.'],
+  heavy:['Caldera Crash','He rears up with his crest bursting into flame, then crashes chest and claws into the street. On the ground the crash splashes lava out both ways and leaves a burning pool; charged, it hits far harder and splashes more. Hold to charge (up to 1.5s), release to smash.'],
+  pound:['Forge Hammer',`Crash down on whatever you stand on. ${POUND_RULE}`]},
+ Belial:{
+  light:['Caustic Rake','Forward claw swipe, backhand rake, then a gaping lunge that snaps shut in a puff of acid. Three-hit string; the bite is the big one.'],
+  heavy:['Sulfur Scythe',`His bladed tail curls up over his back and quivers while you hold, then whips over his head and slashes down in front of him. ${HEAVY_CHARGE}`],
+  pound:['Brimstone Stamp',`Bring the tail down on whatever you stand on. ${POUND_RULE}`]},
+ Kaiban:{
+  light:['Tusk & Knuckle','Stage 1 fights with the tusks: a hooking tusk swipe, a headbutt, a low goring lunge. From Stage 2 he fights with his fists: hammer, hammer or hook, then a double-fist smash. Three-hit string; the third is the big one.'],
+  heavy:['Landslide',`He braces and shudders with power while you hold, then lets it go: a tusk gore at Stage 1, a lunging tusk uppercut at Stage 2, both fists swung over the top into the street at Stage 3. ${HEAVY_CHARGE}`],
+  pound:['Juggernaut Stomp',`Rear up and stamp down on whatever you stand on. ${POUND_RULE}`]},
+ Myrmex:{
+  light:['Hive Fury','Snap, bite, then the sting: Stage 1 curls the abdomen under him and sprays venom forward, Stage 2 lashes the tail over his back, and Stage 3 trades the bites for scythe stabs. Three-hit string; the sting is the big one.'],
+  heavy:['Venom Lance',`He cocks the stinger while a drop of venom swells on it, then drives it into the street in a splash of venom. ${HEAVY_CHARGE}`],
+  pound:['Stinger Stomp',`Stab down into whatever you stand on. ${POUND_RULE}`]},
+ Sargathoth:{
+  light:['Frond Lash','Swipe, backhand, then a whip of kelp blades. Each lash reaches well past a normal swipe, and the whip wraps small units and pulls them in instead of knocking them back.'],
+  heavy:['Undertow',`He swells up like a wave and comes crashing down, sending a surge rolling along the street ahead. Charged close to full, the crash also throws Kelp Snares out across the street. He can't be staggered while charging. ${HEAVY_CHARGE}`],
+  pound:['Snare Stomp',`Stomp down with the holdfast, leaving a Kelp Snare just in front of him on the street: anything that walks into it is Tangled. ${POUND_RULE}`]},
+};
 export function moveList(kaiju:string):{moves:MoveSection[],controls:MoveSection[]}{
  const slam:MoveEntry={keys:'SPACE › S',name:'Slam',desc:'Dive straight down from the air. Hits the roof or street you land on plus everything nearby, harder the further you fell. A roof that gives way keeps you falling into whatever is below.'};
  const signature:MoveEntry[]=kaiju==='Mogurodon'?[
@@ -1157,6 +1496,13 @@ export function moveList(kaiju:string):{moves:MoveSection[],controls:MoveSection
   {keys:'SHIFT+A/D',name:'Gore Charge',desc:'His run is a head-down tusk charge. Ramming a building with a running start hits far harder than a normal barge (back off and charge again for another hit), troops get thrown, and cars get flipped up over his tusks.'},
   {...slam,name:'Meteor Drop',desc:'Dive tusks- or fists-first. The landing cracks the ground and hurls a ring of rock chunks out both ways, on top of the slam itself.'},
   {keys:'L',name:'Single shot (air / wall)',desc:'Airborne or clinging there is no street to scoop: fire one shot.'}]
+ :kaiju==='Sargathoth'?[
+  {keys:'L',name:'Kelp Line',desc:'On the ground: hold to lash a kelp strand out low along the street. It latches the first troop, vehicle, building or rival it reaches and Tangles it. Anchored in Holdfast it reaches further.'},
+  {keys:'L › L',name:'Reel',desc:'Tap L again just after the line latches to yank the target in: troops and cars land Tangled at his feet, ready to grab; the rival is dragged closer and staggered; a building has a chunk of façade torn off.'},
+  {keys:'S (hold)',name:'Holdfast',desc:'Stay crouched on the ground and he anchors: he takes far less damage, shrugs off stagger and knockback, and regrows in water or rain.'},
+  {keys:'U',name:'Verdant Eruption',desc:'Full meter, planted. The street floods, then a skyline-tall kelp forest bursts up and races out both ways, Tangling and hoisting everything it reaches and snatching aircraft out of the sky. Then the Undertow: the forest collapses and the water drags everything still Tangled back to his feet, leaving the street flooded and strewn with Kelp Snares. Invulnerable while it lasts.'},
+  {...slam,name:'Anchor Drop',desc:'Swing a ship\'s anchor under him and land on it. Ground units in the landing zone are Tangled and the chain lays Kelp Snares to either side; off a big drop the buildings it hits are Tangled too, on top of the slam itself.'},
+  {keys:'L',name:'Bladder Bomb (air / wall)',desc:'Airborne or clinging: lob a gas bladder that pops into a cloud of toxic bloom. It chokes aircraft and slows their wind-up. His anti-air.'}]
  :kaiju==='Myrmex'?[
   {keys:'SPACE › SPACE › SPACE',name:'Wing Beat',desc:'He can\'t fly, but his jump is huge, and in the air he can beat his wings for two more jumps before he has to touch down. They come back as soon as he lands or grabs a wall.'},
   {keys:'SPACE (hold)',name:'Glide',desc:'He floats down far more gently than anyone else; hold Space on the way down to glide even slower and cover more ground.'},
@@ -1164,15 +1510,23 @@ export function moveList(kaiju:string):{moves:MoveSection[],controls:MoveSection
   {keys:'L (hold)',name:'Venom Bomb',desc:'Hold to brew a bubble of venom on the stinger (it swells the longer you hold, and you can still creep or float), release to fling it. It bursts on the first thing it hits into a big poison cloud that hangs and drifts for several seconds: every trooper, aircraft or rival inside is poisoned and keeps taking damage. A fuller bomb flies further and makes a bigger cloud. Works on the ground, in the air and on a wall.'},
   {keys:'L+W',name:'Lob',desc:'Hold W as you release to lob the bomb higher and further, over cover and onto rooftops.'},
   {keys:'U',name:'The Swarm',desc:'Full meter. He hunches as his abdomen swells, rears up and it bursts open, releasing a swarm of venomous drones. They hunt down every trooper, aircraft and the rival nearby, stinging and poisoning them, and chew on buildings when there is nothing alive to sting. The swarm keeps going for a few seconds after he settles. Invulnerable while he summons it.'}]
+ :kaiju==='MechaKaiban'?[
+  {keys:'L (tap)',name:'Miniguns',desc:'A burst of tracer rounds from the arm guns. Shreds troops, cars and aircraft; only chips at buildings. Uses ammo (the AMMO bar).'},
+  {keys:'L (hold) › A/D',name:'Missile Lock',desc:'Hold to put a reticle on the nearest enemy in front; A/D step it to the next enemy left or right (you stand still while you lock). Release once the lock fills and the missile homes in; release early and it flies off unguided. It explodes, hitting everything around the target. Four missiles a block (the pips).'},
+  {keys:'SPACE (hold)',name:'Rocket Boots',desc:'Keep Space held after a jump and the boots fire: fly up and steer with A/D. About six seconds of fuel, which recharges whenever you are not flying. While flying you can only use L.'},
+  {keys:'U',name:'Chest Beam Cannon',desc:'Full meter. The chest opens and the reactor fires a massive Fission Beam straight across the screen, through every building in its line. Fires standing or in the air; the boots hold you in place.'},
+  {...slam,name:'Rocket Dive',desc:'The boots fire downward and he drives fists-first into whatever is below, on top of the slam itself.'},
+  {keys:'DEPOT',name:'Munitions depots',desc:'Smash a munitions depot to reload half your missiles and half your ammo.'}]
  :[
   {keys:'L',name:'Spine',desc:'A horizontal ranged spine.'},
   {keys:'U',name:'Seismic Rupture',desc:'Full meter. Shockwaves both ways while invulnerable (shared preview Ultimate).'},
   slam];
+ const basics=BASICS[kaiju]??BASICS[''];
  return {
   moves:[{title:'Signature',moves:signature},{title:'Combat',moves:[
-   {keys:'J › J › J',name:'Light combo',desc:'Three-hit string; the third hit is the big one.'},
-   {keys:'K',name:'Heavy',desc:kaiju==='Tlézcatl'?'Hold to charge (up to 1.5s), release to smash. On the ground the slam splashes lava out both ways and leaves a burning pool on the street; charged heavies hit far harder and splash more.':'Hold to charge (up to 1.5s), release to smash. Charged heavies hit far harder.'},
-   {keys:'S+J',name:'Pound',desc:'Beat down on whatever you stand on. On a rooftop it hammers the building under your feet; the third pound in a row is the biggest.'},
+   {keys:'J › J › J',name:basics.light[0],desc:basics.light[1]},
+   {keys:'K',name:basics.heavy[0],desc:basics.heavy[1]},
+   {keys:'S+J',name:basics.pound[0],desc:basics.pound[1]},
    {keys:'H',name:'Grab',desc:'Pick up a car, wreck, enemy vehicle, lamppost or barricade. At Stage 3, whole small buildings.'},
    {keys:'H/J/K',name:'Throw',desc:'Throw what you are carrying. Hold W to lob it upward at aircraft.'},
    {keys:'J',name:'Wall punch',desc:'While clinging to a building: punch into the wall without letting go.'},

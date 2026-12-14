@@ -39,6 +39,8 @@ ap.add_argument('--period', help='force the grid period, PX or PXxPY, when the m
                 'consistent grid (only the phase is measured then)')
 ap.add_argument('--square', action='store_true', help='reuse the x period for y (phase still measured): for renders whose y rhythm locks '
                 'onto a false harmonic and squashes the sprite')
+ap.add_argument('--outline', help='R,G,B: add a 1px 4-connected outline round the keyed silhouette in this colour, for renders whose '
+                'outline is the same black as the background (the background key eats it)')
 a = ap.parse_args()
 
 im = Image.open(a.src); has_alpha = 'A' in im.getbands()
@@ -64,6 +66,10 @@ else:
     A = ~np.isin(lab, edge)
 lab, k = nd.label(A, np.ones((3, 3))); sz = nd.sum(A, lab, range(1, k + 1))
 A = np.isin(lab, [i + 1 for i in range(k) if sz[i] >= 6])
+if a.outline:
+    pad = 1; cells = np.pad(cells, ((pad, pad), (pad, pad), (0, 0))); A = np.pad(A, pad)
+    ring = nd.binary_dilation(A, [[0, 1, 0], [1, 1, 1], [0, 1, 0]]) & ~A
+    cells[ring, :3] = list(map(int, a.outline.split(','))); A = A | ring
 cells[..., 3] = np.where(A, 255, 0)
 sprite = Image.fromarray(cells, 'RGBA'); sprite = sprite.crop(sprite.getbbox())
 if a.native: sprite.save(a.native)

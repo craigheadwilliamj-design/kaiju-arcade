@@ -4,8 +4,9 @@ import type {BuildingSpec} from './levels.ts';
 // Hole positions are relative to the building: x from its left edge, y as height above the street.
 export type Hole={x:number,y:number,r:number,seed:number};
 // topple: 0 standing/squash, 1 falling (rigid rotation about the base corner on the tiltDir side), 2 lying as rubble.
-export type Building=BuildingSpec & {hpNow:number,collapse:number,rewarded:boolean,jolt:number,joltDir:number,holes:Hole[],topple:0|1|2,tilt:number,tiltV:number,tiltDir:number,toppleUlt:boolean,toppleGen:number,lifted:boolean,creak:number,base:number,floors:number[],floorMax:number,sink:number,sway:number};
+export type Building=BuildingSpec & {res?:number,damped?:boolean,hpNow:number,collapse:number,rewarded:boolean,jolt:number,joltDir:number,holes:Hole[],topple:0|1|2,tilt:number,tiltV:number,tiltDir:number,toppleUlt:boolean,toppleGen:number,lifted:boolean,creak:number,base:number,floors:number[],floorMax:number,sink:number,sway:number};
 // sink: px the building has sunk into soft ground (base already includes it); sway: seconds left of a quake-proof sway.
+// res, damped: a quake-proof tower's resonance meter 0..1 and whether its dampers have failed (Tokyo card 3, src/config.ts RESONANCE).
 // floors: integrity left per floor, bottom first (empty for tiny structures and utility yards); floorMax is a fresh floor's integrity.
 // base: street height under the building (its foot; the roof is at base - h).
 // creak: seconds left of a destroyed tower shuddering before it falls (it stays solid until then).

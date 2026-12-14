@@ -1,5 +1,5 @@
 import {test} from 'node:test';import assert from 'node:assert/strict';
-import {animDuration,SPRITES} from '../src/presentation.ts';
+import {animDuration,animImpact,SPRITES} from '../src/presentation.ts';
 // Sargathoth's Kelp Line (docs/SARGATHOTH_KIT.md): hold L, the strand lashes out low and latches; a second tap within reelWindow reels the target in.
 test('Kelp Line: the strips are registered (start once, hold loops, reel once)',()=>{
  assert.equal(animDuration('Sargathoth','lineStart'),6/24);assert.equal(animDuration('Sargathoth','lineReel'),8/24);
@@ -53,5 +53,31 @@ test('Kelp Line: a latched building is Tangled; the reel tears a chunk off its f
   assert.equal(h.state().line?.target,'building','the first thing in reach is a building');
   assert.equal(h.state().tangledBuildings,1);const chunks=h.state().chunks;h.tap('KeyL');h.step(1);
   assert.ok(h.state().chunks>chunks,'facade chunks fly');assert.equal(h.state().action,'FACADE TORN');assert.ok(SARG.reelBuildingDamage>0);
+ }finally{h.release();h.cleanup();}
+});
+test('Kelp Line at Stage 2: the S2 form draws its own claw-thrown line strips with exactly the Stage 1 timing',()=>{
+ const s2=SPRITES.Sargathoth.stages![2];
+ for(const a of ['lineStart','lineHold','lineReel']){
+  assert.match(s2.anims[a]?.src??'',/sargathoth-s2-line-/,`${a} comes from the Stage 2 form`);
+  assert.equal(animDuration('Sargathoth',a,2),animDuration('Sargathoth',a,1),`${a} duration`);
+  assert.equal(animImpact('Sargathoth',a,2),animImpact('Sargathoth',a,1),`${a} impact`);
+  assert.equal(!!s2.anims[a].once,!!SPRITES.Sargathoth.anims[a].once,`${a} once`);
+  assert.equal(s2.anims[a].frames,SPRITES.Sargathoth.anims[a].frames,`${a} frames`);
+ }
+});
+test('Kelp Line at Stage 2: the strand leaves from the claw, latches a car and reels it in',async()=>{
+ const {SARG}=await import('../src/config.ts');const h=await boot();
+ try{
+  h.test().grow(2);h.step(20);assert.equal(h.state().stage,2);levelBuildings(h);
+  // stand about 250 back from the nearest car so the strand has to travel out from the claw to reach it
+  let tg=nearestAhead(h);assert.ok(tg,'a vehicle ahead');h.test().teleport(tg.v.x-250-h.state().width/2);h.step(30);tg=nearestAhead(h);
+  assert.ok(tg.v.x-(h.state().x+h.state().width)>120,'the car is well ahead');h.tap('KeyL');const seen=new Set<string>();
+  for(let n=0;n<60&&h.state().line?.phase!=='latched';n++){h.step(1);seen.add(h.state().anim);}assert.ok(seen.has('lineStart'),`flung out (saw ${[...seen]})`);
+  const line=h.state().line,s=h.state();assert.equal(line?.phase,'latched');assert.equal(line.target,'vehicle');assert.equal(h.state().anim,'lineHold');
+  // the strand starts under the claw (SARG.lineClawStage x the Stage 2 scale ahead of his centre), not at the Stage 1 mound front
+  assert.ok(Math.abs(line.ox-(s.x+s.width/2)-SARG.lineClawStage[2][0]*1.4)<.5,`origin ${line.ox-(s.x+s.width/2)} ahead of his centre`);
+  h.tap('KeyL');h.step(1);assert.equal(h.state().line.phase,'reel');assert.equal(h.state().anim,'lineReel');
+  for(let n=0;n<60&&h.state().line;n++)h.step(1);const e=h.state(),front=e.x+e.width;
+  const gaps=e.vehicles.filter((v:any)=>v.kind!=='lamp'&&v.x+v.w>front).map((v:any)=>v.x-front);assert.ok(Math.min(...gaps)<40,`a car reeled to his feet (${Math.min(...gaps)})`);
  }finally{h.release();h.cleanup();}
 });

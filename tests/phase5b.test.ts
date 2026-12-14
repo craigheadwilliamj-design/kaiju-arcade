@@ -7,7 +7,8 @@ import {emptyPermanent,PERMANENT_KEY,CAMPAIGN} from '../src/campaign.ts';
 test('data: hydrants line district streets; Tokyo’s open blocks have an elevated railway',()=>{
  assert.ok(LEVELS[cityIndexOf('nyc-classic')][0].buildings.some(b=>b.role==='hydrant'),'Lower Manhattan has hydrants');
  for(const b of LEVELS.flat())for(const x of b.buildings.filter(x=>x.role==='hydrant'))assert.equal(x.kind,'tiny');
- assert.deepEqual(LEVELS[cityIndexOf('tyo')].map(b=>!!b.elevated),[true,true,false,true,false]);assert.ok(LEVELS.filter((_,i)=>i!==cityIndexOf('tyo')).flat().every(b=>!b.elevated||b.elevatedLook==='park'||b.elevatedLook==='freeway'));
+ assert.deepEqual(LEVELS[cityIndexOf('tyo-classic')].map(b=>!!b.elevated),[true,true,false,true,false]);// The Tokyo rework (cards 4-5) builds its own elevated lines (the transit guideway, the Shimbashi arches, the Chuo bridge, the Shinkansen viaduct).
+ assert.ok(LEVELS.filter((_,i)=>i!==cityIndexOf('tyo-classic')&&i!==cityIndexOf('tyo')).flat().every(b=>!b.elevated||b.elevatedLook==='park'||b.elevatedLook==='freeway'));
 });
 
 async function campaign(){const h=await bootCampaign(.75,{kaiju:'Mogurodon'});return h;}
@@ -20,8 +21,19 @@ test('real loop: the city responds in stages as the block falls (block 1 stops a
    const q=h.state();if(q.banner)seen.add(q.banner);top=Math.max(top,q.alert);barriers=Math.max(barriers,q.vehicles.filter((v:any)=>v.kind==='barrier').length);}};
   sweep('KeyD','KeyA',120);sweep('KeyA','KeyD',200);
   assert.equal(top,2,'evacuation, then martial law');
-  assert.ok(barriers>=2,'roadblocks went up');assert.equal(h.state().militaryTier,Math.min(5,tier0+1),'the response stepped up a tier');
+  assert.ok(barriers>=2,'roadblocks went up');assert.equal(h.state().militaryTier,Math.min(RS.martialTop,tier0+1),'the response stepped up a tier');
   assert.ok(!seen.has(`CITY RESPONSE · ${RS.labels[2]}`)&&h.state().alert<3,'no air strike in block 1');
+ }finally{h.release();h.cleanup();}
+});
+
+// Martial law steps up a tier but never into tier 5 (the boss arenas' low-cap, three-unit roster): a tier 4 level stays at tier 4
+// with its full cap, and a tier 5 level (a secret) stays at tier 5.
+test('real loop: martial law never moves a tier 4 level into tier 5',async()=>{
+ const NYC=cityIndexOf('nyc'),bi=LEVELS[NYC].findIndex(b=>b.tier===4&&b.kind!=='boss');assert.ok(bi>=0,'a tier 4 New York level');
+ const h=await bootCampaign(.75,{city:'nyc',kaiju:'Mogurodon'});
+ try{assert.ok(h.test().goto(bi));h.step(2);assert.equal(h.state().militaryTier,4);
+  for(let n=0;n<40&&h.state().alert<2;n++){h.state().buildings.forEach((b:any,i:number)=>{if(b.hp>0&&b.kind!=='tiny'&&!b.role&&!b.landmark)h.test().hitBuilding(i,1e6);});h.step(4);}
+  assert.ok(h.state().alert>=2,'martial law was declared');assert.equal(h.state().militaryTier,4,'still tier 4, not the arena tier');
  }finally{h.release();h.cleanup();}
 });
 
@@ -50,8 +62,8 @@ test('real loop: at Stage 3 a shoulder barge bursts a walk-through tunnel (Comba
  }finally{h.release();h.cleanup();}
 });
 
-async function tokyo(){const p=emptyPermanent();p.conquered=[...CAMPAIGN];const h=await bootGame(.75,new Map([[PERMANENT_KEY,JSON.stringify(p)]]));
- h.click('#freeplay');h.node('#free-kaiju').value='Mogurodon';h.node('#free-city').value=String(cityIndexOf('tyo'));h.node('#free-boss').value='Mogurodon';h.node('#free-block').value='0';h.click('#free-start');for(let n=0;n<20;n++)h.step();return h;}
+// The old Tokyo (tyo-classic since the TYO rework) keeps the elevated line on its first block.
+async function tokyo(){const h=await bootCampaign(.75,{city:'tyo-classic',kaiju:'Mogurodon'});for(let n=0;n<20;n++)h.step();return h;}
 
 test('real loop: Tokyo’s elevated line: jump onto it, a train smashes into the kaiju and falls off; the span can be pounded down',async()=>{
  const h=await tokyo();

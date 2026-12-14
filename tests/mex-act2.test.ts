@@ -1,6 +1,6 @@
 import {test} from 'node:test';import assert from 'node:assert/strict';
 import {LEVELS,CITIES,cityIndexOf,levelWidth} from '../src/levels.ts';
-import {CONFIG as C,MEX2,PICADO,ANGEL,STONE,ACID,FIRE as FI,FEEL as F,NYC2} from '../src/config.ts';
+import {CONFIG as C,MEX2,PICADO,ANGEL,STONE,ACID,FIRE as FI,FEEL as F,NYC2,MILITARY as M} from '../src/config.ts';
 import {createBuildings} from '../src/rules.ts';
 import {checkParts} from '../src/hitbox.ts';
 import {profileY,setTerrain} from '../src/terrain.ts';
@@ -93,7 +93,7 @@ test('exit routing: Chapultepec\'s west exit leads on to Ciudad Universitaria, i
 test('opt-in: no other level sets banners, domeSeep, angel, stone, catrinas or lakeGreen; the new decos, the campo art and the stone are Mexico City Act 2 only',()=>{
  const mine=ACT2;
  for(const b of LEVELS.flat().filter(x=>!mine.includes(x))){for(const k of ['banners','domeSeep','angel','stone','catrinas','lakeGreen'])assert.equal((b as any)[k],undefined,`${b.name} has no ${k}`);
-  assert.ok(!b.buildings.some(x=>x.deco==='mfloat'||x.deco==='fountain'||x.deco==='museo'),`${b.name} has none of the Act 2 decos`);assert.notEqual(b.target?.art,'campo');}
+  assert.ok(!b.buildings.some(x=>x.deco==='mfloat'||(x.deco==='fountain'&&b.name!=='Hyde Park and Oxford Street'&&b.name!=='Kings Cross and Woolloomooloo')||x.deco==='museo'),`${b.name} has none of the Act 2 decos (Hyde Park and Kings Cross, Sydney cards 4 and 6, reuse the fountain)`);assert.notEqual(b.target?.art,'campo');}
  for(const b of LEVELS.flat().filter(x=>!mine.includes(x)&&x.volcano!==undefined))assert.ok(b.volcano!==2||b.name==='Alameda and Bellas Artes','state 2 is Act 2 only');
  assert.deepEqual(mine.map(b=>[b.banners!==undefined,b.domeSeep!==undefined,b.angel!==undefined,b.stone!==undefined,b.catrinas!==undefined,b.lakeGreen!==undefined,b.seeps!==undefined]),
   [[true,true,false,false,false,false,true],[false,false,true,false,true,false,true],[false,false,false,true,false,true,false]]);
@@ -207,6 +207,16 @@ test('real loop: Campo Marte: helicopters sit on the pad until the fight starts,
  }finally{h.release();h.cleanup();}
 });
 
+test('real loop: Campo Marte\'s helicopters count against the cap, waiting on the pad until both fit',async()=>{
+ const h=await bootCampaign(.75,{city:'mex',kaiju:'Mogurodon'});
+ try{assert.ok(h.test().goto(L.findIndex(b=>b.name==='Paseo de la Reforma')));h.step(2);let s=h.state();const T=s.objective.x,cap=M.caps[s.militaryTier-1];
+  h.test().shield(300);const live=()=>h.state().military.filter((u:any)=>u.hp>0&&u.type!=='boat').length;
+  for(let n=live();n<cap-1;n++)h.test().fieldUnit('soldier',T+900+n*4);
+  h.test().teleport(T-MEX2.campo.wake+120);h.step(Math.ceil(MEX2.campo.lift*60)+30);s=h.state();
+  assert.equal(s.campo.woke,true);assert.equal(s.campo.launched,0,'no room for both: still on the pad');assert.ok(live()<=cap,'the field stays under the cap');
+ }finally{h.release();h.cleanup();}
+});
+
 test('real loop: damaging Campo Marte from afar starts the fight too, and the helicopters launch once',async()=>{
  const h=await boot(4);
  try{
@@ -221,15 +231,16 @@ test('Chapultepec water: the lake is over a Stage 2 head and wading depth at Sta
  assert.equal(bandAt(lake,BODY(2)),'deep');assert.equal(bandAt(lake,BODY(3)),'wading');assert.equal(bandAt(CHA.start!,BODY(2)),'dry');assert.equal(bandAt(CHA.crystal!,BODY(2)),'dry');setTerrain(null);
 });
 
-test('real loop: a Stage 2 kaiju is stopped at the lake and a Stage 3 one wades across to the east exit',async()=>{
+test('real loop: a Stage 2 kaiju is stopped at the lake and a Stage 3 one wades across to the east exit (Heavying the boom down: HKG card 2b)',async()=>{
  const lake=CHA.water![0],W=levelWidth(CHA);
  {const h=await boot(5,lake[0]-sc(200));
   try{h.test().growTo(2);h.step(2);h.test().shield(0);assert.equal(h.state().stage,2);h.down('KeyD');let drowned=false;for(let n=0;n<60*10&&!drowned;n++){h.step(1);const s=h.state();drowned=s.band==='deep'||s.drowning!==null;}h.up('KeyD');
    assert.ok(drowned||h.state().x<lake[1],'it does not walk across: deep water, or a drowning');}
   finally{h.release();h.cleanup();}}
  {const h=await boot(5,lake[0]-sc(200));
-  try{h.test().growTo(3);h.step(2);assert.equal(h.state().stage,3);h.test().shield(0);h.down('KeyD');let wading=false,safe=true;for(let n=0;n<60*40&&h.state().x<lake[1]+40;n++){h.step(1);const s=h.state();wading=wading||s.band==='wading';if(s.drowning!==null)safe=false;}h.up('KeyD');
-   assert.ok(wading&&safe,'wading, never drowning');assert.ok(h.state().x>=lake[1]-10,'across the lake');assert.ok(h.state().x<W);}
+  try{h.test().growTo(3);h.step(2);assert.equal(h.state().stage,3);h.test().shield(0);h.down('KeyD');let wading=false,safe=true;for(let n=0;n<60*40&&h.state().x<lake[1]+40;n++){h.step(1);const s=h.state();wading=wading||s.band==='wading';if(s.drowning!==null)safe=false;
+    const bm=s.booms?.[0];if(bm&&!bm.down&&s.x+s.width>=bm.box.x-6&&s.canAct&&s.cooldown<=0&&!s.charging)h.tap('KeyK');}h.up('KeyD');
+   assert.ok(wading&&safe,'wading, never drowning');assert.equal(h.state().booms[0].down,true,'the boom is down');assert.ok(h.state().x>=lake[1]-10,'across the lake');assert.ok(h.state().x<W);}
   finally{h.release();h.cleanup();}}
 });
 

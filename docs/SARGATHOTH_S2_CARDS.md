@@ -2,8 +2,11 @@
 
 Status: **base, idle and walk done** (`tools/sargathoth_s2_anim.py`, registered as `SARGATHOTH_S2` = `stages[2]` with `borrow`); **card 1
 done** (attack base `tools/sargathoth-s2-left.png` / `SG2_LEFT`, Frond Lash from `tools/sargathoth_s2_light.py`); **card 2 done** (Undertow from
-`tools/sargathoth_s2_heavy.py`); **card 3 done** (run, jump and crouch from `tools/sargathoth_s2_moves.py`); **card 4 done** (climb from `tools/sargathoth_s2_climb.py`); **card 5 done** (grab, carry, carry-walk and throw from `tools/sargathoth_s2_grab.py`); **card 7 done** (Anchor Drop from `tools/sargathoth_s2_dive.py`). Every other move still
-plays the Stage 1 strip. These cards draw the rest. Each card stands alone: start a session with the card's text. Read this
+`tools/sargathoth_s2_heavy.py`); **card 3 done** (run, jump and crouch from `tools/sargathoth_s2_moves.py`); **card 4 done** (climb from `tools/sargathoth_s2_climb.py`); **card 5 done** (grab, carry, carry-walk and throw from `tools/sargathoth_s2_grab.py`); **card 6 done** (Kelp Line and Bladder Bomb from `tools/sargathoth_s2_line.py` and `_bladder.py`); **card 7 done** (Anchor Drop from `tools/sargathoth_s2_dive.py`); **card 8 done** (Verdant Eruption from `tools/sargathoth_s2_ult.py`); **card 9 done** (Stage 2 body box
+`SARG.bodyStage[2]`, per-stage Undertow and grab reach, climb anchors). **Stage 2 is complete:** every move plays Stage 2 art; `borrow` is only
+the safety net. These cards drew it. **Later reworked with Stage 3's techniques:** idle, walk and run from
+`tools/sargathoth_s2_rig.py` (floppy arms, sloshing mound; walk and run redrawn by PixelLab), and the jump, crouch and climb as PixelLab's own
+sloppy motion (`tools/sargathoth_s2_slop.py`, `_crouch.py`, `_climb.py`); `tools/sargathoth_s2_moves.py` is gone. See `docs/SARGATHOTH_KIT.md`. Each card stands alone: start a session with the card's text. Read this
 whole file, `docs/SARGATHOTH_KIT.md` ("Stage 2 body and art" and the move you're drawing) and the matching `tools/sargathoth_s1_*.py`
 header first.
 
@@ -148,6 +151,15 @@ header first.
 - **Bladder Bomb:** `bladder-throw` (8 @ 18, once, impact 4, with `mouth` = the bladder's centre on the impact frame). A gas bladder swells
   off his shoulder, the claw plucks it and lobs it on frame 4; erase the bladder from the impact frame on (the game draws the lobbed one).
 - **Done when:** both registered, `tests/sargathoth-line.test.ts` and `tests/sargathoth-bladder.test.ts` pass at Stage 2. Tests green.
+- **Done.** PixelLab kept the base's size and placement, so `SG2_LEFT`. Kelp Line: the claw flings the rope out low to the frame edge, strains
+  holding it, hauls it back hand over claw; Stage 1 timing. `drawLine`'s origin was keyed to the body box (0.45 x its width: the S1 mound
+  front, inside the trunk on the shared S2 body), so Stage 2 now starts the strand under the claw, `SARG.lineClawStage[2]` = 79 world units
+  ahead of centre (x scale), and slopes it from claw height to the street over the first 68 (x scale) under the art's own rope
+  (`SARG.lineDropStage`); the probe still runs along the street from there, so Stage 2's reach starts about 80 units further out than the
+  old origin. Bladder Bomb: the bladder swells off his shoulder, the claw plucks it and lobs it on frame 4 (PixelLab lobbed on its frame
+  5, so the strip is clip 1-7 plus the base as the settle); bladder and speed streak erased from frame 4 on, `mouth` [185, 60]. Tested at
+  Stage 2 in `tests/sargathoth-line.test.ts` (timing, and in game: flung out, origin at the claw, latch, reel) and `-bladder` (timing,
+  `mouth`, an airborne lob on the impact frame).
 
 ## Card 7 — Anchor Drop (dive)
 
@@ -175,6 +187,12 @@ header first.
 - **Height:** if the roar runs off the top of a 192-tall clip, pad the strip to 256 tall as S1 did (frond tips tapered back to points).
   The procedural forest, water and flash stay on top.
 - **Done when:** registered, `tests/sargathoth-ult.test.ts` passes at Stage 2. Tests green.
+- **Done.** Four chained PixelLab clips on `SG2_NATIVE` (no preset: PixelLab kept the base's size and placement), assembled by
+  `tools/sargathoth_s2_ult.py` with Stage 1's timing (tested in `tests/sargathoth-ult.test.ts`: S2 sources, durations, impact and `once`
+  equal Stage 1's, plus a full Stage 2 Ultimate in game). No padding: the roar's raised claws top out at row 5 of the 192 frame. The
+  settle needed a "slowly and gradually" prompt (the first one snapped from the roar to the base in one frame) and `--last` on the base,
+  so its last frame is the base pose; its frame 2 claws grazed both frame edges by a column, which the script trims. The in-game harness
+  doesn't load images, so it can't see which strip plays (`hasAnim` waits on the image); the test checks the beats the strips are timed to.
 
 ## Card 9 — Stage 2 body box, reach and wrap-up
 
@@ -187,3 +205,18 @@ header first.
 - **Docs:** mark Stage 2 complete in `docs/SARGATHOTH_KIT.md` and here.
 - **Done when:** a full Stage 2 move tour in game (every move, each direction) shows no popping between strips, no S1 art, and hitboxes
   that match the art. Tests green.
+- **Done.** Card 6 (Kelp Line and Bladder Bomb) was still on an unmerged branch, so it came in with this card.
+  - **Body box:** the shared 48 x 69 body covered only his core, so Stage 2 got its own, `SARG.bodyStage[2]` = 88 x 92 standing, crouch
+    50, 96 x 104 clinging (x 1.4), the bulk of the drawn body. `sargBody()` returns it at Stage 2. Clinging is wider than card 4's shared
+    box, so the climb strips are anchored on it: `climb` / `climb-punch` at 98.8 (the mound on the wall), with per-frame anchors on
+    `climb-grab` (122.7 → 98.8, from where the standing box leaves him) and `climb-mantle` (167.4 → 127.5, from the wall line to the
+    standing box on the roof).
+  - **Reach:** every melee box starts at the body's front, so the wider body moved them all and each was re-fitted to the art:
+    `lashReachStage[2]` [1.04, 0.97, 1.49] (claw tips 113 / 108 / 147 ahead of his centre, unchanged), `undertowReachStage[2]` 1.07 (box
+    ends at 137, between the wave's crash-frame reach and its widest), `grabReachStage[2]` 0.87 (box ends at the claw's farthest tip, 84).
+    Stage 1 keeps its single values.
+  - **Checked** in the browser with the hitbox view, frame by frame through idle, walk, run, jump, crouch, the three lash hits, Undertow,
+    Kelp Line and reel, Bladder Bomb, Anchor Drop, grab, carry, carry-walk, throw, the Ultimate, and climb (grab, loop, punch, mantle): no
+    Stage 1 art, and the yellow body, green grab and red swing boxes sit on the art; the climb grab and mantle ease on and off the wall
+    with no pop. Tested in `tests/sargathoth-s2-body.test.ts` (complete form, box sizes in game standing, crouched and clinging, the
+    Undertow and grab box ends against the art) and the updated Stage 2 lash tests.

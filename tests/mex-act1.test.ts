@@ -85,8 +85,9 @@ test('La Merced data: tarp runs, the Metro, the market hall over the crystal, ac
 test('opt-in: no other level sets lean, pole, tarp, seeps or pit, and the pole is never a loose street object',()=>{
  const mine=[TEMPLO,ZOCALO,MERCED];
  const act2=LEVELS[MEX].slice(3,7);// Mexico City Act 2 (card 4) and Ciudad Universitaria (card 6) have seeps of their own
- for(const b of LEVELS.flat().filter(x=>!mine.includes(x)&&x.name!=='Xochimilco')){for(const k of ['pole','seeps','pit'])if(!(k==='seeps'&&act2.includes(b)))assert.equal((b as any)[k],undefined,`${b.name} has no ${k}`);
-  assert.ok(!b.buildings.some(x=>x.lean!==undefined||x.tarp!==undefined||x.deco==='ruinwall'||x.deco==='mercado'||x.deco==='mstall'),`${b.name} has no lean, tarp or Mexico City decos`);assert.notEqual(b.target?.art,'palace',`${b.name} keeps its own target art`);}
+ for(const b of LEVELS.flat().filter(x=>!mine.includes(x)&&x.name!=='Xochimilco')){const fest=b.name==='Sumida River Fireworks';// Tokyo's secret (card 9) has food-stall tarp runs
+ for(const k of ['pole','seeps','pit'])if(!(k==='seeps'&&act2.includes(b)))assert.equal((b as any)[k],undefined,`${b.name} has no ${k}`);
+  assert.ok(!b.buildings.some(x=>x.lean!==undefined||(!fest&&(x.tarp!==undefined||x.deco==='mstall'))||x.deco==='ruinwall'||x.deco==='mercado'),`${b.name} has no lean, tarp or Mexico City decos`);assert.notEqual(b.target?.art,'palace',`${b.name} keeps its own target art`);}
  assert.deepEqual(mine.map(b=>[b.pole!==undefined,b.seeps!==undefined,b.pit!==undefined,b.buildings.some(x=>x.lean!==undefined),b.buildings.some(x=>x.tarp!==undefined)]),[[false,false,true,true,false],[true,false,false,true,false],[false,true,false,false,true]]);
  const p={kind:'pole',state:'parked'} as any;assert.equal(loose(p),false);for(const state of ['wreck','rolling','driving','flat'])assert.equal(loose({...p,state}),false);assert.equal(loose({kind:'car',state:'parked'} as any),true);
  assert.ok(upright({kind:'pole',w:10,h:420} as any),'a standing pole is upright, a flat one is not');assert.ok(!upright({kind:'pole',w:420,h:10} as any));
@@ -296,7 +297,7 @@ test('real loop: the crystal under the market hall lifts the cap to Stage 2 and 
 
 test('Act 1 never changes another level: Hong Kong, Sydney, Tokyo, Paris, San Francisco, New York and the classic cities keep no Act 1 field',()=>{
  for(const c of CITIES.filter(c=>c.id!=='mex')){for(const b of LEVELS[CITIES.indexOf(c)]){assert.equal((b as any).pole,undefined);assert.equal((b as any).seeps,undefined);assert.equal((b as any).pit,undefined);
-  assert.ok(b.buildings.every(x=>x.lean===undefined&&x.tarp===undefined),`${c.id} ${b.name}`);}}
+  assert.ok(b.buildings.every(x=>x.lean===undefined&&(x.tarp===undefined||b.name==='Sumida River Fireworks')),`${c.id} ${b.name}`);}}// Tokyo's secret (card 9) has food-stall tarp runs
  // The toppling and sinking code stays as it was off the Mexico City route.
  assert.ok(TW.sinkStep>0&&F.toppleMinHeight>0);
  void overlaps;

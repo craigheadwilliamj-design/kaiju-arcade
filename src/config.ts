@@ -54,6 +54,33 @@ export const COMBAT = {
  jetAirMult:1.6,
  jetSeconds:2,jetRegen:.5,jetRelight:.35,jetMinBurst:.25,jetMinStart:.08,jetTick:.12,jetDamage:7,jetKnockback:30,jetCarPush:.3,
  jetRange:260,jetWidth:[6,34],jetUp:58,jetDown:25,jetTurn:140,jetSlow:.25,jetCooldown:.2,
+ // Atomotitan's grounded ranged (Fission Beam): hold L to charge (he draws his head back while the plates fill), release whenever to fire.
+ // The charge (0..1, full after beamChargeTime s) sets how long the beam fires (beamFire s, from a tap to full) and how hard each tick
+ // hits (beamDamage every beamTick, from a tap to full) and how thick it is (beamWidth). The beam is a straight line out of the jaws up
+ // to beamRange (x sqrt(stage scale)), and never short of the screen's edge (offscreenReach, game.ts: a laser doesn't stop in mid-air; Atom Rave's
+ // beams too): it pierces troops, aircraft and cars, and stops at the first building it meets or the street.
+ // While it fires W/S swing it up to beamUp / down to beamDown degrees at beamTurn deg/s, and it stays where you leave it. It leaves
+ // nothing behind (no fire, no status). He shuffles at beamSlow walking speed while charging or firing.
+ // It's a cutting beam: a building it's on takes beamBuilding x the tick, and once that building falls the beam runs on to the next one, so
+ // a full beam swept along the block burns through two or three of them. Where it strikes (a wall or the street) it blasts beamBlast px
+ // round the hit point for beamBlastDamage x the tick (troops, cars, aircraft caught near it).
+ beamBuilding:4.5,beamBlast:36,beamBlastDamage:.6,
+ beamChargeTime:1.4,beamFire:[.35,2.1],beamDamage:[5,13],beamTick:.1,beamWidth:[6,16],beamRange:520,beamUp:45,beamDown:35,beamTurn:80,
+ beamKnockback:[20,70],beamAirMult:1.3,beamCarPush:.3,beamSlow:.15,beamCooldown:.5,
+ // Plate charge (Atomotitan): landed melee hits and toppled buildings bank charge in his plates (0..1). It is a head start on the
+ // Fission Beam: holding L starts the charge at plateHeadStart x the bank and fills from there, so a full bank lets a tap fire a full beam.
+ // Releasing spends the bank (a charge snuffed before release keeps it). The plates show the beam's charge while it charges and fires;
+ // at rest a bank shows as a faint even pulse over every plate (plateHaze: [at an empty bank, at a full one] alpha).
+ plateHit:.06,plateBuilding:.15,plateHeadStart:1,plateHaze:[.22,.6],
+ // Atomotitan's Ultimate (Atom Rave): planted. He hunches for raveCharge s while the plates flood with light, rears up roaring (the roar
+ // strip) and on its impact frame every plate, the jaws and the tail fire beams at once, each sweeping its own arc (RAVE_BEAMS, game.ts)
+ // up into aircraft, down into the street and both ways along the block until the settle strip starts. Each beam is a Fission Beam line
+ // out to raveRange (x sqrt(stage scale)), raveWidth thick (the jaw beam raveJawWidth), stopping only at the street: it cuts through
+ // every building on its line, each taking raveBuilding x the tick, and hits raveDamage every raveTick (aircraft x beamAirMult). As the
+ // settle starts, the final flare: everything within raveFlareRange of his chest takes raveFlareDamage once (buildings raveFlareBuilding,
+ // enough to level a high-rise).
+ raveCharge:.5,raveRange:560,raveWidth:11,raveJawWidth:18,raveDamage:9,raveTick:.1,raveSweep:8,raveBuilding:4,
+ raveFlareRange:340,raveFlareDamage:90,raveFlareBuilding:650,raveFlareKnockback:420,
  // Lingering fire, kept on a short leash so it never burns the block down on its own. Where the flame washes along the street it
  // leaves fire patches (one per jetFireCell px, at most jetFireCap; patch width, flame height and burn zone grow with sqrt(stage scale)) that burn for jetFireSeconds after the flame leaves, jetFireDamage
  // every jetFireTick. Walls the flame touches catch the same way, in jetWallCell rows (x sqrt(stage scale)), so tilting across a wall
@@ -137,6 +164,10 @@ export const UNIT_CONFIG = {
  // Warships (Bay Bridge): naval units on the water. The gunboat plays like the tank (a telegraphed shell), the destroyer like the artillery (long-range lobbed shells).
  gunboat:{hp:120,w:92,h:30,speed:46,range:380,cooldown:4.6,points:380,air:false,mass:5},
  destroyer:{hp:300,w:210,h:50,speed:20,range:1000,cooldown:6.2,points:1000,air:false,mass:14},
+ // Paris Act 1: the CRS water-cannon truck (src/config.ts CANNON). A road unit that drives to `range`*.7, stops and hoses (no rounds: the game runs its jet).
+ cannon:{hp:80,w:60,h:32,speed:70,range:240,cooldown:1,points:240,air:false,mass:3},
+ // Tokyo card 2: the prototype walker (src/config.ts WALKER). A slow, armoured steel frame in Kaiban's shape; never in a roster (the project fields it).
+ walker:{hp:170,w:36,h:48,speed:48,range:330,cooldown:2.6,points:450,air:false,mass:4},
 };
 
 export const WEAPON_CONFIG = {
@@ -210,6 +241,8 @@ export const BUILDING_PRESETS={
  F:{w:92,h:70,hp:160,value:150,kind:'tiny'},
  // Armory (city systems): a solid castle-style drill hall; destroying it cuts off reinforcements from its side for a while.
  K:{w:124,h:100,hp:380,value:260,kind:'medium'},
+ // Munitions depot (MECHA.depot*; docs/MECHAKAIBAN_KIT.md): a low ammunition bunker. Not placed on any level yet (the stronghold rework places them).
+ D:{w:88,h:56,hp:140,value:260,kind:'tiny'},
  // San Francisco Act 1: w = a low arched pier shed, r = a low-rise brick row house, d = a department store.
  w:{w:190,h:96,hp:200,value:150,kind:'medium'},
  r:{w:96,h:128,hp:170,value:130,kind:'medium'},
@@ -370,6 +403,84 @@ export const WATER = {
  // else patrol. A wreck that goes into the water sinks out of sight over wreckSink seconds.
  boatMinDepth:16,boatFloat:.35,boatSight:620,wreckSink:1.1,
 };
+// Swimming (HKG rework card 2, game-wide, docs/HKG_REWORK.md "Water"): on a block with `bands`, water over the kaiju's head is a swim, not a drowning.
+// A swimmer floats with its feet `sink` x its standing height under the surface (the same depth where the water stops being a wade, WATER.deep, so walking
+// in is continuous): that float line is a floor it moves along at `speed` x its walking speed (per kaiju, `speeds`), never running. It can't Heavy, Pound,
+// dive, grab or crouch; light and ranged work. Space is a breach: a jump at `breach` x the normal jump (not the wading cut) that gets it up onto a deck or
+// the shore. A shore or deck more than `climbOut` x its height above the float line is a wall to a swimmer: breach onto it. `bob` px, `bobSpeed` rad/s: the
+// drawn body bobs (art only). A body below the float line (a deep plunge) rises to it at `rise` px/s. The water's surface hides the body below it (the water front, WATER.frontAlpha). Troops and vehicles still drown and sink.
+// Rising acid (the Azteca's `finale.flood`) is not water: it keeps the old drowning.
+// `seabed`: kaiju that don't float. They sink and walk the bed at `seabedSpeed` x their walking speed, out of the swim rules (they may do anything they
+// could do on the street) and never drown; a breach jump off the bed is `seabedBreach` x the normal jump. The camera follows one down only as far as keeps its feet within `seabedView` screen px below the street line.
+export const SWIM = {
+ sink:.65,breach:1,climbOut:.3,bob:2.5,bobSpeed:2.6,rise:520,
+ speed:.5,speeds:{Atomotitan:.62,Myrmex:.4,Kaiban:.45} as Record<string,number>,
+ seabed:['Sargathoth'],seabedSpeed:.85,seabedBreach:1.1,seabedView:40,
+};
+
+// Gates on the water now that every kaiju swims (HKG card 2b). Opt-in per level (`ebb`, `booms` on BlockDef, src/levels.ts).
+// EBB: an ebb current across a stretch of over-your-head water. It pushes anything in deep water that isn't standing (swimming, the
+// seabed walker, a jump off either) `push` x the walking speed the span's way: faster than any kaiju swims (SWIM.speeds tops out
+// at .62) or walks the bed, so it carries a Stage 2 back to the shore. A kaiju that wades it (its feet on the bed, its head out)
+// stands in it untouched. `streaks` drift marks per screen, drawn at `streakSpeed` px/s.
+export const EBB = {push:1.1,streaks:9,streakSpeed:150};
+// BOOM: a barrier across a lake: a 'fence' (posts and chain-link) or a 'boom' (chained boats). It stops a body from the bed to
+// `height` px above the surface (a Stage 2 breach clears about 70) and breaks only to `hits` Heavy strikes thrown standing in the water
+// (wading or shallower): a swimmer can't Heavy, the seabed walker is too low to get a footing. Myrmex's wings
+// are soaked while he swims (`wetWings` in src/game.ts), so he can't wing it over; a barrier sits past his longest glide off the shore.
+export const BOOM = {height:130,hits:2,width:14,shake:8};
+
+// HKG card 3: the seabed. While a seabed kaiju (SWIM.seabed) is on the bed, a military hit that lands more than `cover` px under the surface is
+// absorbed by the water (a splash, no damage): surface guns and ground troops can't reach him, though what sticks out above the surface can be hit.
+// The look: the water's front layer thins to `frontAlpha` so he reads, `shafts` light shafts slant down through it, `bubbles` per second rise off him,
+// and his walk kicks up `silt` puffs per second. The Kelp Line also reaches up from the bed to the hulls at the surface (naval units and boats);
+// reeling one in drags it under (`dragDamage` to a naval unit; a boat sinks).
+export const SEABED = {cover:6,frontAlpha:.5,shafts:5,bubbles:3,silt:14,dragDamage:400};
+// Depth charges: what reaches him down there. A naval unit within `sight` px of him (horizontally) throws one every `types[type].every` s (`first` s after he goes
+// under), at most `cap` out at once: it arcs (`flight` s, under `gravity`) to the surface over where he was, so the splash is his warning. It sinks at `sink` px/s, its fuse set to the depth he was at when it dropped (or the bed), and bursts for
+// `types[type].damage` (knockback `knock`; a police launch's are a nuisance, a gunboat's hit like its shells) within `radius` px x sqrt(stage scale) of his middle. Swimmers caught in a burst take it too.
+export const DEPTH = {sight:380,first:1.2,cap:4,flight:.8,gravity:900,sink:120,knock:140,radius:70,
+ types:{boat:{every:4.5,damage:3},gunboat:{every:3.6,damage:10},destroyer:{every:2.6,damage:12}} as Record<string,{every:number,damage:number}>};
+
+// Hong Kong card 4, the blackout (opt-in: BlockDef `blackout`, only the HK route sets it). 1: the Act 1 neon flickers pink (cosmetic). 2: live substations
+// and powered upright poles throw arcs every `arc.every` s (a `warn` s crackle first) at the nearest troop, vehicle or the kaiju in `reach` (`wet` when the
+// target stands in water or rain; a pole's own `pole` cycle and reach: dry, only what brushes it; wet, the whole street); neutral, so the army is hurt as much as the kaiju. A tangled substation is smothered. 3: on top of that, a live substation
+// blows on its own every `auto.every` s (`auto.warn` s of warning), leaving a pink crystal that arcs until broken. 4: lights out, every grid dark.
+export const BLACKOUT = {neon:'#ff5fa8',glow:'#ff3f8f',period:2.6,pulse:.32,
+ arc:{every:4.2,warn:.9,reach:170,wet:290,damage:7,unitDamage:45,stun:.7,knock:90,sight:620,height:150},
+ pole:{every:6,reach:60,wet:200},auto:{first:10,every:20,warn:3},crystal:{hp:160,every:3.4,reach:200,damage:9}};
+
+// Hong Kong card 5, Act 1 (opt-in: BlockDef `junks`, the building tag `bamboo`, BlockDef `neon`).
+// Junks: rafts of fishing junks moored hull to hull `gap` apart. Kelp Line one and reel it: the whole raft swings in with it, its crews are pitched into the
+// water, and a police launch it sweeps into takes `ram`.
+export const JUNK = {gap:4,ram:40};
+// Bamboo scaffolding: Sargathoth climbs it at full speed (SARG.climbSpeed elsewhere). Reeled, the sheet peels off and drops across the street toward him as
+// a net `net` px long that Tangles every troop and car under it for `netSeconds`. Fire grows `fireGrow` x as fast up a wrapped building.
+export const BAMBOO = {net:300,netSeconds:6,fireGrow:3};
+// Neon signs hang over the street on steel frames. Reeled, one is torn down: it lands for `damage` within `radius`, then lies live for `live` s, burning
+// troops within `reach` (`wetReach` on a wet street) every `tick` s for `burn` with a `stun`.
+export const NEON = {w:110,h:46,fallG:1400,damage:45,radius:60,live:4,tick:.4,burn:12,stun:.5,reach:50,wetReach:120};
+
+// Hong Kong card 6, Act 2 (opt-in: the building deco `boxes`, BlockDef `harbourTunnel`, `ferries`).
+// Container stacks: `h` px a box, `w` wide. Kelp Line a stack and reel to pull it over toward him; a falling stack topples the next like a tower (HK domino).
+export const BOXES = {w:84,h:34,hp:12,value:90,colors:['#c0392b','#2f6f8f','#c9a441','#4f7d4a','#d9822b','#7a4a8a']};
+// The Cross-Harbour Tunnel: reinforcements drive up out of the portal every `every` s (`cap` alive from it at once, cycling `roster`) unless `jam` or more
+// wrecked, flattened or Tangled cars lie within `zone` px of the mouth.
+export const PORTAL = {every:8,cap:10,jam:2,zone:110,w:150,roster:['apc','soldier','tank','soldier'] as const};
+// Gridlock: in a jam of `chain` or more cars, a car that burns (a wreck's fire or a blast) goes up after `fuse` s, a blast of `damage` within `radius`
+// that lights the next car within `gap` down the line.
+export const GRIDLOCK = {chain:3,gap:120,fuse:1,radius:80,damage:40};
+// Star Ferries: rideable at Stage 2 (`carries`) across the harbour.
+export const FERRY = {carries:2};
+// HK card 8, Act 3. The Mid-Levels escalator (BlockDef `escalator`): a covered moving walkway up the hill that carries anything standing on it at `speed` px/s;
+// `sections` stretches of `hp` each (a broken one stops and what is on it slides back down at `slide`); the drive housing at its top end (`drive` w,h) reverses it
+// when a heavy hit lands on it (`reverseCool` s between turns).
+export const ESCALATOR = {speed:150,sections:6,hp:70,slide:170,drive:{w:70,h:56},reverseCool:2.5,canopy:38};
+// Admiralty's stray beams (BlockDef `stray`): Atomotitan out in the harbour lances his Fission Beam across the level. Every `every` s (`first` s for the first) a pink
+// sightline shows for `warn` s, aimed at the kaiju, then the beam fires for `fire` s, sweeping `sweep` degrees down through the aim. It pierces buildings built
+// with no more than `cut` hp (they come down) and stops at the first sturdier one (`wall` damage every `tick`); troops and aircraft on it take `unitDamage`, the kaiju `damage` once.
+// He stands `wade` px deep at the waterline, facing the city; the beam leaves his jaws.
+export const STRAY = {first:6,every:9,warn:1.3,fire:1.1,sweep:16,width:14,range:2600,cut:260,wall:20,tick:.15,unitDamage:240,damage:14,knock:120,wade:110};
 
 // Rivers, bridges, subways and armories (phase 3; wired up in src/game.ts, ground handling in src/terrain.ts).
 export const RIVER = {
@@ -430,11 +541,12 @@ export const TWISTS = {
 };
 
 // City response (phase 5b): the city escalates as the block's destruction climbs past each threshold. Evacuation: every civilian
-// flees and roadblocks (barriers, `roadblocks` each side) go up ahead of the kaiju. Martial law: the military response steps up a tier
-// and the buildings still standing are reinforced (`reinforce` x HP). Air strike: a bombing run walks marked strikes across the kaiju
+// flees and roadblocks (barriers, `roadblocks` each side) go up ahead of the kaiju. Martial law: the military response steps up a tier,
+// never past `martialTop` (tier 5 is the boss arenas' low-cap support, so stepping a tier 4 level into it would cut the squad cap and the
+// roster; a tier 4 level stays at tier 4, and a level already at tier 5 stays there), and the buildings still standing are reinforced (`reinforce` x HP). Air strike: a bombing run walks marked strikes across the kaiju
 // (`bombs` of them, `bombGap` px apart, `bombStep` s apart), again every `bombEvery` s.
 export const RESPONSE = {
- thresholds:[.2,.45,.65],labels:['EVACUATION','MARTIAL LAW','AIR STRIKE'],roadblocks:2,roadblockOffset:Math.round(380*CITY_SCALE),
+ thresholds:[.2,.45,.65],labels:['EVACUATION','MARTIAL LAW','AIR STRIKE'],martialTop:4,roadblocks:2,roadblockOffset:Math.round(380*CITY_SCALE),
  // The air-strike stage only comes in a city's blocks from airStrikeFrom on (block 1 tops out at martial law).
  airStrikeFrom:1,reinforce:1.2,bombs:5,bombGap:Math.round(110*CITY_SCALE),bombStep:.4,bombEvery:20,
 };
@@ -679,6 +791,43 @@ export const BELIAL_BOSS = {hpScale:.8,speed:90,hold:300,kite:200,kiteSpeed:.8,f
  corrodeMax:3,corrodePerStack:.4,corrodeVuln:.15,corrodeFade:5,burnOff:4,
  diveEvery:4,diveTelegraph:.6,diveUnder:2.2,surfaceUnder:.6,surfaceRange:420,surfaceDamage:10,surfaceRadius:100,surfaceKnock:240,surfaceRecover:.8,crustEvery:3,swim:56};
 
+// Myrmex as a boss (PAR rework card 5; src/rival.ts, any boss level whose rival is Myrmex: Tour Eiffel, Free Play, Sydney's arena until the Sydney rework):
+// the player's own kit turned on the kaiju, played as THE AIR. He has `hpScale` x the shared boss health and keeps off the ground.
+export const MYRMEX_BOSS = {hpScale:.85,
+ // High points. He stands on a POST: one of the level's perches (RivalEnv `perches`, e.g. a climbing finale's ledges), else the top of a solid building
+ // between `roofMin` and `roofMax` px above the street and at least `roofWidth` px wide, else the AIR: he hangs `hoverHeight` px over the street (his feet),
+ // gliding down at `hoverSink` px/s and wing-beating back up (a `beatTime` s rise) whenever his feet drop to `hoverMin`. He picks the post (within
+ // `hopRange` px of him) that puts him nearest `prefer` px from the kaiju, never one within `crowd` px of it.
+ roofMin:120,roofMax:340,roofWidth:60,hoverHeight:250,hoverSink:40,hoverMin:170,beatTime:.35,hopRange:700,prefer:380,
+ // PERCH HOPPING: every `hopEvery` s on a post, or at once when the kaiju reaches him (within `crowd` px across and its feet within `crowdRise` px of his),
+ // a wing-buzz (`hopTelegraph` s) then a glide to the new post at `hopSpeed` px/s (at least `hopMin` s), arcing `hopArc` px up. A kaiju farther than
+ // `far` px away gets a hop toward it instead of a bomb. A roof post that falls, topples or is lifted under him sends him up to a new one at once.
+ hopEvery:6,hopTelegraph:.5,hopSpeed:560,hopMin:.45,hopArc:110,crowd:150,crowdRise:70,
+ // UP CLOSE, THE STING: with the kaiju within `stingRange` px across and below him, a `stingTelegraph` s wind-up (a shadow on the street where the kaiju
+ // stood, shrinking as he commits), then a `stingFlight` s dive onto that spot that cannot be staggered. A kaiju within `stingRadius` px of the landing
+ // (and not jumping clear) takes `stingDamage` (`stingKnock` shove) and `stingPoison` poison stacks. He lands on the street (his opening: `stingRecover` s)
+ // and wing-jumps back up to a post (`riseTime` s) after it. `stingCooldown` s before the next move.
+ stingRange:220,stingTelegraph:.7,stingFlight:.42,stingDamage:12,stingKnock:220,stingRadius:72,stingPoison:2,stingRecover:1.3,stingCooldown:.5,riseTime:.6,
+ // AT RANGE, VENOM BOMBS: from a post (up to `far` px from the kaiju) a `bombTelegraph` s wind-up (the stinger swells), then a bomb thrown from the stinger
+ // that lands on the kaiju's spot after `bombFlight` s under `bombGravity`. It bursts on the first thing it meets (the kaiju: `bombDamage`, `bombKnock`,
+ // `bombPoison` stacks; a building: `bombBuilding` damage; else the street or a roof) into a POISON CLOUD of radius `cloudRadius` that hangs `cloudSeconds` s,
+ // drifting `cloudDrift` px/s the way it was thrown and swelling by `cloudGrow` of its radius over its life (the player's cloud code). A kaiju in a cloud
+ // takes a poison stack at once and another every `cloudDose` s it stays in. At most `cloudMax` of his clouds at once (a new one replaces the oldest).
+ // Then `bombRecover` s winded and `bombCooldown` s before the next move.
+ far:900,bombTelegraph:.8,bombFlight:.9,bombGravity:900,bombDamage:10,bombKnock:80,bombPoison:1,bombBuilding:20,bombSize:10,
+ cloudRadius:90,cloudSeconds:5,cloudDrift:18,cloudGrow:.3,cloudMax:3,cloudDose:.8,bombRecover:.7,bombCooldown:1.2,
+ // ULTIMATE, THE SWARM: once per fight, below `swarmBelow` of his health, planted on his post for `swarmCharge` s (the abdomen swells), then `swarmCount`
+ // drones that go for the kaiju only: `droneSpeed` px/s, living `droneLife` s, each stinging at most every `droneSting` s for `droneDamage` and a poison
+ // stack. A hit of `swarmBreak` strength (a Heavy or an Ultimate) in the charge breaks it up (spent, `swarmStagger` s staggered). Either way it is spent;
+ // after the release he is winded `swarmRecover` s. At most `droneCap` of his drones at once. Acid (and Tlézcatl's flame) kills them as it kills wild drones.
+ swarmBelow:.5,swarmCharge:1.6,swarmBreak:220,swarmStagger:2.4,swarmCount:18,droneLife:7,droneSpeed:230,droneSting:1.2,droneDamage:.6,droneCap:30,swarmRecover:1.2,swarmCooldown:1,
+ // POISON on the kaiju (HUD pips): up to `poisonMax` stacks; every `poisonTick` s it takes `poisonDamage` per stack (damage over time, not vulnerability).
+ // A dose resets the clock: `poisonSeconds` s after the last dose a stack wears off, then another every `poisonStep` s.
+ poisonMax:3,poisonTick:.5,poisonDamage:.4,poisonSeconds:3,poisonStep:1,
+ // LEGS HOOK (card 7's corrodable finale, only with `finale.legs`: RivalEnv `leg` is the tower section the kaiju is corroding): his bombs aim at the leg
+ // (the point of it nearest the kaiju), and every `legEvery` s while the kaiju stands within `legReach` px of it he sends `legDrones` drones at it.
+ legEvery:8,legDrones:2,legReach:140};
+
 // New York's Empire State finale (NYC rework card 6; `finale.perches` in src/levels.ts, tickClimbFinale in src/game.ts, the `perch` fields in src/rival.ts).
 // The tower is a staircase of setbacks: each ledge is `ledge` px wide (room for the kaiju and Tlézcatl side by side), the tiers rise to `tops`
 // (px above the street), the mast stands on the summit. Tlézcatl climbs ahead of the kaiju and fights from the ledges (the perches). He stays put
@@ -817,7 +966,8 @@ export const ACID = {trigger:Math.round(200*CITY_SCALE),ultTrigger:Math.round(48
 //  `dome`: Bellas Artes' one-off. The dome is drawn sunk `sunk` px into the lake bed from the start; the seep beside it (`BlockDef.domeSeep`, an index into `seeps`) drops it `drop`
 //   px further and tilts it `tilt` degrees (towards the plaza, + east) the first time it bursts, once. It is damage and a tilt on that one landmark, not the sinking twist.
 //  `campo`: Campo Marte (target art `campo`): `w` x `h` is the target's box (a long low grandstand); `wake` px is how near the kaiju must come (or any damage to the target) before
-//   the fight starts and the helicopters on the pad lift off (`pads` x offsets from the target, `lift` s of rotor spin-up before they leave the ground).
+//   the fight starts and the helicopters on the pad lift off (`pads` x offsets from the target, `lift` s of rotor spin-up before they leave the ground; they count against
+//   the squad cap, so with the field too full for all of them they keep turning on the pad until there is room).
 //  `parade`: the Día de Muertos floats (a stronghold's BARRIER buildings re-skinned `mfloat`): the flatbed is `w` x `h` (Herald Square's float is 84 x 72) and cycles `colors`.
 //  `lake`: Chapultepec's lake band (authored x of its west and east shore, and the bed depth: over a Stage 2 kaiju's head, wading depth at Stage 3, the Reservoir's rule).
 export const MEX2 = {
@@ -923,18 +1073,33 @@ export const XOCHI = {
  dolls:{per:4,sway:3,color:'#c9b99a'},
  // Light military: the Guardia on boats (they sail on their own), a few helicopters, an emplacement on the dock. The level sets its own `fireCap` (fire runs a long way here).
  fireCap:12,
+ // Paris Act 2 (card 4): a `rideable` boat (the Louvre's bateaux-mouches; the trajinera code) carries a kaiju of Stage `rideStage` or smaller standing on its deck:
+ // the deck is a one-way floor and the boat moves the rider with it. A ridden boat motors `drift` px/s the way the rider faces, plus the band's current (so a
+ // Stage 2 kaiju can cross water over its head). A heavier kaiju standing on it swamps it. Corrosion (`sinkStacks` from the stream, puddles or a Deluge drop) or
+ // a heavy hit (a slam, a Pounce, a thrown car) sinks it over `sinkSeconds` s, dropping the rider in.
+ // HKG card 2: a ridden boat motors at `drift` (raised from 46: rides were slower than wading); a boat with its own `carries` stage overrides rideStage. The rider's own hits never sink its boat, nor the one it left `leftGrace` s ago (a dive back onto it).
+ rideStage:2,ride:{drift:80,sinkStacks:2,sinkSeconds:1.4,leftGrace:1.5},
 };
 
 // Sargathoth (docs/SARGATHOTH_KIT.md). Frond Lash is his light combo: reach is the shared melee reach times lashReach[combo-1], and the
 // third hit wraps small units and pulls them in to lashPull px in front of him instead of knocking them back. The reaches are set so the
 // hit box ends where each strip's frond tip lands (about 151, 163 and 157 world units ahead of his centre at Stage 1; lashReachStage overrides it per stage). Provisional; tune in play.
 export const SARG = {lashReach:[1.6,1.75,1.7] as number[],
- // Stage 2 swings his arms instead of crown tentacles (tools/sargathoth_s2_light.py): with the shared upright body the claw tips land about
- // 113, 108 and 147 world units ahead of his centre (rake, backhand, whip), so its boxes end there. Stages without an entry use lashReach.
- lashReachStage:{2:[1.3,1.23,1.75]} as Record<number,number[]>,lashPull:24,
+ // Stage 2 swings his arms instead of crown tentacles (tools/sargathoth_s2_light.py): the claw tips land about 113, 108 and 147 world units
+ // ahead of his centre (rake, backhand, whip), so its boxes (from the bodyStage[2] front) end there. Stages without an entry use lashReach.
+ // Stage 3: the hook rakes the street 96 ahead, the backhand 95, the whip 100 (tools/sargathoth_s3_light.py); boxes run from the
+ // bodyStage[3] front - 10 (40), so they end 40 + 76 x reach ahead.
+ lashReachStage:{2:[1.04,.97,1.49],3:[.74,.72,.79]} as Record<number,number[]>,lashPull:24,
  // Stage 1 body box (px at Stage 1, x stage scale): the mound's art is 120 wide and 46 tall (28 crouched), so his box is its bulk (w x h,
  // crouch tall when crouched) instead of the shared 48x69 upright body. Clinging he is turned a quarter, belly to the wall: climbW thin, climbH tall.
  body:{w:80,h:46,crouch:28,climbW:44,climbH:100},
+ // Stage 2's box, per stage like the reaches (same units, x stage scale). The slumped giant is about 120 wide claw tip to claw tip and 100 tall to the
+ // frond tips, but his bulk (mound, trunk and head) is about 88 wide and 92 tall; crouched it sinks to about 50; clinging (the climb strips) he runs
+ // 96 back from the wall and 104 up it. Stages without an entry use the shared upright body.
+ // Stage 3's heap is about 120 wide hook tip to hook tip and 78 tall to the arch tips (184x120 frame px at 120/184); its bulk, the heap on four
+ // legs, is about 100 x 72. Crouched it melts into a mound about 54 tall. Clinging, the column of goo runs 46 back from the wall (48 keeps the
+ // wall edge at frame x 165, where the climb strips were pinned) and averages about 120 up it (94-150 as it inchworms).
+ bodyStage:{2:{w:88,h:92,crouch:50,climbW:96,climbH:104},3:{w:100,h:72,crouch:54,climbW:48,climbH:120}} as Record<number,{w:number,h:number,crouch:number,climbW:number,climbH:number}>,
  // Bladder Bomb (ranged, airborne or clinging; docs/SARGATHOTH_KIT.md): L lobs a gas bladder at bladderSpeed px/s (bladderAngle degrees up, bladderLobAngle while W is held;
  // bladderGravity pulls it down) that pops on the first aircraft, troop, rival, building or the street into a bloom cloud of bladderCloud px radius (x sqrt stage scale)
  // for bladderCloudSeconds. Everything inside takes bladderDamage every bladderTick and its wind-up runs at bladderSlow x speed while it breathes the gas.
@@ -942,13 +1107,23 @@ export const SARG = {lashReach:[1.6,1.75,1.7] as number[],
  // Grab: a kelp tentacle lashes out to the street, so his grab box reaches grabReach x as far past his front edge as the others' (it ends about 132 world
  // units ahead of his centre at Stage 1; the strip's tentacle coils the prop about 116-125 ahead, its tip about 140).
  grabReach:2,
+ // Stage 2 grabs with the near claw: it closes on the prop about 48-76 world units ahead of his centre, its farthest tip about 84, so the box (from his
+ // centre to bodyStage[2].w/2 + grabReach x this) ends there. Stages without an entry use grabReach.
+ // Stage 3 hooks it with the near arm on the street 94-98 ahead of his centre, the hook's farthest tip about 100 (tools/sargathoth_s3_grab.py),
+ // so the box (to bodyStage[3].w/2 + grabReach x this) ends about 98.
+ grabReachStage:{2:.87,3:1.035} as Record<number,number>,
  // Throw: the tentacle whip flings a held prop throwSpeed x as fast as the others' generic throw (flat or lobbed), so thrown cars and wrecks carry farther (his Range 4).
  throwSpeed:1.25,
  // Climbing: the slime crawls up a wall at climbSpeed x the normal climb speed (up and down), matching his walk.
  climbSpeed:.8,
  // Undertow (heavy): the strike lands on the slam strip's crash frame, reaches undertowReach x the normal heavy reach (the flattened wave body: its crest lands about 174 world units ahead),
  // and rolls a surge wave on ahead (surgeRange px, surgeDamage x the heavy's damage). Charging a heavy is super armor: hits hurt but can't stagger him.
- undertowReach:1.5,surgeRange:300,surgeDamage:.4,surgeSpeed:520,
+ undertowReach:1.5,
+ // Stage 2 brings both arms down and the breaking wave reaches about 131 world units ahead of his centre on the crash frame (141 at its widest),
+ // so the box (from the bodyStage[2] front) ends about 137. Stages without an entry use undertowReach.
+ // Stage 3: he lands sprawled out to frame x 246 on the crash frame and his slime wave rolls on to 253, about 96-101 world units ahead
+ // (tools/sargathoth_s3_heavy.py), so the box (from the bodyStage[3] front - 10, ending 40 + 96 x this ahead) ends about 98.
+ undertowReachStage:{2:1.07,3:.61} as Record<number,number>,surgeRange:300,surgeDamage:.4,surgeSpeed:520,
  // Slowest kaiju on the roster: walking and running (shift, or a double-tap dash) both scale by moveSpeed, so his run is a lumbering surge, not a sprint.
  moveSpeed:.8,
  // Gas bladders: the worst ground jump on the roster (jump x the normal launch speed), but he falls a little slower (fallGravity x gravity on the way down, not in a dive or roll).
@@ -971,6 +1146,11 @@ export const SARG = {lashReach:[1.6,1.75,1.7] as number[],
  // Kelp Line (ranged, grounded; docs/SARGATHOTH_KIT.md): a strand lashes lineSpeed px/s out to lineRange x sqrt(stage scale) (x holdfastRange while anchored), latches the first troop,
  // vehicle, building or the rival (lineDamage, and Tangles it) and cools down lineCooldown s. A second L tap within reelWindow s of the hit reels it in at reelSpeed px/s: troops
  // and cars land reelLand px (x scale) off his leading edge, the rival is pulled reelRivalPull px and staggered reelStagger s, a building takes reelBuildingDamage and has a facade chunk flung at his feet.
+ // lineClawStage: where the strand leaves the claw on a stage with an arm-thrown rope ([ahead of his centre, above the feet row], world units x stage scale), and
+ // where the drawn rope reaches the street (lineDropStage, ahead of his centre): tools/sargathoth_s2_line.py measures both off the line-hold strip. Stage 1's rope grows
+ // out of the mound front (no entry: the strand starts at the body's leading edge).
+ // Stage 3 flings the rope out of its near hooked arm: it leaves the arm at [49,27] and the frame edge 101 ahead (tools/sargathoth_s3_line.py).
+ lineClawStage:{2:[79,37],3:[49,27]} as Record<number,[number,number]>,lineDropStage:{2:147,3:101} as Record<number,number>,
  lineRange:520,lineSpeed:900,lineCooldown:.7,lineDamage:14,reelWindow:1,reelRivalPull:140,holdfastRange:1.5,reelSpeed:1400,reelLand:24,reelStagger:.8,reelBuildingDamage:30,
  // Verdant Eruption (Ultimate; docs/SARGATHOTH_KIT.md), all inside the shared COMBAT.ultimateDuration. Planted: vErupCharge s of charge (the street floods,
  // drains gush; the ult-charge strip's length), then on the roar's impact frame (0.25 s in) a kelp forest bursts up under him and two fronts race out both ways at vErupSpeed px/s to vErupRange px
@@ -982,3 +1162,515 @@ export const SARG = {lashReach:[1.6,1.75,1.7] as number[],
  // ankle-deep for vErupFloodSeconds (Holdfast regen counts it as water) with vErupSnares Kelp Snares scattered through it. All of it is Ultimate damage.
  vErupCharge:.75,vErupSpeed:1650,vErupRange:1100,vErupDamage:60,vErupAirMult:1.5,vErupBuildingDamage:260,vErupDebris:14,vErupDebrisDamage:20,
  vErupSettle:.7,vErupRivalPull:320,vErupFloodSeconds:6,vErupSnares:4};
+
+// ---- Paris rework, card 2: the swarm (docs/PAR_REWORK.md). Read in src/game.ts; every part is opt-in per level (BlockDef `swarm`, `hives`, `hivesAuto`, `swarmOn`).
+// The hazard drones reuse Myrmex's Swarm drones (the `Wasp` flight and sting code) with a `wild` flag: they are nobody's, and sting whatever is nearest.
+export const HIVE = {
+ // Strays: wild drones wandering the view, kept topped up to strays[state-1] (states 1-3; state 4 is twice state 3), never more than strayCap.
+ // A stray lives forever; one that dies (acid, flame) is replaced after `respawn` s, coming in from the top of the view.
+ strays:[3,5,8] as number[],strayCap:16,respawn:4,
+ // Every wild drone: flies at `speed` px/s (x sqrt(stage scale) of nothing: it is the city's, not the kaiju's), picks the nearest target within `aggro` px
+ // (troops, aircraft, civilian cars and, for drones out of a burst hive, the kaiju; never the rival, so Myrmex's own swarm leaves him alone), and stings at most every `sting` s.
+ speed:170,aggro:420,sting:1.1,
+ // Strays are scenery with teeth: they never sting the kaiju, only go for a troop or car within `strayAggro` px and sting at most every `straySting` s.
+ strayAggro:160,straySting:2.4,
+ // A sting: `unit` damage to a troop or aircraft, `kaiju` to the kaiju (environment damage, so it counts against the player like a train; small, so one
+ // burst hive's drones can't take more than about a fifth of a Stage 1 kaiju's health even if every one of them goes for it), `car` wear on a
+ // civilian car (a wreck at `carHP`).
+ unit:4,kaiju:.35,car:5,carHP:20,
+ // Cars count as `carFar` x farther away than they are when a drone picks a target, so troops and the kaiju come first.
+ carFar:2.2,
+ // A hive (BlockDef `hives`: x on the roof of the building standing there) bursts into `burst[state-1]` wild drones (swarm states 1-4: Act 1's first hives are
+ // smaller, card 3: nine at Stage 1 killed the QA bot at Les Halles every run) that live `life` s. Bursting one by a hit
+ // scores `points`. Acid dissolves it instead: any corrosion stack on its building (the Vomit stream, a Deluge drop, a seep), with no burst.
+ // A Pounce is a slam first, so it bursts the hive before its acid lands.
+ burst:[5,9,9,9] as number[],life:8,points:180,
+ // `hivesAuto`: each hive bursts on its own `autoFirst` + i x `autoStagger` s into the level, after `throb` s of warning (it swells and pulses).
+ autoFirst:6,autoStagger:5,throb:1.6,
+ // How the hive is drawn on the roof: a lumpy comb `w` x `h` px. A hive goes on the lowest roof within `near` px of its x, so the camera can see it.
+ w:40,h:30,near:200,
+ // State 3 and 4 tint the mood toward a bruised grey (`tint[0]` at 3, `tint[1]` at 4; k is the mix), like the volcano's ash. State 4 also draws a dark
+ // mass of swarm over the far skyline (`mass` motes) and the rising's banner and shake.
+ tint:[{k:.18,top:'#6d6873',bottom:'#a8a29a',far:'#8a8790',mid:'#6f6c74',near:'#55525a',sun:'#d9d2c0'},
+  {k:.42,top:'#3f3846',bottom:'#837a76',far:'#5f5964',mid:'#4f4a55',near:'#3d3943',sun:'#b9ae9a'}],
+ mass:220,
+ rise:{banner:'THE SWARM RISES',bannerSeconds:2.6,shake:16},
+ // Paris Act 2 (card 4): the level's `hiveBig` (an index into `hives`) is one huge nest on a landmark's roof (the Opéra Garnier): it sits on the building at its x,
+ // whatever its height, is drawn `scale` x the size and bursts into `burst` drones (instead of burst[state-1]).
+ big:{burst:13,scale:1.9},
+ // Paris Act 3 (card 6): a building marked `comb` (BuildingSpec) is packed with nest. When it breaks (destroyed, toppling, or sinking into a gallery) it releases
+ // `comb.perScreen` wild drones per screen (960 authored px) of its width, never fewer than `comb.min`, from all over its footprint; they live HIVE.life s like a burst hive's.
+ comb:{perScreen:48,min:5},
+};
+// ---- Paris Act 1 (PAR rework card 3; docs/PAR_REWORK.md): Île de la Cité, Le Marais and the Hôtel de Ville, Les Halles and Châtelet ----
+// PAR1: the levels' layout numbers (authored x, at the original scale like every level). `river`: Île de la Cité's Seine at the west end, x0..x1, with its
+// surface `surface` px below the street and the bed `deep` px under the surface west of `wadeFrom` (police boats patrol there; over a Stage 1 head) and `wade` px from
+// there to the shore (wading at Stage 1, where the kaiju starts). `quay`: the lower quay runs `drop` px below the street from the shore to `step`, where the quay wall
+// steps up to the street (terrain is always walkable, so the step never traps; climbing or a hop works too). `outfall`: the sewer outfall arch the kaiju starts in,
+// drawn in the embankment just west of the shore (x0..x1). `pont`: the Pont Neuf's river (water x0..x1, `depth` px of water) and its deck (bridge x0..x1, `spans`).
+// `mairieW/H`: the Hôtel de Ville's target art (a long Renaissance-revival facade with a central clock pavilion). `forum`: Les Halles' canopy (an open hall: x, w, h).
+export const PAR1 = {
+ river:{x0:0,x1:1150,surface:46,deep:70,wadeFrom:640,wade:16,shore:1040},
+ quay:{drop:40,step:1480},
+ outfall:{x0:860,x1:1040},
+ pont:{water:[5280,6020] as [number,number],depth:96,bridge:[5220,6080] as [number,number],spans:3},
+ mairieW:Math.round(360*CITY_SCALE),mairieH:Math.round(120*CITY_SCALE),
+ forum:{x:3560,w:420,h:120},
+};
+// DRAIN (a level's `drains`, pairs of storm-drain grates [x, x] linked under the street): the drain dive. Only the kaiju in `kaiju` use it, and only at Stage
+// `maxStage` or smaller (a Stage 3 body stands on a grate like a manhole). Standing on a grate (feet within `reach` px of its centre, on the ground) and pressing S
+// drops in: `drop` s of splash-down, then hidden and invulnerable for `travel` s while carried to the partner grate (the camera follows), then up out of it in the
+// kaiju's own element. Troops lose aim while it is under (bursts, wind-ups and telegraphed shots are dropped; nothing new is aimed). The surfacing burst knocks back
+// and hurts troops within `burst` px (`damage`, `knock`) and punts loose cars there, and leaves: Belial an acid splash (`puddles` acid puddles across the burst, one
+// corrosion stack on every troop in it), Tlézcatl a lava burst (`lava` globs and a lava pool `pool` px wide), Mogurodon a spray of earth and paving (`rubble` chunks,
+// no hazard), Myrmex a small poison cloud (his Venom Bomb cloud at `cloud` charge). After a dive both grates rest for `cooldown` s. `mercy` s of invulnerability
+// after surfacing. `w` is the grate's drawn width.
+export const DRAIN = {
+ kaiju:['Mogurodon','Belial','Tlézcatl','Myrmex'] as string[],maxStage:2,
+ reach:34,drop:.35,travel:1.1,cooldown:4,mercy:.6,w:34,
+ burst:110,damage:16,knock:260,puddles:3,lava:4,pool:70,rubble:14,cloud:0,
+};
+// CANNON (a level's `cannons`: how many CRS water-cannon trucks join the police response; military unit `cannon`, UNIT_CONFIG.cannon). A truck rolls in from the
+// edge of the view on the kaiju's side `first` s into the level and then every `every` s until `cannons` have come (at most `alive` at once), drives to its range
+// (the unit's `range`), stops and hoses the kaiju. The jet is a stream `reach` px long out of the roof turret, sweeping up and down `sweep` degrees about its aim
+// every `sweepSeconds` s. On the kaiju it pushes (`push` px/s, held under MILITARY.collisionImpactMin so a wall behind is no hit) and stings (`damage` every `hitTick` s, environment damage); it puts out fires it crosses
+// (burning buildings, flame patches, wall burns). **Rinse:** each pass of the jet over a building, a unit, the rival or the kaiju takes off `rinseStacks` corrosion
+// stack (Belial's acid), at most once every `rinseTick` s per target: a full-stacked target under steady spray drifts back down; a quick Acid Vomit tops it up again.
+// Nothing else rinses. Corrosion kills a truck like any unit.
+export const CANNON = {first:6,every:9,alive:2,reach:250,sweep:14,sweepSeconds:1.6,push:90,damage:1.1,hitTick:.5,rinseStacks:1,rinseTick:.9};
+
+// ---- Paris Act 2 (PAR rework card 4; docs/PAR_REWORK.md): Opéra and the Grands Boulevards, Champs-Élysées, the Louvre and the Tuileries ----
+// IRON (a building's or a target's `iron:true`): Paris's iron and glass (the Galeries Lafayette's dome, the covered passages, the Grand Palais, the Louvre's pyramid).
+// Corrosion builds `corrode` x faster on it (stream contact, puddles and seeps count `corrode` x the seconds), it gives way at full stacks once it is down to
+// `break` of its HP (higher than COMBAT.corrodeBreak, so earlier), and it takes `blunt` x damage from everything that is not acid (punches, slams, thrown cars,
+// fire, falling neighbours: iron is tough to smash). Acid is the stream, its splash and puddles, the corrosion tick itself, a Deluge drop and a seep. Drawn with
+// exposed girders and glass panes; it falls as a twisted frame (Tokyo's skeleton) instead of a rubble heap.
+export const IRON = {corrode:3,break:.5,blunt:.6,girder:'#4c5862',glass:'#a9cbd3',glassDark:'#6f8f99'};
+// PAR2: the levels' layout numbers (authored x, at the original scale like every level). `opera`: the Opéra Garnier (landmark dome, x, w, h) whose roof carries
+// the big hive. `galeries`: the Galeries Lafayette (its glass dome, iron). `passages`: covered passages [x, w] (low glass-roofed arcades, iron). `naveW/H`: the Grand
+// Palais' target art (a long glass barrel vault on an iron frame over a stone colonnade; the target is `iron`). `obelisk`, `arc`: Concorde's obelisk and the Arc de
+// Triomphe. `louvre`: the start on the Rue de Rivoli (`start`), the wings (x, w), the pyramid (`pyr`: x, w, h; the crystal is under it), the Tuileries' trees (x0..x1)
+// and the Seine at the west end (`seine`: water x0..x1 between quay walls `quay` px thick at the foot, `depth` px over the bed: over a Stage 2 head, wading at Stage 3;
+// `current` px/s, signed, + east). `exitAt`: the destruction that opens its exits (the west half is gardens and river).
+export const PAR2 = {
+ opera:{x:2860,w:250,h:280},galeries:{x:4160,w:300,h:230},passages:[[1640,150],[5540,150]] as [number,number][],
+ naveW:Math.round(380*CITY_SCALE),naveH:Math.round(150*CITY_SCALE),
+ obelisk:900,arc:7180,
+ louvre:{start:4300,wings:[[4700,330],[5560,330]] as [number,number][],pyr:{x:5130,w:150,h:64},trees:[1450,3500] as [number,number],seine:{x0:120,x1:1200,quay:14,depth:90,current:-14},exitAt:.5},
+};
+// FLYPAST (a level's `flypast:{every,size}`): the Patrouille de France down the avenue. Every `every` s (the first after `first` s) a formation of `size` jets (the
+// existing `jet` unit, its strafe and all) comes in from the Étoile end (the east, ahead of the kaiju) `gap` px apart and `rise` px stepped up, flying west. Each trails
+// smoke in its colour (`colors`, blue-white-red) that hangs at roof height `smoke` s and thins the view (drawn only, no gameplay fog). A jet carrying any corrosion
+// (the Acid Vomit lobbed up into its path) trails black smoke and comes down `downAfter` s later where it is (a kill for the player).
+export const FLYPAST = {first:7,gap:84,rise:18,smoke:6,colors:['#2f55b4','#f4f1e6','#d23a3a'] as string[],downAfter:1.1,width:9};
+// ---- Paris Act 3 (PAR rework card 6; docs/PAR_REWORK.md): Montparnasse and the Catacombs, Les Invalides ----
+// PAR3: the levels' layout numbers (authored x, at the original scale like every level). `mont`: Montparnasse: the Tour Montparnasse (`tower`: x, w, h; the lone
+// skyscraper, dark glass, climbable like any building), the cemetery (`cemetery` x0..x1: low tombs and trees, no buildings), Denfert-Rochereau (`lion`: the Lion de
+// Belfort on its plinth; `pavilion`: the catacomb entrance pavilion, x, w, h) and the gallery lines under the street (`galleries`, [x0, x1] each). `inv`: Les Invalides:
+// the target x (`T`), the Esplanade's lawn (`esplanade` x0..x1, trees only), the École Militaire (`ecole`: x, w, h), the Champ de Mars at the exit end (`champ` x0..x1;
+// the level reads west to east, so the Champ de Mars, the story's west end, is the engine's east end, the way the Champs-Élysées put the Étoile east).
+// `invalidesW/H`: the target art (the Hôtel des Invalides' long classical front with the gilded dome behind it; the Military Governor's command post).
+export const PAR3 = {
+ mont:{tower:{x:1480,w:170,h:760},cemetery:[2300,3500] as [number,number],lion:3900,pavilion:{x:4120,w:120,h:96},
+  galleries:[[480,1380],[4400,5500],[5900,7050]] as [number,number][]},
+ inv:{T:4900,esplanade:[300,1900] as [number,number],ecole:{x:5900,w:520,h:150},champ:[6560,7560] as [number,number]},
+ invalidesW:Math.round(340*CITY_SCALE),invalidesH:Math.round(170*CITY_SCALE),
+};
+// GALLERY (a level's `galleries`, Montparnasse): the catacomb galleries under the street. A heavy landing (caveIn: a slam, a thrown car or building, a toppling
+// tower) within `reach` px of a gallery's line starts a cave-in there that runs along the gallery both ways at `speed` px/s to its two ends, opening a catacomb pit
+// (`depth` px, the catacombs' own depth: a Stage 2 or 3 kaiju walks out of it) as it goes. Whatever the front passes is dropped: troops fall (`damage` on top of the
+// river's fall damage), loose vehicles are thrown in, buildings sink and come down where they stand (Hudson Yards' sinkBuildings). Each gallery collapses once and scores
+// `points`, plus `heat`; the front shakes the view by `shake`. Drawn as a faint crack line in the pavement with small grates every `grate` px (`crack` its colour).
+export const GALLERY = {speed:Math.round(240*CITY_SCALE),reach:Math.round(70*CITY_SCALE),depth:Math.round(46*CITY_SCALE),damage:25,points:900,heat:10,shake:6,grate:Math.round(260*CITY_SCALE),crack:'#2a2622'};
+// ---- Paris level 9 (PAR rework card 7; docs/PAR_REWORK.md): Tour Eiffel, the boss level ----
+// EIFFEL: the tower and its corrodable finale (`finale.legs`, src/levels.ts parEiffel; the "Paris level 9" block in src/game.ts). World px, not scaled (like EMPIRE).
+// The layout: `x` is the tower's west edge, `wake` where Myrmex comes off his hive (the kaiju passing it). Two screens of the Champ de Mars come before it.
+// The tower's parts, building-local x from its west edge (`w` wide in all), heights above the street: the two legs on their piers (`legW`, `legE`: x0, x1, up to
+// `p1`), the first platform (`deck1`, `deckT` thick, on the legs), the second-platform supports (`piers`: two, from the first platform to `p2`), the second platform
+// (`deck2`, flush with the piers' outer faces, so climbing a pier tops out on it), the central core (`core`: x0, x1, from the first platform up to `coreTop`, the lattice's spine; its top is a narrow third ledge), the hive's mounting
+// (`mount`: x0, x1, on the core up to `mountTop`; the hive hangs on it), the upper shaft (`shaft`: x0, x1, up to `summit`) and the mast (`mast` px, a spire).
+// Every section is iron: the tower itself never falls (hp 1e7); its SECTIONS wear out.
+// The corrodable finale: one section per break, in order (the first leg, the second-platform supports, the hive's mounting), then the last stretch on HP alone.
+// Each section has its own meter out of `legHP`: acid adds WEAR (`acid` x the acid's damage: the Acid Vomit stream's ticks, Deluge drops; an Acid Pounce landing on it
+// adds `pounce`), which decays at `legDecay` per second once no acid has touched it for `decayDelay` s; any other hit adds CHIP that stays (`bluntIron` x its damage:
+// heavy hits, slams, the Ultimate; Tlézcatl's fire too, and for `heatTime` s after his fire touches a section his blows chip it `heatBonus` more). A hit counts for a
+// section when it lands inside the section's box (padded `pad` px), or, a hit with no impact point, when the kaiju stands within `reach` px of it. Wear + chip at
+// `legHP` is CORRODED THROUGH and stays so. One hit on the tower counts for at most `hitCap` (so its 1e7 health never runs out). A break needs both the section corroded through and Myrmex's health at or under its fraction (`breaks`); whichever comes
+// second triggers it (after `warn` s of groaning iron). Until every section has gone his health stops at `floor` of its max (damage past a fraction is banked, so
+// he can't be driven off with the hive still mounted). The breaks: (1) the first leg fails, the tower lists, the first platform's west end drops to a ramp from the
+// street (`ramp`: its foot this far west of the tower; its last `landing` px run level, so a wide kaiju is on the deck's height
+// before its front edge meets the deck) and the fight goes up it; (2) the supports go: the piers and the second platform fall away, the core stands
+// on the first platform; (3) the mounting goes: the hive drops (`hiveBurst` wild drones) and the mounting is torn down to the shaft. `rubble` slabs fall at each, and each
+// gives the kaiju `breakHeal` HP back and clears Myrmex's poison on it (a stage won: a four-stage fight is long).
+// At 0 health he lifts off the summit with the swarm (`liftTime` s straight up `liftHeight` px) and flies off south-east (`flyTime` s, `flySpeed` px/s out and up,
+// fading), then the city is won.
+export const EIFFEL = {x:4400,w:1800,wake:3500,p1:440,deckT:50,legW:[0,320] as [number,number],legE:[1480,1800] as [number,number],
+ piers:[[360,540],[1260,1440]] as [number,number][],p2:880,deck2:[360,1440] as [number,number],core:[600,1200] as [number,number],coreTop:1000,
+ mount:[780,1020] as [number,number],mountTop:1160,shaft:[840,960] as [number,number],summit:1500,mast:170,
+ breaks:[.75,.5,.25] as number[],floor:.1,
+ legHP:900,hitCap:150,acid:5,pounce:220,bluntIron:.4,heatBonus:.5,heatTime:3,legDecay:30,decayDelay:1.5,pad:40,reach:200,
+ warn:1.2,ramp:760,landing:160,breakHeal:30,rubble:16,hiveBurst:14,
+ // `standDown`: once Myrmex wakes the army sends no more squads to the tower (the Champ de Mars was its last push; ground units already out keep fighting),
+ // and its aircraft peel off at `airLeave` px/s (away from the kaiju, climbing, holding fire) and despawn off screen: the sky up the tower is his.
+ standDown:true,airLeave:320,
+ liftTime:1.1,liftHeight:160,flyTime:2.8,flySpeed:560};
+// ---- Paris secret level (PAR rework card 8; docs/PAR_REWORK.md): Versailles ----
+// PAR4: Versailles' layout numbers (authored x, at the original scale like every level). The RER C station to arrive by (`gare`: x, w, h) and the one to leave by
+// (`gareOut`); the palace front: the Grille Royale (`grille`: the gilded gate, a walk-through prop, x, w, h), the north wing (`wingN`: x, w, h), the Cour de Marbre
+// (`cour`: the open marble court, x0..x1) and the corps de logis behind it (`logis`: x, w, h); an open terrace (room to stand and lob), then the Hall of Mirrors (`galerie`: the Galerie des Glaces, a long low
+// gallery, x, w, h, its arcade and roof mirrored: low enough that a Stage 3 stream lobbed onto its roof skips along it, which an open vault high enough to walk
+// under could never be: the stream's apex at full tilt is about 200 px over the street); the gardens (`parterre` x0..x1: clipped topiary in rows, no buildings), the Orangerie (`orangerie`: x, w, h; its roof carries the hives, `hives` their x), the two
+// fountains (`fountains`: [x0, x1] spray zones, the Bassin de Latone and the Bassin d'Apollon; `basin` the basin's w and h and hp) and the Grand Canal (`canal`:
+// the water x0..x1, `depth` px over the bed: wading at Stage 2 and 3, the way Xochimilco's canal is, so a kaiju shrunk to Stage 2 is never stuck west of it;
+// `bank` the slope's run at each end).
+export const PAR4 = {
+ gare:{x:150,w:200,h:76},gareOut:{x:4530,w:200,h:76},grille:{x:470,w:90,h:56},
+ wingN:{x:620,w:300,h:150},cour:[924,1176] as [number,number],logis:{x:1180,w:280,h:176},
+ galerie:{x:1800,w:460,h:84},
+ parterre:[2500,3010] as [number,number],orangerie:{x:3070,w:400,h:92},hives:[3140,3270,3400] as number[],
+ fountains:[[2580,2820],[3420,3700]] as [number,number][],basin:{w:110,h:26,hp:70},
+ canal:{x0:3880,x1:4500,depth:60,bank:70},
+};
+// MIRROR (a level's `mirrors`, Versailles' Hall of Mirrors): the mirrored spans. A ranged shot whose path meets the surface of a solid building part at a world x inside a
+// live span (a wall face, the top of the roof) reflects off it, angle in = angle out, instead of stopping, up to `bounces` reflections per
+// shot. The Acid Vomit stream reflects point by point along its arc (it hits nothing in the mirror and runs on); the other shots reflect too: Debris Shotgun rocks
+// and Meteor Drop chunks, Venom Bombs, lava globs, Sargathoth's Bladder Bombs, the basic ranged shot and the Flame Jet's cone. Each reflection costs the span the shot's damage (the stream's and
+// the flame's once per their own tick), and a hit on the mirrored building inside the span (a punch, a thrown car) costs it that hit's damage too; at 0 of `hp` the
+// span shatters (`shards` glass shards, `points` scored) and reflects no more: shots stop on the building again. The kaiju is never hit by its own reflection.
+// Drawn as silvered panes along the span (`glass`, `frame` gilt) with a glint that sweeps along them every `glint` s.
+export const MIRROR = {bounces:5,hp:420,shards:26,points:600,glass:'#cfe3ea',frame:'#c9a441',glint:2.4};
+// FOUNTAIN (a level's `fountains`, Versailles' Bassin de Latone and Bassin d'Apollon): standing water-cannon zones. Each [x0, x1] is a spray zone `height` px high over the
+// street with a basin in its middle (a walk-through `bassin` prop that is not trampled by walking through it: PAR4.basin; heavy blows or acid on it spend its hp and
+// break it). While the basin stands its jets rinse every building, troop, the rival and the kaiju in the zone exactly as a water cannon's jet does (CANNON.rinseStacks
+// stack per CANNON.rinseTick per target, through the same rinse(): nothing new about the rate) and put out the fires in it (burning buildings, flame patches, wall
+// burns); broken, the jets stop and the acid sticks. Drawn as `jets` arcing jets of `water` with spray drifting off them.
+export const FOUNTAIN = {height:Math.round(150*CITY_SCALE),jets:5,water:'#cfe8f2',points:400};
+
+// ---- Sydney rework, card 2: the bloom (docs/SYD_REWORK.md). Read in src/game.ts; every part is opt-in per level (BlockDef `bloom`, `snares`, `snaresAuto`, `bloomOn`).
+// Sargathoth's kelp fouling the harbour. The hazard snares are his Kelp Snares (SARG.snare*: width, wrap and spent timings, how long a caught kaiju is held, the mash)
+// placed in a third, neutral mode: they catch the first troop, driving car, rival or kaiju to step in, once.
+export const BLOOM = {
+ // Neutral snares: at most `cap` at once (their own cap: the player's SARG.snareCap only counts his own). A level's authored `snares` lie there until something
+ // steps in (no time limit); a spread one lies `autoLife` s.
+ cap:8,autoLife:30,
+ // `snaresAuto`: a new snare washes up every `autoEvery` s (twice as often at state 4), the first `autoFirst` s into the level, after `ripple` s of a green ripple
+ // on the spot. It lands `gap[0]`..`gap[1]` px past the dry end of the water band nearest the kaiju (a level with no water: somewhere in view, `edge` px in from
+ // either side), never within `clear` px of the kaiju's middle (no snare springs up underfoot) or `apart` px of another snare. Spread stops at the cap.
+ autoEvery:7,autoFirst:4,ripple:1,gap:[40,420] as [number,number],edge:120,clear:160,apart:90,
+ // Withering: a resting neutral (or hostile) snare touched by a poison cloud (the Venom Bomb's or the Sting Dive's), any pool on the street (acid, lava, fire,
+ // venom), anything that kills drones (acid stream and splash, Tlézcatl's flame, Atomotitan's beams) or within `fireReach` px of a burning building is spent
+ // without catching anything.
+ fireReach:40,
+ // State 3 and 4 tint the mood toward a sea-green haze (`tint[0]` at 3, `tint[1]` at 4; k is the mix). The water is drawn green from state 1 (`water[state-1]`
+ // is the alpha of the green over the band), with `mats` floating kelp mats per 1000 px of water and kelp hanging off each band's ends.
+ tint:[{k:.14,top:'#5f9a8e',bottom:'#c4dccb',far:'#7fa49a',mid:'#62857c',near:'#4a665e',sun:'#eef6dc'},
+  {k:.34,top:'#3f7c6a',bottom:'#9fc6a8',far:'#5f8a78',mid:'#4a7262',near:'#37574a',sun:'#d6ecc0'}],
+ water:[.22,.32,.42,.62] as number[],mats:3,green:'#4f9a3a',
+ // The tide (state 3 -> 4, `bloomOn:'target'`, once): every water band rises `rise` px over `riseSeconds`, with a banner and a shake.
+ rise:30,riseSeconds:3,turn:{banner:'THE TIDE TURNS',bannerSeconds:2.6,shake:14},
+};
+// Sydney Act 1 (docs/SYD_REWORK.md card 3), all opt-in per level (BlockDef `wharves`, `nests`, `hangers` in src/levels.ts).
+// WHARF: the ferry wharves, timber decking at street height over the cove (bridge spans drawn as the pier). A span takes `hp` damage before it goes;
+// a slam (the dive's landing or a pound) on it, or a plain landing at `landVy` px/s or faster, drops it at once. Walking never does. `points`/`heat` per span.
+export const WHARF = {hp:260,landVy:760,points:1500,heat:10,banner:'WHARF DOWN · INTO THE COVE'};
+// NEST: bull-ant mounds at street level (`w` x `h`). A hit, a slam within `crackReach` px or something heavy landing there cracks one: `ants` ants pour out
+// and crawl along the ground at `speed` px/s for `life` s after the nearest ground troop, civilian car or (any kaiju but Myrmex) the kaiju within `aggro` px.
+// A bite every `bite` s: `unit` damage to a troop, `car` wear on a car (a wreck at `carHP`), `kaiju` to a kaiju that isn't Myrmex. Ants drown in water;
+// acid and fire kill them only when the kaiju isn't Myrmex (they are his kind). `points` for a cracked nest.
+export const NEST = {w:46,h:20,ants:12,speed:110,life:14,aggro:520,bite:.7,unit:5,car:6,carHP:24,kaiju:.3,crackReach:70,points:500};
+// HANGER: the Harbour Bridge's hangers, one at each joint of the deck's spans (the level's `bridge`). Each takes `hp` damage (`w` px wide for hits);
+// a span drops once the hangers at both its ends are broken. The arch above them never falls: two ramps of `arch.segments` girder sections each,
+// from `arch.foot` px over the deck at the end hangers to `arch.rise` px over it at the crown, climbable from the end pylons.
+// SYD1: Act 1's target art sizes. `signalW/H`: the Fort Phillip signal station (a sandstone tower with a flagmast and signal yard) as the police command post.
+export const SYD1 = {signalW:Math.round(110*CITY_SCALE),signalH:Math.round(150*CITY_SCALE)};
+export const HANGER = {hp:180,w:10,points:600,arch:{rise:Math.round(260*CITY_SCALE),foot:Math.round(70*CITY_SCALE),segments:6}};
+// Sydney Act 2 (docs/SYD_REWORK.md card 4), all opt-in per level (BlockDef `thermals`, `tram`, `bats` in src/levels.ts).
+// THERMAL: rising columns of hot air, [x, w] world x. Myrmex gliding inside one (Space held, coming down, or already riding it) rises at `lift` px/s
+// (x sqrt stage scale) up to `top` px over the street, where he hangs; the wind leans the column up to `lean` px downwind at the top. Any other kaiju
+// jumping from inside one gets `hop` px/s more launch (x sqrt stage scale) and nothing else.
+export const THERMAL = {lift:170,top:Math.round(300*CITY_SCALE),lean:Math.round(60*CITY_SCALE),hop:140};
+// TRAM: George Street's light rail (`tram:true`): `count` trams on a line along the street (the level's `tramLine`, else the whole width less the ends),
+// running at `speed` px/s and stopping `dwell` s at each stop (`stops` evenly along the line), where one inside the view (plus `reach` px) lets out
+// `troops` soldiers while the level is under `cap` live ground troops. A tram takes `hp` damage, or one hit of `heavy` or more, or a slam, and derails:
+// a rolling body sent on at `plough` px/s that ploughs through troops and cars and through `plows`-1 buildings (damaging each) before it crashes at the next, and lets out no more troops.
+export const TRAM = {count:2,speed:70,dwell:3,stops:5,reach:500,troops:2,cap:14,hp:90,heavy:40,plough:420,plows:3,points:2000};
+// BATS: grey-headed flying fox colonies in the fig trees, [x, w] world x. A hit, a landing among them or a venom cloud in them erupts a colony into a cloud `w` px
+// wide (the colony's own width, at least `minW`) `h` px tall, `lift` px over the trees, that drifts downwind at `drift` px/s (still air: no drift) for `seconds` s.
+// Any troop or aircraft inside is blinded (the steam vents' rule: wind-up and burst cancelled, stunned) for `blind` s more. At dusk (Hyde Park) each colony
+// flies out on its own at `dusk` s into the level (staggered by `stagger` s), once.
+export const BATS = {minW:Math.round(160*CITY_SCALE),h:Math.round(110*CITY_SCALE),lift:Math.round(40*CITY_SCALE),drift:45,seconds:9,blind:1.6,dusk:25,stagger:6,count:46,points:400};
+// SYD2: Act 2's target art sizes. `townhallW/H`: Sydney Town Hall (sandstone, a clock tower over the portico) as the army's field HQ.
+export const SYD2 = {townhallW:Math.round(220*CITY_SCALE),townhallH:Math.round(130*CITY_SCALE)};
+
+// Sargathoth's boss kit (SYD rework card 5; the `sarg` branch in src/rival.ts, tests in tests/sargathoth-boss.test.ts). The tide: slow, heavy and hard to move.
+// He barely chases (he walks at `walk` px/s toward a kaiju farther than `holdGround` px) and makes the kaiju come to him: his snares fill the ground, his line
+// drags it in, and his holdfast makes standing off pointless. `hpScale` of the shared boss HP.
+export const SARGATHOTH_BOSS = {hpScale:1.15,walk:28,holdGround:420,
+ // SNARES: every `snareEvery` s (with no move under way) he lays one hostile snare by his feet, `snareNear` px toward the kaiju, and one `snareAhead` px in
+ // front of the kaiju (the side facing him), never more than `snareCap` of his on the ground (the game's `placeSnare(x,'hostile')`; the kaiju stepping on one
+ // is held as by the player's snares).
+ snareEvery:4.5,snareNear:110,snareAhead:120,snareCap:5,
+ // AT RANGE, THE KELP LINE: with the kaiju `lineMin` to `lineRange` px off (and, in the air, no more than `lineAirReach` px above his head), a `lineTelegraph` s
+ // wind-up (the strand coils back), then the strand shoots at `lineSpeed` px/s along the line to where the kaiju was at the release (aimed at its lower body on
+ // the ground, its middle in the air), out to `lineRange`. The first touch of its tip (`lineTip` px) on the kaiju: `lineDamage`, Tangled (`lineTangle` stacks) and
+ // reeled toward him (a `lineReel` shove his way). A jump (or a wing-beat) as it comes takes the kaiju off its path. Then `lineRecover` s and `lineCooldown` s.
+ lineMin:240,lineRange:760,lineAirReach:420,lineTelegraph:.75,lineSpeed:1300,lineTip:26,lineDamage:6,lineTangle:1,lineReel:420,lineRecover:.5,lineCooldown:1.4,
+ // UP CLOSE, UNDERTOW: with the kaiju within `undertowRange` px, the heavy slam: `undertowTelegraph` s (the arm swells; every `fullEvery`-th one is a full
+ // charge, `undertowFull` s) then a slam on the `undertowReach` px in front of him: `undertowDamage` (x `fullDamage` on a full charge) and a `undertowKnock`
+ // shove away. A full charge also throws `fullSnares` snares out, `fullSpread` px apart past the slam. Then `undertowRecover` s (his opening) and `undertowCooldown` s.
+ undertowRange:150,undertowTelegraph:.9,undertowFull:1.5,fullEvery:3,undertowReach:170,undertowDamage:11,fullDamage:1.5,undertowKnock:320,fullSnares:2,fullSpread:130,
+ undertowRecover:1,undertowCooldown:1,
+ // HOLDFAST: every `holdfastEvery` s, and whenever he stands in water, he anchors for `holdfastSeconds` s (in water: as long as he stays in it): no knockback or
+ // stagger, `holdfastResistance` less damage taken, and `holdfastRegen` HP/s back, in water only. `holdfastBreak` damage (after the resistance) dealt during one
+ // anchoring TEARS it: `holdfastStagger` s staggered (his opening) and no anchoring again for `holdfastCooldown` s. The tear is counted (`torn`) for card 7.
+ holdfastEvery:9,holdfastSeconds:4,holdfastResistance:.4,holdfastRegen:6,holdfastBreak:60,holdfastStagger:2.2,holdfastCooldown:8,
+ // ULTIMATE, VERDANT ERUPTION: once per fight, below `eruptBelow` of his health, a `eruptCharge` s charge (the kelp swelling round him, the big tell). A hit of
+ // `eruptBreak` strength (a Heavy or an Ultimate) in the charge breaks it (spent, `eruptStagger` s staggered). Else the kelp forest bursts out `eruptReach` px each
+ // way: a kaiju in it takes `eruptDamage`, `eruptTangle` Tangled stacks and a `eruptPull` shove to his feet, and `eruptSnares` snares are flung over the forest.
+ // Then `eruptRecover` s winded.
+ eruptBelow:.4,eruptCharge:2.4,eruptBreak:220,eruptStagger:2.6,eruptReach:520,eruptDamage:14,eruptTangle:3,eruptPull:520,eruptSnares:4,eruptRecover:1.6,
+ // TANGLED on the kaiju (HUD pips): up to `tangleMax` stacks; each slows its walk by `tangleSlow` and its attacks (their cooldown runs `tangleSlow` slower). Not damage.
+ // `tangleSeconds` s after the last dose a stack wears off, then another every `tangleStep` s.
+ tangleMax:3,tangleSlow:.18,tangleSeconds:2.5,tangleStep:.8};
+// Central's feeder finale (HKG card 9, BlockDef `finale.feeders`): a live feeder tower pours `rate` plate charge a second into Atomotitan; with the next break's
+// feeder still standing he can't be driven under that break's health. He comes up out of the harbour over `emerge` s; at 0 health he wades back out east at
+// `retreatSpeed` px/s, fading over `retreatFade` s. A break heals the kaiju `breakHeal`.
+export const FEEDER = {rate:.12,emerge:1.8,retreatSpeed:90,retreatFade:3,breakHeal:15,wakeShake:10};
+// Atomotitan as a boss (HKG card 7, src/rival.ts `atom`): heavy and straightforward. He walks the kaiju down at `walk` px/s.
+export const ATOMOTITAN_BOSS = {hpScale:1.2,walk:62,
+ // UP CLOSE, THE COMBO: within `comboRange` px a `comboTelegraph` s wind-up, then `comboHits` swings `comboGap` s apart (claw, claw, chomp), each on the
+ // `comboReach` px in front of him: `comboDamage` and a `comboKnock` shove. Every `stompEvery`-th close move is the STOMP instead: `stompTelegraph` s with the
+ // foot up, then a shockwave along the street `stompReach` px both ways (a kaiju on the ground takes `stompDamage` and `stompKnock`; one in the air is clear).
+ comboRange:150,comboTelegraph:.45,comboHits:3,comboGap:.22,comboReach:150,comboDamage:5,comboKnock:110,comboRecover:.5,comboCooldown:.7,
+ stompEvery:3,stompTelegraph:.7,stompReach:280,stompDamage:9,stompKnock:220,stompRecover:.7,
+ // MID RANGE, THE BUTT SLAM: with the kaiju `hopMin` to `hopMax` px off, every `hopEvery`-th move: `hopTelegraph` s crouch, a hop of `hopTime` s (`hopHeight` px)
+ // to where the kaiju stood at take-off, and a slam on landing: `buttDamage`, `buttKnock` within `buttRadius` px. Then `hopRecover` s.
+ hopMin:240,hopMax:600,hopEvery:4,hopTelegraph:.55,hopTime:.75,hopHeight:180,buttRadius:170,buttDamage:12,buttKnock:260,hopRecover:.9,
+ // AT RANGE, THE FISSION BEAM: past `beamMin` px a `beamTelegraph` s charge (the plates light), then the beam out of his jaws for `beamTime` s, aimed at the kaiju and
+ // swept after it at `beamTurn` deg/s. It stops at the first building (the building takes `beamBuilding` a tick) and never passes one; on the kaiju it ticks
+ // `beamDamage` every `beamTick` s with a `beamKnock` shove. Then `beamRecover` s and `beamCooldown` s.
+ beamMin:300,beamTelegraph:.9,beamTime:1.5,beamTurn:30,beamRange:1500,beamWidth:22,beamTick:.15,beamDamage:3,beamKnock:60,beamBuilding:30,beamRecover:.8,beamCooldown:2.2,
+ // PLATE CHARGE (0..1): a landed hit adds `plateHit`, a building his beam or his body brings down `plateTopple`, a feeder (card 9) feeds it. A full plate makes the
+ // next beam the big one: `fullWidth` x as wide, `fullDamage` x the damage, `fullTime` s long; it spends the plate.
+ plateHit:.12,plateTopple:.25,fullWidth:1.8,fullDamage:1.6,fullTime:2.2,
+ // ATOM RAVE: once, below `raveBelow` of his health (in a finale, in the last phase). `raveCharge` s hunched (a Heavy of `raveBreak` or more strength breaks it:
+ // `raveStagger` s), then `raveTime` s of `raveBeams` beams fanned out of his plates, each swinging `raveSweep` degrees; each stops at the first building and ticks
+ // `raveDamage` every `raveTick` s on the kaiju. Then `raveRecover` s.
+ raveBelow:.25,raveCharge:1.4,raveTime:2.6,raveBeams:5,raveSweep:40,raveRange:1100,raveWidth:16,raveDamage:3,raveTick:.15,raveBreak:200,raveStagger:2,raveRecover:1.5};
+
+// Bondi's surf (SYD rework card 8; BlockDef `surf`, `icebergs`). Every `every` s a SET of `waves` waves rolls in, `gap` s apart. Each starts at the far edge
+// of the level's water band (the break) and runs west up the beach at `speed` px/s until it is `reach` px past the band's west end (the shoreline), then
+// drains back at `back` px/s. Whatever stands in its lip (`lip` px behind the front) rides with it: ground troops, cars, parked boats and loose props, up the
+// sand and back out (a carried troop is stunned `stun` s). The kaiju is not carried: at Stage 3 the lip pushes it `push` px/s, less below. The first set
+// comes `first` s in. THE RIP: `rip` [x0, x1] px from the band's west end (on the wet sand) pulls anything in it east at `ripSpeed` px/s, and keeps pulling it
+// once caught; at `lostAt` px from the band's west end (the water's edge) it goes under, lost at sea (`ripPoints` each). THE ICEBERGS POOL: its sea wall broken, one sheet of water runs east `sheetReach` px from it at
+// `sheetSpeed` px/s, carrying what is in its lip (`lip`) the same way, `sheetPoints` for the break.
+export const SURF = {waves:3,every:11,gap:2.2,first:4,speed:260,back:170,reach:900,lip:120,stun:1.4,push:70,rip:[-420,-150] as [number,number],ripSpeed:150,lostAt:-40,ripPoints:300,
+ sheetSpeed:340,sheetReach:1100,sheetPoints:2500};
+
+// Sydney Act 3 (SYD rework card 6; BuildingSpec `kelp`, BlockDef `gunfire`). KELP: a building overgrown from the harbour takes `vuln` more damage from the
+// kaiju's blows (the `hit` path), is where the spreading snares wash up first, and when it falls drops `ring` neutral snares round its footprint, `pad` px out.
+export const KELP = {vuln:.5,ring:4,pad:50,spread:.6};
+// SHELL: naval gunfire. While a destroyer lives on the level, every `every` s (the first `first` s in) it calls a strike on the kaiju's spot: a circle of
+// `radius` px marked on the ground, then after `delay` s the shell lands there. A kaiju whose feet are on the ground in it takes `damage` (`knock` shove);
+// one in the air takes nothing. Troops in it take `unit`, buildings `building` (the garrison can be shelled). `points` for each troop the navy kills.
+export const SHELL = {every:7,first:5,radius:120,delay:1.5,damage:12,knock:240,unit:60,building:90,points:150};
+// SYD3: Act 3's target art sizes. `fleetW/H`: Fleet Base East's headquarters on Garden Island.
+export const SYD3 = {fleetW:Math.round(240*CITY_SCALE),fleetH:Math.round(120*CITY_SCALE)};
+
+// Sydney rework card 7: the Opera House finale (src/levels.ts sydOpera; `finale.tide` and `finale.holdfast` in src/game.ts tickTideFinale). x positions and terrain rises
+// are unscaled (the builder scales them, as every `terrain()` call does); tide heights and everything else are final px / seconds.
+export const OPERA = {
+ // West to east: the Botanic Garden terrace (`garden` up), the stairs down onto the forecourt, the Monumental Steps up to the podium (`podium`), the three sails
+ // ([x0, x1, rise]: west, the tall one, east; their tops are the dry footing at the end; kept low enough that a Stage 3 kaiju on the tall one
+ // stays in view under the HUD: the camera does not follow terrain up), the quay dropping into the harbour (`harbour`, below the street).
+ garden:110,stairs:[2200,2700] as [number,number],steps:[3400,3700] as [number,number],podium:50,
+ sails:[[3820,4140,80],[4280,4600,120],[4740,5040,80]] as [number,number,number][],quay:[5040,5160] as [number,number],harbour:-60,
+ // The harbour's water starts at `waterFrom` (on the stairs, above the last tide step, so the tide never spills onto the garden).
+ waterFrom:2240,
+ // Sargathoth waits under the forecourt at `x`; crossing `wake` (the top of the stairs) heaves him up out of the harbour over `emerge` s.
+ x:3000,wake:2300,emerge:1.6,wakeShake:12,
+ // The breaks, as health fractions. With `finale.holdfast` the first `tears` of them also need a holdfast torn since the last break (either order: whichever comes
+ // second triggers it), and until those are done his health stops at `floor` of the max (damage past a fraction is kept). Each break gives the kaiju `breakHeal`
+ // HP and clears Tangled.
+ breaks:[.7,.45,.2] as number[],tears:2,floor:.1,breakHeal:15,
+ // The tide (`finale.tide`): the harbour's surface after each break, px over the street: over the forecourt, over the steps and podium, round the low sails (the
+ // tall sail stays dry). `warn` s of warning, then `rise` s to climb. Seawater: it never hurts the kaiju; Sargathoth's holdfast heals in it.
+ tide:[40,90,130] as number[],warn:1.6,rise:3,
+ // The army stands down at the wake: no more squads, and its aircraft peel off at `airLeave` px/s.
+ airLeave:260,
+ // The retreat: at 0 health he lets go of the point and slides east into the harbour at `retreatSpeed` px/s, sinking and fading over `retreatFade` s; his wake
+ // heads out north (drawn).
+ retreatSpeed:140,retreatFade:2.4,
+ // The sails' art: shell height over each sail's top, px.
+ shell:150,
+};
+// HK card 10, Cheung Chau. Bun towers (BlockDef `buns`): a bamboo cone `w` x `h` (authored) with `hp`. Reeled (or brought down any other way) it
+// spills `count` buns that roll off in the way it fell at `spill` (± `spread`), speeding up downhill (`gravity` x the slope) and slowing on the flat
+// (`friction` per s). A bun at `minBowl` or faster bowls a ground unit over (`damage` x speed/`ref`, capped at 1.5x; `knock`, `stun`) and keeps `keep`
+// of its speed. Below `stop` it comes to rest and is gone after `rest` s.
+export const BUNS = {w:62,h:300,hp:60,value:400,count:14,spill:300,spread:120,gravity:900,friction:.15,minBowl:80,ref:260,damage:60,knock:160,stun:1.4,keep:.8,stop:12,rest:4,r:9};
+// The piu sik parade (BlockDef `parade:[x0,x1]`): floats roll from x0 to x1 (either way) at `speed`, one every `every` s (the first after `first`),
+// at most `cap` at once. Each is `w` wide with its deck `deck` above the street, has `hp`, and carries `crew` units of `rider`. The kaiju can ride one
+// (any stage: it's a flatbed); boarding one pitches its crew off (`pitch` damage, stunned).
+export const PIU_SIK = {speed:55,every:13,first:3,cap:2,w:170,deck:66,hp:140,crew:2,rider:'police',pitch:25,stun:1.6,colors:['#d9443a','#e5b52e','#2f8fbf','#cf4f9a']};
+
+// MechaKaiban (docs/MECHAKAIBAN_KIT.md; src/game.ts, the MechaKaiban block). Free Play only for now, on a placeholder silhouette.
+// Light: the shared combo, with thruster bursts on each punch (cosmetic). Heavy, the Thruster Stampede: the shared heavy charge braces
+// him (nothing staggers him while it builds), and the release shoulder-checks forward `checkReach` px (from no charge to full, times the
+// stage scale) at `checkSpeed`, hitting everything in front once (buildings x`checkBuilding`); a solid wall stops him.
+// Ranged: a press shorter than `tapTime` is a minigun burst: `burstRounds` tracer rounds `roundGap` s apart, each `roundDamage` x the
+// ranged damage (buildings x`roundBuilding`, aircraft x`roundAir`), from a belt of `belt` rounds that starts full every block. Held
+// longer, the missile lock: a reticle on the nearest enemy in front, A/D step it through the enemies on screen, and it fills over
+// `lockTime`. Release fires one of `payload` missiles (per block): homing if the lock filled, unguided (off along his facing, `unguidedSpread`
+// degrees of scatter) if not. A missile pops up out of the pod at `launch`, speeds up to `missileSpeed`, turns at `turn` rad/s, and
+// explodes on the first thing it meets (or the street, or after `missileLife` s): `blastDamage` inside `blastRadius` (x sqrt(stage
+// scale)), buildings x`blastBuilding`. Boots: Space held `bootDelay` s (from a jump, or pressed in the air) fires them: thrust `thrust`
+// px/s2 up to a climb of `rise` px/s, for `fuel` s of fuel that recharges (`refill` s from empty to full) whenever he isn't flying.
+// Flying he has Ranged only. Ultimate, the Chest Beam Cannon: `cannonCharge` s of charge, then a beam `cannonWidth` px thick (x sqrt
+// scale) straight across the view along his facing, through every building, ticking `cannonDamage` every `cannonTick` (buildings
+// x`cannonBuilding`) for the rest of the Ultimate. Munitions depots (role 'munitions', building key 'D'): destroyed by him, they
+// reload `reload` of the payload and the belt; for anyone else they cook off, `cookPops` blasts `cookGap` s apart of `cookDamage`
+// inside `cookRadius` around the depot.
+export const MECHA = {tapTime:.18,
+ checkReach:[70,190] as [number,number],checkSpeed:820,checkDamage:1.1,checkBuilding:1.3,checkKnock:1.2,
+ belt:120,burstRounds:8,roundGap:.045,roundDamage:.24,roundBuilding:.25,roundAir:1.4,roundSpeed:1250,roundLife:.6,roundSpread:2.2,roundKnock:12,
+ payload:4,lockTime:.55,launch:260,missileSpeed:720,accel:1400,turn:5,missileLife:3,unguidedSpread:9,missileHit:20,blastDamage:70,blastRadius:90,blastBuilding:1.1,
+ bootDelay:.18,fuel:6,refill:3,thrust:2300,rise:240,
+ cannonCharge:.7,cannonWidth:54,cannonDamage:34,cannonTick:.12,cannonBuilding:1.6,
+ reload:.5,cookPops:4,cookGap:.4,cookDamage:45,cookRadius:120,
+};
+
+// Tokyo card 2, the project (opt-in: BlockDef `mecha`, only the TYO route sets it; docs/TYO_REWORK.md "The project schedule"). The military's
+// MechaKaiban is felt before he's seen. 1 rollout: every `rollout.every` s (`first` s for the first) a transporter hauls a shrouded shape across the
+// far skyline in `rollout.cross` s under searchlights, and the giant screens show the defence-force broadcast (cosmetic). 2 walkers: prototype walkers
+// (WALKER) join the response. 3 targeting: on top of that, MechaKaiban paints the kaiju from the bay (LOCK). 4 launch (a stronghold with `launch`
+// switches 3 to 4 when its target falls): sirens, every searchlight on the sky, the banner, and heavy-lift helicopters crossing toward the tower with
+// him slung under them every `launch.every` s, `launch.cross` s a pass; the walkers keep coming, the lock stops.
+export const PROJECT = {rollout:{first:4,every:24,cross:16},launch:{first:1,every:20,cross:14},broadcast:['DEFENCE FORCE','PROJECT MK','STAY INDOORS']};
+// Prototype walkers (military unit `walker`, UNIT_CONFIG.walker): half-size steel frames in Kaiban's shape. Never in a roster: from state 2 one walks in
+// from the edge of the view on the kaiju's side `first` s into the level, then every `every` s, at most `alive` at once and never over the squad cap.
+// Slow and armoured: a blow or a blast on one is x`armour` (a thrown prop, the beam and shots land in full). Up close (within `punch.reach` px of the
+// kaiju) a hydraulic punch: a `punch.windup` s wind-up (a hit interrupts it), then `punch.damage` with `punch.knock`. From further off the rocket fist:
+// a `fist.windup` s wind-up, then the fist flies at `fist.speed` (a rocket: interceptable). A kaiju at Stage `stage` and up grabs and throws one.
+export const WALKER = {first:6,every:15,alive:2,armour:.6,stage:2,
+ punch:{reach:40,windup:.6,damage:11,knock:260},fist:{windup:.9,speed:300,damage:12}};
+// The lock (state 3): every `every` s (`first` s for the first) MechaKaiban's targeting laser paints the kaiju from the bay: a red line from off the
+// `side` edge of the view (1 east), high up. It tracks him for `paint` s; if a building stands between him and the bay for `blockBreak` s in a row the
+// lock breaks (`retry` s until the next). Painted, the spot under him is locked for `hold` s (the reticle blinks), then a salvo of `salvo` missiles
+// comes in `gap` s apart at `speed` px/s, landing within `spread` px of the spot: each a blast of `damage` (`strength` knockback) within `radius`.
+// The missiles are rockets (interceptable): the Fission Beam, or anything else that stops a rocket, shoots them down.
+export const LOCK = {first:8,every:16,retry:7,side:1,paint:2.4,blockBreak:.5,hold:1.1,salvo:4,gap:.18,speed:560,spread:60,damage:10,radius:66,strength:240,originUp:520};
+
+// Tokyo card 3, resonance (opt-in: BlockDef `resonance`, Shinjuku; docs/TYO_REWORK.md level 5). Each quake-proof tower (TWISTS.quakeHeight, Tokyo style)
+// keeps a resonance meter, 0 to 1. A blow it only sways from adds `hit`; one that lands while it's still swaying from the last (TWISTS.swaySeconds) adds
+// `rhythm` instead; each tick of a sustained beam or flame on it adds `tick`. Out of sway the meter bleeds `decay` a second. Full, its dampers fail
+// (`DAMPERS FAILED`): the next blow or tick lands in full, whatever its size, and brings it down. A tower whose dampers failed stays failed.
+export const RESONANCE = {hit:.12,rhythm:.25,tick:.04,decay:.1};
+
+// Tokyo card 4, Act 1 (all opt-in per level; docs/TYO_REWORK.md levels 1-3).
+// Odaiba's flood gates (BlockDef `floodgates`, buildings with deco 'floodgate'): steel gates holding back the bay. Closed, a gate is a wall
+// (`gate` w x h, hp). Broken, the bay pours through: the water spreads both ways along the street at `flood.spread` px/s up to `flood.reach` px
+// each side, `flood.depth` px deep, for `flood.life` s (draining over the last `flood.drain`). Every `flood.tick` s whatever is in it is washed
+// away from the gate: a ground troop or vehicle takes `flood.damage` (x`flood.heavy` for a heavy one, mass 3 and up) and is shoved `flood.push`
+// and stunned `flood.stun`; loose cars float off (punted `flood.carPush`); fires go out. The kaiju only gets wet. `gate.points` for each gate.
+// Shimbashi's railway arches (BlockDef `arches`, buildings with deco 'arch' under the elevated line): bars and shops built into the arches.
+// Broken, an arch lets the span over it sag (`arch.sag` of its health left); two broken side by side and both spans over them come down,
+// derailing any train on them and crushing whatever is under them (the freeway's crush). Troops shelter in the arches.
+// The Shimbashi riot-police depot (target art 'kidotai'): `depotW` x `depotH`.
+// Akihabara's Electric Town (buildings with `electric`): an electronics store hit shorts out (at most once every `electric.cool` s, `electric.charges`
+// times, then it's dark): sparks within `electric.reach` of the blow hurt every troop (`electric.damage`), stun everything mechanical
+// (`electric.stun`; walkers `electric.walkerStun`) and top up Atomotitan's plates by `electric.plate`.
+export const TYO1 = {
+ gate:{w:46,h:110,hp:150,points:1800,heat:10},
+ flood:{spread:520,reach:640,depth:16,life:12,drain:3,tick:.5,damage:9,heavy:2.5,push:240,stun:.9,carPush:90},
+ arch:{sag:.45,points:900,heat:6,dropPoints:2600},
+ depotW:180,depotH:86,
+ electric:{charges:3,cool:.7,reach:170,damage:30,stun:1.8,walkerStun:3.2,plate:.12,points:350},
+};
+// Tokyo card 5, Act 2 (docs/TYO_REWORK.md). Every number is provisional, to tune in play.
+// Shibuya's scramble crossing (BlockDef `scramble:{x,w}`): the lights cycle, `walk` s of walk phase then `traffic` s of traffic. On the walk
+// phase `crowd` pedestrians flood the crossing, every car stops short of it, and ground troops (walkers too) in the crowd move at `crowdSlow`.
+// On the traffic phase the cars go, `cars` more come through, and a troop in the crossing with a car in it is stuck in the jam (`jamSlow`).
+// The giant screens (`screens` px either side of the crossing) show the kaiju live. Draw-only.
+// Shinjuku's command post (target art 'tocho'): the twin-towered Metropolitan Government Building, `tochoW` x `tochoH`.
+// The Shinkansen line (BlockDef `shinkansen`): a bullet train runs the viaduct every `every` s (first at `first`), a chime `chime` s before it,
+// at `speed` px/s. A kaiju on the track takes `damage` (a truck's hit) and the train derails. At Stage `grab` and up he can grab it off the
+// track: `length` px of train, the longest thing in the game to carry. Held, a blow swings it as a club (`club`: reach, damage x light,
+// knockback, cooldown); thrown, it's a train.
+export const TYO2 = {
+ scramble:{walk:7,traffic:9,crowd:16,crowdSlow:.3,jamSlow:.45,cars:3,screens:900,points:40},
+ tochoW:200,tochoH:200,
+ shinkansen:{first:5,every:16,chime:2.5,speed:1100,damage:26,knock:420,length:380,grab:2,points:2500,heat:12,
+  club:{reach:150,damage:2.4,knock:420,cooldown:.8}},
+};
+// Tokyo card 7, Act 3 (docs/TYO_REWORK.md levels 7 and 8). Every number is provisional.
+// Asakusa's Skytree (BlockDef `mast`: the landmark labelled SKYTREE, shape 'skytree'): its Tembo deck, `deck` of the way up, is a ledge a Stage 3 kaiju
+// stands on (the galleria above it too). Stood up there he's ON THE SKYTREE: the Fission Beam passes through buildings (every one along its line takes the
+// tick; only the street stops it), swings down to `beamDown` degrees and reaches `range` x as far; the project's targeting laser has nothing to break it;
+// and the helicopters come for him, one every `heliEvery` s from the edge of the view while he holds the top, at most `helis` at once. `points` the first
+// time he gets up there.
+// Ichigaya's floodway (BlockDef `floodway:[x0,x1]`): the storm-water channel under the road up the hill. Until it's broken the army brings armour up its
+// service ramps: `first` s in, then every `every` s, a tank (a walker from project state 2) climbs out at the end farther from the kaiju, at most `max`
+// of its own at once. A slam on the street over it, or a third pound there, breaks in: the street caves in `trench` px either side of the blow (stopping at
+// standing buildings and the channel's ends) to `depth`, and the water comes through for `wash` s, pouring east at `flow` px/s: every ground unit in the
+// trench is swept along and takes `damage` every half second. The ramps flood with it, so no more armour comes that way. `points`, `heat` for the break.
+// Ichigaya's target art 'ichigaya': the Defense Ministry, `ichigayaW` x `ichigayaH`: a long block, the radio mast and the rooftop helipad.
+export const TYO3 = {
+ mast:{deck:.62,beamDown:70,range:2.2,heliEvery:7,helis:3,points:1500},
+ floodway:{first:6,every:12,max:2,trench:420,depth:90,wash:6,flow:260,damage:14,points:3000,heat:14},
+ ichigayaW:300,ichigayaH:170,
+};
+// Tokyo card 8, the cannon finale at Tokyo Tower (BlockDef finale.cannon; docs/TYO_REWORK.md level 9, "Breaks: beat the cannon"). Every number is proposed.
+// The drop-in: past `finale.wake` the helicopters lower MechaKaiban in on cables from `dropHeight` above the street over `dropTime` s and let go.
+// At each break his health holds at the fraction until the chest cannon is beaten. The face-off: he plants and charges, escorts and missiles pause, time runs
+// at `slow`, Atomotitan turns to face him and the prompt comes up; the window is `promptTime[i]` s of (slowed) game time at break i. The first break adds the
+// letterbox and the `BEAM HIM BACK` banner. Fire the Fission Beam in the window and the beams lock; miss it and the cannon hits for `loseDamage`.
+// The lock: the clash point runs 0 (at Atomotitan) to 1 (at the reactor), starting at .5 plus `plateStart` x his plate charge plus `chargeBonus` x the beam's charge.
+// Each press of Ranged pushes it `push`; the reactor pulls it back `pull[i]` a second. It ends at either end, or after `maxTime` s (whoever it's nearer loses).
+// Won: the break, and `winDamage` of his max health on top; he staggers `stagger` s. Lost or missed: `loseDamage` of the kaiju's max health, knocked flat,
+// plates emptied; MechaKaiban vents and plants again after `retry` s. Any other kaiju gets `HEAVY [K] THE REACTOR` instead: a blow of `heavy` strength or
+// more on him in the window breaks it. At the last break the cannon cuts the tower's legs, whoever wins, and the lattice comes down across the arena.
+export const BEAMLOCK = {
+ dropHeight:560,dropTime:2.4,
+ slow:.35,promptTime:[3,2.4,1.8],letterbox:.12,
+ push:.045,pull:[.16,.22,.28],plateStart:.2,chargeBonus:.06,maxTime:6,
+ winDamage:.1,loseDamage:.35,stagger:1.6,retry:4,heavy:150,
+};
+// MechaKaiban as the Tokyo boss (TYO card 6; docs/MECHAKAIBAN_KIT.md "As the Tokyo boss"): his kit turned on the kaiju. Every number is provisional.
+// UP CLOSE, THE PUNCHES: within `punchRange` px a `punchTelegraph` s wind-up, then `punches` hammer punches `punchGap` s apart on the `punchReach` px in front
+// of him (`punchDamage`, `punchKnock`). Every `checkEvery`-th close move is the THRUSTER STAMPEDE: `checkTelegraph` s of thrust building up (the lane lights),
+// then a shoulder check `checkReach` px forward at `checkSpeed` px/s (`checkDamage`, `checkKnock`, buildings in the lane take `checkBuilding`).
+// MID RANGE, THE MINIGUNS: within `gunRange` px a `gunTelegraph` s spin-up, then `rounds` tracers `roundGap` s apart at the kaiju (`roundSpread` deg of scatter,
+// `roundSpeed` px/s, `roundLife` s); a round stops at the first building (chipping it for `roundBuilding`) or lands on the kaiju for `roundDamage`.
+// THE MISSILE LOCK: every `lockEvery`-th ranged move while he has missiles: the reticle settles on the kaiju for `lockTelegraph` s, then one missile (out of a
+// payload of `payload`, reloaded at each break) homes on it (`missileSpeed`, turning `missileTurn` rad/s, `missileLife` s) and blows up on whatever it meets:
+// `blastDamage` and `blastKnock` within `blastRadius` px, buildings `blastBuilding`. The Fission Beam shoots a missile down.
+// THE ROCKET BOOTS: with the kaiju `bootsMin` px or more off, every `bootsEvery`-th move (on a full tank): he rises `hoverUp` px over `riseTime` s and holds there,
+// firing the miniguns every `airGun` s and a lock when he has one, for `fuel` s; then he drops (`fallSpeed`). Landed on an empty tank he vents for `vent` s:
+// no moves, and blows on him land at `ventVuln` x. That's the opening.
+// THE CHEST CANNON: at each of the `breaks` (fractions of his health) he reloads the payload and fires it: `cannonCharge` s with the reactor glowing (the chest
+// opens), then a beam `cannonWidth` px thick straight along his facing for `cannonRange` px for `cannonTime` s, through every building (each takes
+// `cannonBuilding` a tick), ticking `cannonDamage` every `cannonTick` s on the kaiju with a `cannonKnock` shove. Then `cannonRecover` s.
+export const MECHAKAIBAN_BOSS = {hpScale:1.35,walk:66,
+ punchRange:140,punchTelegraph:.45,punches:3,punchGap:.26,punchReach:140,punchDamage:3,punchKnock:150,punchRecover:.7,punchCooldown:1.2,
+ checkEvery:3,checkTelegraph:.9,checkReach:260,checkSpeed:760,checkDamage:13,checkKnock:460,checkBuilding:90,checkRecover:.7,
+ gunRange:640,gunTelegraph:.35,rounds:10,roundGap:.07,roundSpread:3,roundSpeed:980,roundLife:.9,roundDamage:.8,roundBuilding:8,gunRecover:.35,gunCooldown:1.1,
+ lockEvery:3,lockTelegraph:1.3,payload:4,missileSpeed:430,missileTurn:2.6,missileClimb:.45,missileLife:4,blastRadius:72,blastDamage:11,blastKnock:300,blastBuilding:70,lockCooldown:1.2,
+ bootsMin:360,bootsEvery:4,hoverUp:190,riseTime:.7,fuel:5,airGun:1.3,fallSpeed:560,vent:2.2,ventVuln:1.4,
+ breaks:[.66,.33] as number[],cannonCharge:1.6,cannonTime:1.4,cannonRange:1150,cannonWidth:44,cannonTick:.15,cannonDamage:3,cannonKnock:140,cannonBuilding:40,cannonRecover:1.2,
+};
+// Tokyo's secret, the Sumida River Fireworks (BlockDef `fireworks`: the x of each barge moored in the river). Each barge launches a shell every `every` s
+// (staggered by `stagger` s a barge, the first `first` s in): it climbs at `rise` px/s and bursts after `fuse` s, a ring `radius` px across that hits every
+// aircraft inside for `damage` (and a burst only ever hurts aircraft and the military: never the kaiju, never the crowd). The launcher rack on each barge
+// (`rackW` x `rackH`, mass `rackMass`) can be grabbed by a kaiju standing (or swimming) beside it: held, it fires one of its `rackShells` every `rackEvery` s
+// where he's facing, `rackSpeed` px/s at `rackAngle` degrees up (`rackHigh` with W held), bursting after `rackFuse` s or on the first unit, building or
+// rival it reaches, for `rackDamage` to units in `rackRadius` (`rackBuilding` to a building it bursts on). Empty, it's just a prop to throw. A barge
+// (`bargeW` x `bargeH`, `bargeHP`) takes punches and heavies; broken, its whole load (`load` shells, `loadSpread` s apart) goes up at once, then it
+// sinks: `breakPoints` and `breakHeat`. `points` a shell for each aircraft it brings down is the military's ordinary bounty (the shells count as his).
+export const FIREWORKS = {
+ first:3,every:4.5,stagger:1.2,rise:420,fuse:.8,radius:120,damage:40,
+ rackW:44,rackH:30,rackMass:1.4,rackShells:16,rackEvery:.45,rackSpeed:620,rackAngle:8,rackHigh:58,rackFuse:1.1,rackDamage:34,rackRadius:80,rackBuilding:30,
+ bargeW:220,bargeH:26,bargeHP:240,load:9,loadSpread:.12,breakPoints:2500,breakHeat:12,
+ colors:['#ff5f7e','#ffd166','#7ee8fa','#c3a6ff','#a6ff9e','#ffffff'],
+};

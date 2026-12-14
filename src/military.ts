@@ -1,8 +1,8 @@
 import {groundAt,submerged,waterAt,depthAt,bedAt,platformFloor} from './terrain.ts';
-import {CONFIG as C,SARG,MILITARY as M,MILITARY_FEEL as MF,UNIT_CONFIG,WEAPON_CONFIG,WATER as W} from './config.ts';
+import {CONFIG as C,SARG,MILITARY as M,MILITARY_FEEL as MF,UNIT_CONFIG,WEAPON_CONFIG,WATER as W,WALKER as WK} from './config.ts';
 import {overlaps} from './rules.ts';
 export type Rect={x:number,y:number,w:number,h:number};
-export type UnitType='police'|'patrol'|'soldier'|'apc'|'tank'|'helicopter'|'artillery'|'emplacement'|'jet'|'bomber'|'boat'|'gunboat'|'destroyer';
+export type UnitType='police'|'patrol'|'soldier'|'apc'|'tank'|'helicopter'|'artillery'|'emplacement'|'jet'|'bomber'|'boat'|'gunboat'|'destroyer'|'cannon'|'walker';
 export type Weapon='bullet'|'shell'|'rocket'|'bomb'|'artillery';
 // What landed the blow, so the game can scale the death: thrown and ranged kills get the biggest explosion.
 export type Cause='melee'|'ranged'|'thrown'|'crush'|'ultimate'|'blast';
@@ -27,10 +27,11 @@ export function cruiseY(type:UnitType,x:number){const base=CRUISE[type]??267;ret
 const fielded=(s:{units:Unit[]})=>s.units.filter(u=>u.hp>0&&!NAVAL_UNITS.has(u.type)).length;
 // windup: seconds until the telegraphed shot (`pending`) fires at aimX/aimY; stun: interrupted, cannot move or fire.
 // spotter: carries a radio and calls in a strike after `call` reaches MF.spotterSeconds. vy/flash are presentation physics.
-export type Pending='shell'|'rockets'|'strafe'|null;
+export type Pending='shell'|'rockets'|'strafe'|'punch'|'fist'|null;
 export type Unit=Rect&{id:number,type:UnitType,hp:number,maxHP:number,face:number,pass:number,cooldown:number,burst:number,gap:number,shots:number,kb:number,
  windup:number,windTotal:number,aimX:number,aimY:number,pending:Pending,stun:number,tangle?:number,gas?:number,spotter:boolean,call:number,vy:number,flash:number};
-export type Projectile={id:number,weapon:Weapon,x:number,y:number,vx:number,vy:number,life:number,owner:number,damage:number,radius:number,strength:number,dead:boolean,age:number,startX:number,startY:number,targetX:number,flight:number};
+export type Projectile={id:number,weapon:Weapon,x:number,y:number,vx:number,vy:number,life:number,owner:number,damage:number,radius:number,strength:number,dead:boolean,age:number,startX:number,startY:number,targetX:number,flight:number,fist?:boolean,salvo?:boolean,downed?:boolean};
+// fist: a walker's rocket fist; salvo: one of MechaKaiban's lock missiles (src/game.ts tickLock); downed: intercepted in flight (shot down).
 export type Effect={x:number,y:number,radius:number,life:number,harmless:boolean};
 // Aircraft wrecks fall (vx/vy/spin) and crash once on the street; `credit` is who downed it (their crash blast is credited the same).
 export type Wreck=Rect&{life:number,air:boolean,lane:0|1|null,type:UnitType,vx:number,vy:number,angle:number,spin:number,falling:boolean,credit:'player'|'military'|'boss',ultimate:boolean};
@@ -54,12 +55,15 @@ export function spawnUnit(s:MilitaryState,type:UnitType,x:number,side=1,spotter=
 }
 // Military vehicles drive in the traffic lanes like civilian cars (alternating by id); foot troops, emplacements and aircraft
 // have no lane. Like civilian traffic, the lane only changes where the unit is drawn; gameplay stays x/y.
-export const ROAD_UNITS=new Set<UnitType>(['patrol','apc','tank','artillery']);
+// Paris Act 1's CRS water cannon (`cannon`) is a road vehicle too; it is never in a roster (only a level's `cannons` field fields it).
+export const ROAD_UNITS=new Set<UnitType>(['patrol','apc','tank','artillery','cannon']);
 export function roadLane(u:{id:number,type:UnitType}):0|1|null{return ROAD_UNITS.has(u.type)?(u.id%2) as 0|1:null;}
 // Small arms barely scratch a grown kaiju: bullet damage scales down by stage (0 at Stage 3). Explosives are unaffected.
 export function smallArmsScale(weapon:Weapon,stage:number){return weapon==='bullet'?MF.bulletStage[Math.max(0,Math.min(2,stage-1))]:1;}
 export function hitUnit(s:MilitaryState,u:Unit,damage:number,source:'player'|'military'|'boss'='player',knockback=0,direction=1,ultimate=false,cause:Cause='melee'){
  if(u.hp<=0||damage<=0)return 0;
+ // A walker's armour plate (Tokyo card 2): blows and blasts are cut; a thrown prop, the beam or a shot lands in full.
+ if(u.type==='walker'&&(cause==='melee'||cause==='blast'))damage*=WK.armour;
  const actual=Math.min(u.hp,damage),d=UNITS[u.type];u.hp=Math.max(0,u.hp-actual);u.flash=.08;
  if(knockback){u.kb=direction*knockback/d.mass;if(!d.air&&u.hp>0)u.vy=-Math.min(MF.hopMax,knockback*MF.hopLift)/Math.sqrt(d.mass);}
  // A blow during a telegraphed wind-up cancels the shot and stuns the crew.
@@ -87,7 +91,8 @@ export function blast(s:MilitaryState,x:number,y:number,radius:number,damage:num
  for(const o of s.units)if(o!==skip&&o.hp>0&&withinBlast(x,y,radius,o))hitUnit(s,o,damage,source,200,o.x+o.w/2<x?-1:1,ultimate,'blast');
 }
 // The kaiju picks a ground vehicle up: it is out of the fight at once. Pays the kill points (no crystals, no wreck: it becomes a held prop).
-export const GRABBABLE_UNITS=new Set(['patrol','apc','tank','artillery','boat']);
+// A walker only by a kaiju at WALKER.stage or up (src/game.ts tryGrab).
+export const GRABBABLE_UNITS=new Set(['patrol','apc','tank','artillery','boat','cannon','walker']);
 export function captureUnit(s:MilitaryState,u:Unit){
  if(u.hp<=0||!GRABBABLE_UNITS.has(u.type))return false;u.hp=0;
  s.events.push({kind:'reward',x:u.x+u.w/2,damage:0,points:UNITS[u.type].points,shards:0,ultimate:false});return true;
@@ -97,7 +102,7 @@ export function segmentHits(x1:number,y1:number,x2:number,y2:number,r:Rect,pad=0
  let lo=0,hi=1;for(const [a,b,min,max] of [[x1,x2,r.x-pad,r.x+r.w+pad],[y1,y2,r.y-pad,r.y+r.h+pad]]){const delta=b-a;if(Math.abs(delta)<1e-8){if(a<min||a>max)return false;}else{const p=(min-a)/delta,q=(max-a)/delta;lo=Math.max(lo,Math.min(p,q));hi=Math.min(hi,Math.max(p,q));if(lo>hi)return false;}}return true;
 }
 export function withinBlast(x:number,y:number,radius:number,r:Rect){const dx=x-Math.max(r.x,Math.min(x,r.x+r.w)),dy=y-Math.max(r.y,Math.min(y,r.y+r.h));return dx*dx+dy*dy<=radius*radius;}
-export function intercept(s:MilitaryState,p:Projectile){if(p.dead||!WEAPONS[p.weapon].interceptable)return false;p.dead=true;s.effects.push({x:p.x,y:p.y,radius:19,life:M.impactSeconds,harmless:true});return true;}
+export function intercept(s:MilitaryState,p:Projectile){if(p.dead||!WEAPONS[p.weapon].interceptable)return false;p.dead=true;p.downed=true;s.effects.push({x:p.x,y:p.y,radius:19,life:M.impactSeconds,harmless:true});return true;}
 export function detonate(s:MilitaryState,p:Projectile,player:Rect,boss?:Rect){
  if(p.dead)return;p.dead=true;s.effects.push({x:p.x,y:p.y,radius:p.radius,life:M.impactSeconds,harmless:false});
  if(withinBlast(p.x,p.y,p.radius,player)){const px=Math.max(player.x,Math.min(p.x,player.x+player.w)),py=Math.max(player.y,Math.min(p.y,player.y+player.h));
@@ -124,14 +129,24 @@ export function callStrike(s:MilitaryState,u:Unit,tx:number){
 // paints a strafing run. Light guns fire straight away.
 function startBurst(s:MilitaryState,u:Unit,target:Rect){
  const type=u.type,aim=()=>{u.aimX=target.x+target.w/2;u.aimY=target.y+target.h*.65;};
+ // The water cannon fires no rounds: src/game.ts runs its jet (CANNON).
+ if(type==='cannon')return;
+ // A walker (Tokyo card 2): the hydraulic punch up close, the rocket fist from further off.
+ if(type==='walker'){const close=gapTo(u,target)<=WK.punch.reach;u.pending=close?'punch':'fist';u.windup=u.windTotal=close?WK.punch.windup:WK.fist.windup;aim();return;}
  if(type==='tank'||type==='gunboat'){u.pending='shell';u.windup=u.windTotal=MF.tankWindup;aim();return;}
  if(type==='jet'){u.pending='strafe';u.windup=u.windTotal=MF.jetWindup;aim();return;}
  if(type==='artillery'||type==='destroyer'){launch(s,u,'artillery',target);return;}
  u.burst=type==='police'||type==='patrol'||type==='boat'?1:type==='soldier'?3:type==='bomber'?3:type==='helicopter'?MF.heliGunBurst:6;u.gap=0;
 }
-function fire(s:MilitaryState,u:Unit){
+// The horizontal gap between two boxes (0 when they overlap).
+function gapTo(a:Rect,b:Rect){return Math.max(0,b.x-(a.x+a.w),a.x-(b.x+b.w));}
+function fire(s:MilitaryState,u:Unit,target?:Rect,player?:Rect){
  const p=u.pending;u.pending=null;
  if(p==='shell')launchAt(s,u,'shell',u.aimX,u.aimY);
+ // The punch lands if the target is still in reach (a little slack: it was swung at him); on the rival it is only a clang.
+ else if(p==='punch'&&target&&gapTo(u,target)<=WK.punch.reach*1.4){const dir=target.x+target.w/2>=u.x+u.w/2?1:-1,hx=dir>0?target.x:target.x+target.w,hy=target.y+target.h*.55;
+  if(target===player)s.events.push({kind:'playerHit',damage:WK.punch.damage*(1+s.city*M.cityDamage),strength:WK.punch.knock,direction:dir,x:hx,y:hy,weapon:'shell'});else s.events.push({kind:'cosmetic',x:hx,y:hy});}
+ else if(p==='fist'){const f=launchAt(s,u,'rocket',u.aimX,u.aimY);if(f){const a=Math.atan2(f.vy,f.vx);f.vx=Math.cos(a)*WK.fist.speed;f.vy=Math.sin(a)*WK.fist.speed;f.damage=WK.fist.damage*(1+s.city*M.cityDamage);f.fist=true;}}
  // Rockets and the strafe go in as a burst at the locked point.
  else if(p==='rockets'){u.burst=2;u.gap=0;}
  else if(p==='strafe'){u.burst=6;u.gap=0;}
@@ -187,7 +202,7 @@ export function tickMilitary(s:MilitaryState,dt:number,camera:number,worldWidth:
   // A boat out of sight of its target patrols its stretch of water, turning back at the shore; in sight it closes like a patrol car.
   if(naval&&Math.abs(target.x+target.w/2-u.x-u.w/2)>W.boatSight){const nx=u.x+u.pass*d.speed*.5*dt;if(navigable(nx+u.w/2)&&navigable(nx+(u.pass>0?u.w:0)))u.x=nx;else u.pass=-u.pass;u.face=u.pass;u.cooldown=Math.max(0,u.cooldown-dt);continue;}
   u.face=target.x+target.w/2>=u.x+u.w/2?1:-1;
-  if(!pinned&&u.type!=='jet'&&u.type!=='bomber'&&d.speed>0&&u.windup<=0&&Math.abs(target.x+target.w/2-u.x-u.w/2)>d.range*.7){const nx=u.x+u.face*d.speed*dt,c0=u.x+u.w/2,c1=nx+u.w/2;
+  if(!pinned&&u.type!=='jet'&&u.type!=='bomber'&&d.speed>0&&u.windup<=0&&(u.type==='walker'?gapTo(u,target)>WK.punch.reach*.6:Math.abs(target.x+target.w/2-u.x-u.w/2)>d.range*.7)){const nx=u.x+u.face*d.speed*dt,c0=u.x+u.w/2,c1=nx+u.w/2;
    if(naval?navigable(c1)&&navigable(nx+(u.face>0?u.w:0)):d.air||!(submerged(c1)&&!submerged(c0))&&Math.abs(groundAt(c1)-groundAt(c0))<12)u.x=nx;}
   u.cooldown=Math.max(0,u.cooldown-dt);
   // Rounds may only be launched inside the engagement window: the native 960 width around the player, kept inside the
@@ -197,7 +212,7 @@ export function tickMilitary(s:MilitaryState,dt:number,camera:number,worldWidth:
   if(u.windup>0){
    // Track until the lock, then hold the aim; fire when the wind-up ends.
    if(u.windup>MF.lockAt){u.aimX=target.x+target.w/2;u.aimY=target.y+target.h*.65;if(u.pending==='strafe')u.aimY=groundAt(u.aimX)-4;}
-   u.windup=Math.max(0,u.windup-dt*(pinned?SARG.tangleWindup:1)*(gassed?SARG.bladderSlow:1));if(u.windup===0)fire(s,u);
+   u.windup=Math.max(0,u.windup-dt*(pinned?SARG.tangleWindup:1)*(gassed?SARG.bladderSlow:1));if(u.windup===0)fire(s,u,target,player);
   }
   else if(u.cooldown===0&&u.burst===0&&!u.pending){startBurst(s,u,target);u.cooldown=d.cooldown;}
   if(u.burst>0){u.gap-=dt;if(u.gap<=0){

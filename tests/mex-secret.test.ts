@@ -61,7 +61,8 @@ test('the layout: the dock and its station, a long canal, chinampas of ahuejotes
 test('the opt-in fields and kinds belong to this level only (Coney Island and every other level are untouched)',()=>{
  const fields=['current','soft','trajineras','axolotls','dolls','ashWater'];
  for(const c of CITIES)for(const b of LEVELS[CITIES.indexOf(c)]??[]){if(b===XO)continue;
-  for(const k of fields)assert.equal((b as any)[k],undefined,`${c.id}/${b.name} has no ${k}`);
+  // Paris card 4: the Louvre's Seine has a current (its bateaux-mouches drift on it); none of the rest.
+  for(const k of fields){if(k==='current'&&c.id==='par'&&b.name==='The Louvre and the Tuileries')continue;assert.equal((b as any)[k],undefined,`${c.id}/${b.name} has no ${k}`);}
   assert.ok(!b.buildings.some(x=>x.prop==='ahuejote'||['choza','estacion'].includes(x.deco??'')),`${c.id}/${b.name} uses none of Xochimilco's art`);}
  const nyc=LEVELS[cityIndexOf('nyc')],coney=nyc.find(b=>b.name==='Coney Island')!;assert.equal(coney.current,undefined);assert.equal(coney.soft,undefined);
  assert.deepEqual([...BURNS],['trajinera'],'only the trajinera can stay alight');assert.ok(VEHICLE_SPECS.trajinera.w===X.boat.w&&VEHICLE_SPECS.trajinera.mass===X.boat.mass);
