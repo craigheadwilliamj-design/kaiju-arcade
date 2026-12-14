@@ -3363,12 +3363,16 @@ function tickJet(dt:number){const j=jet!,bel=isBelial();
 // Fission Beam: charge while L is held (the beamStart strip up to its impact frame, the charge frame, then the beamCharge loop), and on
 // release play the rest of beamStart into the jaws-open pose and fire for a time set by the charge. Being hit, leaving the ground,
 // grabbing or the Ultimate snuffs it (tickJet's guard).
-// Plate charge (Atomotitan): filled by landed melee and toppled buildings, spent whole by the next Fission Beam (locked at release).
+// Plate charge (Atomotitan): banked by landed melee and toppled buildings; a head start on the next Fission Beam's charge, spent at release.
 let plateCharge=0;
+// What his plates show: [lit, haze]. Lit (0..1) lights them tail to head: the Atom Rave's flood, else the Fission Beam's charge while it
+// charges, held through the wind-up and burning down as it fires. Haze: at rest, a banked plate charge as a faint even pulse over all of them.
+function plateGlow():[number,number]{const rg=raveGlow();if(rg!=null)return [rg,0];
+ if(jet){const c=jet.charge??0;return [jet.phase==='charge'||jet.phase==='start'?c:jet.phase==='on'?c*Math.max(0,1-jet.on/Math.max(.01,jet.burst??0)):0,0];}
+ return [0,plateCharge>0?(B.plateHaze[0]+(B.plateHaze[1]-B.plateHaze[0])*plateCharge)*(.75+.25*Math.sin(time*5)):0];}
 function gainPlate(v:number){if(isAtomo()&&!combat.dead)plateCharge=Math.min(1,plateCharge+v);}
-function plateBoost(j:Jet,max:number){return 1+(max-1)*(j.plate??0);}
 function tickBeam(j:Jet,dt:number){j.t+=dt;const c=j.charge??0;
- if(j.phase==='charge'){j.charge=Math.min(1,j.t/B.beamChargeTime);beamSparks(j.charge);
+ if(j.phase==='charge'){j.charge=Math.min(1,plateCharge*B.plateHeadStart+j.t/B.beamChargeTime);beamSparks(j.charge);
   if(!keys.has('KeyL')){j.phase='start';j.t=0;j.burst=B.beamFire[0]+(B.beamFire[1]-B.beamFire[0])*j.charge;j.plate=plateCharge;plateCharge=0;}return;}
  if(j.phase==='start'){if(j.t>=Math.max(.05,jetDuration('beamStart')-animImpact(activeKaiju,'beamStart',combat.stage))){j.phase='on';j.t=0;}return;}
  if(j.phase==='end'){if(j.t>=jetDuration('beamEnd'))jet=null;return;}
@@ -3383,7 +3387,7 @@ function beamSparks(c:number){const w=bodyWidth(),h=bodyHeight();if(particles.le
 // along it before that takes a damage tick every beamTick (it pierces). It leaves nothing behind.
 function fireBeam(j:Jet,c:number){const s=scale(combat),g=Math.sqrt(s),w=bodyWidth(),h=bodyHeight(),[anim,t]=currentAnim();
  const top=onMast(),mast=top?mastTower():null,through=new Map<typeof buildings[number],[number,number]>();// ON THE SKYTREE (TYO card 7): through buildings, further
- const m=holdPoint(activeKaiju,anim,t,combat.stage,'mouth')??[58,-26],a=j.angle*Math.PI/180,R=Math.max(B.beamRange*g,offscreenReach())*(top?TYO3.mast.range:1),r=(B.beamWidth[0]+(B.beamWidth[1]-B.beamWidth[0])*c)*g/2*plateBoost(j,B.plateBeamWidth);
+ const m=holdPoint(activeKaiju,anim,t,combat.stage,'mouth')??[58,-26],a=j.angle*Math.PI/180,R=Math.max(B.beamRange*g,offscreenReach())*(top?TYO3.mast.range:1),r=(B.beamWidth[0]+(B.beamWidth[1]-B.beamWidth[0])*c)*g/2;
  j.ox=player.x+w/2+player.face*m[0]*s;j.oy=player.y+h+C.spriteDrop+m[1]*s;j.dx=player.face*Math.cos(a);j.dy=-Math.sin(a);j.face=player.face;
  const full=R*Math.min(1,j.on/.08),pts:number[][]=[];let len=full,wall:typeof buildings[number]|null=null;j.stop=false;
  for(let d=0;d<=full;d+=8){const x=j.ox+j.dx*d,y=j.oy+j.dy*d;
@@ -3391,7 +3395,7 @@ function fireBeam(j:Jet,c:number){const s=scale(combat),g=Math.sqrt(s),w=bodyWid
   pts.push([x,y]);if(top){for(const b of buildings)if(b!==mast&&!through.has(b)&&solid(b)&&b.hpNow>0&&circleHits(b,x,y,r))through.set(b,[x,y]);continue;}
   wall=buildings.find(b=>solid(b)&&b.hpNow>0&&circleHits(b,x,y,r))??null;if(wall){len=d;j.stop=true;break;}}
  j.len=len;
- const dmg=(B.beamDamage[0]+(B.beamDamage[1]-B.beamDamage[0])*c)*damageMultiplier(combat)*plateBoost(j,B.plateBeamDamage),kb=(B.beamKnockback[0]+(B.beamKnockback[1]-B.beamKnockback[0])*c)*(combat.superTime>0?B.superKnockback:1),dir=player.face;
+ const dmg=(B.beamDamage[0]+(B.beamDamage[1]-B.beamDamage[0])*c)*damageMultiplier(combat),kb=(B.beamKnockback[0]+(B.beamKnockback[1]-B.beamKnockback[0])*c)*(combat.superTime>0?B.superKnockback:1),dir=player.face;
  const inBeam=(q:{x:number,y:number,w:number,h:number})=>pts.some(([x,y])=>circleRect(x,y,r+4*g,q));
  if(anyDrones())for(const [x,y] of pts)killDrones(x,y,r+4*g);
  const tick=(o:object,f:()=>void)=>{if(time-(j.hits.get(o)??-9)<B.beamTick)return;j.hits.set(o,time);f();};
@@ -5931,7 +5935,7 @@ function monster(x:number,y:number,face:number,crouched:boolean,pose:number){
   // The dive's spike ball rolls forward about its centre once the curl is done.
   const sf=spinFrom(activeKaiju,anim,combat.stage),pv=sf!=null&&t>=sf?holdPoint(activeKaiju,anim,t,combat.stage,'pivot'):null;
   if(pv){const s=scale(combat);ctx.translate(pv[0]*s,pv[1]*s);ctx.rotate((t-sf!)*MV.diveSpin);ctx.translate(-pv[0]*s,-pv[1]*s);}
-  drawSilhouette(ctx,activeKaiju,0,0,scale(combat),t,false,anim,combat.stage,isAtomo()?raveGlow()??plateCharge:0);ctx.restore();return;}
+  {const [lit,haze]=isAtomo()?plateGlow():[0,0];drawSilhouette(ctx,activeKaiju,0,0,scale(combat),t,false,anim,combat.stage,lit,haze);}ctx.restore();return;}
 
  const h=crouched?C.crouchHeight:C.playerHeight,step=(keys.has('KeyA')||keys.has('KeyD'))&&mode==='playing'?Math.sin(time*13)*4:0;
  ctx.save();ctx.translate(Math.round(x+bodyWidth()/2),Math.round(y+bodyHeight()+C.spriteDrop));ctx.scale(face*scale(combat),scale(combat));
@@ -7092,7 +7096,7 @@ function drawBurns(){for(const f of burns){const z=f.size,x=f.x-camera+f.side*5*
 // Flame Jet: flickering octagons marched along the cone, dark red outside to a white-hot core, ragged at the tip.
 // Fission Beam: crystal magenta, layered dark rim to a white-pink core, thicker with charge, shimmering along its length, with a
 // flare at the jaws and a burst where it hits.
-function drawBeam(j:Jet){if(j.phase!=='on'||j.len<=0)return;const g=Math.sqrt(scale(combat)),c=j.charge??0,full=(B.beamWidth[0]+(B.beamWidth[1]-B.beamWidth[0])*c)*g/2*plateBoost(j,B.plateBeamWidth)*Math.min(1,j.on/.06),nx=-j.dy,ny=j.dx;
+function drawBeam(j:Jet){if(j.phase!=='on'||j.len<=0)return;const g=Math.sqrt(scale(combat)),c=j.charge??0,full=(B.beamWidth[0]+(B.beamWidth[1]-B.beamWidth[0])*c)*g/2*Math.min(1,j.on/.06),nx=-j.dy,ny=j.dx;
  const fade=Math.min(1,((j.burst??0)-j.on)/.12+.25),ox=j.ox-camera,oy=j.oy,ex=ox+j.dx*j.len,ey=oy+j.dy*j.len;
  for(const [k,col] of [[1.35,'#b25f9c'],[1,'#d46fae'],[.7,'#f291ca'],[.35,'#ffbedf']] as [number,string][]){
   const r=Math.max(.8,full*k*fade*(.88+.12*Math.sin(time*57+k*7)));

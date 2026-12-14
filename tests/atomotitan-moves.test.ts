@@ -77,7 +77,7 @@ test('Atomotitan Stomp: crouch + light lifts the foot first and lands the hit on
  }finally{h.release();h.cleanup();}
 });
 
-test('Atomotitan plate charge: landed melee fills the plates, capped at 1; the next Fission Beam spends all of it',async()=>{
+test('Atomotitan plate charge: landed melee banks charge, capped at 1; a head start on the next Fission Beam, spent at release',async()=>{
  const h=await atomoCity();
  try{h.step(30);
   assert.equal(h.state().plateCharge,0,'plates start dark');
@@ -90,8 +90,11 @@ test('Atomotitan plate charge: landed melee fills the plates, capped at 1; the n
   for(let n=0;n<60;n++){h.tap('KeyJ');h.step(24);}
   assert.ok(h.state().plateCharge<=1,'capped at full');
   const p=h.state().plateCharge;assert.ok(p>.3,`plenty of landed hits fill it well up (${p.toFixed(2)})`);
-  h.tap('KeyL');assert.ok(until(h,()=>h.state().jet==='start',10));
-  assert.equal(h.state().beamPlate,p,'the beam takes the plates as they stood at release');
+  h.down('KeyL');h.step(2);assert.equal(h.state().jet,'charge');
+  assert.ok(h.state().beamCharge>=p*B.plateHeadStart-1e-9,`the bank is a head start on the beam's charge (${h.state().beamCharge.toFixed(2)} from ${p.toFixed(2)})`);
+  assert.equal(h.state().plateCharge,p,'held, not yet spent');
+  h.up('KeyL');assert.ok(until(h,()=>h.state().jet==='start',10));
+  assert.equal(h.state().beamPlate,p,'the beam takes the bank as it stood at release');
   assert.equal(h.state().plateCharge,0,'and spends all of it');
  }finally{h.release();h.cleanup();}
 });

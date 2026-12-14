@@ -13,7 +13,7 @@ The numbers below are provisional starting points in `src/config.ts` style; tune
 - **Roster card:** ratings Damage 4 / Speed 3 / Resistance 4 / Range 4 (`ROSTER` in `src/presentation.ts`). Colour `#f291ca` (crystal magenta);
   ending title *King of All Kaiju* (no epilogue text or illustration yet).
 - **Campaign:** Hong Kong final boss (Central), the final unlock: beating him there unlocks him. He plays Tokyo, the final city (`docs/TYO_REWORK.md`), whose boss is MechaKaiban (who unlocks nobody). *Atomotitan Arena* is the old Tokyo's arena, kept in the `tyo-classic` fixture.
-- **Play pattern: charge and release.** Fighting builds charge in his dorsal plates (they light up from tail to head).
+- **Play pattern: charge and release.** Fighting banks charge in his dorsal plates (a faint pulse) as a head start on the Fission Beam, whose charge lights them from tail to head.
   He spends the charge on his big atomic moves. He's a final-boss all-rounder: no glaring weakness, nothing extreme.
 
 ## Status and hazard
@@ -29,14 +29,16 @@ also keeps him clearly his own monster rather than a blue-beam lookalike. No oth
 
 ## Plate charge (built)
 
-- `plateCharge` 0..1 (`src/game.ts`), shown as the plates lighting crystal magenta in 5 segments from tail to head. The game draws it
-  over whatever strip is playing (`plateLayer` in `src/presentation.ts`: plate pixels found by colour, ordered by frame x - y, so it
-  works standing and clinging), so no art has lit variants. No HUD bar: the plates are the gauge.
+- `plateCharge` 0..1 (`src/game.ts`): a bank of charge that is a **head start on the Fission Beam** (designer call, replacing the
+  earlier thicker/harder beam bonus, whose tail-to-head half-lit plates read as a glitch in play).
 - **Gains:** a melee hit that lands on anything, pound included (`plateHit` .06); a building he topples (`plateBuilding` .15). The
   Ultimate gives nothing. It resets each block.
-- **Spent by:** the next Fission Beam takes all of it at release. At full the beam is `plateBeamWidth` 1.35x thicker and
-  `plateBeamDamage` 1.15x harder per tick, scaling linearly below that; how long it fires still comes only from the hold. A bigger
-  beam, not an excessive one (designer call).
+- **Spent by:** holding L starts the beam's charge at `plateHeadStart` (1) x the bank and fills from there over `beamChargeTime`, so a
+  full bank lets a tap fire a full beam. Releasing spends the bank; a charge snuffed before release keeps it.
+- **Look:** the plates show the beam's charge, lighting crystal magenta in 5 segments from tail to head as it fills, held through the
+  wind-up and burning down as the beam fires (`plateGlow` in `src/game.ts`). At rest a bank shows as a faint even pulse over every plate,
+  brighter the fuller it is (`plateHaze`). The Atom Rave floods them as before. Drawn over whatever strip is playing (`plateLayer` in
+  `src/presentation.ts`: plate pixels found by colour, ordered by frame x - y), so no art has lit variants. No HUD bar.
 
 ## Moveset (designer-approved names; numbers provisional)
 

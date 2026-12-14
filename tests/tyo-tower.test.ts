@@ -80,7 +80,8 @@ test('a miss: no beam in the window and the cannon hits for loseDamage; the time
  h=await fight();
  try{toBreak(h,0);h.test().setPlates(1);fire(h);const full=cn(h).clash;h.release();h.cleanup();
   h=await fight();toBreak(h,0);h.test().setPlates(0);fire(h);const empty=cn(h).clash;
-  assert.ok(Math.abs(full-empty-BK.plateStart)<.02,`full plates start ${BK.plateStart} further (${full.toFixed(3)} vs ${empty.toFixed(3)})`);
+  // Full plates are also a full head start on the beam's charge, so the charge bonus comes on top.
+  assert.ok(full-empty>BK.plateStart-.02&&full-empty<BK.plateStart+BK.chargeBonus+.02,`full plates start ${BK.plateStart} (plus up to ${BK.chargeBonus} for the charge they give) further (${full.toFixed(3)} vs ${empty.toFixed(3)})`);
  }finally{h.release();h.cleanup();}
 });
 
