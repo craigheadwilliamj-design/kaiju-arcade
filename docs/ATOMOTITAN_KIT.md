@@ -284,10 +284,10 @@ also keeps him clearly his own monster rather than a blue-beam lookalike. No oth
   (`--radius 10`), pinholes filled, bottom-aligned, then `tools/atomotitan_s2_bob.py --phase 11` (otherwise the Stage 2 defaults):
   the back foot plants on frame 10 and the front on frame 23, one frame later than Stage 2, so the body dips 3px on frames 11 and 23,
   rises 2px on 5 and 17, and pitches forward onto each planted foot. Head lags 1 frame, tail 2.
-- **Run (approved):** `run`, 24 PixelLab frames at 24 fps (seed 3, `--last` the base), prompt "fast sprint: body pitched far forward,
-  head low and thrust ahead, big bounding strides with both feet briefly off the ground, knees driving high, tail held straight out
-  level behind". The first roll ("upright pounding strides", Stage 2's wording) barely differed from the walk. Not bottom-aligned.
-  Eye: `fix_eye.py --radius 45` (same ref and region as the idle).
+- **Run (approved, v2):** `run`, 16 PixelLab frames at 24 fps (seed 3), a closed stride: first and last key are v1's frame 8 (the
+  forward lean), so the whole strip loops with no `loop` range. v1 (24 frames from the base, seed 3, "fast sprint: body pitched far
+  forward...") changed gait mid-strip (the far leg light in frames 6-11, a dark blob in 12-17), so no loop range inside it read as one
+  run. Seeds 3 and 11 were rolled on the frame-8 key; 3 was picked. PixelLab kept the eye, so no eye fix. Not bottom-aligned.
 - **Dash (approved):** `dash`, 24 frames at 24 fps (seed 7, `--last` the base): drops into a near-horizontal bull-rush and comes back up.
   Played once through on a double-tap dash, then `run`, as on Stage 2. Eye: `fix_eye.py --radius 45 --offset 15:43,45` (frame 15
   tracked onto the body).

@@ -152,7 +152,7 @@ const AT3_LEFT={scale:142/256,anchor:20+128*142/256};
 const ATOMOTITAN_S3:Form={width:120,borrow:true,anims:{...ATOMOTITAN_S2.anims,
   idle:{src:'assets/atomotitan-s3-idle.png',frames:8,fps:8,...AT3_NATIVE},
   walk:{src:'assets/atomotitan-s3-walk.png',frames:24,fps:20,...AT3_NATIVE},
-  run:{src:'assets/atomotitan-s3-run.png',frames:24,fps:24,loop:[10,15],...AT3_NATIVE},dash:{src:'assets/atomotitan-s3-dash.png',frames:24,fps:24,...AT3_NATIVE},
+  run:{src:'assets/atomotitan-s3-run.png',frames:16,fps:24,...AT3_NATIVE},dash:{src:'assets/atomotitan-s3-dash.png',frames:24,fps:24,...AT3_NATIVE},
   jumpRise:{src:'assets/atomotitan-s3-jump-rise.png',frames:9,fps:24,once:true,...AT3_NATIVE},jumpAir:{src:'assets/atomotitan-s3-jump-air.png',frames:4,fps:8,...AT3_NATIVE},
   jumpLand:{src:'assets/atomotitan-s3-jump-land.png',frames:7,fps:24,once:true,...AT3_NATIVE},
   crouchDown:{src:'assets/atomotitan-s3-crouch-down.png',frames:8,fps:22,once:true,...AT3_NATIVE},crouch:{src:'assets/atomotitan-s3-crouch.png',frames:4,fps:6,...AT3_NATIVE},

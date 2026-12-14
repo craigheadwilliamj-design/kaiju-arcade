@@ -67,8 +67,8 @@ test('Atomotitan plate glow: only the dorsal plates light, not Stage 3\'s salmon
  assert.ok(!isPlatePixel(174,60,1,0),'transparent pixels never light');
 });
 
-test('sprite loops: a strip with `loop` repeats only frames inside the strip (Atomotitan\'s Stage 2/3 runs lean in once, then keep striding)',()=>{
+test('sprite loops: a strip with `loop` repeats only frames inside the strip (Atomotitan\'s Stage 2 run leans in once, then keep striding)',()=>{
  for(const [name,s] of Object.entries(SPRITES))for(const f of [s,...Object.values(s.stages??{})] as any[])for(const [anim,a] of Object.entries(f.anims) as any[])if(a.loop){
   assert.ok(a.loop[0]>=0&&a.loop[0]<=a.loop[1]&&a.loop[1]<a.frames,`${name} ${anim}: loop ${a.loop} inside ${a.frames} frames`);}
- assert.deepEqual((SPRITES.Atomotitan.stages as any)[3].anims.run.loop,[10,15]);assert.deepEqual((SPRITES.Atomotitan.stages as any)[2].anims.run.loop,[7,18]);
+ assert.equal((SPRITES.Atomotitan.stages as any)[3].anims.run.loop,undefined,'Stage 3 run is a closed 16-frame stride, loops whole');assert.deepEqual((SPRITES.Atomotitan.stages as any)[2].anims.run.loop,[7,18]);
 });
