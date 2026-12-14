@@ -23,7 +23,8 @@ export function liftable(b:Building,stage=1){if(b.hpNow<=0||b.lifted||b.role==='
  // Trees come up by the roots at every stage, however tall: they are uprooted and carried like a lamppost.
  if(b.prop==='palm'||b.prop==='tree')return true;
  return stage>=3&&!b.landmark&&b.h<=FEEL.liftHeightStage3&&b.w<=FEEL.liftWidthStage3;}
-export function canTopple(b:Building){return b.kind!=='tiny'&&b.h>=FEEL.toppleMinHeight;}
+// Old model only: a chunked building never topples on HP; it tips when it loses support on one side (balance, card 4).
+export function canTopple(b:Building){return !b.grid&&b.kind!=='tiny'&&b.h>=FEEL.toppleMinHeight;}
 // Ground span [from,to] a fallen building covers: its pivot edge out to its full height in the fall direction.
 // Damage to the index-th building (0 = nearest the pivot) under a faller of this height and chain generation.
 export function crushDamage(height:number,index:number,generation:number,multiplier=1){return height*FEEL.toppleDamage*FEEL.toppleFalloff**index*FEEL.toppleChain**generation*multiplier;}
@@ -81,13 +82,17 @@ export function wearFloor(b:Building,amount:number,height:number):null|'pancake'
 // air: the building's cells currently falling in a free chunk (card 3): not on the grid, not lost yet, so they still count as standing for
 // the latch until they land. dirty: a cell broke since the last support solve. by: who last broke cells ('player' pays, 'impact' doesn't),
 // credited with stress and crush losses. dir: the direction of the last blow (+1 east), which a freed cluster is shoved along.
-export type Grid={rows:number,cols:number,cw:number,ch:number,hp:Float32Array,max:number,paid:number,down:boolean,air:number,dirty:boolean,by:string,dir:number};
+// gen (card 4): the topple generation the building tips at: 0, or one more than the tipping chunk whose landing last broke its cells, so
+// chains die out like landTopple's. lean (card 4): degrees the building leans toward its centre of mass over an off-centre support (+ east),
+// for drawing only (card 6). push (card 4): a one-off shove on the centre of mass in cells (+ east) from a tipping chunk landing on it,
+// weighed at the next balance and then cleared.
+export type Grid={rows:number,cols:number,cw:number,ch:number,hp:Float32Array,max:number,paid:number,down:boolean,air:number,dirty:boolean,by:string,dir:number,gen:number,lean:number,push:number};
 // Which buildings get a grid: not tiny, no utility role. Landmarks (authored parts or a drawn shape) and street props keep the old
 // model until their own card (card 8).
 function gridded(b:BuildingSpec){return b.kind!=='tiny'&&!b.role&&!b.landmark&&!b.parts&&!b.shape&&!b.prop;}
 function makeGrid(b:BuildingSpec):Grid|null{if(!gridded(b))return null;
  const rows=Math.max(1,Math.round(b.h/FLOORS.floorHeight)),cols=Math.max(1,Math.min(CHUNK.maxCols,Math.round(b.w/CHUNK.colWidth))),max=b.hp/(rows*cols)*CHUNK.integrity;
- return {rows,cols,cw:b.w/cols,ch:b.h/rows,hp:new Float32Array(rows*cols).fill(max),max,paid:0,down:false,air:0,dirty:false,by:'player',dir:1};}
+ return {rows,cols,cw:b.w/cols,ch:b.h/rows,hp:new Float32Array(rows*cols).fill(max),max,paid:0,down:false,air:0,dirty:false,by:'player',dir:1,gen:0,lean:0,push:0};}
 export function chunked(b:{grid?:Grid}):boolean{return !!b.grid;}
 // World point to the [row, col] of the cell it falls in (edges inclusive), or null when it misses the grid.
 export function cellAt(b:Building,x:number,y:number):[number,number]|null{const g=b.grid;if(!g)return null;
@@ -252,3 +257,38 @@ export function stressCells(b:{grid?:Grid},dt:number,quake=false):{cells:[number
   let above=0;for(let r=rows-1;r>=0;r--){const support=per[r];if(support&&above){const limit=Math.max(CHUNK.stressRatio,(rows-1-r)*CHUNK.stressMargin)*(quake?CHUNK.quakeStress:1),x=above/support-limit;
     if(x>0){over=Math.max(over,x);for(const i of comp)if(Math.floor(i/cols)===r)out.push([r,i%cols,CHUNK.stressDamage*g.max*x*dt]);}}above+=support;}}
  return {cells:out,over};}
+
+// ---- Tipping (card 4) ----
+// For every anchored row from the ground up (row -1 is the ground itself, under the bottom row), each piece of the building above the row
+// (its anchored cells above, split by connectivity) is weighed against its support span: the x range of the piece's columns that bear.
+// A column bears where the piece's lowest cell in it sits on an intact cell (or the ground), and also where it hangs over a gap at most
+// CHUNK.settleRows floors deep: tipped toward that side, it would only sag onto what is under the gap and sit there, so it holds (stress
+// then crushes what really holds it up and it drops, card 3). The piece's centre of mass is the mean of its cell centres, pushed
+// by an authored lean (degrees, + east, Mexico City) by tan(lean) x its height above the row, and by `push` cells (+ east: a landing
+// tower's shove, card 4). A piece standing at least CHUNK.tipMinRows rows above the row whose centre of mass is more than CHUNK.tipMargin
+// cells past an edge of its span tips toward that side about that edge: the lowest row that fails wins. (Half a row gone leaves the centre
+// of mass about on the edge: it holds, leans and creaks; past half, it goes.) Otherwise the worst off-centre load gives a lean (CHUNK.leanPerOffset degrees per cell of
+// offset, up to leanMax) for drawing. Pure.
+//   row: the hinge row (-1: the ground); pivotX, pivotY: the hinge in world coordinates; dir: -1 west, +1 east; cells: the piece (grid
+//   cell indices, ascending), which comes off the grid and turns about the hinge.
+export type Tip={row:number,pivotX:number,pivotY:number,dir:number,cells:number[]};
+export function balance(b:Building,lean=0,ground:(c:number)=>boolean=()=>true,push=0):{tip:Tip|null,lean:number}{
+ const g=b.grid;if(!g)return {tip:null,lean:0};const {rows,cols,hp,cw,ch}=g,n=rows*cols,{anchored}=solveSupport(b,ground),slope=Math.tan(lean*Math.PI/180);
+ let worst=0;
+ for(let r=-1;r<rows-1;r++){const seen=new Uint8Array(n);
+  for(let s=(r+1)*cols;s<n;s++){if(seen[s]||!anchored[s])continue;
+   const piece:number[]=[],stack=[s];seen[s]=1;
+   while(stack.length){const i=stack.pop()!;piece.push(i);const pr=Math.floor(i/cols),c=i%cols;
+    for(const j of [pr>r+1?i-cols:-1,pr<rows-1?i+cols:-1,c>0?i-1:-1,c<cols-1?i+1:-1])if(j>=0&&!seen[j]&&anchored[j]){seen[j]=1;stack.push(j);}}
+   let lo=Infinity,hi=-Infinity,sx=0,sy=0,top=0;const low=new Array(cols).fill(rows),inP=new Uint8Array(n);
+   for(const i of piece){const pr=Math.floor(i/cols),c=i%cols;inP[i]=1;sx+=(c+.5)*cw;sy+=(pr+.5)*ch;top=Math.max(top,pr);low[c]=Math.min(low[c],pr);}
+   for(let c=0;c<cols;c++){if(low[c]>=rows)continue;let under=ground(c)?-1:-Infinity;
+    for(let q=low[c]-1;q>=0;q--)if(anchored[q*cols+c]&&!inP[q*cols+c]){under=q;break;}
+    // gap 0: the piece's lowest cell in this column sits on row r (cells of rows above r under it would be part of the piece).
+    const gap=low[c]-under-1;if(gap<=CHUNK.settleRows){lo=Math.min(lo,c*cw);hi=Math.max(hi,(c+1)*cw);}}
+   if(lo>hi)continue;const base=(r+1)*ch,com=sx/piece.length+slope*(sy/piece.length-base)+push*cw,m=CHUNK.tipMargin*cw;
+   if(top-r>=CHUNK.tipMinRows&&(com<lo-m||com>hi+m)){const dir=com<lo-m?-1:1;
+    return {tip:{row:r,pivotX:b.x+(dir<0?lo:hi),pivotY:b.base-base,dir,cells:piece.sort((p,q)=>p-q)},lean:0};}
+   const off=(com-(lo+hi)/2)/cw;if(Math.abs(off)>Math.abs(worst))worst=off;}}
+ return {tip:null,lean:Math.max(-CHUNK.leanMax,Math.min(CHUNK.leanMax,worst*CHUNK.leanPerOffset))};}
+export function tipCheck(b:Building,lean=0):null|{row:number,pivotX:number,dir:number}{const t=balance(b,lean).tip;return t&&{row:t.row,pivotX:t.pivotX,dir:t.dir};}

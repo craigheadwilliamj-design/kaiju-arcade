@@ -411,8 +411,25 @@ export const CHUNK = {
  stressRatio:6,stressMargin:1.5,stressDamage:.025,quakeStress:1.6,
  // A creaking (overloaded) building shudders for at least this long after the overload starts (it keeps creaking while it stays over).
  creakSeconds:.5,
- // Lean drawn for an off-centre load, in degrees per unit of offset, up to leanMax degrees.
- leanPerOffset:.4,leanMax:6,
+ // Tipping (card 4): a piece of building standing at least tipMinRows rows above a row tips when its centre of mass is more than tipMargin
+ // cells past the edge of the cells holding it up there. Half a floor gone puts it about on the edge: it holds (leans, and stress creaks
+ // it), so one combo's notch never tips a tower; three quarters of a tower's base gone tips it that way. It turns about
+ // that edge, starting at tipKick rad/s and speeding up like an old-model topple (FEEL.toppleAccel); the hinge cell it turns on loses
+ // hingeDamage x a fresh cell's integrity per radian turned. Short pieces (2 rows) never tip: they crumble from the bottom.
+ tipMargin:.1,tipMinRows:3,
+ // A column hanging over a gap at most settleRows floors deep still bears (it would sag onto what is under the gap, not tip): one
+ // combo's slot through a floor never tips the top over it. Tipping takes a void two floors deep on that side.
+ settleRows:1,tipKick:.2,hingeDamage:1.2,
+ // A tipped chunk landing on a chunked building shoves its centre of mass crushPush cells along the fall (the first building it lands on;
+ // further ones and later generations fall off like the crush, toppleFalloff / toppleChain). An intact building two or more cells wide
+ // shrugs it off; one already undermined at a corner goes over too, and so does a one-cell-wide tower: dominoes.
+ crushPush:.75,
+ // While it turns, a cell within tipCrunch x the chunk's reach of the hinge (the overhang over a knocked-out base) that meets the street or
+ // the stump crunches off (paid) and the turn goes on; anything farther out meeting them is the landing.
+ tipCrunch:.5,
+ // Lean drawn for an off-centre load that still holds: degrees per cell of offset between the centre of mass and the middle of its
+ // support span, up to leanMax degrees (card 6 draws it). A tower missing one bottom corner leans about 2 degrees. (Was .4 per px.)
+ leanPerOffset:4,leanMax:6,
  // Landing crush damage = mass x fall speed x crushK; the most free chunks alive at once; the down latch: under downFrac of a building's
  // cells still standing on its footprint, it counts as destroyed.
  // (mass in cells, speed in px/s: a 36-cell top hitting a roof at 400px/s deals ~290). The kaiju caught under one takes crushKaiju of that.

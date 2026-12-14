@@ -1,6 +1,6 @@
 import {test} from 'node:test';import assert from 'node:assert/strict';
 import {bootGame} from './helpers/game-harness.ts';
-import {createBuildings,chunked,cellAt,cellIntact,damageCell,cellsLeft,cellsHP,partsFromCells,standing,down,heightAt,damageBuilding,spreadDamage,damageChunk,hitCells,destruction,solveSupport,crushRows,detachCluster,mergeMask,loseCells,maskCells,stressCells,type Building} from '../src/rules.ts';
+import {createBuildings,chunked,cellAt,cellIntact,damageCell,cellsLeft,cellsHP,partsFromCells,standing,down,heightAt,damageBuilding,spreadDamage,damageChunk,hitCells,destruction,solveSupport,crushRows,detachCluster,mergeMask,loseCells,maskCells,stressCells,balance,tipCheck,canTopple,type Building} from '../src/rules.ts';
 import {CHUNK,FLOORS,COMBAT as B} from '../src/config.ts';
 import {LEVELS,DRILL_BLOCK,WATER_DRILL,CHUNK_DRILL} from '../src/levels.ts';
 import {hitParts,resetParts} from '../src/hitbox.ts';
@@ -270,15 +270,94 @@ test('Demolition Drills: taking out the bottom two floors drops the rest; it los
  }finally{h.release();h.cleanup();}
 });
 
+// Chewed down to its middle two bottom cells (card 4: on one corner cell the 4-wide tower would tip instead, so the card-3 scenario moved
+// to cells that keep its centre of mass over them).
 const stressRun=async()=>{const h=await drill('chunk');
- try{const {g}=tower(h);for(let c=1;c<g.cols;c++)breakCell(h,0,c);h.step(12);// past the hits' hitstop
-  const m0=towerMask(h);assert.equal(h.state().chunk.chunks.length,0,'one cell still holds it up');assert.equal(h.state().chunk.buildings.find((x:any)=>x.i===T).creak,true,'it creaks');
-  h.step(30);assert.equal(towerMask(h),m0,'it holds a while');assert.equal(h.state().chunk.buildings.find((x:any)=>x.i===T).creak,true);
-  const fell=stepUntil(h,()=>h.state().chunk.chunks.length>0,400);assert.ok(fell<400,'the stack comes down without another hit');
+ try{const {g}=tower(h);for(const c of [0,g.cols-1])breakCell(h,0,c);h.step(12);// past the hits' hitstop
+  const m0=towerMask(h);assert.equal(h.state().chunk.chunks.length,0,'two cells still hold it up');assert.equal(h.state().chunk.buildings.find((x:any)=>x.i===T).creak,true,'it creaks');
+  h.step(30);assert.equal(towerMask(h),m0,'it holds a while');assert.equal(h.state().chunk.buildings.find((x:any)=>x.i===T).creak,true);assert.deepEqual(h.state().chunk.tips,[],'balanced over them: no tip');
+  const fell=stepUntil(h,()=>h.state().chunk.chunks.length>0,900);assert.ok(fell<900,'the stack comes down without another hit');
   stepUntil(h,()=>h.state().chunk.chunks.length===0);return {fell:fell+42,mask:towerMask(h)};}finally{h.release();h.cleanup();}};
-test('Demolition Drills: a tower chewed down to one cell under its full stack creaks, then pancakes on its own',async()=>{
- const r=await stressRun(),cols=4,rows=r.mask.length/cols;assert.ok(r.fell>40&&r.fell<200,`about a second or two of creaking (${r.fell} frames)`);
+test('Demolition Drills: a tower chewed down to two cells under its full stack creaks, then pancakes on its own',async()=>{
+ const r=await stressRun(),cols=4,rows=r.mask.length/cols;assert.ok(r.fell>200&&r.fell<800,`several seconds of creaking (${r.fell} frames)`);
  let k=0;while(k<rows&&r.mask.slice(k*cols,(k+1)*cols)==='####')k++;assert.ok(k>=8&&k<rows-1,`it pancaked a floor or two and stands ${k} floors (${r.mask})`);
  // Deterministic: the same chewing gives the same collapse.
  assert.deepEqual(await stressRun(),r);
+});
+
+
+// ---- Card 4: tipping ----
+test('tipCheck: a two-floor void under most of a tower tips it toward the void about the edge of what is left; shallow slots, corners and short pieces hold',()=>{
+ const intact=block();assert.equal(tipCheck(intact),null);assert.equal(balance(intact).lean,0);
+ // Half, or even three quarters, of one floor gone: the overhang sits over a one-floor slot, would only sag onto the floor under it, so
+ // it bears (CHUNK.settleRows) and the piece holds. (One Kaiban combo's slot is this; stress, not tipping, deals with what's left.)
+ const cw=intact.grid!.cw;for(const row of ['..##','...#','###.'])assert.equal(tipCheck(grid(block(),['####',row])),null,`row 1 ${row} holds`);
+ // Three quarters of rows 1 and 2 gone: a two-floor void. It tips west about the west edge of the remaining support, at row 0's top.
+ const w=grid(block(),['####','...#','...#']);assert.deepEqual(tipCheck(w),{row:0,pivotX:w.x+3*cw,dir:-1});
+ const t=balance(w).tip!;assert.equal(t.pivotY,w.base-w.grid!.ch);assert.deepEqual(t.cells,[7,11,12,13,14,15,16,17,18,19],'the piece above the hinge row');
+ const e=grid(block(),['####','#...','#...']);assert.deepEqual(tipCheck(e),{row:0,pivotX:e.x+cw,dir:1},'the mirror tips east');
+ // From the bottom two rows: the building turns on the ground about the edge of its bottom row (row -1).
+ const g=grid(block(),['...#','...#']);assert.deepEqual(tipCheck(g),{row:-1,pivotX:g.x+3*cw,dir:-1});
+ // A corner two floors deep gone: it holds, leaning toward the overhang (west), by leanPerOffset per cell of offset (worst: row 1's load,
+ // half a cell off the middle of its span).
+ const c=grid(block(),['.###','.###']);const bc=balance(c);assert.equal(bc.tip,null);assert.ok(Math.abs(bc.lean+.5*CHUNK.leanPerOffset)<1e-9,`lean ${bc.lean}`);
+ // A two-floor shop has no leverage: it crumbles instead.
+ assert.equal(tipCheck(grid(one(spec(4*CHUNK.colWidth,2*fh)),['#...'])),null);
+ // An authored lean (Mexico City) offsets the centre of mass: a little leans, a lot tips the intact tower about its base corner.
+ const tall=()=>one(spec(4*CHUNK.colWidth,11*fh,{hp:620}));const l=balance(tall(),8);assert.equal(l.tip,null);assert.ok(l.lean>0,'leans east');
+ const over=tall();assert.deepEqual(tipCheck(over,25),{row:-1,pivotX:over.x+over.w,dir:1});assert.equal(tipCheck(tall(),-25)?.dir,-1);
+ // A landing tower's shove (push, in cells) tips one that was holding near its edge.
+ assert.equal(balance(grid(block(),['.###','.###']),0,undefined,-1.5).tip?.dir,-1);assert.equal(balance(block(),0,undefined,-1.5).tip,null,'an intact one shrugs it off');
+ // Height-based toppling is retired on chunked buildings.
+ assert.equal(canTopple(tall()),false);assert.equal(canTopple(createBuildings([spec(4*CHUNK.colWidth,11*fh)])[0]),true);
+});
+
+const maskI=(h:any,i:number)=>h.state().chunk.buildings.find((x:any)=>x.i===i)?.mask as string;
+// Knock out three quarters of the tall tower's bottom two floors from one side and let it go over: the tips log, the turning chunk and
+// the masks after.
+const tipRun=async(side:'west'|'east')=>{const h=await drill('chunk');
+ try{const {g}=tower(h),cols=side==='west'?[0,1,2]:[1,2,3],W=maskI(h,T-1),E=maskI(h,T+1);
+  for(let r=0;r<2;r++)for(const c of cols)breakCell(h,r,c);stepUntil(h,()=>h.state().chunk.tips.length>0,30);
+  const s=h.state(),dir=side==='west'?-1:1;assert.deepEqual(s.chunk.tips.map((t:any)=>({i:t.i,dir:t.dir,gen:t.gen})),[{i:T,dir,gen:0}],'it tips toward the missing side');
+  const c=s.chunk.chunks[0];assert.equal(c.parent,T);assert.equal(c.tip.dir,dir);assert.equal(c.tip.row,-1,'on the ground: the whole tower goes');
+  assert.ok(Math.abs(c.tip.px-(s.buildings[T].x+(side==='west'?3:1)*s.buildings[T].w/g.cols))<1e-6,'hinged on the edge of what is left');
+  let most=0;const frames=stepUntil(h,()=>{const k=h.state().chunk.chunks[0];if(k?.tip)most=Math.max(most,k.tip.tilt);return !h.state().chunk.chunks.length;});
+  assert.ok(frames>30&&frames<200,`it turns over for a while (${frames} frames)`);assert.ok(most>1,`it went well over before it landed (${most} rad)`);
+  return {W0:W,E0:E,W:maskI(h,T-1),E:maskI(h,T+1),me:maskI(h,T),latched:h.state().chunk.latched,action:h.state().action,frames};}finally{h.release();h.cleanup();}};
+test('Demolition Drills: knocking out most of the west side of a tower\'s base tips it west onto its neighbour, which loses cells',async()=>{
+ const r=await tipRun('west');
+ assert.notEqual(r.W,r.W0,'the building to the west was crushed');assert.match(r.W,/\./);assert.equal(r.E,r.E0,'the east neighbour is untouched');
+ assert.match(r.me,/^\.+$/,'nothing of it stands');assert.ok(r.latched.includes(T),'down: paid and counted');assert.match(r.action,/TOPPLED/);
+ // Deterministic: the same blows, the same collapse.
+ assert.deepEqual(await tipRun('west'),r);
+});
+test('Demolition Drills: most of the east side out tips it east',async()=>{
+ const r=await tipRun('east');assert.notEqual(r.E,r.E0,'the building to the east was crushed');assert.equal(r.W,r.W0,'the west neighbour is untouched');
+});
+
+test('Demolition Drills: punching a tall tower mid-height never knocks it over',async()=>{
+ const h=await drill('chunk');
+ try{const t=h.test(),{b,ch}=tower(h),punch=()=>{t.hitCells(T,40,'melee',b.x+5,b.base-5.5*ch,1);h.step(6);};
+  // A flurry of light punches at mid-height on the west face: a notch, no tip.
+  for(let k=0;k<6;k++)punch();h.step(60);
+  assert.deepEqual(h.state().chunk.tips,[]);assert.match(towerMask(h),/\./,'it took damage');assert.equal(h.state().chunk.chunks.length,0);
+  // Keep at it until it's carved out three floors deep: at most the top over the carving comes off; the floors under it stand.
+  for(let k=0;k<6;k++)punch();stepUntil(h,()=>!h.state().chunk.chunks.length,400);
+  for(const x of h.state().chunk.tips)assert.ok(x.row>=2,`only the carved top tips (row ${x.row})`);
+  assert.match(towerMask(h).slice(0,2*4),/^#{8}$/,'the floors under the carving stand whole');
+ }finally{h.release();h.cleanup();}
+});
+
+test('Demolition Drills: a tower tipped into an undermined tall tower tips that one too, as the next generation',async()=>{
+ const h=await drill('chunk');
+ try{const t=h.test(),S=()=>h.state(),brk=(i:number,r:number,c:number)=>{const s=S(),b=s.buildings[i],g=s.chunk.buildings.find((x:any)=>x.i===i)??s.chunk.buildings[0];
+   const n=s.chunk.buildings.find((x:any)=>x.i===i);t.hitCells(i,1e4,'shot',b.x+(c+.5)*b.w/n.cols,b.base-(r+.5)*b.h/n.rows,1);};
+  t.teleport(1300);h.step(30);
+  // Building 4 (3 wide, 8 floors) undermined two floors deep at its west corner: it holds, leaning west.
+  brk(4,0,0);brk(4,1,0);h.step(30);assert.deepEqual(S().chunk.tips,[]);assert.ok(S().chunk.buildings.find((x:any)=>x.i===4).lean<0,'it leans west');
+  // Building 5 (3 wide, 13 floors) next door to the east loses two thirds of its bottom two floors and goes over west onto it.
+  brk(5,0,0);brk(5,0,1);brk(5,1,0);brk(5,1,1);stepUntil(h,()=>S().chunk.tips.length>=2,400);
+  assert.deepEqual(S().chunk.tips.map((x:any)=>({i:x.i,dir:x.dir,gen:x.gen})),[{i:5,dir:-1,gen:0},{i:4,dir:-1,gen:1}]);
+  stepUntil(h,()=>!S().chunk.chunks.length,400);assert.match(maskI(h,4),/^\.+$/,'it went over too');
+ }finally{h.release();h.cleanup();}
 });
