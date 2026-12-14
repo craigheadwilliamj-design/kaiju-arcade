@@ -1,5 +1,5 @@
 import {test} from 'node:test';import assert from 'node:assert/strict';
-import {hudScore,ROSTER,ENDINGS,introScene,INTRO_DURATION,selectable,validFreePlay,unlockEnding,canViewEnding,endingFor,ART_SLOTS,isPlatePixel} from '../src/presentation.ts';
+import {hudScore,ROSTER,ENDINGS,introScene,INTRO_DURATION,selectable,validFreePlay,unlockEnding,canViewEnding,endingFor,ART_SLOTS,isPlatePixel,SPRITES} from '../src/presentation.ts';
 import {CITIES} from '../src/levels.ts';
 import {KAIJU,CAMPAIGN,emptyPermanent,newRun,conquerCity,readSaves,PERMANENT_KEY,routeLevels,campaignCityIndex} from '../src/campaign.ts';
 test('four static intro scenes span twelve seconds with bounded indices',()=>{assert.equal(INTRO_DURATION,12);assert.deepEqual([0,2.9,3,5.9,6,8.9,9,12,50,-1].map(introScene),[0,0,1,1,2,2,3,3,3,0]);});
@@ -65,4 +65,10 @@ test('Atomotitan plate glow: only the dorsal plates light, not Stage 3\'s salmon
  for(const [r,g,b] of [[133,63,49],[174,84,57],[129,59,45],[174,60,1],[239,86,1]])assert.ok(isPlatePixel(r,g,b,255),`plate ${r},${g},${b}`);
  for(const [r,g,b] of [[185,107,69],[154,92,63],[209,126,81],[177,80,69],[165,73,69]])assert.ok(!isPlatePixel(r,g,b,255),`not a plate ${r},${g},${b}`);
  assert.ok(!isPlatePixel(174,60,1,0),'transparent pixels never light');
+});
+
+test('sprite loops: a strip with `loop` repeats only frames inside the strip (Atomotitan\'s Stage 2 run leans in once, then keep striding)',()=>{
+ for(const [name,s] of Object.entries(SPRITES))for(const f of [s,...Object.values(s.stages??{})] as any[])for(const [anim,a] of Object.entries(f.anims) as any[])if(a.loop){
+  assert.ok(a.loop[0]>=0&&a.loop[0]<=a.loop[1]&&a.loop[1]<a.frames,`${name} ${anim}: loop ${a.loop} inside ${a.frames} frames`);}
+ assert.equal((SPRITES.Atomotitan.stages as any)[3].anims.run.loop,undefined,'Stage 3 run is a closed 16-frame stride, loops whole');assert.deepEqual((SPRITES.Atomotitan.stages as any)[2].anims.run.loop,[7,18]);
 });

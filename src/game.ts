@@ -28,7 +28,7 @@ import {createRival,hitRival,tickRival,surfaceBelow,lavaPool,beginBelial,belialT
 import type {Rival} from './rival.ts';
 import {hitParts,solidParts,partHit,hitsBox,partAt,circleHits,topAt,roofUnder,nearestPart,clipParts,shapeParts,resetParts} from './hitbox.ts';
 import type {HitPart,Part} from './hitbox.ts';
-import {artHeight,SPRITES,moveList,hudScore,ROSTER,ENDINGS,INTRO_DURATION,INTRO_SCENES,introScene,selectable,freePlayable,rosterInfo,validFreePlay,canViewEnding,endingFor,loadPresentationArt,loadKaijuArt,loadBossArt,hasSprite,hasAnim,framePoint,holdPoint,holdBite,aimTime,spinFrom,animDuration,animImpact,drawSilhouette,drawMenuBackdrop,drawIntro,drawEnding} from './presentation.ts';
+import {loopLead,artHeight,SPRITES,moveList,hudScore,ROSTER,ENDINGS,INTRO_DURATION,INTRO_SCENES,introScene,selectable,freePlayable,rosterInfo,validFreePlay,canViewEnding,endingFor,loadPresentationArt,loadKaijuArt,loadBossArt,hasSprite,hasAnim,framePoint,holdPoint,holdBite,aimTime,spinFrom,animDuration,animImpact,drawSilhouette,drawMenuBackdrop,drawIntro,drawEnding} from './presentation.ts';
 import type {FreePlayChoice} from './presentation.ts';
 import {createTouch,touchDevice} from './touch.ts';
 const canvas=document.querySelector<HTMLCanvasElement>('#game')!;
@@ -942,7 +942,8 @@ let walking=false;
 // While clinging to a wall every light hit is the one-armed climbPunch into the wall (combo damage still counts).
 const LIGHT_ANIMS=['light1','light2','light3'];let attack:{anim:string,t:number}|null=null;
 // Idle/walk loops restart at frame 0 whenever they begin (attacks start and end on idle frame 0).
-let loopAnim='idle',loopT=0;
+// loopSkip: seconds added to the loop's own clock after any intro (a run carried on from a dash or a landing skips its lean-in).
+let loopAnim='idle',loopT=0,loopSkip=0;
 // Holding heavy: rear back once, then loop the hold pose until release triggers heavySlam.
 let heavyT=0,holdfastT=0;
 // Crouch: entering plays crouchDown, leaving plays crouchUp, before the next loop starts. The old 0.6 vertical squash is only a
@@ -987,7 +988,7 @@ function currentAnim():[string,number]{
  // Myrmex brewing a Venom Bomb: the brew strip, then its hold loop until L is released.
  if(brew){const r=animDuration(activeKaiju,'spitBrew',combat.stage);return brew.t<r?['spitBrew',brew.t]:['spitHold',brew.t-r];}
  const intro=loopIntro?animDuration(activeKaiju,loopIntro,combat.stage):0;
- return loopIntro&&loopT<intro?[loopIntro,loopT]:[loopAnim,loopT-intro];
+ return loopIntro&&loopT<intro?[loopIntro,loopT]:[loopAnim,loopT-intro+loopSkip];
 }
 let player={x:110,y:groundAt(110)-C.playerHeight,vy:0,face:1,grounded:true,crouched:false,cooldown:0,pose:0};
 type Particle={x:number,y:number,vx:number,vy:number,life:number,color:string,size:number};
@@ -2921,6 +2922,9 @@ let vehicles:Vehicle[]=[],held:Vehicle|null=null,trafficTimer=0,trafficBudget=0,
 // body, the HP ghost bar, wave banners and the stomp chain. All presentation; gameplay lives in military.ts.
 type Fireball={x:number,y:number,r:number,life:number,max:number,big:boolean};
 type Decal={x:number,w:number,life:number,kind:'scorch'|'splat'};
+// The red half of the damage flash. Grey first, so every kaiju turns the same brick red whatever its own colours: tinting the colours
+// straight (sepia then saturate) turned Atomotitan's orange plates and salmon belly and tail hot pink, a magenta strobe under fire.
+const HURT_RED='grayscale(1) sepia(1) saturate(6) hue-rotate(-35deg) brightness(.85)';
 let hurtFlash=0,hurtRed=false,hurtJolt=0,kickX=0,kickY=0,hpGhost=0,ghostWait=0,fireballs:Fireball[]=[],decals:Decal[]=[],bodyMarks:{dx:number,dy:number,life:number}[]=[];
 type Banner={label:string,side:number,life:number,hold?:boolean};
 let banner:Banner|null=null,bannerNext:Banner[]=[],stomp={count:0,time:0};
@@ -3359,12 +3363,16 @@ function tickJet(dt:number){const j=jet!,bel=isBelial();
 // Fission Beam: charge while L is held (the beamStart strip up to its impact frame, the charge frame, then the beamCharge loop), and on
 // release play the rest of beamStart into the jaws-open pose and fire for a time set by the charge. Being hit, leaving the ground,
 // grabbing or the Ultimate snuffs it (tickJet's guard).
-// Plate charge (Atomotitan): filled by landed melee and toppled buildings, spent whole by the next Fission Beam (locked at release).
+// Plate charge (Atomotitan): banked by landed melee and toppled buildings; a head start on the next Fission Beam's charge, spent at release.
 let plateCharge=0;
+// What his plates show: [lit, haze]. Lit (0..1) lights them tail to head: the Atom Rave's flood, else the Fission Beam's charge while it
+// charges, held through the wind-up and burning down as it fires. Haze: at rest, a banked plate charge as a faint even pulse over all of them.
+function plateGlow():[number,number]{const rg=raveGlow();if(rg!=null)return [rg,0];
+ if(jet){const c=jet.charge??0;return [jet.phase==='charge'||jet.phase==='start'?c:jet.phase==='on'?c*Math.max(0,1-jet.on/Math.max(.01,jet.burst??0)):0,0];}
+ return [0,plateCharge>0?(B.plateHaze[0]+(B.plateHaze[1]-B.plateHaze[0])*plateCharge)*(.75+.25*Math.sin(time*5)):0];}
 function gainPlate(v:number){if(isAtomo()&&!combat.dead)plateCharge=Math.min(1,plateCharge+v);}
-function plateBoost(j:Jet,max:number){return 1+(max-1)*(j.plate??0);}
 function tickBeam(j:Jet,dt:number){j.t+=dt;const c=j.charge??0;
- if(j.phase==='charge'){j.charge=Math.min(1,j.t/B.beamChargeTime);beamSparks(j.charge);
+ if(j.phase==='charge'){j.charge=Math.min(1,plateCharge*B.plateHeadStart+j.t/B.beamChargeTime);beamSparks(j.charge);
   if(!keys.has('KeyL')){j.phase='start';j.t=0;j.burst=B.beamFire[0]+(B.beamFire[1]-B.beamFire[0])*j.charge;j.plate=plateCharge;plateCharge=0;}return;}
  if(j.phase==='start'){if(j.t>=Math.max(.05,jetDuration('beamStart')-animImpact(activeKaiju,'beamStart',combat.stage))){j.phase='on';j.t=0;}return;}
  if(j.phase==='end'){if(j.t>=jetDuration('beamEnd'))jet=null;return;}
@@ -3379,7 +3387,7 @@ function beamSparks(c:number){const w=bodyWidth(),h=bodyHeight();if(particles.le
 // along it before that takes a damage tick every beamTick (it pierces). It leaves nothing behind.
 function fireBeam(j:Jet,c:number){const s=scale(combat),g=Math.sqrt(s),w=bodyWidth(),h=bodyHeight(),[anim,t]=currentAnim();
  const top=onMast(),mast=top?mastTower():null,through=new Map<typeof buildings[number],[number,number]>();// ON THE SKYTREE (TYO card 7): through buildings, further
- const m=holdPoint(activeKaiju,anim,t,combat.stage,'mouth')??[58,-26],a=j.angle*Math.PI/180,R=Math.max(B.beamRange*g,offscreenReach())*(top?TYO3.mast.range:1),r=(B.beamWidth[0]+(B.beamWidth[1]-B.beamWidth[0])*c)*g/2*plateBoost(j,B.plateBeamWidth);
+ const m=holdPoint(activeKaiju,anim,t,combat.stage,'mouth')??[58,-26],a=j.angle*Math.PI/180,R=Math.max(B.beamRange*g,offscreenReach())*(top?TYO3.mast.range:1),r=(B.beamWidth[0]+(B.beamWidth[1]-B.beamWidth[0])*c)*g/2;
  j.ox=player.x+w/2+player.face*m[0]*s;j.oy=player.y+h+C.spriteDrop+m[1]*s;j.dx=player.face*Math.cos(a);j.dy=-Math.sin(a);j.face=player.face;
  const full=R*Math.min(1,j.on/.08),pts:number[][]=[];let len=full,wall:typeof buildings[number]|null=null;j.stop=false;
  for(let d=0;d<=full;d+=8){const x=j.ox+j.dx*d,y=j.oy+j.dy*d;
@@ -3387,7 +3395,7 @@ function fireBeam(j:Jet,c:number){const s=scale(combat),g=Math.sqrt(s),w=bodyWid
   pts.push([x,y]);if(top){for(const b of buildings)if(b!==mast&&!through.has(b)&&solid(b)&&b.hpNow>0&&circleHits(b,x,y,r))through.set(b,[x,y]);continue;}
   wall=buildings.find(b=>solid(b)&&b.hpNow>0&&circleHits(b,x,y,r))??null;if(wall){len=d;j.stop=true;break;}}
  j.len=len;
- const dmg=(B.beamDamage[0]+(B.beamDamage[1]-B.beamDamage[0])*c)*damageMultiplier(combat)*plateBoost(j,B.plateBeamDamage),kb=(B.beamKnockback[0]+(B.beamKnockback[1]-B.beamKnockback[0])*c)*(combat.superTime>0?B.superKnockback:1),dir=player.face;
+ const dmg=(B.beamDamage[0]+(B.beamDamage[1]-B.beamDamage[0])*c)*damageMultiplier(combat),kb=(B.beamKnockback[0]+(B.beamKnockback[1]-B.beamKnockback[0])*c)*(combat.superTime>0?B.superKnockback:1),dir=player.face;
  const inBeam=(q:{x:number,y:number,w:number,h:number})=>pts.some(([x,y])=>circleRect(x,y,r+4*g,q));
  if(anyDrones())for(const [x,y] of pts)killDrones(x,y,r+4*g);
  const tick=(o:object,f:()=>void)=>{if(time-(j.hits.get(o)??-9)<B.beamTick)return;j.hits.set(o,time);f();};
@@ -4876,8 +4884,10 @@ function update(dt:number){
  heavyT=combat.charging?heavyT+dt:0;
  if((!running&&dashT<=0)||attack||(loopAnim==='dash'&&loopT>=animDuration(activeKaiju,'dash',combat.stage)))dashAnim=false;
  {const next=isClimbing?'climb':!player.grounded?'jumpAir':player.crouched?'crouch':walking?(held&&hasAnim(activeKaiju,'carryWalk',combat.stage)?'carryWalk':running&&!held&&dashAnim&&hasAnim(activeKaiju,'dash',combat.stage)?'dash':running&&!held&&hasAnim(activeKaiju,'run',combat.stage)?'run':'walk'):held&&hasAnim(activeKaiju,'carry',combat.stage)?'carry':'idle';
-  if(attack||combat.charging||combat.ultimateTime>0||jet){loopAnim=next;loopT=0;loopIntro=null;}
-  else if(next!==loopAnim){loopIntro=next==='climb'?'climbGrab':loopAnim==='climb'?(mantled?'climbMantle':null):next==='jumpAir'?(player.vy<0?'jumpRise':null):loopAnim==='jumpAir'?'jumpLand':next==='crouch'?'crouchDown':loopAnim==='crouch'?'crouchUp':null;loopAnim=next;loopT=0;}
+  // A run picked up from a standstill or a walk plays its lean-in; one carried on from a dash, a landing or a swing starts striding.
+  const lead=next==='run'?loopLead(activeKaiju,'run',combat.stage):0;
+  if(attack||combat.charging||combat.ultimateTime>0||jet){loopAnim=next;loopT=0;loopSkip=lead;loopIntro=null;}
+  else if(next!==loopAnim){loopIntro=next==='climb'?'climbGrab':loopAnim==='climb'?(mantled?'climbMantle':null):next==='jumpAir'?(player.vy<0?'jumpRise':null):loopAnim==='jumpAir'?'jumpLand':next==='crouch'?'crouchDown':loopAnim==='crouch'?'crouchUp':null;loopSkip=['idle','walk','carry','carryWalk','crouch'].includes(loopAnim)?0:lead;loopAnim=next;loopT=0;}
   else loopT+=next==='climb'&&climbDir===0?0:next==='walk'&&running?dt*MV.runSpeed*.8:(next==='run'||next==='dash')&&dashT>0?dt*1.3:dt;}
  // Duck or charge, not both: crouch is ignored while a heavy is charging (starting one while ducked stands you up).
  const crouch=keys.has('KeyS')&&player.grounded&&!combat.charging&&!roll&&!jet&&!swimming;
@@ -5925,7 +5935,7 @@ function monster(x:number,y:number,face:number,crouched:boolean,pose:number){
   // The dive's spike ball rolls forward about its centre once the curl is done.
   const sf=spinFrom(activeKaiju,anim,combat.stage),pv=sf!=null&&t>=sf?holdPoint(activeKaiju,anim,t,combat.stage,'pivot'):null;
   if(pv){const s=scale(combat);ctx.translate(pv[0]*s,pv[1]*s);ctx.rotate((t-sf!)*MV.diveSpin);ctx.translate(-pv[0]*s,-pv[1]*s);}
-  drawSilhouette(ctx,activeKaiju,0,0,scale(combat),t,false,anim,combat.stage,isAtomo()?raveGlow()??plateCharge:0);ctx.restore();return;}
+  {const [lit,haze]=isAtomo()?plateGlow():[0,0];drawSilhouette(ctx,activeKaiju,0,0,scale(combat),t,false,anim,combat.stage,lit,haze);}ctx.restore();return;}
 
  const h=crouched?C.crouchHeight:C.playerHeight,step=(keys.has('KeyA')||keys.has('KeyD'))&&mode==='playing'?Math.sin(time*13)*4:0;
  ctx.save();ctx.translate(Math.round(x+bodyWidth()/2),Math.round(y+bodyHeight()+C.spriteDrop));ctx.scale(face*scale(combat),scale(combat));
@@ -7086,7 +7096,7 @@ function drawBurns(){for(const f of burns){const z=f.size,x=f.x-camera+f.side*5*
 // Flame Jet: flickering octagons marched along the cone, dark red outside to a white-hot core, ragged at the tip.
 // Fission Beam: crystal magenta, layered dark rim to a white-pink core, thicker with charge, shimmering along its length, with a
 // flare at the jaws and a burst where it hits.
-function drawBeam(j:Jet){if(j.phase!=='on'||j.len<=0)return;const g=Math.sqrt(scale(combat)),c=j.charge??0,full=(B.beamWidth[0]+(B.beamWidth[1]-B.beamWidth[0])*c)*g/2*plateBoost(j,B.plateBeamWidth)*Math.min(1,j.on/.06),nx=-j.dy,ny=j.dx;
+function drawBeam(j:Jet){if(j.phase!=='on'||j.len<=0)return;const g=Math.sqrt(scale(combat)),c=j.charge??0,full=(B.beamWidth[0]+(B.beamWidth[1]-B.beamWidth[0])*c)*g/2*Math.min(1,j.on/.06),nx=-j.dy,ny=j.dx;
  const fade=Math.min(1,((j.burst??0)-j.on)/.12+.25),ox=j.ox-camera,oy=j.oy,ex=ox+j.dx*j.len,ey=oy+j.dy*j.len;
  for(const [k,col] of [[1.35,'#b25f9c'],[1,'#d46fae'],[.7,'#f291ca'],[.35,'#ffbedf']] as [number,string][]){
   const r=Math.max(.8,full*k*fade*(.88+.12*Math.sin(time*57+k*7)));
@@ -7318,7 +7328,7 @@ function render(){
   rect(x+d*6*z-3*z,groundAt(wave.x)-(62*z+j*2),6*z,6*z,'#c9a77c');rect(x-d*8*z-2*z,groundAt(wave.x)-(48*z-j*2),4*z,4*z,'#8d7a66');
   rect(Math.min(x,x+d*40*z),groundAt(wave.x),40*z,3,'#ffe0a8');}
  if(combat.superTime>0){const x=player.x-camera;rect(x-7,player.y-7,bodyWidth()+14,bodyHeight()+10,Math.sin(time*10)>0?'#c47cab':'#8d799e');}
- drawPar1Back();drawFloods();drawScramble();drawEruptionGlow();drawTornado(false);if(hurtFlash>0)ctx.filter=hurtRed&&hurtFlash<MF.hurtFlash*.55?'sepia(1) saturate(8) hue-rotate(-40deg) brightness(1.1)':'brightness(0) invert(1)';if(!drowningHidden()&&!drainHidden()&&!(combat.mercy>0&&drown?.phase!=='sink'&&Math.floor(time*14)%2===0))monster(player.x-camera+eruptionShudder()+hurtJolt,player.y+(swimming?Math.sin(time*SWIM.bobSpeed)*SWIM.bob:0),player.face,player.crouched,player.pose);ctx.filter='none';drawBodyMarks();drawEruptionHeat();drawJet();drawSpew();drawGeyser();drawRave();drawMecha();drawEruption();drawVerdant();drawRails();drawBullets();drawSlopes();drawVehicles(1);drawMilitary(1);drawResonance();drawLock();drawPar1Front();drawFountains();drawFlySmoke();drawGeysers();drawVents();drawSeeps();drawBalloons();drawBallFall();drawRiverFront();drawEbb();drawUnderwater();drawBlackout();drawBloom();drawSyd1();drawSyd2();drawBondi();drawSyd3();drawAxolotls();drawAshWater();drawSoftFront();drawCrusts();drawTelegraphs();drawCityFx();
+ drawPar1Back();drawFloods();drawScramble();drawEruptionGlow();drawTornado(false);if(hurtFlash>0)ctx.filter=hurtRed&&hurtFlash<MF.hurtFlash*.55?HURT_RED:'brightness(0) invert(1)';if(!drowningHidden()&&!drainHidden()&&!(combat.mercy>0&&drown?.phase!=='sink'&&Math.floor(time*14)%2===0))monster(player.x-camera+eruptionShudder()+hurtJolt,player.y+(swimming?Math.sin(time*SWIM.bobSpeed)*SWIM.bob:0),player.face,player.crouched,player.pose);ctx.filter='none';drawBodyMarks();drawEruptionHeat();drawJet();drawSpew();drawGeyser();drawRave();drawMecha();drawEruption();drawVerdant();drawRails();drawBullets();drawSlopes();drawVehicles(1);drawMilitary(1);drawResonance();drawLock();drawPar1Front();drawFountains();drawFlySmoke();drawGeysers();drawVents();drawSeeps();drawBalloons();drawBallFall();drawRiverFront();drawEbb();drawUnderwater();drawBlackout();drawBloom();drawSyd1();drawSyd2();drawBondi();drawSyd3();drawAxolotls();drawAshWater();drawSoftFront();drawCrusts();drawTelegraphs();drawCityFx();
  if(combat.transform>0){const x=player.x-camera+bodyWidth()/2,y=player.y+bodyHeight()/2;const radius=bodyHeight()*.75;poly([[x,y-radius],[x+radius*.6,y],[x,y+radius],[x-radius*.6,y]],'#f4b0d8');poly([[x,y-radius*.85],[x+radius*.35,y],[x,y+radius*.8],[x-radius*.35,y]],'#ffe0f1');}
  if(combat.ultimateTime>0)text(ultimateLabel(),player.x-camera+bodyWidth()/2,player.y-24,10,'#fff1d8','center');
  // Launched tail quill: bone-white spike pointing along its flight, dark base, faint motion streak.
@@ -7388,6 +7398,10 @@ if((window as any).__kaijuTest)Object.defineProperty(window,'kaijuTest',{value:{
  makeDepot:(i:number)=>{const b=buildings[i];if(!b)return false;b.role='munitions';return true;},
  mkSet:(o:{missiles?:number,rounds?:number,fuel?:number})=>{if(o.missiles!==undefined)mkMissiles=o.missiles;if(o.rounds!==undefined)mkRounds=o.rounds;if(o.fuel!==undefined)mkFuel=o.fuel;},
  // Put the kaiju at a growth stage (start = cap = stage, no transform) and load that stage's art, to test stage-specific strips.
+ // A military hit on the kaiju (the same handling as a real one: flash, jolt, hit-stop), for checking how a hit reads.
+ hurtMe:(damage=6,weapon='shell')=>militaryHitsPlayer({kind:'playerHit',x:player.x+bodyWidth()/2,y:player.y+bodyHeight()/2,damage,weapon,strength:200,direction:1} as any),
+ // Atomotitan's plate charge (0..1), for checking the plate glow without landing hits.
+ setPlate:(v:number)=>{plateCharge=Math.max(0,Math.min(1,v));},
  grow:(stage:number)=>{setGrowth(combat,stage,stage);loadKaijuArt(activeKaiju,combat.stage);},
  // Set building i alight, or smash the most valuable buildings until the block is `frac` destroyed.
  torch:(i:number)=>!!buildings[i]&&setAlight(buildings[i]),hitTarget:(n:number)=>{if(objective&&!objective.shattered)hitObjective(n);},strikeBuilding:(i:number,n:number)=>{const b=buildings[i];if(b&&b.hpNow>0)hit(b,n,false,1,{x:b.x+b.w/2,y:b.base-b.h*.5});},hitBuilding:(i:number,n:number,acid=false)=>{const b=buildings[i];if(b&&b.hpNow>0){if(acid)acidly(()=>hit(b,n,false,1,undefined,true));else hit(b,n,false,1,undefined,true);}},hitTargetAcid:(n:number)=>{if(objective&&!objective.shattered)acidly(()=>hitObjective(n));},corrodeFor:(i:number,secs:number)=>{const b=i<0?objective:buildings[i];if(b)corrode(b,secs);},targetCorrosion:(n:number)=>{if(objective)corr.set(objective,{stacks:n,expo:n*B.corrodePerStack,t:B.corrodeSeconds,tick:time,ult:false});},flypastIn:(t:number)=>{flyT=t;},acidBoat:(id:number,secs:number)=>{const v=vehicles.find(o=>o.id===id);if(v)acidBoat(v,secs);},sinkBoatId:(id:number)=>{const v=vehicles.find(o=>o.id===id);if(v)flattenVehicle(v,true);},smash:(i:number,dir=1)=>{const b=buildings[i];if(b&&b.hpNow>0)hit(b,b.hpNow,false,dir);},

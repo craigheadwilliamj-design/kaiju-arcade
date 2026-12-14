@@ -63,9 +63,11 @@ export const COMBAT = {
  // nothing behind (no fire, no status). He shuffles at beamSlow walking speed while charging or firing.
  beamChargeTime:1.4,beamFire:[.35,1.8],beamDamage:[5,13],beamTick:.1,beamWidth:[6,16],beamRange:520,beamUp:45,beamDown:35,beamTurn:80,
  beamKnockback:[20,70],beamAirMult:1.3,beamCarPush:.3,beamSlow:.15,beamCooldown:.5,
- // Plate charge (Atomotitan): landed melee hits and toppled buildings fill his plates (0..1, lit tail to head); the next Fission Beam
- // spends all of it, firing up to plateBeamWidth thicker and plateBeamDamage harder at full. Modest on purpose.
- plateHit:.06,plateBuilding:.15,plateBeamWidth:1.35,plateBeamDamage:1.15,
+ // Plate charge (Atomotitan): landed melee hits and toppled buildings bank charge in his plates (0..1). It is a head start on the
+ // Fission Beam: holding L starts the charge at plateHeadStart x the bank and fills from there, so a full bank lets a tap fire a full beam.
+ // Releasing spends the bank (a charge snuffed before release keeps it). The plates show the beam's charge while it charges and fires;
+ // at rest a bank shows as a faint even pulse over every plate (plateHaze: [at an empty bank, at a full one] alpha).
+ plateHit:.06,plateBuilding:.15,plateHeadStart:1,plateHaze:[.22,.6],
  // Atomotitan's Ultimate (Atom Rave): planted. He hunches for raveCharge s while the plates flood with light, rears up roaring (the roar
  // strip) and on its impact frame every plate, the jaws and the tail fire beams at once, each sweeping its own arc (RAVE_BEAMS, game.ts)
  // up into aircraft, down into the street and both ways along the block until the settle strip starts. Each beam is a Fission Beam line
