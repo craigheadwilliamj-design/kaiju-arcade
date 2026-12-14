@@ -3400,8 +3400,10 @@ function fireBeam(j:Jet,c:number){const s=scale(combat),g=Math.sqrt(s),w=bodyWid
  if(anyDrones())for(const [x,y] of pts)killDrones(x,y,r+4*g);
  const tick=(o:object,f:()=>void)=>{if(time-(j.hits.get(o)??-9)<B.beamTick)return;j.hits.set(o,time);f();};
  const [ex,ey]=[j.ox+j.dx*len,j.oy+j.dy*len];
- if(wall){const b=wall;tick(b,()=>hit(b,dmg*B.beamBuilding,false,dir,{x:ex,y:ey},true));}
- for(const [b,[hx,hy]] of through)tick(b,()=>{hit(b,dmg*B.beamBuilding,false,dir,{x:hx,y:hy},true);tyo3Stats.beamThrough++;});
+ // The cutting multiplier, except on a quake-proof tower (TYO card 3) whose dampers still hold: those fall to resonance, not raw damage.
+ const cut=(b:typeof buildings[number])=>style()==='tyo'&&block.resonance&&b.h>=TW.quakeHeight&&b.kind!=='tiny'&&!b.damped?1:B.beamBuilding;
+ if(wall){const b=wall;tick(b,()=>hit(b,dmg*cut(b),false,dir,{x:ex,y:ey},true));}
+ for(const [b,[hx,hy]] of through)tick(b,()=>{hit(b,dmg*cut(b),false,dir,{x:hx,y:hy},true);tyo3Stats.beamThrough++;});
  // The blast where it strikes: troops, cars and aircraft round the hit point get caught too.
  if(j.stop){const br=B.beamBlast*g,bd=dmg*B.beamBlastDamage,near=(q:{x:number,y:number,w:number,h:number})=>circleRect(ex,ey,br,q);
   for(const u of military.units)if(u.hp>0&&near(u)&&!inBeam(u))tick(u,()=>hitUnit(military,u,bd,'player',kb,dir,false,'ranged'));
