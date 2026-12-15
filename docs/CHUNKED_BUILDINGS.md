@@ -198,9 +198,7 @@ beamCut: [1, 4],                  // cells deep per building, tap to full charge
 
 Each card stands alone: start a session with the card's text. Read this whole file first, then `src/rules.ts` (the building model), `src/hitbox.ts` (parts), and `hit()` / `impactFeel` / `landTopple()` / `tryShear()` in `src/game.ts`.
 
-- **One card, one PR.** Each card ships as exactly one pull request into `main`: one branch, its commits, one PR. Don't open a PR until the card's "Done when" is met and `npm test` is green. Title it `Chunked buildings card N: <name>`. Card 9 is the exception: each sub-card (9a to 9h) is its own PR. The PR description lists what the card did, anything it left for later (the same text as its "Done" notes) and the screenshots or frame strips the card asks for.
-- **Start from `main`.** A card starts once the PRs of the cards it needs are merged, so `main` already has their work and this file. If they aren't merged yet, stop and say which ones are missing. Don't stack on an unmerged branch.
-- **Order.** The cards are mostly a chain, because each one builds on the model from the one before. "Needs" below means "that card's PR is merged".
+- **Order.** The cards are mostly a chain, because each one builds on the model from the one before.
   - Card 1 blocks everything.
   - Card 2 needs 1. Card 3 needs 2. Card 4 needs 3.
   - Card 5 (Atomotitan) needs 3. It can run alongside card 4.
@@ -221,7 +219,7 @@ Each card stands alone: start a session with the card's text. Read this whole fi
   3. Title screen → Combat Drills → map **Demolition** → pick the kaiju → Start. `kaijuTest.teleport(x)` moves you to a building.
 - **Screenshots.** Before and after shots go in `docs/screenshots/` (`chunk-<card>-*.png`). Cards 3, 4 and 5 also save a short frame strip of the collapse (every 6th frame) so the motion can be reviewed without running it.
 - **Tuning.** Every number lives in `CHUNK` in `src/config.ts`, commented like `FEEL`. Don't hard-code a value in `src/game.ts`.
-- **Docs.** In its PR, each card marks itself done in this file's Status line, adds a line under "Done: notes for later cards" (card 1 creates the section), and adds or updates a "Chunked buildings" entry in `README.md`.
+- **Docs.** Each card marks itself done in this file's Status line, adds a line under "Done: notes for later cards" (card 1 creates the section), and adds or updates a "Chunked buildings" entry in `README.md`.
 
 ---
 
