@@ -66,14 +66,15 @@ test('config: galleries run fast and shallow enough to walk out of; comb release
 test('real loop: a cave-in runs along its gallery only, both ways, drops the buildings, convoy and troops on it, and happens once',async()=>{
  const h=await boot(6);try{const [a,z]=MONT.galleries![1],x0=a+(z-a)*.3;h.test().teleport(a-sc(500));h.step(200);
   let s=h.state();const standing=s.buildings.map((b:any,i:number)=>[b,i]).filter(([b]:any)=>b.hp>0&&b.kind!=='tiny'&&mid(b)>=a&&mid(b)<z).map(([,i]:any)=>i);
-  assert.ok(standing.length>=3,`buildings on the line (${standing.length})`);const outside=s.buildings.map((b:any,i:number)=>[b,i]).filter(([b]:any)=>b.hp>0&&b.kind!=='tiny'&&(mid(b)<a-sc(200)||mid(b)>z+sc(200))).map(([,i]:any)=>i);
+  const hp0=new Map(standing.map((i:number)=>[i,s.buildings[i].hp]));  assert.ok(standing.length>=3,`buildings on the line (${standing.length})`);const outside=s.buildings.map((b:any,i:number)=>[b,i]).filter(([b]:any)=>b.hp>0&&b.kind!=='tiny'&&(mid(b)<a-sc(200)||mid(b)>z+sc(200))).map(([,i]:any)=>i);
   assert.ok(h.test().caveAt(x0),'the landing started it');s=h.state();assert.equal(s.galleries.stats.runs,1);assert.ok(s.galleries.list[1].running);
   // It travels: a moment later the open stretch has grown both ways, and not yet to the ends.
   h.step(10);s=h.state();const g=s.galleries.list[1];assert.ok(g.lo<x0-20&&g.hi>x0+20&&(g.lo>a||g.hi<z),`a running front (${Math.round(g.lo)}..${Math.round(g.hi)})`);
   h.step(60*8);s=h.state();assert.ok(!s.galleries.list[1].running,'it reached both ends');
   const pit=s.pits.find((p:any)=>p.x0<=x0&&p.x1>=x0);assert.ok(pit&&pit.x0<=a+1&&pit.x1>=z-1,'one pit end to end');assert.ok(s.pits.every((p:any)=>p.x0>=a-1&&p.x1<=z+1),'nowhere else');
   assert.ok(Math.abs(pit.floor-(C.ground+GALLERY.depth))<2,'catacomb deep');
-  for(const i of standing)assert.equal(s.buildings[i].hp,0,`building ${i} on the line came down`);for(const i of outside)assert.ok(s.buildings[i].hp>0,`building ${i} off the line stands`);
+  // Chunked (card 9d): a building on the line drops into the pit (card 7): gone, or standing shorter on its floor, or (part over the edge) lost most of itself.
+  for(const i of standing){const b=s.buildings[i],h0=hp0.get(i)!;assert.ok(b.hp<=0||b.base>=C.ground+GALLERY.depth*.5&&b.hp<h0||b.hp<h0*.5,`building ${i} on the line came down (hp ${h0} -> ${b.hp}, base ${b.base})`);}for(const i of outside)assert.ok(s.buildings[i].hp>0,`building ${i} off the line stands`);
   assert.ok(s.galleries.stats.buildings>=standing.length);assert.ok(s.galleries.stats.units>=1,'troops dropped');assert.ok(s.galleries.stats.vehicles>=1,'vehicles dropped');
   assert.ok(s.galleries.list[0].open===false&&s.galleries.list[2].open===false,'the other galleries are intact');
   // Once: another landing on the same line starts nothing.
@@ -128,6 +129,8 @@ test('real loop: a level with neither runs none of it: Champs-Élysées has no g
 
 // A small bot for the non-Belial runs (par-act2's): walk east (to the target, if any), punching what is in the way, hopping when stuck, Ultimate when full; at the east end with the
 // exit still shut, it goes back for the nearest standing building until the quota is met.
+// It swings Heavies: on chunked buildings (card 9d) light punches chip cells without bringing many buildings down to the latch, so few shards and
+// the kaiju stays at Stage 1 into Montparnasse's bombers (the old model's whole-building HP paid out for the same punches).
 function run(h:any,frames:number){let lastX=-1,stuck=0,back=false;
  for(let n=0;n<frames/6;n++){const s=h.state();if(s.mode!=='playing')break;const px=s.x+s.width/2;
   if(s.ultimate>=100&&s.canAct)h.tap('KeyU');
@@ -135,7 +138,7 @@ function run(h:any,frames:number){let lastX=-1,stuck=0,back=false;
   else if(!s.exitOpen&&(back||px>s.worldWidth-s.width*3)){back=true;const t=s.buildings.filter((b:any)=>b.hp>0&&b.kind!=='tiny').sort((a:any,b:any)=>Math.abs(a.x-px)-Math.abs(b.x-px))[0];if(t)goal=t.x>=px?t.x-s.width-20:t.x+t.w+20;}
   h.up('KeyA');h.up('KeyD');const dir=goal>s.x+2?1:goal<s.x-2?-1:0;if(dir)h.down(dir>0?'KeyD':'KeyA');
   const near=s.buildings.some((b:any)=>b.hp>0&&b.kind!=='tiny'&&b.x<px+s.width+40&&b.x+b.w>px-s.width-40)||s.objectiveHP>0&&Math.abs(goal-s.x)<10||s.militaryUnits.some((u:any)=>u.hp>0&&Math.abs(u.x-px)<110);
-  if(near&&s.canAct&&s.cooldown<=0)h.tap('KeyJ');h.step(6);
+  if(near&&s.canAct&&s.cooldown<=0)h.tap('KeyK');h.step(6);
   const a=h.state();if(Math.abs(a.x-lastX)<.1)stuck++;else stuck=0;lastX=a.x;if(stuck>25&&a.canAct){h.tap('Space');stuck=0;}}
  h.release?.();return h.state();}
 

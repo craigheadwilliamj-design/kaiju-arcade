@@ -76,9 +76,11 @@ test('real loop: iron corrodes IRON.corrode x faster than stone, takes IRON.blun
   assert.equal(s.corrosion[p],1,'stone: one stack for a touch');assert.equal(s.corrosion[i],Math.min(B.corrodeMax,Math.ceil(IRON.corrode)),'iron: IRON.corrode stacks for the same touch');
  }finally{h.cleanup();}
  const g=await boot(3);try{let s=g.state();const i=ironIdx(s),p=plainIdx(s),hi=s.buildings[i].hp,hp=s.buildings[p].hp;
-  g.test().hitBuilding(i,40);g.test().hitBuilding(p,40);g.step(1);s=g.state();
-  assert.ok(Math.abs((hi-s.buildings[i].hp)-40*IRON.blunt)<.01,`a punch does ${IRON.blunt} x to iron (${hi-s.buildings[i].hp})`);assert.ok(Math.abs((hp-s.buildings[p].hp)-40)<.01,'full damage to stone');
-  const h1=s.buildings[i].hp;g.test().hitBuilding(i,40,true);g.step(1);s=g.state();assert.ok(Math.abs((h1-s.buildings[i].hp)-40)<.01,'acid does full damage to iron');
+  // Chunked (card 9d): a blow is spread over cells and a broken cell takes its whole integrity, so the factor is read off single-cell shots too small
+  // to break anything (an iron block's cells hold about 14 HP).
+  const n=5;g.test().hitBuilding(i,n,false,'shot');g.test().hitBuilding(p,n,false,'shot');g.step(1);s=g.state();
+  assert.ok(Math.abs((hi-s.buildings[i].hp)-n*IRON.blunt)<.01,`a punch does ${IRON.blunt} x to iron (${hi-s.buildings[i].hp})`);assert.ok(Math.abs((hp-s.buildings[p].hp)-n)<.01,'full damage to stone');
+  const h1=s.buildings[i].hp;g.test().hitBuilding(i,n,true,'shot');g.step(1);s=g.state();assert.ok(Math.abs((h1-s.buildings[i].hp)-n)<.01,'acid does full damage to iron');
   assert.ok(s.iron.blunted>=1);
  }finally{g.cleanup();}
  // Fully corroded: iron gives way at IRON.break of its HP, stone holds until COMBAT.corrodeBreak.

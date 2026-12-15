@@ -2646,7 +2646,9 @@ function tickClimbRetreat(dt:number,w:number,h:number){const f=finale!,c=f.climb
 // is banked). The breaks rewrite the tower's parts: (1) the first leg goes and the first platform's west end drops to a ramp; (2) the supports and the second platform
 // fall away; (3) the hive's mounting goes and the hive drops in a burst of drones. Then HP only. At 0 health he lifts off the summit and flies off south-east.
 type Leg={boxes:{x0:number,x1:number,y0:number,y1:number}[],wear:number,chip:number,through:boolean,last:number,heat:number,broken:boolean,acid:number,blunt:number,fire:number};
-type EiffelState={legs:Leg[],stage:number,tilt:number,hive:boolean,hiveFall:{x:number,y:number,vy:number,rot:number}|null,lift:{t:number,phase:'lift'|'fly',x0:number,y0:number}|null,
+// parts: the tower's authored silhouette as the breaks leave it (tower-local): what the finale draws and stands on. On the old model it is also the hitbox;
+// a chunked tower's hitbox follows its cells (card 9d), whose parts merge across what the art draws as separate deck and lattice.
+type EiffelState={parts:Part[],legs:Leg[],stage:number,tilt:number,hive:boolean,hiveFall:{x:number,y:number,vy:number,rot:number}|null,lift:{t:number,phase:'lift'|'fly',x0:number,y0:number}|null,
  stats:{breaks:number[],ramps:number,hiveDrops:number,floorHolds:number,healed:number}};
 let eiffel:EiffelState|null=null;
 const eiffelOn=()=>!!eiffel&&!!finale?.climb;
@@ -2659,14 +2661,16 @@ function kaijuAtLeg(l:Leg){const w=bodyWidth(),h=bodyHeight(),R=EIFFEL.reach;ret
 // The platform heights Myrmex (and a climbing rival) keeps to at each stage: the first platform, the second, the core's top, then the core's top and the summit.
 const stageHeights=(i:number)=>[[EIFFEL.p1],[EIFFEL.p2],[EIFFEL.coreTop],[EIFFEL.coreTop,EIFFEL.summit]][Math.min(3,i)];
 function setupEiffel(c:Climb){const fin=block.finale!,base=c.tower?.base??C.ground,r=rival!;
- eiffel={legs:fin.legs!.map(sec=>({boxes:sec.map(([x0,x1,h0,h1])=>({x0,x1,y0:base-h1,y1:base-h0})),wear:0,chip:0,through:false,last:-9,heat:0,broken:false,acid:0,blunt:0,fire:0})),stage:0,tilt:0,hive:true,hiveFall:null,lift:null,
+ eiffel={parts:(c.tower?.grid?.land?.parts??c.tower?.parts??[]).map(p=>({...p})),legs:fin.legs!.map(sec=>({boxes:sec.map(([x0,x1,h0,h1])=>({x0,x1,y0:base-h1,y1:base-h0})),wear:0,chip:0,through:false,last:-9,heat:0,broken:false,acid:0,blunt:0,fire:0})),stage:0,tilt:0,hive:true,hiveFall:null,lift:null,
   stats:{breaks:[],ramps:0,hiveDrops:0,floorHolds:0,healed:0}};
- c.perches=eiffelPerches(c.tower!);
+ // A chunked tower is pinned: the breaks are scripted (a leg cut away lists it, it doesn't tip), and only they take cells away.
+ if(c.tower?.grid)c.tower.grid.pinned=true;
+ c.perches=eiffelPerches(c.tower!,eiffel.parts);
  // He waits on the first platform (over the first leg), in plain view but untouchable until the wake.
  const i=c.perches.findIndex(p=>p.h===EIFFEL.p1);r.alpha=1;r.x=standX(c.perches[Math.max(0,i)],r);setPerch(r,c,Math.max(0,i));r.dormant=true;r.retreats=true;r.face=-1;c.crackX=fin.x;}
 // The standable tops of the tower: every solid part's roof minus whatever stands within EIFFEL.clear... of it (the kaiju has to fit), at least 100 px wide; the
 // same height and touching merge. Bottom first.
-function eiffelPerches(t:typeof buildings[number]):Perch[]{const ps=(t.parts??[]).filter(p=>!p.spire),out:Perch[]=[],clear=200;
+function eiffelPerches(t:typeof buildings[number],parts:readonly Part[]):Perch[]{const ps=parts.filter(p=>!p.spire),out:Perch[]=[],clear=200;
  for(const p of ps){let segs:[number,number][]=[[p.x,p.x+p.w]];
   for(const q of ps)if(q!==p&&q.top>p.top&&(q.base??0)<p.top+clear)segs=segs.flatMap(([a,z])=>{if(q.x+q.w<=a||q.x>=z)return [[a,z]] as [number,number][];const o:[number,number][]=[];if(q.x>a)o.push([a,q.x]);if(q.x+q.w<z)o.push([q.x+q.w,z]);return o;});
   for(const [a,z] of segs)out.push({x0:t.x+a,x1:t.x+z,h:p.top});}
@@ -2699,17 +2703,23 @@ function tickEiffel(dt:number){const e=eiffel!,c=finale!.climb!,r=rival!,f=final
 // A break: the tower's parts are rewritten, the platforms (perches) recomputed, rubble falls.
 function eiffelBreak(i:number){const e=eiffel!,c=finale!.climb!,r=rival!,t=c.tower!,E=EIFFEL,X0=t.x,base=t.base;
  const keep=(p:Part)=>{if(i===0)return !(p.x===E.legW[0]&&p.top===E.p1&&!p.base);if(i===1)return !(p.base===E.p1&&p.top===E.p2)&&!(p.top===E.p2&&p.x===E.deck2[0]);if(i===2)return !(p.x===E.mount[0]&&p.top===E.mountTop);return true;};
- let parts=(t.parts??[]).filter(keep);
+ // What the break takes, as rectangles of the authored silhouette (tower-local x, heights over the base): the parts it drops, and at the first break the
+ // first platform's deck west of the east edge of the west leg. A chunked tower (card 9d) is cut along them (trimLand, as the Empire State's setbacks
+ // are): its parts then follow its cells. The old model rewrites its parts.
+ const g=t.grid,src=e.parts,gone=src.filter(p=>!keep(p)),cuts=gone.map(p=>({x0:p.x,x1:p.x+p.w,lo:p.base??0,hi:p.top}));
+ if(i===0)for(const p of src)if(p.top===E.p1&&p.base===E.p1-E.deckT&&p.x<E.legW[1])cuts.push({x0:p.x,x1:E.legW[1],lo:p.base,hi:p.top});
+ let parts=src.filter(keep);
+ if(g?.land){const cells:[number,number,number][]=[];for(const q of cuts)cells.push(...trimLand(t,q.x0,q.x1,q.lo,q.hi));hitCells(t,cells,'impact');refitCells(t);g.land.rebase=true;g.dirty=true;}
  if(i===0){parts=parts.map(p=>p.top===E.p1&&p.base===E.p1-E.deckT?{...p,x:E.legW[1],w:E.w-E.legW[1]}:p);
   // The ramp: from the street EIFFEL.ramp px west of the tower up to the first platform's new west end. A girder walkway the shared ramp code walks (and nothing breaks).
   const n0=slopes.length;const lip=X0+E.legW[1]-E.landing;addRamp(X0-E.ramp,groundAt(X0-E.ramp),lip,base-E.p1,'girder',0);addRamp(lip,base-E.p1,X0+E.legW[1],base-E.p1,'girder',0);for(const s of slopes.slice(n0)){s.hp=s.max=1e9;}e.tilt=1;e.stats.ramps++;}
  if(i===2&&e.hive){e.hive=false;const hx=X0+(E.mount[0]+E.mount[1])/2,hy=base-(E.coreTop+E.mountTop)/2;e.hiveFall={x:hx,y:hy,vy:-120,rot:0};e.stats.hiveDrops++;
   for(let k=0;k<E.hiveBurst;k++)wasps.push({x:hx+(Math.random()-.5)*60,y:hy+(Math.random()-.5)*40,vx:0,vy:0,life:HIVE.life,sting:.5,target:null,seed:Math.random()*100,tr:[],wild:true,hx,hy});hiveBursts++;}
- const gone=(t.parts??[]).filter(p=>!parts.includes(p));t.parts=parts;resetParts(t);
+ e.parts=parts;if(!g){t.parts=parts;resetParts(t);}
  for(const p of gone){const y0=base-p.top,y1=base-(p.base??0);c.scars.push({x:X0+p.x+p.w/2,y0,y1});
   for(let n=0;n<Math.ceil(E.rubble/Math.max(1,gone.length));n++)spawnSlabs(X0+p.x+Math.random()*p.w,y0+Math.random()*(y1-y0),Math.random()<.5?-1:1,'#6d4f36',1,false,1.4);
   for(let n=0;n<8;n++)burst(X0+p.x+Math.random()*p.w,y0+Math.random()*(y1-y0),n%2?'#8a6a48':'#d8cfb2',4);}
- e.legs[i].broken=true;e.stage=i+1;e.stats.breaks.push(i);c.perches=eiffelPerches(t);
+ e.legs[i].broken=true;e.stage=i+1;e.stats.breaks.push(i);c.perches=eiffelPerches(t,e.parts);
  shake=Math.max(shake,14);const msg=['THE TOWER LISTS','THE SECOND PLATFORM FALLS','THE HIVE FALLS'][i]??'THE TOWER GIVES WAY';banner={label:msg,side:0,life:1.8};action=msg;actionTime=1.6;
  // A stage won: the kaiju gets its breath back (`breakHeal` HP) and shakes off his poison.
  regenHP(combat,E.breakHeal);if(r.kpois)r.kpois.stacks=0;e.stats.healed+=E.breakHeal;
@@ -3156,7 +3166,7 @@ function mex2Debug(){const d=domeOf(),st=vehicles.find(o=>o.kind==='stone');
   dome:{dropped:domeDropped,sink:d?.sink??0,lean:d?.lean??0,base:d?.base??0},campo:{woke:campoWoke,t:campoT,launched:campoLaunched},
   stone:st?{x:st.x,y:st.y,w:st.w,vx:st.vx,state:st.state,angle:st.angle}:null,stoneStats:{thrown:stoneThrown,rolled:stoneRolled}};}
 function loadBlock(drill=false){
- block=drill?(drillMap==='water'?WATER_DRILL:drillMap==='chunk'?{...CHUNK_DRILL,...drillPatch}:DRILL_BLOCK):LEVELS[cityIndex][blockIndex];if(!drill){drillPatch={};styleOverride=null;}grabbedChunks=0;drown=null;swimming=false;wetWings=false;charges=[];bubbles=[];depthWarned=false;deepStats.absorbed=deepStats.dropped=deepStats.hits=deepStats.dragged=0;booms=(block.booms??[]).map(([x,kind])=>({x,kind,hits:0,down:false,t:0}));boomStats.hits=boomStats.broken=boomStats.blocked=0;sinkers=[];combat.mercy=0;spans=makeSpans(block);carrierDeck=makeCarrierDeck();setTerrain(block.ground??null,(block.water??[]).map(v=>[...v] as [number,number,number]),carrierDeck?[...spans,carrierDeck]:spans);setNavyUnderDecks(!drill&&!!block.warships);trains=[];wrecked=0;tunnels=new Set();rails=makeRails(block);railTrains=[];railTimer=EL.trainEvery*.4;blazes=new Map();mounded=new Set();exposure=new Map();alert=0;bombQueue=[];bombTimer=0;reinforced=new Set();geysers=[];trainTimer=R.trainEvery*.5;pitted=new WeakSet();worldWidth=levelWidth(block);time=0;actionTime=0;military=createMilitary(drill?selectedTier:block.tier??blockIndex+1,CITIES[cityIndex].difficulty);resetMilitaryFeel();population=createPopulation(Math.random,block.street,block.cars);buildings=createBuildings(block.buildings,{chunked:chunkAll===true||!!block.chunked&&chunkAll!=='none',skip:block.finale?.legs?b=>b.x===block.finale!.tower:undefined});cellTicks=0;chunkLatched=[];for(const b of buildings)if(chunked(b)){refitCells(b);b.grid!.dirty=true;}tips=[];rubbleDue=[];camera=0;cameraY=0;cleared=false;particles=[];chunks=[];hitstop=0;echo=false;lastFreeze=-9;setVehicleLook(CITIES[cityIndex].cars,CITIES[cityIndex].taxi);fallers=[];vehicles=[...createParked(block.cars),...createLamps(worldWidth,500).filter(l=>!(block.poles??[]).some(x=>Math.abs(x-l.x)<70)&&!stationBoxes().some(([p,q])=>l.x+l.w>p-70&&l.x<q+70))];
+ block=drill?(drillMap==='water'?WATER_DRILL:drillMap==='chunk'?{...CHUNK_DRILL,...drillPatch}:DRILL_BLOCK):LEVELS[cityIndex][blockIndex];if(!drill){drillPatch={};styleOverride=null;}grabbedChunks=0;drown=null;swimming=false;wetWings=false;charges=[];bubbles=[];depthWarned=false;deepStats.absorbed=deepStats.dropped=deepStats.hits=deepStats.dragged=0;booms=(block.booms??[]).map(([x,kind])=>({x,kind,hits:0,down:false,t:0}));boomStats.hits=boomStats.broken=boomStats.blocked=0;sinkers=[];combat.mercy=0;spans=makeSpans(block);carrierDeck=makeCarrierDeck();setTerrain(block.ground??null,(block.water??[]).map(v=>[...v] as [number,number,number]),carrierDeck?[...spans,carrierDeck]:spans);setNavyUnderDecks(!drill&&!!block.warships);trains=[];wrecked=0;tunnels=new Set();rails=makeRails(block);railTrains=[];railTimer=EL.trainEvery*.4;blazes=new Map();mounded=new Set();exposure=new Map();alert=0;bombQueue=[];bombTimer=0;reinforced=new Set();geysers=[];trainTimer=R.trainEvery*.5;pitted=new WeakSet();worldWidth=levelWidth(block);time=0;actionTime=0;military=createMilitary(drill?selectedTier:block.tier??blockIndex+1,CITIES[cityIndex].difficulty);resetMilitaryFeel();population=createPopulation(Math.random,block.street,block.cars);buildings=createBuildings(block.buildings,{chunked:chunkAll===true||!!block.chunked&&chunkAll!=='none'});cellTicks=0;chunkLatched=[];for(const b of buildings)if(chunked(b)){refitCells(b);b.grid!.dirty=true;}tips=[];rubbleDue=[];camera=0;cameraY=0;cleared=false;particles=[];chunks=[];hitstop=0;echo=false;lastFreeze=-9;setVehicleLook(CITIES[cityIndex].cars,CITIES[cityIndex].taxi);fallers=[];vehicles=[...createParked(block.cars),...createLamps(worldWidth,500).filter(l=>!(block.poles??[]).some(x=>Math.abs(x-l.x)<70)&&!stationBoxes().some(([p,q])=>l.x+l.w>p-70&&l.x<q+70))];
   if(!drill)setupPocket();else pocketRoof=null;
   stations=[];garageDrops=[];rampage=createRampage();rampFlash=0;wires=[];splashes=[];fired=new Set();ultKill=new Set();
   subs=substations(buildings,block.grids);boReset();pjReset();power=gridNow();roofs=createRoofProps(buildings,block.grids);roofOf=new Map(roofs.map(p=>[p.b,p]));gridOfB=new Map(buildings.map(b=>[b,gridOf(b.x+b.w/2,block.grids)]));
@@ -5621,7 +5631,7 @@ function drawIronWreck(b:typeof buildings[number],x:number){const w=b.w-7,H=Math
 // cross-bracing between them, girder bands with a railing on the platforms, the great arch under the first platform, stone piers at the legs' feet, the hive
 // (a lumpy comb with drones round it) on its mounting, the mast with its beacon. The current section shows its wear (acid green creeping over the iron, the rivets
 // weeping) and pulses once it is corroded through.
-function drawEiffel(b:typeof buildings[number],x:number){const E=EIFFEL,e=eiffel,dx=x-b.x,base=b.base,ps=hitParts(b),iron='#6d4f36',lite='#9a7550',dark='#3e2c1e',l=curLeg();
+function drawEiffel(b:typeof buildings[number],x:number){const E=EIFFEL,e=eiffel,dx=x-b.x,base=b.base,ps=e&&b.grid?e.parts.map(p=>({x:b.x+p.x,y:base-p.top,w:p.w,h:p.top-(p.base??0),solid:!p.spire})):hitParts(b),iron='#6d4f36',lite='#9a7550',dark='#3e2c1e',l=curLeg();
  const lattice=(px:number,py:number,pw:number,ph:number,bay:number)=>{rect(px,py,pw,ph,'rgba(62,44,30,.35)');rect(px,py,4,ph,iron);rect(px+pw-4,py,4,ph,iron);
   ctx.strokeStyle=iron;ctx.lineWidth=2;ctx.beginPath();for(let yy=py;yy<py+ph-1;yy+=bay){const y2=Math.min(py+ph,yy+bay);ctx.moveTo(px+3,yy);ctx.lineTo(px+pw-3,y2);ctx.moveTo(px+pw-3,yy);ctx.lineTo(px+3,y2);}ctx.stroke();
   for(let yy=py;yy<py+ph;yy+=bay)rect(px,yy,pw,3,lite);ctx.lineWidth=1;};
@@ -7834,7 +7844,7 @@ if((window as any).__kaijuTest)Object.defineProperty(window,'kaijuTest',{value:{
  setPlate:(v:number)=>{plateCharge=Math.max(0,Math.min(1,v));},
  grow:(stage:number)=>{setGrowth(combat,stage,stage);loadKaijuArt(activeKaiju,combat.stage);},
  // Set building i alight, or smash the most valuable buildings until the block is `frac` destroyed.
- torch:(i:number)=>!!buildings[i]&&setAlight(buildings[i]),hitTarget:(n:number)=>{if(objective&&!objective.shattered)hitObjective(n);},strikeBuilding:(i:number,n:number)=>{const b=buildings[i];if(b&&b.hpNow>0)hit(b,n,false,1,{x:b.x+b.w/2,y:b.base-b.h*.5});},hitBuilding:(i:number,n:number,acid=false)=>{const b=buildings[i];if(b&&b.hpNow>0){if(acid)acidly(()=>hit(b,n,false,1,undefined,true));else hit(b,n,false,1,undefined,true);}},hitTargetAcid:(n:number)=>{if(objective&&!objective.shattered)acidly(()=>hitObjective(n));},corrodeFor:(i:number,secs:number)=>{const b=i<0?objective:buildings[i];if(b)corrode(b,secs);},targetCorrosion:(n:number)=>{if(objective)corr.set(objective,{stacks:n,expo:n*B.corrodePerStack,t:B.corrodeSeconds,tick:time,ult:false});},flypastIn:(t:number)=>{flyT=t;},acidBoat:(id:number,secs:number)=>{const v=vehicles.find(o=>o.id===id);if(v)acidBoat(v,secs);},sinkBoatId:(id:number)=>{const v=vehicles.find(o=>o.id===id);if(v)flattenVehicle(v,true);},smash:(i:number,dir=1)=>{const b=buildings[i];if(b&&b.hpNow>0)hit(b,b.hpNow,false,dir,undefined,false,chunked(b)?'whole':'melee');},// a chunked building loses every cell (card 2's kill-shot)
+ torch:(i:number)=>!!buildings[i]&&setAlight(buildings[i]),hitTarget:(n:number)=>{if(objective&&!objective.shattered)hitObjective(n);},strikeBuilding:(i:number,n:number)=>{const b=buildings[i];if(b&&b.hpNow>0)hit(b,n,false,1,{x:b.x+b.w/2,y:b.base-b.h*.5});},hitBuilding:(i:number,n:number,acid=false,shape?:DamageShape)=>{const b=buildings[i];if(b&&b.hpNow>0){const sh:DamageShape=shape??(chunked(b)&&n>=b.hpNow?'whole':'melee');if(acid)acidly(()=>hit(b,n,false,1,undefined,true,sh));else hit(b,n,false,1,undefined,true,sh);}},hitTargetAcid:(n:number)=>{if(objective&&!objective.shattered)acidly(()=>hitObjective(n));},corrodeFor:(i:number,secs:number)=>{const b=i<0?objective:buildings[i];if(b)corrode(b,secs);},targetCorrosion:(n:number)=>{if(objective)corr.set(objective,{stacks:n,expo:n*B.corrodePerStack,t:B.corrodeSeconds,tick:time,ult:false});},flypastIn:(t:number)=>{flyT=t;},acidBoat:(id:number,secs:number)=>{const v=vehicles.find(o=>o.id===id);if(v)acidBoat(v,secs);},sinkBoatId:(id:number)=>{const v=vehicles.find(o=>o.id===id);if(v)flattenVehicle(v,true);},smash:(i:number,dir=1)=>{const b=buildings[i];if(b&&b.hpNow>0)hit(b,b.hpNow,false,dir,undefined,false,chunked(b)?'whole':'melee');},// a chunked building loses every cell (card 2's kill-shot)
  // Fell a building toward dir: the old model's kill (a tall one topples), or on a chunked building a one-off shove of a whole width on its centre
  // of mass (card 4's `push`), so the next settle tips it over about its base corner the way a shove from a landing tower would (card 9 ports).
  topple:(i:number,dir=1)=>{const b=buildings[i];if(!b||b.hpNow<=0)return;if(!chunked(b)){hit(b,b.hpNow,false,dir);return;}b.grid!.push+=dir*b.grid!.cols;b.grid!.dirty=true;},

@@ -105,7 +105,8 @@ export function wearFloor(b:Building,amount:number,height:number):null|'pancake'
 // dropped and merged back draws its own floors (its roof stays its roof), and drawing can tell a crush line from a break. Drawing only.
 // cells (card 8): how many cells the building really has (every slot, unless it's a landmark: then only the ones inside its silhouette);
 // what points, the quota and the down latch count against. land (card 8): a landmark's authored silhouette (see Land).
-export type Grid={rows:number,cols:number,cw:number,ch:number,hp:Float32Array,max:number,cells:number,land?:Land,paid:number,down:boolean,air:number,dirty:boolean,by:string,dir:number,gen:number,lean:number,push:number,cut:[number,number]|null,src:Int16Array,pit:Uint8Array,pitY:number};
+// pinned: held up by script, not by its cells (the Tour Eiffel finale, card 9d): every intact cell is anchored and it never tips; cuts still take cells away.
+export type Grid={pinned?:boolean,rows:number,cols:number,cw:number,ch:number,hp:Float32Array,max:number,cells:number,land?:Land,paid:number,down:boolean,air:number,dirty:boolean,by:string,dir:number,gen:number,lean:number,push:number,cut:[number,number]|null,src:Int16Array,pit:Uint8Array,pitY:number};
 // Which buildings get a grid: not tiny, no utility role, not a street prop. Landmarks do (card 8), with their authored silhouette; other
 // buildings with authored parts (bridge towers, the upper deck, pylons) keep the old model.
 function gridded(b:BuildingSpec){return b.kind!=='tiny'&&!b.role&&!b.prop&&(!!b.landmark||!b.parts&&!b.shape);}
@@ -333,6 +334,7 @@ export function damageChunk(b:Building,shape:DamageShape,damage:number,at:{x:num
 export const footing=(b:{grid?:Grid})=>(c:number)=>!b.grid?.pit?.[c];
 export function solveSupport(b:{grid?:Grid},ground:(c:number)=>boolean=footing(b)):{anchored:Uint8Array,clusters:number[][]}{
  const g=b.grid;if(!g)return {anchored:new Uint8Array(0),clusters:[]};const {rows,cols,hp}=g,n=rows*cols,anchored=new Uint8Array(n),seen=new Uint8Array(n);
+ if(g.pinned){for(let i=0;i<n;i++)if(hp[i]>0)anchored[i]=1;return {anchored,clusters:[]};}
  const fill=(start:number[],mark:Uint8Array)=>{const out:number[]=[],stack=[...start];for(const i of start)mark[i]=1;
   while(stack.length){const i=stack.pop()!;out.push(i);const r=Math.floor(i/cols),c=i%cols;
    for(const j of [r>0?i-cols:-1,r<rows-1?i+cols:-1,c>0?i-1:-1,c<cols-1?i+1:-1])if(j>=0&&!mark[j]&&hp[j]>0){mark[j]=1;stack.push(j);}}
@@ -413,7 +415,7 @@ export function loseCells(b:Building,n:number):{points:number,destroyed:boolean}
 // never over and a heavy one tolerates the load it was built for with some margin. Over the limit, each supporting cell takes
 // stressDamage x a fresh cell's integrity x (load/support - limit) per second. Returns the damage for this step and the worst overload.
 export function stressCells(b:{grid?:Grid},dt:number,quake=false):{cells:[number,number,number][],over:number}{
- const g=b.grid;if(!g)return {cells:[],over:0};const {rows,cols,hp}=g,{anchored}=solveSupport(b),seen=new Uint8Array(rows*cols),out:[number,number,number][]=[];let over=0;
+ const g=b.grid;if(!g||g.pinned)return {cells:[],over:0};const {rows,cols,hp}=g,{anchored}=solveSupport(b),seen=new Uint8Array(rows*cols),out:[number,number,number][]=[];let over=0;
  for(let s=0;s<rows*cols;s++){if(!anchored[s]||seen[s])continue;
   const comp:number[]=[],stack=[s];seen[s]=1;while(stack.length){const i=stack.pop()!;comp.push(i);const r=Math.floor(i/cols),c=i%cols;
    for(const j of [r>0?i-cols:-1,r<rows-1?i+cols:-1,c>0?i-1:-1,c<cols-1?i+1:-1])if(j>=0&&!seen[j]&&hp[j]>0){seen[j]=1;stack.push(j);}}
@@ -437,7 +439,7 @@ export function stressCells(b:{grid?:Grid},dt:number,quake=false):{cells:[number
 //   cell indices, ascending), which comes off the grid and turns about the hinge.
 export type Tip={row:number,pivotX:number,pivotY:number,dir:number,cells:number[]};
 export function balance(b:Building,lean=0,ground:(c:number)=>boolean=footing(b),push=0):{tip:Tip|null,lean:number}{
- const g=b.grid;if(!g)return {tip:null,lean:0};const {rows,cols,hp,cw,ch}=g,n=rows*cols,{anchored}=solveSupport(b,ground),slope=Math.tan(lean*Math.PI/180);
+ const g=b.grid;if(!g||g.pinned)return {tip:null,lean:0};const {rows,cols,hp,cw,ch}=g,n=rows*cols,{anchored}=solveSupport(b,ground),slope=Math.tan(lean*Math.PI/180);
  let worst=0;
  for(let r=-1;r<rows-1;r++){const seen=new Uint8Array(n);
   for(let s=(r+1)*cols;s<n;s++){if(seen[s]||!anchored[s])continue;
