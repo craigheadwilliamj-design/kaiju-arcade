@@ -91,8 +91,18 @@ function fightBlock(){
   if(s.objectiveHP>0&&deck?.alive&&feet<deck.y-20&&s.grounded&&Math.abs(px-s.objective.x)<s.objective.w){
    const hull=s.objective,over=hull.x-s.width/2;
    if(Math.abs(s.x-over)>hull.w/4){goal=over;}
-   else{h.up('KeyA');h.up('KeyD');h.down('KeyS');h.step();if(s.canAct&&s.cooldown<=0)h.tap('KeyJ');h.step(6);h.up('KeyS');continue;}
+   // Let go and settle first: S the frame after a run is Run + S, which curls Mogurodon into a roll and carries him off the spot (card 9h: with
+   // no toppled tower to sink the carrier for it, the bot rolled back and forth along the span until the gunfire wore it down).
+   else{h.up('KeyA');h.up('KeyD');h.step(8);h.down('KeyS');h.step();if(s.canAct&&s.cooldown<=0)h.tap('KeyJ');h.step(6);h.up('KeyS');continue;}
   }
+  // On the flight deck: finish the hull from there (Pound, standing still). Card 9h: until then the Ultimate's waves had always sunk the carrier
+  // before the bot got down here, and the plain objective rule walked it back off the deck to the hull's west end.
+  if(s.objectiveHP>0&&deck?.alive&&Math.abs(feet-deck.y)<12&&s.grounded&&px>deck.x0&&px<deck.x1){
+   h.up('KeyA');h.up('KeyD');h.down('KeyS');h.step();if(s.canAct&&s.cooldown<=0)h.tap('KeyJ');h.step(6);h.up('KeyS');continue;}
+  // At the objective but standing above its top (on a chunked stump beside it: card 9h, New York 2, where Kaiban stood on a tower's stump over
+  // the target punching the air under helicopter fire): Pound down through what is underfoot.
+  if(s.objectiveHP>0&&!deck&&target&&s.grounded&&feet<target.y-4&&Math.abs(s.x-goal)<40){
+   h.up('KeyA');h.up('KeyD');h.step(8);h.down('KeyS');h.step();if(s.canAct&&s.cooldown<=0)h.tap('KeyJ');h.step(6);h.up('KeyS');continue;}
   // Tour Eiffel (Paris card 7, `finale.legs`): a break needs the current tower section corroded through as well as the rival's health, so while it stands the bot works
   // it: up the ramp (once the first leg has gone) and along the first platform, up the core's wall for the hive mounting, to the section's west face, then Acid Vomit
   // into it (Belial) or Heavies (anyone else). Every other level is unchanged.
