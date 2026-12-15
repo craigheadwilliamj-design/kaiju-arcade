@@ -36,10 +36,12 @@ function fightBlock(){
   const formation=!overhead&&s.formationHP>0&&s.formationX!==null&&!s.exitOpen?{x:s.formationX-66,y:285,w:132,h:150,hp:s.formationHP}:null;
   let target:any=null,goal=s.worldWidth-s.width;
   // A chunked building (card 9c) is aimed at by what is left of it within reach of the street: the box round its solid parts that come down to
-  // within the kaiju's height (and 30 px) of its base (a building broken down to a stump at one end is worked at that end). Card 9g: it was 60 px,
-  // the base only, and an undercut Tokyo tower was aimed at behind its own overhang, where the kaiju can't stand. Old-model buildings keep their whole box.
-  const B=s.buildings.map((b:any,i:number)=>{if(!b.chunked)return {...b,i};const p=b.parts.filter((q:any)=>q.solid&&q.y+q.h>b.base-Math.max(60,s.height+30));if(!p.length)return {...b,i};
-   const x0=Math.min(...p.map((q:any)=>q.x)),x1=Math.max(...p.map((q:any)=>q.x+q.w));return {...b,i,x:x0,w:x1-x0};});
+  // within the kaiju's height (and 30 px) of its base when they overhang the base on the kaiju's side, else the box round its parts within 60 px of the street (a building broken down
+  // to a stump at one end is worked at that end). Card 9g: the base box alone aimed at an undercut Tokyo tower behind its own overhang, where the kaiju
+  // can't stand. Old-model buildings keep their whole box.
+  const B=s.buildings.map((b:any,i:number)=>{if(!b.chunked)return {...b,i};const sp=(lo:number)=>{const p=b.parts.filter((q:any)=>q.solid&&q.y+q.h>b.base-lo);
+   return p.length?{x0:Math.min(...p.map((q:any)=>q.x)),x1:Math.max(...p.map((q:any)=>q.x+q.w))}:null;};const base=sp(60),reach=sp(Math.max(60,s.height+30));if(!base)return {...b,i};
+   const r=reach&&(b.x+b.w/2>=px?reach.x0<base.x0:reach.x1>base.x1)?reach:base;return {...b,i,x:r.x0,w:r.x1-r.x0};});
   // A level with two exits (Fisherman's Wharf, Central Park): the route leaves by the side whose level is not a secret one
   // (west to The Fault / Hudson Yards; east is the secret Alcatraz / Coney Island).
   const lv=LEVELS[s.cityIndex]?.[s.blockIndex],route=lv?.exits&&(['west','east'] as const).find(side=>{const to=LEVELS[s.cityIndex].find(b=>b.name===lv.exits![side]);return to&&!to.secret;});
