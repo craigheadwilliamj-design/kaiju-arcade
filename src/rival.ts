@@ -3,7 +3,7 @@
 import {groundAt} from './terrain.ts';
 import {CHUNK,CAMPAIGN as P,CONFIG as C,KAIBAN_BOSS as KB,TLEZCATL_BOSS as TB,BELIAL_BOSS as BB,MYRMEX_BOSS as MB,SARGATHOTH_BOSS as SB,ATOMOTITAN_BOSS as AB,MECHAKAIBAN_BOSS as MKB,EMPIRE as EM} from './config.ts';
 import {partHit,solidParts,circleHits} from './hitbox.ts';
-import {overlaps,solid,damageBuilding,standing,cutLine,hitCells} from './rules.ts';import type {Building} from './rules.ts';
+import {overlaps,solid,damageBuilding,standing,cutLine,hitCells,cellsLeft} from './rules.ts';import type {Building} from './rules.ts';
 import {segmentHits} from './military.ts';import type {Rect} from './military.ts';
 export type Rival=Rect&{hp:number,maxHP:number,dead:boolean,face:number,turn:number,cooldown:number,windup:number,attack:'melee'|'ranged'|'shotgun'|'stampede'|'jet'|'lob'|'dive'|'erupt'|'vomit'|'pounce'|'back'|'deluge'|'submerge'|'sting'|'bomb'|'hop'|'swarm'|'line'|'undertow'|'verdant'|'combo'|'stomp'|'butt'|'beam'|'rave',stagger:number,kb:number,shots:{x:number,y:number,vx:number,life:number}[],
  // The Golden Gate finale (src/game.ts): `dormant` = waiting in the fog, untouchable; `hidden` = vanished into the fog (untargetable);
@@ -552,7 +552,7 @@ export function feedPlate(r:Rival,n:number){if(!r.atom)return;r.plate=Math.max(0
 // March a beam out from (ox, oy) along (dx, dy): it stops at the street or the first building (returned). A chunked building
 // (docs/CHUNKED_BUILDINGS.md card 5) is cut instead: when `strike` says this beam's tick on it lands, `damage` goes to every cell along the
 // line out to CHUNK.bossBeamCut cells deep (cutLine, as an 'impact': no points), and what it frees is shoved along the beam; the beam stops
-// where the cut does, or goes on past the building when the cut came out the far side. `wall` is only ever an old-model building.
+// where the cut does, or goes on past the building when the cut came out the far side. `wall` is only ever a building with no grid.
 function march(ox:number,oy:number,dx:number,dy:number,R:number,rad:number,buildings:Building[],cut?:{damage:number,strike:(b:Building)=>boolean,after?:(b:Building)=>void}){let len=R,wall:Building|null=null;const met=new Set<Building>();
  for(let d=0;d<=R;d+=10){const x=ox+dx*d,y=oy+dy*d;if(y>=groundAt(x)-2){len=d;break;}const o=buildings.find(b=>!met.has(b)&&solid(b)&&b.hpNow>0&&circleHits(b,x,y,rad))??null;if(!o)continue;
   if(o.grid&&cut){met.add(o);const line={ox,oy,dx,dy,d0:Math.max(0,d-10),r:rad,depth:CHUNK.bossBeamCut,shove:CHUNK.cutShove[1]};
@@ -562,38 +562,42 @@ function march(ox:number,oy:number,dx:number,dy:number,R:number,rad:number,build
  return {len,wall};}
 const segRect=(ox:number,oy:number,dx:number,dy:number,len:number,rad:number,q:Rect)=>{for(let d=0;d<=len;d+=10){const x=ox+dx*d,y=oy+dy*d,nx=Math.max(q.x,Math.min(x,q.x+q.w)),ny=Math.max(q.y,Math.min(y,q.y+q.h));if((x-nx)**2+(y-ny)**2<=rad*rad)return true;}return false;};
 function beamHit(r:Rival,b:ABeam,o:object,tick:number){const last=b.hits.get(o)??-9;const now=(r.clock??0);if(now-last<tick)return false;b.hits.set(o,now);return true;}
+const felled=new WeakSet<Building>();
+const gone=(b:Building)=>{const g=b.grid;return g?g.down||cellsLeft(b)+g.air<CHUNK.downFrac*g.cells:b.hpNow<=0;};
 function tickAtom(r:Rival,dt:number,player:Rect,worldWidth:number,buildings:Building[],env:RivalEnv,hits:Hit[]){
  r.clock=(r.clock??0)+dt;const pcx=player.x+player.w/2,rc=r.x+r.w/2,toward=pcx>=rc?1:-1,dx=Math.abs(pcx-rc),grounded=player.y+player.h>=groundAt(pcx)-6;
  r.fed=(env.feed??0)>0;if(env.feed)feedPlate(r,env.feed*dt);
  if(r.wave){r.wave.t+=dt;if(r.wave.t>.5)r.wave=null;}
- const topple=(b:Building)=>{if(b.hpNow<=0)feedPlate(r,AB.plateTopple);};
+ // A building he brings down feeds his plates once: past the down latch's fraction (cells standing or still falling), or a gridless one at 0 HP.
+ // `brace` before each blow marks one that was already down, so finishing a stump the kaiju left feeds nothing.
+ const brace=(b:Building)=>{if(gone(b))felled.add(b);},topple=(b:Building)=>{if(!felled.has(b)&&gone(b)){felled.add(b);feedPlate(r,AB.plateTopple);}};
  // The hop in the air: an arc to the mark, the slam on landing.
  if(r.hop){const h=r.hop;h.t+=dt;const k=Math.min(1,h.t/AB.hopTime);r.x=h.x0+(h.x1-h.x0)*k;r.y=h.y0+(h.y1-h.y0)*k-Math.sin(k*Math.PI)*AB.hopHeight;
   if(k>=1){r.hop=null;r.y=groundAt(r.x+r.w/2)-r.h;const cx=r.x+r.w/2;r.wave={x:cx,y:r.y+r.h,t:0};
    if(Math.abs(pcx-cx)<=AB.buttRadius+player.w/2&&player.y+player.h>r.y+r.h-AB.buttRadius){hits.push({damage:AB.buttDamage,strength:AB.buttKnock,direction:pcx>=cx?1:-1});feedPlate(r,AB.plateHit);}
-   for(const b of buildings)if(solid(b)&&b.hpNow>0&&b.x<cx+AB.buttRadius&&b.x+b.w>cx-AB.buttRadius){damageBuilding(b,AB.beamBuilding*2,'impact');topple(b);}
+   for(const b of buildings)if(solid(b)&&b.hpNow>0&&b.x<cx+AB.buttRadius&&b.x+b.w>cx-AB.buttRadius){brace(b);damageBuilding(b,AB.beamBuilding*2,'impact');topple(b);}
    r.stagger=AB.hopRecover;r.cooldown=AB.hopRecover+.4;}
   return;}
  // The beam: swept after the kaiju, stopped by the first building.
  const bm=r.abeam;if(bm){bm.t-=dt;[bm.ox,bm.oy]=atomMouth(r);const want=Math.atan2(player.y+player.h*.5-bm.oy,pcx-bm.ox),now=Math.atan2(bm.dy,bm.dx);let da=want-now;while(da>Math.PI)da-=2*Math.PI;while(da<-Math.PI)da+=2*Math.PI;
   const turn=AB.beamTurn*Math.PI/180*dt,a=now+Math.max(-turn,Math.min(turn,da));bm.dx=Math.cos(a);bm.dy=Math.sin(a);
-  const rad=AB.beamWidth*(bm.full?AB.fullWidth:1)/2,{len,wall}=march(bm.ox,bm.oy,bm.dx,bm.dy,AB.beamRange,rad,buildings,{damage:AB.beamBuilding*(bm.full?AB.fullDamage:1),strike:b=>beamHit(r,bm,b,AB.beamTick),after:topple});bm.len=len;bm.stop=len<AB.beamRange;
-  if(wall&&beamHit(r,bm,wall,AB.beamTick)){damageBuilding(wall,AB.beamBuilding*(bm.full?AB.fullDamage:1),'impact');topple(wall);}
+  const rad=AB.beamWidth*(bm.full?AB.fullWidth:1)/2,{len,wall}=march(bm.ox,bm.oy,bm.dx,bm.dy,AB.beamRange,rad,buildings,{damage:AB.beamBuilding*(bm.full?AB.fullDamage:1),strike:b=>{brace(b);return beamHit(r,bm,b,AB.beamTick);},after:topple});bm.len=len;bm.stop=len<AB.beamRange;
+  if(wall&&beamHit(r,bm,wall,AB.beamTick)){brace(wall);damageBuilding(wall,AB.beamBuilding*(bm.full?AB.fullDamage:1),'impact');topple(wall);}
   if(segRect(bm.ox,bm.oy,bm.dx,bm.dy,len,rad+4,player)&&beamHit(r,bm,player,AB.beamTick))hits.push({damage:AB.beamDamage*(bm.full?AB.fullDamage:1),strength:AB.beamKnock,direction:Math.sign(bm.dx)||1});
   if(bm.t<=0){r.abeam=null;r.stagger=AB.beamRecover;r.cooldown=AB.beamRecover+AB.beamCooldown;}
   return;}
  // Atom Rave: beams fanned out of his plates, swinging; each stops at the first building.
  const rv=r.rave;if(rv){rv.t-=dt;const el=AB.raveTime-rv.t,q=r.raveAt,ox=q?r.x+r.w/2+r.face*q[0]:rc,oy=q?r.y+r.h+q[1]:r.y+r.h*.2;rv.beams=[];
   for(let i=0;i<AB.raveBeams;i++){const base=-90+(i-(AB.raveBeams-1)/2)*(150/(AB.raveBeams-1)),a=(base+AB.raveSweep*Math.sin(el*1.7+i*1.3))*Math.PI/180,ddx=Math.cos(a),ddy=Math.sin(a)+.0001;
-   const {len,wall}=march(ox,oy,ddx,ddy,AB.raveRange,AB.raveWidth/2,buildings,{damage:AB.beamBuilding,strike:b=>{const now=r.clock??0;if(now-(rv.hits.get(b)??-9)<AB.raveTick)return false;rv.hits.set(b,now);return true;},after:topple});rv.beams.push({ox,oy,dx:ddx,dy:ddy,len});
-   const key=`b${i}`;if(wall){const now=r.clock??0;if(now-(rv.hits.get(wall)??-9)>=AB.raveTick){rv.hits.set(wall,now);damageBuilding(wall,AB.beamBuilding,'impact');topple(wall);}}
+   const {len,wall}=march(ox,oy,ddx,ddy,AB.raveRange,AB.raveWidth/2,buildings,{damage:AB.beamBuilding,strike:b=>{brace(b);const now=r.clock??0;if(now-(rv.hits.get(b)??-9)<AB.raveTick)return false;rv.hits.set(b,now);return true;},after:topple});rv.beams.push({ox,oy,dx:ddx,dy:ddy,len});
+   const key=`b${i}`;if(wall){const now=r.clock??0;if(now-(rv.hits.get(wall)??-9)>=AB.raveTick){rv.hits.set(wall,now);brace(wall);damageBuilding(wall,AB.beamBuilding,'impact');topple(wall);}}
    if(segRect(ox,oy,ddx,ddy,len,AB.raveWidth/2+4,player)){const now=r.clock??0;if(now-(rv.hits.get(player)??-9)>=AB.raveTick){rv.hits.set(player,now);hits.push({damage:AB.raveDamage,strength:AB.beamKnock,direction:toward});}}void key;}
   if(rv.t<=0){r.rave=null;r.stagger=AB.raveRecover;r.cooldown=AB.raveRecover+1;}
   return;}
  // The combo: swings on a beat.
  const sw=r.swing;if(sw){sw.t-=dt;if(sw.t<=0){sw.n--;sw.t=AB.comboGap;const box={x:r.face>0?r.x+r.w*.5:r.x+r.w*.5-AB.comboReach,y:r.y,w:AB.comboReach,h:r.h};
    if(overlaps(box,player)){hits.push({damage:AB.comboDamage,strength:AB.comboKnock,direction:r.face});feedPlate(r,AB.plateHit);}
-   for(const b of buildings){const p=solid(b)&&b.hpNow>0?partHit(b,box,true):null;if(p){damageBuilding(b,AB.beamBuilding,'impact');topple(b);break;}}
+   for(const b of buildings){const p=solid(b)&&b.hpNow>0?partHit(b,box,true):null;if(p){brace(b);damageBuilding(b,AB.beamBuilding,'impact');topple(b);break;}}
    if(sw.n<=0){r.swing=null;r.stagger=AB.comboRecover;r.cooldown=AB.comboRecover+AB.comboCooldown;}}
   return;}
  if(r.stagger>0)return;

@@ -1,14 +1,14 @@
 import {test} from 'node:test';import assert from 'node:assert/strict';
 import {bootGame} from './helpers/game-harness.ts';
-import {createBuildings,trimLand,subtractPart,maskParts,mergeParts,liftable,intactBox,chunked,cellAt,cellIntact,damageCell,cellsLeft,cellsHP,partsFromCells,standing,down,heightAt,damageBuilding,spreadDamage,damageChunk,hitCells,destruction,solveSupport,crushRows,detachCluster,mergeMask,loseCells,maskCells,stressCells,balance,tipCheck,canTopple,cutLine,cellLooks,CELL_SIDE,type Building} from '../src/rules.ts';
+import {createBuildings,trimLand,subtractPart,maskParts,mergeParts,liftable,intactBox,chunked,cellAt,cellIntact,damageCell,cellsLeft,cellsHP,partsFromCells,standing,down,heightAt,damageBuilding,spreadDamage,damageChunk,hitCells,destruction,solveSupport,crushRows,detachCluster,mergeMask,loseCells,maskCells,stressCells,balance,tipCheck,cutLine,cellLooks,CELL_SIDE,type Building} from '../src/rules.ts';
 import {CHUNK,FLOORS,COMBAT as B,TWISTS as TW,LEAN,FEEL} from '../src/config.ts';
-import {LEVELS,CITIES,CHUNKED_CITIES,DRILL_BLOCK,WATER_DRILL,CHUNK_DRILL} from '../src/levels.ts';
+import {DRILL_BLOCK} from '../src/levels.ts';
 import {hitParts,resetParts,clipParts,checkParts,shapeParts,type Part} from '../src/hitbox.ts';
 import type {BuildingSpec} from '../src/levels.ts';
 
-// Chunked buildings, card 1 (docs/CHUNKED_BUILDINGS.md): the grid, parts from cells, the predicates and Demolition Drills.
+// Chunked buildings, card 1 (docs/CHUNKED_BUILDINGS.md): the grid, parts from cells, the predicates and the drills.
 const spec=(w:number,h:number,o:Partial<BuildingSpec>={}):BuildingSpec=>({x:500,w,h,hp:120,value:10,kind:'medium',label:'',color:'#000',...o});
-const one=(s:BuildingSpec)=>createBuildings([s],{chunked:true})[0];
+const one=(s:BuildingSpec)=>createBuildings([s])[0];
 const fh=FLOORS.floorHeight;
 
 test('grid sizes: rows are floors, columns follow the width and clamp at maxCols; tiny and role buildings get none',()=>{
@@ -16,20 +16,18 @@ test('grid sizes: rows are floors, columns follow the width and clamp at maxCols
  const wide=one(spec(3*CHUNK.colWidth+4,3*fh));assert.equal(wide.grid!.cols,3,'a wide block is three columns');assert.equal(wide.grid!.rows,3);
  const huge=one(spec(9*CHUNK.colWidth,2*fh));assert.equal(huge.grid!.cols,CHUNK.maxCols,'clamped at maxCols');
  assert.equal(one(spec(30,30,{kind:'tiny'})).grid,undefined,'tiny: no grid');assert.equal(one(spec(80,120,{role:'depot'})).grid,undefined,'role: no grid');
- // Card 8: landmarks get a grid; other buildings with authored parts (bridge towers, the upper deck, pylons) keep the old model.
+ // Card 8: landmarks get a grid; other buildings with authored parts (bridge towers, the upper deck, pylons) have none.
  assert.ok(chunked(one(spec(80,300,{landmark:true,shape:'needle',parts:[{x:0,w:80,top:300}]}))),'landmarks are gridded (card 8)');
  assert.equal(one(spec(80,300,{parts:[{x:0,w:30,top:300},{x:50,w:30,top:300}]})).grid,undefined,'non-landmark parts: no grid');
- // Cell integrity is the building's HP shared out over its cells, scaled by the knob; chunked buildings carry no floor stack.
- assert.ok(Math.abs(wide.grid!.max-wide.hp/9*CHUNK.integrity)<1e-4);assert.equal(wide.floors.length,0);assert.equal(wide.hpNow,wide.hp);
- // Off the flag nothing changes: no grid, the old floor stack.
- const old=createBuildings([spec(170,3*fh)])[0];assert.equal(chunked(old),false);assert.equal(old.parts,undefined);assert.equal(old.floors.length,3);
+ // Cell integrity is the building's HP shared out over its cells, scaled by the knob; HP starts full.
+ assert.ok(Math.abs(wide.grid!.max-wide.hp/9*CHUNK.integrity)<1e-4);assert.equal(wide.hpNow,wide.hp);
 });
 
 test('partsFromCells: intact is one footprint part; a notch splits a column; a cut row leaves two stacks',()=>{
  const b=one(spec(3*CHUNK.colWidth,4*fh));const g=b.grid!;
  assert.deepEqual(partsFromCells(b),[{x:0,w:b.w,top:b.h}],'an intact grid is the footprint');
- // Same hitbox as an unparted building.
- const plain=createBuildings([spec(3*CHUNK.colWidth,4*fh)])[0];assert.deepEqual(hitParts(b),hitParts(plain));
+ // Same hitbox as an unparted building (the same box with no grid and no parts).
+ const plain={...b,grid:undefined,parts:undefined} as Building;resetParts(plain);assert.deepEqual(hitParts(b),hitParts(plain));
  // Notch: knock out the middle column's row 2.
  damageCell(b,2,1,g.max);const notch=partsFromCells(b);const H=b.h,W=b.w,cw=W/3,ch=H/4;
  assert.deepEqual(notch,[{x:0,w:cw,top:H},{x:cw,w:cw,top:2*ch},{x:cw,w:cw,top:H,base:3*ch},{x:2*cw,w:W-2*cw,top:H}]);
@@ -62,25 +60,15 @@ test('predicates: standing, down and heightAt agree with the old reads',()=>{
  const d=one(spec(100,300));for(let r=0;r<d.grid!.rows;r++)for(let k=0;k<d.grid!.cols;k++)damageCell(d,r,k,1e6);assert.equal(standing(d),false,'no cells, not standing');
 });
 
-// Card 9 cuts the cities over one at a time (CHUNKED_CITIES, in route order): every level of a switched city is chunked, every other level not yet.
-test('opt-in: only the cut-over cities and CHUNK_DRILL are chunked, across every level, DRILL_BLOCK and WATER_DRILL',()=>{
- assert.deepEqual(CHUNKED_CITIES,['sfo','nyc','mex','par','syd','hkg','tyo'],'card 9a to 9g: every campaign city, in route order');
- for(const [i,city] of LEVELS.entries())for(const l of city)assert.equal(l.chunked,CHUNKED_CITIES.includes(CITIES[i].id)?true:undefined,`${CITIES[i].id}: ${l.name}`);
- assert.equal(DRILL_BLOCK.chunked,undefined);assert.equal(WATER_DRILL.chunked,undefined);assert.equal(CHUNK_DRILL.chunked,true);
- assert.equal(CHUNK_DRILL.name,'Demolition Drills');assert.equal(CHUNK_DRILL.buildings,DRILL_BLOCK.buildings,'the same map as Combat Drills');
-});
+async function drill(map:'combat'|'water'){const h=await bootGame(.75);h.click('#drills');h.node('#drill-map').value=map;h.click('#start');assert.equal(h.state().mode,'playing');return h;}
 
-async function drill(map:'combat'|'chunk'){const h=await bootGame(.75);h.click('#drills');h.node('#drill-map').value=map;h.click('#start');assert.equal(h.state().mode,'playing');return h;}
-
-test('Demolition Drills boots with full cell masks and footprint hitboxes',async()=>{
- const h=await drill('chunk');
+test('Combat Drills boots with full cell masks and footprint hitboxes',async()=>{
+ const h=await drill('combat');
  try{
-  const s=h.state();assert.equal(s.blockName,'Demolition Drills');const c=s.chunk;assert.deepEqual(c.chunks,[]);
+  const s=h.state();assert.equal(s.blockName,'Combat Drills');const c=s.chunk;assert.deepEqual(c.chunks,[]);
   assert.ok(c.buildings.length>=3,'buildings on screen carry grids');
   for(const g of c.buildings){assert.equal(g.mask.length,g.rows*g.cols);assert.match(g.mask,/^#+$/,'every cell intact');
    const b=s.buildings[g.i];assert.deepEqual(b.parts,[{x:b.x,y:b.y,w:b.w,h:b.h,solid:true}],'one full-footprint part');}
-  // Combat Drills has no grids.
-  const k=await drill('combat');try{assert.deepEqual(k.state().chunk.buildings,[]);}finally{k.release();k.cleanup();}
  }finally{h.release();h.cleanup();}
 });
 
@@ -123,15 +111,15 @@ test('spreadDamage: slam, beam, blast, Ultimate box, surface, fire and whole',()
  for(let seed=0;seed<12;seed++){const f=spread(b,'fire',0,0,1,{seed});assert.equal(f.size,1);assert.ok(+[...f.keys()][0].split(',')[0]>=2,'top half');assert.deepEqual(f,spread(b,'fire',0,0,1,{seed}));}
  // Whole: every intact cell, all it has left.
  const w=spreadDamage(b,'whole',1,mid(b,0,0),1);assert.equal(w.length,cellsLeft(b));assert.ok(w.every(([r,c,n])=>near(n,b.grid!.hp[r*4+c])));
- assert.deepEqual(spreadDamage(createBuildings([spec(100,200)])[0],'melee',10,{x:550,y:300},1),[],'old-model buildings have no cells');
+ assert.deepEqual(spreadDamage(createBuildings([spec(30,30,{kind:'tiny'})])[0],'melee',10,{x:510,y:370},1),[],'a building with no grid has no cells');
 });
 
 test('scoring: a building taken apart cell by cell pays exactly the old payout and its whole quota share',()=>{
  for(const value of [7,10,23]){const b=block({value}),g=b.grid!;let points=0;
   for(let r=0;r<g.rows;r++)for(let c=0;c<g.cols;c++)points+=damageChunk(b,'shot',g.max,mid(b,r,c),1).points;
   assert.equal(points,value*10,`value ${value}: the same as the old single payout`);assert.equal(g.paid,g.hp.length);assert.equal(destruction([b]),1);}
- // The quota counts the share of cells destroyed; old-model buildings still count whole once rewarded.
- const [old]=createBuildings([spec(100,200,{value:30})]),c=block({value:10}),g=c.grid!;
+ // The quota counts the share of cells destroyed; a building with no grid (here a tiny one) counts whole once rewarded.
+ const [old]=createBuildings([spec(30,30,{value:30,kind:'tiny'})]),c=block({value:10}),g=c.grid!;
  for(let k=0;k<4;k++)damageChunk(c,'shot',g.max,mid(c,0,k),1);for(let k=0;k<4;k++)damageChunk(c,'shot',g.max,mid(c,1,k),1);
  assert.equal(g.paid,8);assert.ok(near(destruction([old,c]),10*8/20/40));
  damageBuilding(old,1e6);assert.ok(near(destruction([old,c]),(30+10*8/20)/40));
@@ -154,8 +142,8 @@ test('the down latch: fires once, when under downFrac of the cells stand; holes 
  const f=block();damageBuilding(f,f.grid!.max);assert.equal(cellsLeft(f),19);assert.ok(f.hpNow<f.hp);
 });
 
-test('Demolition Drills: the down latch fires its events once, and only then',async()=>{
- const h=await drill('chunk');
+test('Combat Drills: the down latch fires its events once, and only then',async()=>{
+ const h=await drill('combat');
  try{const t=h.test(),S=()=>h.state(),b=S().buildings[0],g=S().chunk.buildings.find((x:any)=>x.i===0),n=g.rows*g.cols,ch=b.h/g.rows,cw=b.w/g.cols;
   const civ0=S().entityCounts.civilians,shards0=S().shards,score0=S().score;let breaks=0;
   for(let r=0;r<g.rows;r++)for(let c=0;c<g.cols;c++){t.hitCells(0,1e4,'shot',b.x+(c+.5)*cw,b.base-(r+.5)*ch);h.step();breaks++;
@@ -169,8 +157,8 @@ test('Demolition Drills: the down latch fires its events once, and only then',as
  }finally{h.release();h.cleanup();}
 });
 
-test('Demolition Drills: Kaiban punches a notch mid-height, the rest stands, and he can climb into it',async()=>{
- const h=await drill('chunk');
+test('Combat Drills: Kaiban punches a notch mid-height, the rest stands, and he can climb into it',async()=>{
+ const h=await drill('combat');
  try{const t=h.test(),S=()=>h.state();t.setKaiju('Kaiban');h.step(5);
   const b0=S().buildings[0],b=S().buildings[1],g=S().chunk.buildings.find((x:any)=>x.i===1),ch=b.h/g.rows;
   const cell=(r:number,c:number)=>S().chunk.buildings.find((x:any)=>x.i===1).mask[r*g.cols+c]==='#';
@@ -194,7 +182,7 @@ test('Demolition Drills: Kaiban punches a notch mid-height, the rest stands, and
 });
 
 test('determinism: the same blows give the same cells',async()=>{
- const run=async()=>{const h=await drill('chunk');try{const t=h.test(),b=h.state().buildings[4];
+ const run=async()=>{const h=await drill('combat');try{const t=h.test(),b=h.state().buildings[4];
   for(let k=0;k<6;k++){t.hitCells(4,60,(['melee','heavy','slam','blast','fire','surface'] as const)[k],b.x+10+k*17,b.base-20-k*41,k%2?-1:1);h.step(3);}
   return h.state().chunk.buildings.find((x:any)=>x.i===4).mask;}finally{h.release();h.cleanup();}};
  const a=await run();assert.match(a,/\./,'something broke');assert.equal(await run(),a);
@@ -251,15 +239,15 @@ test('stress: an intact building is never over; a heavy stack on one cell fails;
  const q=one(spec(4*CHUNK.colWidth,11*fh,{hp:620}));grid(q,['##..']);assert.ok(stressCells(q,1,true).over<stressCells(half,1).over);
 });
 
-// The tall 11x4 tower next to the start on Demolition Drills (building 1).
+// The tall 11x4 tower next to the start on Combat Drills (building 1).
 const T=1;
 const tower=(h:any)=>{const s=h.state(),b=s.buildings[T],g=s.chunk.buildings.find((x:any)=>x.i===T);return {b,g,ch:b.h/g.rows,cw:b.w/g.cols};};
 const towerMask=(h:any)=>h.state().chunk.buildings.find((x:any)=>x.i===T).mask as string;
 const breakCell=(h:any,r:number,c:number)=>{const {b,ch,cw}=tower(h);h.test().hitCells(T,1e4,'shot',b.x+(c+.5)*cw,b.base-(r+.5)*ch,1);};
 const stepUntil=(h:any,f:()=>boolean,max=600)=>{let i=0;for(;i<max&&!f();i++)h.step();return i;};
 
-test('Demolition Drills: taking out the bottom two floors drops the rest; it loses floors landing and stands again on its footprint',async()=>{
- const h=await drill('chunk');
+test('Combat Drills: taking out the bottom two floors drops the rest; it loses floors landing and stands again on its footprint',async()=>{
+ const h=await drill('combat');
  try{const {g,b}=tower(h),n=g.rows*g.cols,score0=h.state().score;
   for(let r=0;r<2;r++)for(let c=0;c<g.cols;c++)breakCell(h,r,c);
   stepUntil(h,()=>h.state().chunk.chunks.length>0,30);let c=h.state().chunk;assert.equal(c.chunks.length,1,'the nine floors above come free as one chunk');
@@ -276,13 +264,13 @@ test('Demolition Drills: taking out the bottom two floors drops the rest; it los
 
 // Chewed down to its middle two bottom cells (card 4: on one corner cell the 4-wide tower would tip instead, so the card-3 scenario moved
 // to cells that keep its centre of mass over them).
-const stressRun=async()=>{const h=await drill('chunk');
+const stressRun=async()=>{const h=await drill('combat');
  try{const {g}=tower(h);for(const c of [0,g.cols-1])breakCell(h,0,c);h.step(12);// past the hits' hitstop
   const m0=towerMask(h);assert.equal(h.state().chunk.chunks.length,0,'two cells still hold it up');assert.equal(h.state().chunk.buildings.find((x:any)=>x.i===T).creak,true,'it creaks');
   h.step(30);assert.equal(towerMask(h),m0,'it holds a while');assert.equal(h.state().chunk.buildings.find((x:any)=>x.i===T).creak,true);assert.deepEqual(h.state().chunk.tips,[],'balanced over them: no tip');
   const fell=stepUntil(h,()=>h.state().chunk.chunks.length>0,900);assert.ok(fell<900,'the stack comes down without another hit');
   stepUntil(h,()=>h.state().chunk.chunks.length===0);return {fell:fell+42,mask:towerMask(h)};}finally{h.release();h.cleanup();}};
-test('Demolition Drills: a tower chewed down to two cells under its full stack creaks, then pancakes on its own',async()=>{
+test('Combat Drills: a tower chewed down to two cells under its full stack creaks, then pancakes on its own',async()=>{
  const r=await stressRun(),cols=4,rows=r.mask.length/cols;assert.ok(r.fell>200&&r.fell<800,`several seconds of creaking (${r.fell} frames)`);
  let k=0;while(k<rows&&r.mask.slice(k*cols,(k+1)*cols)==='####')k++;assert.ok(k>=8&&k<rows-1,`it pancaked a floor or two and stands ${k} floors (${r.mask})`);
  // Deterministic: the same chewing gives the same collapse.
@@ -312,14 +300,12 @@ test('tipCheck: a two-floor void under most of a tower tips it toward the void a
  const over=tall();assert.deepEqual(tipCheck(over,25),{row:-1,pivotX:over.x+over.w,dir:1});assert.equal(tipCheck(tall(),-25)?.dir,-1);
  // A landing tower's shove (push, in cells) tips one that was holding near its edge.
  assert.equal(balance(grid(block(),['.###','.###']),0,undefined,-1.5).tip?.dir,-1);assert.equal(balance(block(),0,undefined,-1.5).tip,null,'an intact one shrugs it off');
- // Height-based toppling is retired on chunked buildings.
- assert.equal(canTopple(tall()),false);assert.equal(canTopple(createBuildings([spec(4*CHUNK.colWidth,11*fh)])[0]),true);
 });
 
 const maskI=(h:any,i:number)=>h.state().chunk.buildings.find((x:any)=>x.i===i)?.mask as string;
 // Knock out three quarters of the tall tower's bottom two floors from one side and let it go over: the tips log, the turning chunk and
 // the masks after.
-const tipRun=async(side:'west'|'east')=>{const h=await drill('chunk');
+const tipRun=async(side:'west'|'east')=>{const h=await drill('combat');
  try{const {g}=tower(h),cols=side==='west'?[0,1,2]:[1,2,3],W=maskI(h,T-1),E=maskI(h,T+1);
   for(let r=0;r<2;r++)for(const c of cols)breakCell(h,r,c);stepUntil(h,()=>h.state().chunk.tips.length>0,30);
   const s=h.state(),dir=side==='west'?-1:1;assert.deepEqual(s.chunk.tips.map((t:any)=>({i:t.i,dir:t.dir,gen:t.gen})),[{i:T,dir,gen:0}],'it tips toward the missing side');
@@ -328,19 +314,19 @@ const tipRun=async(side:'west'|'east')=>{const h=await drill('chunk');
   let most=0;const frames=stepUntil(h,()=>{const k=h.state().chunk.chunks[0];if(k?.tip)most=Math.max(most,k.tip.tilt);return !h.state().chunk.chunks.length;});
   assert.ok(frames>30&&frames<200,`it turns over for a while (${frames} frames)`);assert.ok(most>1,`it went well over before it landed (${most} rad)`);
   return {W0:W,E0:E,W:maskI(h,T-1),E:maskI(h,T+1),me:maskI(h,T),latched:h.state().chunk.latched,action:h.state().action,frames};}finally{h.release();h.cleanup();}};
-test('Demolition Drills: knocking out most of the west side of a tower\'s base tips it west onto its neighbour, which loses cells',async()=>{
+test('Combat Drills: knocking out most of the west side of a tower\'s base tips it west onto its neighbour, which loses cells',async()=>{
  const r=await tipRun('west');
  assert.notEqual(r.W,r.W0,'the building to the west was crushed');assert.match(r.W,/\./);assert.equal(r.E,r.E0,'the east neighbour is untouched');
  assert.match(r.me,/^\.+$/,'nothing of it stands');assert.ok(r.latched.includes(T),'down: paid and counted');assert.match(r.action,/TOPPLED/);
  // Deterministic: the same blows, the same collapse.
  assert.deepEqual(await tipRun('west'),r);
 });
-test('Demolition Drills: most of the east side out tips it east',async()=>{
+test('Combat Drills: most of the east side out tips it east',async()=>{
  const r=await tipRun('east');assert.notEqual(r.E,r.E0,'the building to the east was crushed');assert.equal(r.W,r.W0,'the west neighbour is untouched');
 });
 
-test('Demolition Drills: punching a tall tower mid-height never knocks it over',async()=>{
- const h=await drill('chunk');
+test('Combat Drills: punching a tall tower mid-height never knocks it over',async()=>{
+ const h=await drill('combat');
  try{const t=h.test(),{b,ch}=tower(h),punch=()=>{t.hitCells(T,40,'melee',b.x+5,b.base-5.5*ch,1);h.step(6);};
   // A flurry of light punches at mid-height on the west face: a notch, no tip.
   for(let k=0;k<6;k++)punch();h.step(60);
@@ -352,8 +338,8 @@ test('Demolition Drills: punching a tall tower mid-height never knocks it over',
  }finally{h.release();h.cleanup();}
 });
 
-test('Demolition Drills: a tower tipped into an undermined tall tower tips that one too, as the next generation',async()=>{
- const h=await drill('chunk');
+test('Combat Drills: a tower tipped into an undermined tall tower tips that one too, as the next generation',async()=>{
+ const h=await drill('combat');
  try{const t=h.test(),S=()=>h.state(),brk=(i:number,r:number,c:number)=>{const s=S(),b=s.buildings[i],g=s.chunk.buildings.find((x:any)=>x.i===i)??s.chunk.buildings[0];
    const n=s.chunk.buildings.find((x:any)=>x.i===i);t.hitCells(i,1e4,'shot',b.x+(c+.5)*b.w/n.cols,b.base-(r+.5)*b.h/n.rows,1);};
   t.teleport(1300);h.step(30);
@@ -388,7 +374,7 @@ test('cutLine: a level beam cuts depth cells deep from the first cell it meets; 
 
 // Atomotitan at Stage 2 on the roof of the short building west of the tall tower (building 0), facing it: his jaws are level with the
 // tower's fifth floor (row 4). `charge`: hold L that long (frames), then fire; returns what happened to the tower and the next ones east.
-const beamRun=async(hold:number)=>{const h=await drill('chunk');
+const beamRun=async(hold:number)=>{const h=await drill('combat');
  try{const t=h.test(),S=()=>h.state();t.setKaiju('Atomotitan');t.grow(2);h.step(5);t.shield(999);t.dropFrom(580,400);h.step(90);
   assert.equal(S().face,1);assert.ok(Math.abs(S().y+S().height-S().buildings[0].y)<2,'standing on the roof');
   const hp0=S().buildingHP.slice(),masks0=[1,4].map(i=>maskI(h,i));
@@ -396,7 +382,7 @@ const beamRun=async(hold:number)=>{const h=await drill('chunk');
   const frames=stepUntil(h,()=>{const s=S();for(const c of s.chunk.chunks)if(c.parent===T&&!c.tip)vx=Math.max(vx,c.vx);if(s.action==='TOP BLOWN OFF')blown=true;if(s.jet==='on')on=true;return on&&!s.jet&&!s.chunk.chunks.length;},900);
   return {hurt:S().buildingHP[T]<hp0[T],masks0,me:maskI(h,T),m4:maskI(h,4),m2:maskI(h,2),tips:S().chunk.tips.map((x:any)=>({i:x.i,dir:x.dir,row:x.row})),vx,blown,frames};}finally{h.release();h.cleanup();}};
 const rowsOf=(m:string,cols:number)=>Array.from({length:m.length/cols},(_,r)=>m.slice(r*cols,(r+1)*cols));
-test('Demolition Drills: a full-charge Fission Beam held level cuts a tower\'s upper floors right across; the top slides off the stump, tips off its edge and lands off the footprint',async()=>{
+test('Combat Drills: a full-charge Fission Beam held level cuts a tower\'s upper floors right across; the top slides off the stump, tips off its edge and lands off the footprint',async()=>{
  const r=await beamRun(Math.round(B.beamChargeTime*60)+2),rows=rowsOf(r.me,4);
  assert.deepEqual(rows.slice(4),Array(rows.length-4).fill('....'),`cut through at the fifth floor, nothing above it stands (${r.me})`);
  assert.ok(rows.slice(0,3).every(x=>x==='####'),'the floors under the cut stand');assert.match(rows[3],/#/,'the stump stands at the cut');
@@ -406,13 +392,13 @@ test('Demolition Drills: a full-charge Fission Beam held level cuts a tower\'s u
  // Deterministic: the same beam, the same cut.
  assert.deepEqual(await beamRun(Math.round(B.beamChargeTime*60)+2),r);
 });
-test('Demolition Drills: a tap of the Fission Beam burns the cells it touches but cuts one cell deep at most, and the tower stays whole above it',async()=>{
+test('Combat Drills: a tap of the Fission Beam burns the cells it touches but cuts one cell deep at most, and the tower stays whole above it',async()=>{
  const r=await beamRun(2),rows=rowsOf(r.me,4);
  assert.ok(r.hurt,'the tower took damage');assert.deepEqual(r.tips,[]);
  assert.ok(rows.every(x=>/^.###$/.test(x)),`only the first column was cut (${r.me})`);assert.ok(rows.slice(5).every(x=>x==='####'),'whole above the cut');
  assert.equal(r.m4,r.masks0[1],'it never reached the next tower');
 });
-test('Demolition Drills: a full beam held level cuts through the tall tower and on through the next tall one',async()=>{
+test('Combat Drills: a full beam held level cuts through the tall tower and on through the next tall one',async()=>{
  const r=await beamRun(Math.round(B.beamChargeTime*60)+2),rows=rowsOf(r.m4,3);
  assert.ok(rows.some(x=>x==='...')&&rows[0]==='###',`building 4 was cut through a floor (${r.m4})`);assert.ok(r.tips.some(x=>x.i===4),'its top came off too');
 });
@@ -433,8 +419,8 @@ test('cellLooks: intact cells are clean with no edges; damage stages; torn edges
  // A falling chunk (not grounded) shows its torn bottom.
  assert.ok(cellLooks(m,cg,false).every(x=>x.broken===bottom||x.broken===(bottom|left)||x.broken===(bottom|right)||!x.broken));
 });
-test('Demolition Drills: a notched building draws without throwing, and every intact cell on screen is drawn',async()=>{
- const h=await drill('chunk');
+test('Combat Drills: a notched building draws without throwing, and every intact cell on screen is drawn',async()=>{
+ const h=await drill('combat');
  try{h.step(2);for(const g of h.state().chunk.buildings)assert.equal(g.drawn,g.rows*g.cols,'intact buildings draw all their cells');
   for(const [r,c] of [[5,0],[5,1],[6,0],[2,3]] as const)breakCell(h,r,c);
   const {b,ch,cw}=tower(h);h.test().hitCells(T,b.hp/(tower(h).g.rows*tower(h).g.cols)*.6,'shot',b.x+1.5*cw,b.base-6.5*ch,1);h.step(3);
@@ -446,7 +432,7 @@ test('Demolition Drills: a notched building draws without throwing, and every in
 });
 
 // ---- Card 7: the one-offs ----
-// Each old one-off on a chunked building, switched on for Demolition Drills through a test hook (patchDrill reloads the drill with
+// Each old one-off on a chunked building, switched on for Combat Drills through a test hook (patchDrill reloads the drill with
 // temporary block fields and/or a city's style).
 test('liftable on a chunked building judges what is left of it: its intact cells\' box against the lift limits',()=>{
  const cw=CHUNK.colWidth,small=()=>one(spec(2*cw,4*fh,{hp:200})),wide=()=>one(spec(4*cw,4*fh,{hp:200}));
@@ -459,39 +445,38 @@ test('liftable on a chunked building judges what is left of it: its intact cells
  assert.equal(liftable(grid(small(),['..','..','..','..']),3),false,'nothing left');
 });
 
-const card7=async(fields:Record<string,unknown>={},st:string|null=null)=>{const h=await drill('chunk');if(Object.keys(fields).length||st)assert.equal(h.test().patchDrill(fields,st),true);h.step(5);return h;};
+const card7=async(fields:Record<string,unknown>={},st:string|null=null)=>{const h=await drill('combat');if(Object.keys(fields).length||st)assert.equal(h.test().patchDrill(fields,st),true);h.step(5);return h;};
 const bOf=(h:any,i:number)=>h.state().chunk.buildings.find((x:any)=>x.i===i);
 const cellOf=(h:any,i:number,r:number,c:number)=>{const s=h.state(),b=s.buildings[i],g=bOf(h,i);return {x:b.x+(c+.5)*b.w/g.cols,y:b.base-(r+.5)*b.h/g.rows};};
 const breakAt=(h:any,i:number,r:number,c:number)=>{const p=cellOf(h,i,r,c);h.test().hitCells(i,1e4,'shot',p.x,p.y,1);};
 const settled=(h:any,max=600)=>stepUntil(h,()=>!h.state().chunk.chunks.length,max);
 const intact=(m:string)=>[...m].filter(x=>x==='#').length;
 
-test('Demolition Drills: shear is skipped: a heavy blow through a one-column tower\'s mid row breaks it and the top comes off on the cell model',async()=>{
+test('Combat Drills: a heavy blow through a one-column tower\'s mid row breaks it and the top comes off as a chunk (what the old floor shear became)',async()=>{
  // Building 6 narrowed to one column (a temporary block field: the drill's own buildings, one changed).
- const h=await card7({buildings:CHUNK_DRILL.buildings.map((b,i)=>i===6?{...b,w:56}:b)});
+ const h=await card7({buildings:DRILL_BLOCK.buildings.map((b,i)=>i===6?{...b,w:56}:b)});
  try{const t=h.test(),S=()=>h.state();t.teleport(1400);h.step(5);const n=bOf(h,6).rows;
-  assert.equal(bOf(h,6).cols,1);assert.equal(S().buildings[6].floors,0,'no floor stack');assert.equal(t.shear(6,.5),false,'tryShear never shears a chunked building');
+  assert.equal(bOf(h,6).cols,1);
   const p=cellOf(h,6,6,0);t.hitCells(6,80,'heavy',p.x,p.y,1);
   stepUntil(h,()=>S().chunk.chunks.length>0,30);const c=S().chunk.chunks[0];
   assert.equal(bOf(h,6).mask,'#'.repeat(6)+'.'.repeat(n-6),'the struck row broke and everything above it came off the grid');
   assert.deepEqual({cells:c.cells,parent:c.parent},{cells:n-7,parent:6});assert.ok(c.vx>0,'shoved along the blow');
-  settled(h);assert.notEqual(S().action,'SHEARED');assert.ok(!S().vehicles.some((v:any)=>v.kind==='building'),'no old shear chunk was thrown');
+  settled(h);
   const m=bOf(h,6).mask;assert.match(m,/^#+\.+$/,`it came down on its stump and stands (${m})`);assert.ok(intact(m)>6&&intact(m)<n);
  }finally{h.release();h.cleanup();}
 });
 
-test('Demolition Drills: no pancake: battering a building\'s base never wears a floor out; stress and crush do it',async()=>{
+test('Combat Drills: battering a building\'s base breaks cells, never shrinks its box; stress and crush do the rest',async()=>{
  const h=await card7();
  try{const t=h.test(),S=()=>h.state(),b=S().buildings[4],h0=b.h,acts=new Set<string>();t.teleport(1300);h.step(5);
   for(let k=0;k<12;k++){const p=cellOf(h,4,0,k%3);t.hitCells(4,25,'melee',p.x,p.y,1);h.step(6);acts.add(S().action);}
   settled(h,900);for(let k=0;k<120;k++){h.step(1);acts.add(S().action);}
-  assert.ok(!acts.has('FLOOR COLLAPSED')&&!acts.has('TOP FLOOR KNOCKED OFF'),[...acts].join(', '));
   assert.equal(S().buildings[4].h,h0,'its box keeps its height: floors come off as cells, not by shrinking the building');
   assert.match(bOf(h,4).mask,/\./,'cells broke');
  }finally{h.release();h.cleanup();}
 });
 
-test('Demolition Drills: a Tokyo setback collapse removes the setback\'s cells and support does the rest: the tier left hanging tips off',async()=>{
+test('Combat Drills: a Tokyo setback collapse removes the setback\'s cells and support does the rest: the tier left hanging tips off',async()=>{
  const h=await card7();
  try{const t=h.test(),S=()=>h.state(),b=S().buildings[T],ch=b.h/11;
   // The west three quarters of floors 5 and 6 (rows 4 and 5) give way, unpaid.
@@ -502,7 +487,7 @@ test('Demolition Drills: a Tokyo setback collapse removes the setback\'s cells a
  }finally{h.release();h.cleanup();}
 });
 
-test('Demolition Drills: a Paris gallery collapse takes the ground from under the columns it runs below: a building wholly over it drops in and stands; one mostly over it tips into the hole',async()=>{
+test('Combat Drills: a Paris gallery collapse takes the ground from under the columns it runs below: a building wholly over it drops in and stands; one mostly over it tips into the hole',async()=>{
  const h=await card7({galleries:[[560,900]]});
  try{const t=h.test(),S=()=>h.state(),base0=S().buildings[0].base,m0=bOf(h,0).mask;
   assert.equal(t.caveAt(600),true);assert.match(S().action,/GALLERY/);
@@ -522,13 +507,13 @@ const sinkRun=async(span:[number,number])=>{const h=await card7({sinkholes:[span
  try{const t=h.test(),S=()=>h.state(),base0=S().buildings[T].base;assert.equal(t.caveAt(span[0]+20),true);assert.match(S().action,/ACID-EATEN STREET/);
   const pit=bOf(h,T).pit;stepUntil(h,()=>S().chunk.chunks.length>0,30);const tips=S().chunk.tips.map((x:any)=>({i:x.i,row:x.row,dir:x.dir}));settled(h);
   return {pit,tips,mask:towerMask(h),base:S().buildings[T].base-base0,latched:S().chunk.latched,west:maskI(h,T-1)};}finally{h.release();h.cleanup();}};
-test('Demolition Drills: a sinkhole under every column drops the whole tower into it; it crushes floors landing and stands in the pit',async()=>{
+test('Combat Drills: a sinkhole under every column drops the whole tower into it; it crushes floors landing and stands in the pit',async()=>{
  const r=await sinkRun([676,886]),rows=rowsOf(r.mask,4);
  assert.equal(r.pit,'vvvv');assert.deepEqual(r.tips,[]);assert.ok(r.base>40,`its foot is down on the pit floor (+${r.base}px)`);
  let k=0;while(k<rows.length&&rows[k]==='####')k++;assert.ok(k>=7&&k<11,`lost a floor or two landing, stands ${k} floors (${r.mask})`);assert.match(r.mask.slice(k*4),/^\.*$/);
  assert.deepEqual(r.latched,[],'still a building: shorter, sunk, there to finish off');
 });
-test('Demolition Drills: a sinkhole under three of a tower\'s four columns tips it toward the hole',async()=>{
+test('Combat Drills: a sinkhole under three of a tower\'s four columns tips it toward the hole',async()=>{
  const r=await sinkRun([676,830]);
  assert.equal(r.pit,'vvv-');assert.deepEqual(r.tips,[{i:T,row:-1,dir:-1}]);assert.equal(r.base,0,'it never sank: it went over');assert.match(r.mask,/^\.+$/);
  assert.notEqual(r.west,undefined);
@@ -536,7 +521,7 @@ test('Demolition Drills: a sinkhole under three of a tower\'s four columns tips 
  assert.deepEqual(await sinkRun([676,830]),r);
 });
 
-test('Demolition Drills: the rail-yard deck goes and the tower on it drops into the yard and stands',async()=>{
+test('Combat Drills: the rail-yard deck goes and the tower on it drops into the yard and stands',async()=>{
  const h=await card7({yard:true,bridge:{x0:660,x1:900,spans:1}});
  try{const t=h.test(),S=()=>h.state(),base0=S().buildings[T].base;t.hitSpan(0,1e6);assert.match(S().action,/RAIL YARD/);
   assert.equal(bOf(h,T).pit,'vvvv');stepUntil(h,()=>S().chunk.chunks.length>0,30);assert.equal(S().chunk.chunks[0].cells,44,'all of it comes off its footing');
@@ -545,7 +530,7 @@ test('Demolition Drills: the rail-yard deck goes and the tower on it drops into 
  }finally{h.release();h.cleanup();}
 });
 
-test('Demolition Drills: soft ground sinks a chunked tower and leans it toward the slam; it tips that way instead of being destroyed outright',async()=>{
+test('Combat Drills: soft ground sinks a chunked tower and leans it toward the slam; it tips that way instead of being destroyed outright',async()=>{
  const h=await card7({sinking:true});
  try{const t=h.test(),S=()=>h.state(),b0=S().buildings[T],x=b0.x-40;
   t.sinkAt(x);let g=bOf(h,T);assert.equal(S().buildings[T].base-b0.base,TW.sinkStep,'it sank a step');assert.ok(Math.abs(g.tilt+LEAN.sinkStep)<1e-9,'and leans west, toward the slam');
@@ -555,7 +540,7 @@ test('Demolition Drills: soft ground sinks a chunked tower and leans it toward t
  }finally{h.release();h.cleanup();}
 });
 
-test('Demolition Drills: an authored lean offsets the centre of mass (it holds, leaning); sinking adds to it until it tips the way it leans',async()=>{
+test('Combat Drills: an authored lean offsets the centre of mass (it holds, leaning); sinking adds to it until it tips the way it leans',async()=>{
  const h=await card7({sinking:true});
  try{const t=h.test(),S=()=>h.state(),b=S().buildings[T];
   t.setLean(T,8);h.step(2);assert.ok(bOf(h,T).lean>0,'leans east');assert.deepEqual(S().chunk.tips,[]);
@@ -565,7 +550,7 @@ test('Demolition Drills: an authored lean offsets the centre of mass (it holds, 
  }finally{h.release();h.cleanup();}
 });
 
-test('Demolition Drills: Tokyo quake-proofing on chunked towers: a light blow is halved and the tower sways; thin supports hold longer',async()=>{
+test('Combat Drills: Tokyo quake-proofing on chunked towers: a light blow is halved and the tower sways; thin supports hold longer',async()=>{
  const blow=async(st:string|null)=>{const h=await card7({},st);
   try{const t=h.test(),S=()=>h.state(),p=cellOf(h,T,5,0);t.hitCells(T,8,'shot',p.x,p.y,1);h.step(1);const g=bOf(h,T),sway=g.sway;h.step(2);const drawn=bOf(h,T).drawn;h.step(60);
    return {loss:1-g.f[5*4],sway,later:bOf(h,T).sway,drawn,quake:S().buildings[T].quake};}finally{h.release();h.cleanup();}};
@@ -577,7 +562,7 @@ test('Demolition Drills: Tokyo quake-proofing on chunked towers: a light blow is
  const chewed=()=>grid(one(spec(4*CHUNK.colWidth,11*fh,{hp:620})),['.##.']);assert.ok(stressCells(chewed(),1,true).over<stressCells(chewed(),1,false).over);
 });
 
-test('Demolition Drills: Hong Kong\'s domino multipliers apply to a tipped tower\'s landing: the buildings further along take more',async()=>{
+test('Combat Drills: Hong Kong\'s domino multipliers apply to a tipped tower\'s landing: the buildings further along take more',async()=>{
  const run=async(st:string|null)=>{const h=await card7({},st);
   try{const S=()=>h.state(),hp0=S().buildingHP.slice();for(let r=0;r<2;r++)for(const c of [1,2,3])breakCell(h,r,c);
    stepUntil(h,()=>S().chunk.tips.length>0,30);settled(h,400);h.step(5);return {lost:[2,3,4].map(i=>hp0[i]-S().buildingHP[i]),tips:S().chunk.tips.map((x:any)=>({i:x.i,dir:x.dir}))};}finally{h.release();h.cleanup();}};
@@ -587,7 +572,7 @@ test('Demolition Drills: Hong Kong\'s domino multipliers apply to a tipped tower
  assert.ok(hk.lost[2]>plain.lost[2]*1.3,`the third takes more (${hk.lost[2]} vs ${plain.lost[2]}): dominoFalloff over toppleFalloff`);assert.ok(hk.lost[1]>=plain.lost[1]);
 });
 
-test('Demolition Drills: a burning chunked building eats in from the roof, one top-half cell a tick; fire leaves it once it no longer stands',async()=>{
+test('Combat Drills: a burning chunked building eats in from the roof, one top-half cell a tick; fire leaves it once it no longer stands',async()=>{
  const h=await card7();
  try{const t=h.test(),S=()=>h.state();assert.equal(t.torch(T),true);h.step(60*25);
   const g=bOf(h,T),half=Math.floor(g.rows/2)*g.cols;assert.ok(S().blazing.includes(T),'still burning');
@@ -596,7 +581,7 @@ test('Demolition Drills: a burning chunked building eats in from the roof, one t
  }finally{h.release();h.cleanup();}
 });
 
-test('Demolition Drills: Stage 3 lifts a notched chunked building as one chunk of its intact cells, its mass from its cells; a too-wide one stays put',async()=>{
+test('Combat Drills: Stage 3 lifts a notched chunked building as one chunk of its intact cells, its mass from its cells; a too-wide one stays put',async()=>{
  const h=await card7();
  try{const t=h.test(),S=()=>h.state();t.setKaiju('Kaiban');t.grow(3);h.step(5);const b=S().buildings[0],g=bOf(h,0),cw=b.w/g.cols,ch=b.h/g.rows;
   t.teleport(b.x-S().width*.5-30);h.step(5);for(const c of [0,1])breakAt(h,0,3,c);h.step(20);const score0=S().score;
@@ -604,7 +589,7 @@ test('Demolition Drills: Stage 3 lifts a notched chunked building as one chunk o
   assert.equal(s.held,'building');assert.deepEqual({cells:s.chunk.carried.cells,parent:s.chunk.carried.parent,w:s.chunk.carried.w,h:s.chunk.carried.h},{cells:6,parent:0,w:b.w,h:3*ch},'what is left of it, not its old box');
   const [lo,hi]=FEEL.liftMassRange;assert.ok(Math.abs(s.chunk.carried.mass-Math.max(1,Math.min(hi,6*cw*ch/FEEL.liftMassArea)))<1e-9,'mass from its cells');assert.ok(lo>0);
   assert.equal(bOf(h,0).lifted,true);assert.match(bOf(h,0).mask,/^\.+$/);assert.ok(s.chunk.latched.includes(0),'down: counted');
-  const v=CHUNK_DRILL.buildings[0].value;assert.equal(s.score-score0,Math.round(v*10)-Math.round(v*10*2/8),'the six cells lifted pay their share, so the building pays its whole value once');
+  const v=DRILL_BLOCK.buildings[0].value;assert.equal(s.score-score0,Math.round(v*10)-Math.round(v*10*2/8),'the six cells lifted pay their share, so the building pays its whole value once');
   // Building 4 is wider than the Stage 3 lift limit: no grab.
   h.down('KeyJ');h.step(2);h.up('KeyJ');h.step(40);t.teleport(S().buildings[4].x-S().width*.5-30);h.step(10);h.down('KeyH');h.step(2);h.up('KeyH');h.step(3);
   assert.notEqual(S().held,'building');assert.equal(bOf(h,4).lifted,false);
@@ -617,7 +602,7 @@ const grabRun=async(stage:number,rows:number[])=>{const h=await card7();
   for(const r of rows)for(const c of [0,1])breakAt(h,0,r,c);
   const k=stepUntil(h,()=>S().chunk.chunks.some((c:any)=>c.y+c.cells/2*ch>S().y+4),60);const c=S().chunk.chunks[0];
   h.down('KeyH');h.step(1);h.up('KeyH');h.step(2);return {k,cells:c?.cells,held:S().held,carried:S().chunk.carried,grabbed:S().chunk.grabbed,action:S().action,mask:bOf(h,0).mask};}finally{h.release();h.cleanup();}};
-test('Demolition Drills: a small falling chunk can be grabbed at any stage; a severed top only at Stage 3, under the lift limits',async()=>{
+test('Combat Drills: a small falling chunk can be grabbed at any stage; a severed top only at Stage 3, under the lift limits',async()=>{
  const small=await grabRun(1,[0,1,2]);assert.equal(small.cells,2);assert.ok(small.cells<=CHUNK.smallChunk);
  assert.equal(small.held,'building');assert.deepEqual({cells:small.carried.cells,parent:small.carried.parent},{cells:2,parent:0});assert.equal(small.grabbed,1);assert.match(small.mask,/^\.+$/);
  const big=await grabRun(1,[0]);assert.equal(big.cells,6);assert.equal(big.held,null);assert.equal(big.action,'TOO HEAVY');assert.equal(big.grabbed,0);
@@ -683,24 +668,24 @@ test('landmark scoring: taking every real cell pays the old single payout and th
  assert.equal(pts,b.value*10);assert.equal(g.paid,g.cells);assert.ok(Math.abs(destruction([b])-1)<1e-9);assert.ok(down(b));
 });
 
-// Every campaign city's levels, loaded as chunked copies of themselves (kaijuTest.chunkAll: test only; no level's data changes).
+// Every campaign city's levels (card 8 loaded chunked copies through a test hook; since card 9h every level is chunked).
 const CITY_IDS=['sfo','nyc','mex','par','syd','hkg','tyo'];
-test('chunked copies of every level (card 8): every landmark is gridded and stands untouched, exactly its authored silhouette; the bridge towers keep the old model (the Eiffel finale tower is gridded since 9d)',async()=>{
- const {bootCampaign}=await import('./helpers/game-harness.ts');const h=await bootCampaign(.75,{city:'nyc',kaiju:'Kaiban'});const T=h.test();T.chunkAll(true);let seen=0;const old=new Set<string>();
+test('every level (card 8): every landmark is gridded and stands untouched, exactly its authored silhouette; the bridge towers have no grid (the Eiffel finale tower is gridded since 9d)',async()=>{
+ const {bootCampaign}=await import('./helpers/game-harness.ts');const h=await bootCampaign(.75,{city:'nyc',kaiju:'Kaiban'});const T=h.test();let seen=0;const old=new Set<string>();
  try{for(const id of CITY_IDS)for(let bi=0;bi<10;bi++){if(!T.gotoCity(id,bi))continue;const L0=T.landmarks();for(const o of T.oldParts())old.add(o.landmark?o.label:o.deco);
    if(!L0.length)continue;T.shield(999);h.step(60);const L=T.landmarks();
    for(const a of L0){seen++;const b=L.find((x:{i:number})=>x.i===a.i);assert.ok(b,`${id} ${bi} ${a.label}`);
     assert.deepEqual(a.parts,a.authored,`${id} ${bi} ${a.label}: untouched, its hitbox is the authored parts`);
     assert.equal(b.left,a.cells,`${id} ${bi} ${a.label}: nothing falls off an untouched landmark`);assert.equal(b.air,0);if(!a.tilt)assert.equal(b.lean,0,`${id} ${bi} ${a.label}: drawn upright`);
     assert.ok(a.cells>0&&a.cells<=a.rows*a.cols);}}}
- finally{T.chunkAll(false);h.cleanup();}
+ finally{h.cleanup();}
  assert.ok(seen>=40,`landmarks checked: ${seen}`);
  assert.ok(!old.has('TOUR EIFFEL'),'9d: the Eiffel finale tower is gridded (pinned, its breaks trim the grid)');
- assert.ok(old.has('btower')&&old.has('updeck'),'bridge towers and the upper deck stay on the old model');
+ assert.ok(old.has('btower')&&old.has('updeck'),'bridge towers and the upper deck have no grid');
 });
 
-test('a chunked copy of NYC: a level beam through the Chrysler\'s middle blows its stepped top off; the stump keeps the lower tiers\' outline',async()=>{
- const {bootCampaign}=await import('./helpers/game-harness.ts');const h=await bootCampaign(.75,{city:'nyc',kaiju:'Kaiban'});const T=h.test();T.chunkAll(true);
+test('NYC: a level beam through the Chrysler\'s middle blows its stepped top off; the stump keeps the lower tiers\' outline',async()=>{
+ const {bootCampaign}=await import('./helpers/game-harness.ts');const h=await bootCampaign(.75,{city:'nyc',kaiju:'Kaiban'});const T=h.test();
  try{T.gotoCity('nyc',4);const L=T.landmarks().find((x:{label:string})=>x.label==='CHRYSLER');assert.ok(L);T.teleport(L.x-600);T.shield(999);h.step(20);
   const y=L.base-.55*L.h,cutH=.55*L.h,line={ox:L.x-40,oy:y,dx:1,dy:0,d0:0,r:6,depth:99,shove:260};
   T.hitCells(L.i,1e6,'beam',L.x+L.w/2,y,1,false,{radius:6,line});
@@ -715,7 +700,7 @@ test('a chunked copy of NYC: a level beam through the Chrysler\'s middle blows i
   // The hinge row takes crush damage as the top turns over it (card 4); everything under it stands as it was.
   const end=T.landmarks().find((x:{i:number})=>x.i===L.i),hinge=tips[0].row;assert.ok(hinge>=0&&hinge<cutRow);
   assert.deepEqual(sameShape(end.parts,stump,0,hinge*ch,L.w),[],'the stump under the hinge row stands unchanged');assert.ok(end.left>0&&!end.down,'a standing landmark, worth finishing off');}
- finally{T.chunkAll(false);h.cleanup();}
+ finally{h.cleanup();}
 });
 
 // ---- Card 9b: a setback cut along a landmark's authored geometry (the Empire State finale) ----

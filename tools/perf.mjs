@@ -1,5 +1,5 @@
-// Browser benchmark: node tools/perf.mjs [--scale 2] [--throttle 4] [--map chunk] [--cut 6]   (run `npm run build` first)
-// --map chunk plays Demolition Drills (chunked buildings, docs/CHUNKED_BUILDINGS.md); --cut n first breaks a seeded scatter of cells out of
+// Browser benchmark: node tools/perf.mjs [--scale 2] [--throttle 4] [--cut 6]   (run `npm run build` first)
+// Every level is chunked now (card 9h), so Combat Drills plays chunked buildings; --cut n first breaks a seeded scatter of cells out of
 // the first n chunked buildings (notches, a cut row, a chewed base) so their cells, torn edges and rubble are drawn every frame.
 // Serves dist/ (or PERF_DIR), plays a drill in headless Chromium and reports what was fetched and how frames behaved around street dives.
 // Headless Chromium rasterises in software, so compare runs against each other; these are not real-device frame rates.

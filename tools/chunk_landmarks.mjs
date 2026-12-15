@@ -1,4 +1,4 @@
-// Screenshots of chunked landmarks (docs/CHUNKED_BUILDINGS.md card 8): each landmark on a chunked copy of its own level (kaijuTest.chunkAll),
+// Screenshots of chunked landmarks (docs/CHUNKED_BUILDINGS.md card 8): each landmark on its own level,
 // cut, and filmed coming apart. Build first (`npm run build`, or set DIST to another build), then
 //   node tools/chunk_landmarks.mjs docs/screenshots/chunk-8 [name,name,...]
 // The frame loop is driven by hand (requestAnimationFrame is captured), so every run is the same. Each case writes <out>-<name>.png: the
@@ -27,7 +27,7 @@ const browser=await chromium.launch(),tmp=`${out}-frames`;await mkdir(tmp,{recur
 const step=(page,n)=>page.evaluate(n=>window.__step(n),n);
 const log={},sheets=[];
 for(const K of CASES){const page=await browser.newPage({viewport:{width:1280,height:900},deviceScaleFactor:1});const errs=[];page.on('pageerror',e=>errs.push(e.message));
- await page.addInitScript(([city])=>{window.__kaijuTest=true;window.__kaijuChunkAll=true;let cb=null,now=0;window.requestAnimationFrame=f=>{cb=f;return 1;};
+ await page.addInitScript(([city])=>{window.__kaijuTest=true;let cb=null,now=0;window.requestAnimationFrame=f=>{cb=f;return 1;};
   window.__step=n=>{for(let i=0;i<n;i++){now+=1000/60;const f=cb;cb=null;if(f)f(now);}};
   let s=12345;Math.random=()=>{s=(s*1103515245+12345)&0x7fffffff;return s/0x80000000;};
   const K=['Mogurodon','Tlézcatl','Belial','Kaiban','Myrmex','Sargathoth','Atomotitan'];
@@ -35,7 +35,7 @@ for(const K of CASES){const page=await browser.newPage({viewport:{width:1280,hei
   localStorage.setItem('kaiju-arcade:campaign:v3',JSON.stringify({version:3,id:'shots',initials:'TST',kaiju:'Kaiban',city,banked:0}));},[CAMPAIGN.indexOf(K.city)]);
  await page.goto(`http://127.0.0.1:${server.address().port}/`);await page.waitForLoadState('networkidle');await step(page,2);
  await page.click('#continue');await page.click('#begin-city');await step(page,4);
- const L=await page.evaluate(([id,bi,label])=>{const T=window.kaijuTest;T.chunkAll(true);T.gotoCity(id,bi);const l=T.landmarks().find(x=>x.label===label);if(!l)return null;
+ const L=await page.evaluate(([id,bi,label])=>{const T=window.kaijuTest;T.gotoCity(id,bi);const l=T.landmarks().find(x=>x.label===label);if(!l)return null;
   T.teleport(l.x-200);T.shield(999);window.__step(90);T.teleport(l.x-200);window.__step(30);return T.landmarks().find(x=>x.i===l.i);},[K.city,K.bi,K.label]);
  if(!L){console.log(K.name,'not found');await page.close();continue;}
  // The game canvas on the page (teleport puts the camera 0.34 of the view left of the kaiju: the landmark stands in its middle).

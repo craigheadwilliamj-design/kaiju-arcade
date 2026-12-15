@@ -1,8 +1,8 @@
-// Screenshots of how chunked buildings look (docs/CHUNKED_BUILDINGS.md card 6) on Demolition Drills. Build first (`npm run build`, or set
+// Screenshots of how chunked buildings look (docs/CHUNKED_BUILDINGS.md card 6) on Combat Drills. Build first (`npm run build`, or set
 // DIST to another build), then `node tools/chunk_look.mjs docs/screenshots/chunk-6`. The frame loop is driven by hand (requestAnimationFrame
 // is captured) so every run is the same. Each shot is cropped round the tall tower next to the start (building 1):
-//   <out>-intact.png   the untouched tower on Demolition Drills beside the same frame on Combat Drills (the old model), plus the pixel diff
-//                      of the tower's box, printed (it should be 0).
+//   <out>-intact.png   the untouched tower, twice (card 6 put it beside the old model's; card 9h deleted the old model, so both
+//                      halves are chunked now and the printed pixel diff is 0 by construction).
 //   <out>-notch.png    a notch punched in at mid-height, with cells around it cracked and broken (damage stages) and torn edges.
 //   <out>-stump.png    a full-charge Fission Beam has taken the top off (card 5): the stump's cut top shows its slab edge and rebar.
 //   <out>-lean.png     the west column of the bottom two floors knocked out: the tower holds over the rest and leans west.
@@ -41,20 +41,20 @@ const mask=page=>page.evaluate(i=>window.kaijuDebug.chunk.buildings.find(x=>x.i=
 const BOX=JSON.parse(process.env.BOX??'[400,150,700,700]'),WIDE=JSON.parse(process.env.WIDE??'[240,100,900,700]');
 const shots=[];const shoot=async(page,name,box=BOX)=>{const p=`${tmp}/${name}.png`;await page.screenshot({path:p});shots.push({name,p,box});};
 const log={};
-// 1. Intact: Demolition Drills and Combat Drills, same frame.
-{const a=await boot('chunk'),k=await boot('combat');await shoot(a.page,'intact-chunk');await shoot(k.page,'intact-combat');log.intact={errs:[...a.errs,...k.errs]};await a.page.close();await k.page.close();}
+// 1. Intact: the same frame twice (card 6 compared it with the old model's).
+{const a=await boot('combat'),k=await boot('combat');await shoot(a.page,'intact-chunk');await shoot(k.page,'intact-combat');log.intact={errs:[...a.errs,...k.errs]};await a.page.close();await k.page.close();}
 // 2. Notch: a bite out at mid-height and the cells round it at every damage stage.
-{const {page,b,errs}=await boot('chunk');
+{const {page,b,errs}=await boot('combat');
  await hitAt(page,b,[[5,0,1e4],[5,1,1e4],[6,0,1e4],[4,0,.75],[6,1,.75],[5,2,.5],[7,0,.5],[4,1,.3],[3,0,.2]]);await step(page,30);
  await shoot(page,'notch');log.notch={mask:await mask(page),errs};await page.close();}
 // 3. Stump: the Fission Beam takes the top off (as in card 5's strip).
-{const {page,errs}=await boot('chunk','Atomotitan');await page.keyboard.down('l');await step(page,86);await page.keyboard.up('l');await settle(page);await step(page,60);
+{const {page,errs}=await boot('combat','Atomotitan');await page.keyboard.down('l');await step(page,86);await page.keyboard.up('l');await settle(page);await step(page,60);
  await shoot(page,'stump',WIDE);log.stump={mask:await mask(page),errs};await page.close();}
 // 4. Lean: the west column of the bottom two floors out.
-{const {page,b,errs}=await boot('chunk');await hitAt(page,b,[[0,0,1e4],[1,0,1e4]]);await settle(page);
+{const {page,b,errs}=await boot('combat');await hitAt(page,b,[[0,0,1e4],[1,0,1e4]]);await settle(page);
  await shoot(page,'lean');log.lean={mask:await mask(page),lean:await page.evaluate(i=>window.kaijuDebug.chunk.buildings.find(x=>x.i===i).lean,T),errs};await page.close();}
 // 5. Drop: the bottom two floors out; film the fall, then the building standing on its crush line.
-{const {page,b,errs}=await boot('chunk');const cells=[];for(const r of JSON.parse(process.env.DROPROWS??"[3]"))for(let c=0;c<b.cols;c++)cells.push([r,c,1e4]);await hitAt(page,b,cells);
+{const {page,b,errs}=await boot('combat');const cells=[];for(const r of JSON.parse(process.env.DROPROWS??"[3]"))for(let c=0;c<b.cols;c++)cells.push([r,c,1e4]);await hitAt(page,b,cells);
  const strip=[];for(let f=0;f<90;f+=6){const p=`${tmp}/fall-${String(f).padStart(3,'0')}.png`;await page.screenshot({path:p});strip.push(p);await step(page,6);}
  await settle(page);await shoot(page,'drop');log.drop={mask:await mask(page),errs};log.strip=strip;await page.close();}
 const py=`import sys,json
@@ -66,7 +66,7 @@ a,k=crop(S['intact-chunk']),crop(S['intact-combat'])
 tb=tuple(spec['tower']);ta,tk=Image.open(S['intact-chunk']['p']).convert('RGB').crop(tb),Image.open(S['intact-combat']['p']).convert('RGB').crop(tb)
 d=ImageChops.difference(ta,tk);px=sum(1 for v in d.getdata() if max(v)>0);print('intact tower pixel diff:',px,'of',ta.size[0]*ta.size[1])
 pair=Image.new('RGB',(a.size[0]*2+8,a.size[1]),'black');pair.paste(a,(0,0));pair.paste(k,(a.size[0]+8,0));dr=ImageDraw.Draw(pair)
-dr.text((6,4),'Demolition Drills (chunked)',fill='white');dr.text((a.size[0]+14,4),'Combat Drills (old model)',fill='white');pair.save(out+'-intact.png')
+dr.text((6,4),'Combat Drills (chunked)',fill='white');dr.text((a.size[0]+14,4),'Combat Drills (again)',fill='white');pair.save(out+'-intact.png')
 for n in ('notch','stump','lean','drop'):crop(S[n]).save(out+'-'+n+'.png')
 ims=[Image.open(f).convert('RGB').crop(tuple(spec['box'])) for f in spec['strip']];tw,th=ims[0].size;per=8;rows=(len(ims)+per-1)//per
 sheet=Image.new('RGB',(tw*min(per,len(ims)),th*rows),'black');d=ImageDraw.Draw(sheet)

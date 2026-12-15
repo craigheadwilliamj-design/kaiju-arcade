@@ -105,7 +105,7 @@ test('opt-in: no other level sets banners, domeSeep, angel, stone, catrinas or l
 
 test('config: the Act 2 blocks are sane',()=>{
  assert.ok(PICADO.burn>0&&PICADO.spacing>0&&PICADO.points>0&&PICADO.reach>0);assert.ok(PICADO.burn<6,'a string burns in a few seconds, not a minute');
- assert.ok(ANGEL.length>F.toppleMinHeight,'tall enough to topple');assert.ok(ANGEL.w<ANGEL.length/3);assert.ok(ANGEL.length<C.width*1.5,'a fall that fits the screen');
+ assert.ok(ANGEL.length>200*C.cityScale,'tall enough to topple');assert.ok(ANGEL.w<ANGEL.length/3);assert.ok(ANGEL.length<C.width*1.5,'a fall that fits the screen');
  assert.ok(STONE.minStage===3&&STONE.mass>=5&&STONE.throwSpeed>STONE.throwLift&&STONE.rerollMin>STONE.grabSpeed&&STONE.glide>0&&STONE.plows>0&&STONE.near>0);
  assert.ok(MEX2.dome.drop>0&&MEX2.dome.tilt>0&&MEX2.dome.sunk>MEX2.dome.drop,'the dome starts sunk and drops a smaller step');
  assert.ok(MEX2.campo.lift>0&&MEX2.campo.wake>MEX2.campo.w/2&&MEX2.campo.pads.length>=2);assert.ok(MEX2.lake.depth>0&&MEX2.lake.x1>MEX2.lake.x0);

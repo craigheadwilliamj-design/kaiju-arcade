@@ -1,7 +1,7 @@
 import {test} from 'node:test';import assert from 'node:assert/strict';
 import {bootGame,bootCampaign} from './helpers/game-harness.ts';
 import {setTerrain,groundAt,groundUnder,profileFrom,slopeAt} from '../src/terrain.ts';
-import {createBuildings,wearFloor,floorAt,floorHeightOf} from '../src/rules.ts';
+import {createBuildings} from '../src/rules.ts';
 import {LEVELS,DRILL_BLOCK,cityIndexOf} from '../src/levels.ts';
 import {CONFIG as C,FLOORS} from '../src/config.ts';
 
@@ -32,35 +32,7 @@ test('Midtown has a sunken start plaza and a raised terrace; buildings stay on f
  setTerrain(null);
 });
 
-test('floors: tall buildings are stacks, a worn floor pancakes the ones above or is knocked off the top',()=>{
- const [b,small]=createBuildings([{x:0,w:100,h:FLOORS.floorHeight*6,hp:600,value:1,kind:'medium',label:'',color:'#000'},{x:0,w:30,h:40,hp:20,value:1,kind:'tiny',label:'',color:'#000'}]);
- assert.equal(b.floors.length,6);assert.equal(small.floors.length,0,'tiny structures are not stacked');
- assert.equal(b.floorMax,600/6*FLOORS.integrity);assert.equal(floorAt(b,10),0);assert.equal(floorAt(b,b.h-1),5);
- b.holes.push({x:20,y:FLOORS.floorHeight*3.5,r:8,seed:1},{x:20,y:10,r:8,seed:2});
- assert.equal(wearFloor(b,b.floorMax-1,10),null,'holds until its integrity is gone');
- const h0=b.h;assert.equal(wearFloor(b,1,10),'pancake');assert.equal(b.floors.length,5);assert.equal(b.h,h0-FLOORS.floorHeight);
- assert.deepEqual(b.holes.map(o=>o.y),[FLOORS.floorHeight*2.5],'holes in the lost floor go, those above drop a storey');
- assert.equal(wearFloor(b,1e9,b.h-1),'top');assert.equal(b.floors.length,4);
- b.floors=[5];assert.equal(wearFloor(b,1e9,1),null,'the last floor never fails on its own: HP decides');
-});
-
-test('real loop: undercutting a tower pancakes floors on the way down, and it still topples',async()=>{
- const h=await bootGame(.75);
- try{
-  h.click('#drills');h.click('#start');
-  const i=1,heavy=()=>{h.down('KeyK');h.step(20);h.up('KeyK');};
-  assert.ok(DRILL_BLOCK.buildings[i].h>=280);const f0=h.state().buildings[i].floors,h0=h.state().buildings[i].h;
-  for(let n=0;n<200&&h.state().x+h.state().width<h.state().buildings[i].x-2;n++){h.down('KeyD');h.step(1);}h.up('KeyD');
-  for(let n=0;n<30&&h.state().buildings[0].hp>0;n++){h.step(40);heavy();}
-  for(let n=0;n<120&&h.state().x+h.state().width<h.state().buildings[i].x-2;n++){h.down('KeyD');h.step(1);}h.up('KeyD');
-  let pancaked=false;
-  for(let n=0;n<60&&h.state().buildings[i].hp>0;n++){h.step(40);heavy();const b=h.state().buildings[i];if(b.hp>0&&b.floors<f0){pancaked=true;assert.ok(b.h<h0,'shorter after a floor gave out');}}
-  assert.ok(pancaked,'a floor gave out before the tower fell');
-  let s=h.state();for(let n=0;n<200&&s.buildings[i].topple!==2;n++){h.step();s=h.state();}
-  assert.equal(s.buildings[i].topple,2,'still tall enough to topple');
- }finally{h.release();h.cleanup();}
-});
-
+// (Pancaking, a worn floor dropping the ones above, went with the old model in card 9h: chunked.test.ts covers stress, drops and crush.)
 test('real loop: Midtown spawns in the sunken plaza and walks up out of it',async()=>{
  const h=await bootCampaign(.75,{kaiju:'Mogurodon'});
  try{

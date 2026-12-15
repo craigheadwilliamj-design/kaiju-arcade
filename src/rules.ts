@@ -4,21 +4,17 @@ import {topAt,resetParts,type Part} from './hitbox.ts';
 import type {BuildingSpec} from './levels.ts';
 // Hole positions are relative to the building: x from its left edge, y as height above the street.
 export type Hole={x:number,y:number,r:number,seed:number};
-// topple: 0 standing/squash, 1 falling (rigid rotation about the base corner on the tiltDir side), 2 lying as rubble.
-export type Building=BuildingSpec & {res?:number,damped?:boolean,hpNow:number,collapse:number,rewarded:boolean,jolt:number,joltDir:number,holes:Hole[],topple:0|1|2,tilt:number,tiltV:number,tiltDir:number,toppleUlt:boolean,toppleGen:number,lifted:boolean,creak:number,base:number,floors:number[],floorMax:number,sink:number,sway:number,grid?:Grid};
+export type Building=BuildingSpec & {res?:number,damped?:boolean,hpNow:number,collapse:number,rewarded:boolean,jolt:number,joltDir:number,holes:Hole[],tiltDir:number,toppleGen:number,lifted:boolean,creak:number,base:number,sink:number,sway:number,grid?:Grid};
 // sink: px the building has sunk into soft ground (base already includes it); sway: seconds left of a quake-proof sway.
 // res, damped: a quake-proof tower's resonance meter 0..1 and whether its dampers have failed (Tokyo card 3, src/config.ts RESONANCE).
-// floors: integrity left per floor, bottom first (empty for tiny structures and utility yards); floorMax is a fresh floor's integrity.
 // base: street height under the building (its foot; the roof is at base - h).
-// creak: seconds left of a destroyed tower shuddering before it falls (it stays solid until then).
-// opts.chunked (a level's BlockDef `chunked`): every building that can carry a cell grid gets one (see Grid below) and keeps `floors` empty,
-// so the old shear and pancake code skips it.
-// opts.skip: a spec that keeps the old model even on a chunked level (the Tour Eiffel finale tower, whose breaks rewrite its parts).
-export function createBuildings(specs:BuildingSpec[],opts:{chunked?:boolean,skip?:(b:BuildingSpec)=>boolean}={}):Building[]{return specs.map(b=>{const g=opts.chunked&&!opts.skip?.(b)?makeGrid(b):null;
- const o:Building={...b,hpNow:b.hp,collapse:0,rewarded:false,jolt:0,joltDir:1,holes:[],topple:0,tilt:0,tiltV:0,tiltDir:1,toppleUlt:false,toppleGen:0,lifted:false,creak:0,base:groundUnder(b.x,b.w),sink:0,sway:0,...(g?{floors:[] as number[],floorMax:0}:floorStack(b))};
+// creak: seconds left of a chunked building shuddering under a load it can't hold (stress, a tip starting).
+// tiltDir, toppleGen: the side its last tip went (+1 east) and that tip's chain generation (card 4).
+// Every building that can carry a cell grid gets one (see Grid below; docs/CHUNKED_BUILDINGS.md). The rest (tiny structures, props,
+// utility yards and authored non-landmark shapes) keep a plain HP pool and come down where they stand when it runs out.
+export function createBuildings(specs:BuildingSpec[]):Building[]{return specs.map(b=>{const g=makeGrid(b);
+ const o:Building={...b,hpNow:b.hp,collapse:0,rewarded:false,jolt:0,joltDir:1,holes:[],tiltDir:1,toppleGen:0,lifted:false,creak:0,base:groundUnder(b.x,b.w),sink:0,sway:0};
  if(g){o.grid=g;o.parts=partsFromCells(o);if(g.land)g.land.lean0=balance(o,0,()=>true).lean;}return o;});}
-function floorStack(b:BuildingSpec){const n=Math.round(b.h/FLOORS.floorHeight);if(b.kind==='tiny'||b.role||n<FLOORS.minFloors)return {floors:[] as number[],floorMax:0};
- const max=b.hp/n*FLOORS.integrity;return {floors:Array(n).fill(max),floorMax:max};}
 // Small enough for the kaiju to pick up whole (newsstands, stronghold barricades); Stage 3 can lift small buildings too.
 export function liftable(b:Building,stage=1){if(b.grid)return liftableCells(b,stage);if(b.hpNow<=0||b.lifted||b.role==='hydrant')return false;if(b.h<=FEEL.liftHeight)return true;
  // Trees come up by the roots at every stage, however tall: they are uprooted and carried like a lamppost.
@@ -26,20 +22,16 @@ export function liftable(b:Building,stage=1){if(b.grid)return liftableCells(b,st
  return stage>=3&&!b.landmark&&b.h<=FEEL.liftHeightStage3&&b.w<=FEEL.liftWidthStage3;}
 // Chunked (card 7): what's left of the building is judged, not its original box. Its intact cells' bounding box (from the street up to
 // its highest intact cell, across the columns that hold any) must be under the same limits: liftHeight at any stage, the Stage 3 limits
-// at Stage 3. A notched building can be lifted while what's left is under them; one that has lost floors can come up earlier.
-function liftableCells(b:Building,stage:number){if(!standing(b))return false;const q=intactBox(b)!;
+// at Stage 3 (landmarks never, as on the pool). A notched building can be lifted while what's left is under them; one that has lost floors can come up earlier.
+function liftableCells(b:Building,stage:number){if(!standing(b)||b.landmark)return false;const q=intactBox(b)!;
  return q.h<=FEEL.liftHeight||stage>=3&&q.h<=FEEL.liftHeightStage3&&q.w<=FEEL.liftWidthStage3;}
 // The intact cells' box on a chunked building: columns c0..c1 and rows 0..r1 (the street up to the highest intact cell), in px (x from the
 // building's left), plus the cells it holds. Null when nothing is left.
 export function intactBox(b:{w:number,h:number,grid?:Grid}):{c0:number,c1:number,r1:number,x:number,w:number,h:number,cells:number}|null{const g=b.grid;if(!g)return null;
  let c0=Infinity,c1=-1,r1=-1,cells=0;for(let r=0;r<g.rows;r++)for(let c=0;c<g.cols;c++)if(g.hp[r*g.cols+c]>0){cells++;c0=Math.min(c0,c);c1=Math.max(c1,c);r1=Math.max(r1,r);}
  return cells?{c0,c1,r1,x:c0*g.cw,w:(c1-c0+1)*g.cw,h:(r1+1)*g.ch,cells}:null;}
-// Old model only: a chunked building never topples on HP; it tips when it loses support on one side (balance, card 4).
-export function canTopple(b:Building){return !b.grid&&b.kind!=='tiny'&&b.h>=FEEL.toppleMinHeight;}
-// Ground span [from,to] a fallen building covers: its pivot edge out to its full height in the fall direction.
 // Damage to the index-th building (0 = nearest the pivot) under a faller of this height and chain generation.
 export function crushDamage(height:number,index:number,generation:number,multiplier=1){return height*FEEL.toppleDamage*FEEL.toppleFalloff**index*FEEL.toppleChain**generation*multiplier;}
-export function toppleSpan(b:Building):[number,number]{const pivot=b.tiltDir>0?b.x+b.w:b.x,end=pivot+b.tiltDir*b.h;return [Math.min(pivot,end),Math.max(pivot,end)];}
 export function damageBuilding(b:Building,amount:number,source='player'):{damage:number,points:number,destroyed:boolean}{
  if((source!=='player'&&source!=='impact')||b.hpNow<=0||amount<=0)return {damage:0,points:0,destroyed:false};
  // Chunked: callers that don't go through hit() (the rival, shells, collisions, lifting) have no impact point. A blow that would empty
@@ -50,12 +42,12 @@ export function damageBuilding(b:Building,amount:number,source='player'):{damage
  if(destroyed){b.rewarded=source==='player';b.collapse=CONFIG.collapseDuration;}
  return {damage,points:destroyed&&source==='player'?b.value*10:0,destroyed};
 }
-// Chunked buildings count the cells the player has destroyed (value x paid / cells); old-model ones count whole once rewarded.
+// Chunked buildings count the cells the player has destroyed (value x paid / cells); gridless ones count whole once rewarded.
 export function destruction(buildings:Building[]):number {const total=buildings.reduce((n,b)=>n+b.value,0);return total?buildings.reduce((n,b)=>n+(b.grid?b.value*b.grid.paid/b.grid.cells:b.rewarded?b.value:0),0)/total:0;}
 export function exitUnlocked(buildings:Building[],threshold=CONFIG.exitThreshold):boolean{return destruction(buildings)>=threshold;}
 export function perfectBonus(buildings:Building[]):number{return destruction(buildings)===1?CONFIG.perfectBonus:0;}
-// A chunked building's creak (stress) never keeps an empty grid solid: its hitbox is its cells.
-export function solid(b:Building):boolean{return b.kind!=='tiny'&&(b.hpNow>0||(!b.grid&&b.creak>0));}
+// Solid while it has HP left (a chunked building's hpNow is its cells', so its hitbox is its cells).
+export function solid(b:Building):boolean{return b.kind!=='tiny'&&b.hpNow>0;}
 export function overlaps(a:{x:number,y:number,w:number,h:number},b:{x:number,y:number,w:number,h:number}){return a.x<b.x+b.w&&a.x+a.w>b.x&&a.y<b.y+b.h&&a.y+a.h>b.y;}
 
 export type CrystalObjective={x:number,hp:number,maxHP:number,shattered:boolean};
@@ -75,17 +67,6 @@ export function separateHorizontal(body:{x:number,y:number,w:number,h:number},ob
  return candidates.find(v=>!obstacles.some(o=>overlaps({...body,x:v},o)))??x;
 }
 
-// Floors: which one a blow `height` px above the foot lands on, how tall each is, and what happens when one gives out.
-export function floorHeightOf(b:Building){return b.floors.length?b.h/b.floors.length:b.h;}
-export function floorAt(b:Building,height:number){return Math.max(0,Math.min(b.floors.length-1,Math.floor(height/floorHeightOf(b))));}
-// Wear the floor at `height` by `amount`. Returns the failure ('pancake' / 'top') if it gave out, after removing it: the building
-// is one floor shorter, holes in that floor are gone and the ones above drop with the floors they are in.
-export function wearFloor(b:Building,amount:number,height:number):null|'pancake'|'top'{
- if(b.floors.length<=1||b.hpNow<=0||amount<=0)return null;const i=floorAt(b,height);b.floors[i]-=amount;if(b.floors[i]>0)return null;
- const fh=floorHeightOf(b),lo=i*fh,top=i===b.floors.length-1;b.floors.splice(i,1);b.h=Math.round(b.h-fh);
- b.holes=b.holes.filter(o=>o.y<lo||o.y>=lo+fh).map(o=>o.y>=lo+fh?{...o,y:o.y-fh}:o);
- return top?'top':'pancake';}
-
 // ---- Chunked buildings (docs/CHUNKED_BUILDINGS.md) ----
 // A chunked building is a grid of cells: rows are floors (bottom row first), columns split each floor side to side. hp holds each
 // cell's integrity (intact while > 0), rows x cols of them, index r*cols+c; max is a fresh cell's integrity; cw and ch are a cell's size.
@@ -94,7 +75,7 @@ export function wearFloor(b:Building,amount:number,height:number):null|'pancake'
 // the latch until they land. dirty: a cell broke since the last support solve. by: who last broke cells ('player' pays, 'impact' doesn't),
 // credited with stress and crush losses. dir: the direction of the last blow (+1 east), which a freed cluster is shoved along.
 // gen (card 4): the topple generation the building tips at: 0, or one more than the tipping chunk whose landing last broke its cells, so
-// chains die out like landTopple's. lean (card 4): degrees the building leans toward its centre of mass over an off-centre support (+ east),
+// chains die out (crushSpan, toppleChain). lean (card 4): degrees the building leans toward its centre of mass over an off-centre support (+ east),
 // for drawing only (card 6). push (card 4): a one-off shove on the centre of mass in cells (+ east) from a tipping chunk landing on it,
 // weighed at the next balance and then cleared.
 // pit (card 7): 1 for a column whose ground has gone (a gallery, sinkhole or yard pit opened under it): its bottom cell has nothing under
@@ -106,9 +87,9 @@ export function wearFloor(b:Building,amount:number,height:number):null|'pancake'
 // cells (card 8): how many cells the building really has (every slot, unless it's a landmark: then only the ones inside its silhouette);
 // what points, the quota and the down latch count against. land (card 8): a landmark's authored silhouette (see Land).
 // pinned: held up by script, not by its cells (the Tour Eiffel finale, card 9d): every intact cell is anchored and it never tips; cuts still take cells away.
-export type Grid={pinned?:boolean,rows:number,cols:number,cw:number,ch:number,hp:Float32Array,max:number,cells:number,land?:Land,paid:number,down:boolean,air:number,dirty:boolean,by:string,dir:number,gen:number,lean:number,push:number,cut:[number,number]|null,src:Int16Array,pit:Uint8Array,pitY:number};
+export type Grid={ult?:boolean,pinned?:boolean,rows:number,cols:number,cw:number,ch:number,hp:Float32Array,max:number,cells:number,land?:Land,paid:number,down:boolean,air:number,dirty:boolean,by:string,dir:number,gen:number,lean:number,push:number,cut:[number,number]|null,src:Int16Array,pit:Uint8Array,pitY:number};
 // Which buildings get a grid: not tiny, no utility role, not a street prop. Landmarks do (card 8), with their authored silhouette; other
-// buildings with authored parts (bridge towers, the upper deck, pylons) keep the old model.
+// buildings with authored parts (bridge towers, the upper deck, pylons) keep a plain HP pool (no grid).
 function gridded(b:BuildingSpec){return b.kind!=='tiny'&&!b.role&&!b.prop&&(!!b.landmark||!b.parts&&!b.shape);}
 function makeGrid(b:BuildingSpec):Grid|null{if(!gridded(b))return null;const land=b.landmark&&b.parts?.length?b.parts:null;
  const rows=Math.max(1,Math.round(b.h/FLOORS.floorHeight)),cols=Math.max(1,Math.min(land?CHUNK.landmarkMaxCols:CHUNK.maxCols,Math.round(b.w/CHUNK.colWidth))),cw=b.w/cols,ch=b.h/rows;
@@ -226,7 +207,7 @@ export function partsFromCells(b:{w:number,h:number,grid?:Grid}):Part[]{const g=
 // ---- Predicates: ask these instead of reading hpNow / topple / lifted / rewarded directly ----
 // Still there: not destroyed, not falling or fallen, not picked up. Chunked (card 3): every cell left on the grid is anchored once support
 // is solved (free clusters leave as chunks), so it stands while any are.
-export function standing(b:Building):boolean{return b.grid?!b.lifted&&cellsLeft(b)>0:b.hpNow>0&&!b.topple&&!b.lifted;}
+export function standing(b:Building):boolean{return b.grid?!b.lifted&&cellsLeft(b)>0:b.hpNow>0&&!b.lifted;}
 // Past the destroyed latch: paid out and counted for the quota. A chunked building latches when under CHUNK.downFrac of its cells stand.
 // A chunked building whose cells are all in the air isn't down yet: they may land on the footprint and stand again.
 export function down(b:Building):boolean{return b.grid?b.grid.down||cellsLeft(b)+b.grid.air===0:b.rewarded||b.hpNow<=0;}

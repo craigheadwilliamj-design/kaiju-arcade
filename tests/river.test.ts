@@ -71,26 +71,8 @@ test('real loop: a slam on the street over the subway caves it in; the kaiju lan
  }finally{h.release();h.cleanup();}
 });
 
-test('real loop: a fully charged Stage 3 heavy on a middle floor shears the top off and throws it',async()=>{
- const h=await bootCampaign(.75,{kaiju:'Mogurodon'});
- try{
-  // Clear Lower Manhattan (evolving to Stage 3 on the way); evolution carries into Midtown, whose plaza has untouched towers beside it.
-  
-  const hold=(code:string,frames:number)=>{h.down(code);h.step(frames);h.up(code);};
-  const sweep=(fwd:string,back:string,limit:number)=>{for(let n=0;n<limit&&h.state().mode==='playing';n++){
-   if(h.state().ultimate>=100&&h.state().transform===0)h.tap('KeyU');hold(fwd,8);h.tap('KeyK');h.step(40);hold(back,1);h.tap('KeyK');h.step(40);hold(fwd,3);}};
-  sweep('KeyD','KeyA',120);sweep('KeyA','KeyD',200);assert.equal(h.state().mode,'results');h.click('#advance');assert.equal(h.state().stage,3,'still Stage 3 in Midtown');
-  for(let n=0;n<60;n++)h.step();
-  const s=h.state(),cx=s.x+s.width/2,k=s.buildings.map((b:any,i:number)=>i).filter((i:number)=>s.buildings[i].x+s.buildings[i].w<cx&&s.buildings[i].kind!=='tiny').sort((a:number,b:number)=>s.buildings[b].x-s.buildings[a].x)[0];
-  const t=s.buildings[k];assert.ok(t.floors>=6&&t.hp>200&&!t.landmark,'a tall tower stands at the west edge of the plaza');
-  for(let n=0;n<600&&h.state().x>t.x+t.w+2;n++){h.down('KeyA');h.step(1);}h.up('KeyA');for(let n=0;n<30;n++)h.step();
-  const f0=h.state().buildings[k].floors;h.down('KeyK');h.step(100);h.up('KeyK');h.step(2);
-  const after=h.state();assert.ok(after.buildings[k].hp>0,'the tower survives');assert.ok(after.buildings[k].floors<=f0-3,`sheared (${f0} -> ${after.buildings[k].floors} floors)`);
-  assert.ok(after.vehicles.some((v:any)=>v.kind==='building'&&v.state==='flying'),'the top is flying');
-  for(let n=0;n<240;n++)h.step();assert.ok(h.state().vehicles.every((v:any)=>v.kind!=='building'||v.state!=='flying'),'and lands');
- }finally{h.release();h.cleanup();}
-});
-
+// (The floor shear, a charged heavy on a middle floor throwing the top off, went with the old model in card 9h: chunked.test.ts's
+// shear test covers what a heavy through a tower's middle does now.)
 test('real loop: traffic that drives into a pit careens off the edge instead of driving through it',async()=>{
  const h=await eastRiver();
  try{

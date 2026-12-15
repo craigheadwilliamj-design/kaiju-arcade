@@ -1,4 +1,4 @@
-// Browser capture of Demolition Drills (docs/CHUNKED_BUILDINGS.md): run `npm run build`, then `node tools/chunk_shot.mjs docs/screenshots/chunk-2`.
+// Browser capture of Combat Drills' chunked buildings (docs/CHUNKED_BUILDINGS.md): run `npm run build`, then `node tools/chunk_shot.mjs docs/screenshots/chunk-2`.
 // Kaiban climbs the tall tower next to the start and heavy-punches it at mid-height (through kaijuTest.hitCells, the same spread his heavy
 // lands), then a smaller bite lower down; saves <out>-before.png and <out>-notch.png.
 import {createServer} from 'node:http';import {readFile} from 'node:fs/promises';import {extname,join,normalize} from 'node:path';
@@ -13,7 +13,7 @@ const browser=await chromium.launch(),page=await browser.newPage({viewport:{widt
 const errs=[];page.on('pageerror',e=>errs.push(e.message));
 await page.addInitScript(()=>{window.__kaijuTest=true;});
 await page.goto(`http://127.0.0.1:${server.address().port}/`);await page.waitForLoadState('networkidle');
-await page.click('#drills');await page.selectOption('#drill-map','chunk');await page.click('#start');await page.waitForTimeout(400);
+await page.click('#drills');await page.selectOption('#drill-map','combat');await page.click('#start');await page.waitForTimeout(400);
 await page.evaluate(()=>{const T=window.kaijuTest;T.setKaiju('Kaiban');T.shield?.(999);});
 const b=await page.evaluate(()=>{const s=window.kaijuDebug,g=s.chunk.buildings.find(x=>x.i===1),b=s.buildings[1];return {x:b.x,base:b.y+b.h,h:b.h,rows:g.rows,cols:g.cols};});
 const ch=b.h/b.rows,cw=(await page.evaluate(()=>window.kaijuDebug.buildings[1].w))/b.cols;

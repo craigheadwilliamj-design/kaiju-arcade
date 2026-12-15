@@ -1,7 +1,7 @@
 import {test} from 'node:test';import assert from 'node:assert/strict';
 import {LEVELS,CITIES,cityIndexOf,levelWidth} from '../src/levels.ts';
 import {CONFIG as C,MEX1,LEAN,FLAG,TARP,ACID,FIRE as FI,FEEL as F,TWISTS as TW} from '../src/config.ts';
-import {createBuildings,canTopple,overlaps} from '../src/rules.ts';
+import {createBuildings,overlaps} from '../src/rules.ts';
 import {checkParts} from '../src/hitbox.ts';
 import {profileY} from '../src/terrain.ts';
 import {loose,upright} from '../src/vehicles.ts';
@@ -38,9 +38,9 @@ test('Templo Mayor data: the pit start, the platform and its rubble ramp, leanin
  const slab=TEMPLO.buildings.find(b=>b.deco==='ruinwall')!;assert.ok(slab&&slab.x===P.slabX&&slab.x+slab.w===P.x1&&slab.h===P.slabH,'the platform from slabX to the east rim');
  // Bare stone in the excavation: no props, cars or crowd spots in or beside it.
  assert.ok(!TEMPLO.buildings.some(b=>b!==slab&&b.x<P.x1&&b.x+b.w>P.x0),'nothing else stands in the pit');assert.ok(!TEMPLO.cars.some(x=>x<P.x1+sc(MEX1.pit.exit))&&!TEMPLO.street.some(x=>x<P.x1+sc(MEX1.pit.exit)));
- // Leaning colonial blocks, each tall enough to topple (only those can fall the way they lean), both ways, none past the topple threshold at the start.
+ // Leaning colonial blocks, both ways, each a cell grid (the lean moves its centre of mass: it tips that way once it loses support), none drawn past drawMax.
  const lean=TEMPLO.buildings.filter(b=>b.lean);assert.ok(lean.length>=3,`some blocks start tilted (${lean.length})`);assert.ok(lean.some(b=>b.lean!>0)&&lean.some(b=>b.lean!<0));
- const st=createBuildings(TEMPLO.buildings);for(const b of lean){assert.ok(Math.abs(b.lean!)<LEAN.topple,'starts below the topple threshold');assert.ok(canTopple(st[TEMPLO.buildings.indexOf(b)]),'can topple');}
+ const st=createBuildings(TEMPLO.buildings);for(const b of lean){assert.ok(Math.abs(b.lean!)<LEAN.drawMax,'drawn within drawMax');assert.ok(st[TEMPLO.buildings.indexOf(b)].grid,'gridded');}
  assert.ok(TEMPLO.buildings.filter(b=>b.kind==='medium'&&b.h>=sc(200)).length>lean.length,'only some lean');
  // Layout: inside the world, solid buildings never overlap, hitbox parts well-formed.
  const W=levelWidth(TEMPLO),sol=TEMPLO.buildings.filter(b=>b.kind!=='tiny').sort((p,q)=>p.x-q.x);
@@ -51,7 +51,7 @@ test('Templo Mayor data: the pit start, the platform and its rubble ramp, leanin
 test('Zócalo data: the open plaza, the palace target, a leaning cathedral that falls on it, the flagpole at the west entrance',()=>{
  const t=ZOCALO.target!,W=levelWidth(ZOCALO),cath=ZOCALO.buildings.find(b=>b.landmark&&b.label==='CATEDRAL METROPOLITANA')!;
  assert.ok(t.x>W*.45&&t.x<W-300,'the palace sits in the back half');assert.ok(MEX1.palaceW>MEX1.palaceH*2.5,'a long, low facade');
- assert.ok(cath&&cath.shape==='twin','the Metropolitan Cathedral, a twin-tower landmark');assert.ok(cath.lean!>0&&cath.lean!<LEAN.topple,'visibly tilted, towards the palace (east)');
+ assert.ok(cath&&cath.shape==='twin','the Metropolitan Cathedral, a twin-tower landmark');assert.ok(cath.lean!>0&&cath.lean!<LEAN.drawMax,'visibly tilted, towards the palace (east)');
  const pivot=cath.x+cath.w,half=MEX1.palaceW/2;assert.ok(t.x>pivot&&pivot+cath.h>t.x-half+20&&pivot<t.x-half,`the toppled cathedral reaches the palace (${pivot}..${pivot+cath.h} over ${t.x-half})`);
  // No cover to speak of between the cathedral and the palace: only a barricade line and parked buses.
  const mid=ZOCALO.buildings.filter(b=>b.kind!=='tiny'&&!b.landmark&&b.x>cath.x+cath.w&&b.x<t.x-half);assert.ok(mid.every(b=>b.h<=sc(60)),'only barricades stand in the plaza');
@@ -95,7 +95,7 @@ test('opt-in: no other level sets lean, pole, tarp, seeps or pit, and the pole i
 
 test('config: the Act 1 blocks are sane',()=>{
  assert.ok(MEX1.pit.depth*C.cityScale<jump&&MEX1.pit.short*C.cityScale<jump);assert.ok(MEX1.pit.slabX>MEX1.pit.x0+MEX1.pit.wall&&MEX1.pit.slabX<MEX1.pit.x1);assert.ok(MEX1.pit.slabH>MEX1.pit.depth);
- assert.ok(LEAN.topple<LEAN.max&&LEAN.sinkStep>0&&LEAN.sinkStep<LEAN.topple&&LEAN.landmarkTilt<LEAN.topple);
+ assert.ok(LEAN.sinkStep>0&&LEAN.sinkStep<LEAN.drawMax&&LEAN.landmarkTilt<LEAN.drawMax);
  assert.ok(FLAG.reach>0&&FLAG.damage>1&&FLAG.throwSpeed>FLAG.throwLift&&FLAG.len>FLAG.reach&&FLAG.cooldown>0&&FLAG.points>0);assert.ok(FLAG.len<C.width*1.5,'a pole that fits the screen');
  assert.ok(TARP.spread>1&&TARP.gap>FI.reach&&TARP.hp>0);
  assert.ok(ACID.trigger<ACID.ultTrigger&&ACID.carHP>ACID.carWear&&ACID.baseDamage>0&&ACID.rearm>ACID.seconds&&ACID.perSecond>0&&ACID.auto.every>ACID.auto.warn);
@@ -157,7 +157,7 @@ test('real loop: lean draws (the render does not throw) and a slam on sinking gr
   let s=h.state();const i=TEMPLO.buildings.findIndex(b=>b.lean===undefined&&b.kind==='medium'&&b.h>=sc(200)&&b.x>sc(1200)&&b.x<sc(3000));assert.ok(i>=0);const b0=TEMPLO.buildings[i];
   h.test().teleport(b0.x-s.width-30);h.step(60);assert.equal(h.state().buildings[i].lean,0);
   slam(h);s=h.state();const l1=s.buildings[i].lean;assert.ok(s.buildings[i].sink>0,'sank');assert.ok(Math.abs(l1)>=LEAN.sinkStep-1e-9,`the slam added lean (${l1})`);assert.equal(Math.sign(l1),-1,'towards the slam (it is struck from the west: the ground gives way under the stomp and the block tips into the hollow)');
-  // Keep slamming: either it gives way by sinking or past LEAN.topple, and it falls the way it leans.
+  // Keep slamming: it sinks and leans until it tips, and it falls the way it leans.
   for(let k=0;k<14&&h.state().buildings[i].hp>0;k++){slam(h);h.test().teleport(b0.x-h.state().width-30);h.step(6);}
   const b=h.state().buildings[i];assert.ok(b.hp<=0,'the block gave way');assert.equal(b.tiltDir,Math.sign(b.lean)||1);assert.ok(Math.abs(b.lean)>=LEAN.sinkStep);
  }finally{h.release();h.cleanup();}
@@ -307,6 +307,6 @@ test('Act 1 never changes another level: Hong Kong, Sydney, Tokyo, Paris, San Fr
  for(const c of CITIES.filter(c=>c.id!=='mex')){for(const b of LEVELS[CITIES.indexOf(c)]){assert.equal((b as any).pole,undefined);assert.equal((b as any).seeps,undefined);assert.equal((b as any).pit,undefined);
   assert.ok(b.buildings.every(x=>x.lean===undefined&&(x.tarp===undefined||b.name==='Sumida River Fireworks')),`${c.id} ${b.name}`);}}// Tokyo's secret (card 9) has food-stall tarp runs
  // The toppling and sinking code stays as it was off the Mexico City route.
- assert.ok(TW.sinkStep>0&&F.toppleMinHeight>0);
+ assert.ok(TW.sinkStep>0);
  void overlaps;
 });

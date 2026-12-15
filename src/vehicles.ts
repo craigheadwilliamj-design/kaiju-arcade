@@ -20,7 +20,8 @@ export type Vehicle={id:number,kind:VehicleKind,x:number,y:number,w:number,h:num
 // topple generation, row the hinge row (-1: the ground) and hinge the support cell it turns on.
 // cut: a beam cut it free (card 5): resting on its own stump it slides along the cut with its shove, and tips off the edge.
 // y0 (card 7): the chunk's foot when it came free, so the fall is measured from there even if the parent's foot drops under it (a pit).
-export type FallingCells={parent:number,mask:{r0:number,c0:number,rows:number,cols:number,hp:Float32Array,src?:Int16Array},cw:number,ch:number,age:number,cut?:boolean,y0?:number,
+// ult: the blow that set it falling was an Ultimate's, so what it crushes landing is Ultimate damage too (no meter, no plate).
+export type FallingCells={ult?:boolean,parent:number,mask:{r0:number,c0:number,rows:number,cols:number,hp:Float32Array,src?:Int16Array},cw:number,ch:number,age:number,cut?:boolean,y0?:number,
  tip?:{px:number,py:number,reach:number,tilt:number,tiltV:number,dir:number,gen:number,row:number,hinge:[number,number]|null}};
 // carried (card 7): a lifted chunked building or a grabbed chunk: the cells it carries (a mask of its parent's grid, by index into
 // buildings), drawn with the parent's facade; its mass comes from its cells.

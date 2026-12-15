@@ -56,18 +56,17 @@ test('real loop: walking through a power pole on a live grid drops an arcing wir
  }finally{h.release();h.cleanup();}
 });
 
-test('real loop: a destroyed tower creaks (still solid) before it topples',async()=>{
+// Chunked (card 9h): a tower no longer creaks and topples on 0 HP (feel.test.ts and chunked.test.ts cover what it does instead: it is
+// broken down cell by cell, and drops, creaks under stress or tips when it loses support). What stays: heavies bring it down, and that feeds the rampage.
+test('real loop: heavies bring the first tower east of the plaza down, and the destruction feeds the rampage',async()=>{
  const h=await manhattan();
  try{
   const start=h.state(),i=start.buildings.findIndex((b:any)=>b.x>start.x+start.width&&b.kind!=='tiny');const tower=start.buildings[i];
-  assert.ok(tower.h>=280,'the first building east of the plaza is tall enough to topple');
+  assert.ok(tower.h>=280,'the first building east of the plaza is a tall one');
   for(let n=0;n<200&&h.state().x+h.state().width<tower.x-2;n++){h.down('KeyD');h.step(1);}h.up('KeyD');
   const heavy=()=>{h.down('KeyK');h.step(20);h.up('KeyK');};
-  for(let n=0;n<40&&h.state().buildings[i].hp>0;n++){heavy();h.step(30);}
-  let s=h.state();assert.equal(s.buildings[i].hp,0);
-  let creaked=false,toppled=false;
-  for(let n=0;n<160&&s.buildings[i].topple!==2;n++){if(s.creaking>0&&s.buildings[i].topple===0){creaked=true;assert.equal(toppled,false);}if(s.buildings[i].topple===1)toppled=true;h.step();s=h.state();}
-  assert.ok(creaked,'it creaked first');assert.ok(toppled,'then fell');assert.equal(s.buildings[i].topple,2);
+  for(let n=0;n<60&&h.state().buildings[i].hp>0;n++){heavy();h.step(30);}
+  const s=h.state();assert.equal(s.buildings[i].hp,0,'it came down');
   assert.ok(s.rampage.heat>0,'the destruction fed the rampage');
  }finally{h.release();h.cleanup();}
 });

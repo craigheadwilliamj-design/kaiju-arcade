@@ -127,7 +127,7 @@ test('real loop: breaking a deck span drops it, opens the yard below, and drops 
   const mid=s.buildings[ti];assert.ok(mid.base>t0.base,'its base is down in the yard');
   for(let n=0;n<60*5;n++)h.step();s=h.state();const end=s.buildings[ti];assert.equal(s.chunk.chunks.length,0,'it landed');
   assert.ok(end.hp>0&&end.hp<T0.hp,`it stands in the yard, floors lost to the landing (${Math.round(T0.hp)} -> ${Math.round(end.hp)})`);assert.ok(end.base>=C.ground+R.deepPitDepth-1,'on the yard floor');
-  assert.ok(s.spans[2].alive&&towers(2).length===1&&towers(2)[0].topple===0,'the tower on the next span still stands');assert.equal(s.mode,'playing');
+  assert.ok(s.spans[2].alive&&towers(2).length===1&&towers(2)[0].hp>0,'the tower on the next span still stands');assert.equal(s.mode,'playing');
   // Another span: exactly the towers standing on it go down, and a collapsed tower does not take the neighbouring spans with it.
   const k3=3,n3=towers(k3).length;h.test().smashSpan(k3);h.step(4);assert.equal(h.state().yard.buildings,1+n3,'exactly the towers on that span go down');
   for(let n=0;n<60*6;n++)h.step();s=h.state();assert.equal(s.spans.filter((x:any)=>x.alive).length,4);assert.ok(towers(2).length===1&&towers(4).length===1,'the neighbours stand');

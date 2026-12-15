@@ -29,7 +29,7 @@ test('real loop: reeling a bun tower brings it down toward him, and its buns rol
   assert.ok(s.cc.buns.every((q:any)=>q.vx<0),'they roll off toward him');assert.ok(!s.cc.towers[1].spilled&&!s.cc.towers[2].spilled,'the other towers stand');
   for(let n=0;n<240&&h.state().cc.bowled===0;n++)h.step();s=h.state();
   assert.ok(s.cc.bowled>=1,'a bun bowls the police over');
-  h.step(120);s=h.state();assert.ok(s.cc.towers[0].topple>0||s.cc.towers[0].hp<=0,'the tower is down');
+  h.step(120);s=h.state();assert.ok(s.cc.towers[0].hp<=0,'the tower is down');
   h.step(60);assert.equal(h.state().cc.towersSpilled,1,'a tower spills only once');
  }finally{h.close?.();}
 });

@@ -1,4 +1,4 @@
-// Frame strips of chunked-building gravity and tipping on Demolition Drills (docs/CHUNKED_BUILDINGS.md cards 3 and 4). Build first
+// Frame strips of chunked-building gravity and tipping on Combat Drills (docs/CHUNKED_BUILDINGS.md cards 3 and 4). Build first
 // (`npm run build`, or set DIST to another build), then `node tools/chunk_strip.mjs docs/screenshots/chunk-3 drop,stress` or
 // `node tools/chunk_strip.mjs docs/screenshots/chunk-4 west,east` (the second argument picks the scenarios; default drop,stress). The game's frame loop is driven by hand (requestAnimationFrame
 // is captured), so every run steps the same 60 fps frames and captures every 6th frame of the collapse, cropped round the tall tower next to
@@ -29,7 +29,7 @@ async function boot(name){const page=await browser.newPage({viewport:{width:1280
  await page.addInitScript(()=>{window.__kaijuTest=true;let cb=null,now=0;window.requestAnimationFrame=f=>{cb=f;return 1;};
   window.__step=n=>{for(let i=0;i<n;i++){now+=1000/60;const f=cb;cb=null;if(f)f(now);}};});
  await page.goto(`http://127.0.0.1:${server.address().port}/`);await page.waitForLoadState('networkidle');
- await page.evaluate(()=>window.__step(2));await page.click('#drills');await page.selectOption('#drill-map','chunk');await page.click('#start');
+ await page.evaluate(()=>window.__step(2));await page.click('#drills');await page.selectOption('#drill-map','combat');await page.click('#start');
  await page.evaluate(k=>{window.__step(10);const T=window.kaijuTest;T.setKaiju(k);if(k==='Atomotitan')T.grow(2);T.shield?.(999);},name==='beam'?'Atomotitan':'Kaiban');
  const b=await page.evaluate(i=>{const s=window.kaijuDebug,g=s.chunk.buildings.find(x=>x.i===i),b=s.buildings[i];return {x:b.x,w:b.w,base:b.y+b.h,h:b.h,rows:g.rows,cols:g.cols};},T);
  if(SINKS[name])await page.evaluate(s=>{window.kaijuTest.patchDrill({sinkholes:[s]});window.__step(5);},SINKS[name]);

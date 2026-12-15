@@ -125,9 +125,6 @@ export const CITIES:City[]=[
 // street damage, destructible only by deliberate force; the street round it is cleared into a plaza). Target art `fort` is Castle Clinton, `exchange` the NYSE command post. `spawn` x the kaiju starts at (like `start` but
 // without making the level a there-and-back with a west exit): The Battery starts in the harbour, over a `bands` water span with a seabed `ground` profile.
 export type BlockDef={name:string,screens:number,kind:'district'|'stronghold'|'boss',
- // Chunked buildings (docs/CHUNKED_BUILDINGS.md): the block's buildings are grids of cells held up by gravity instead of HP bars.
- // Opt-in while the rework lands; until the city cutover (card 9) only CHUNK_DRILL sets it.
- chunked?:boolean,
  startStage?:1|2|3,cap?:1|2|3,capLift?:2|3,tier?:number,secret?:boolean,buildings:BuildingSpec[],street:number[],cars:number[],start?:number,grids?:[number,number][],poles?:number[],ground?:[number,number][],water?:[number,number,number][],bridge?:{x0:number,x1:number,spans:number,rise?:number,more?:[number,number,number][]},subway?:[number,number][],elevated?:[number,number],bands?:boolean,tunnel?:'deep',boats?:number[],wind?:1|-1,
  target?:{x:number,label:string,art:'clock'|'command'|'pyramid'|'cutter'|'fort'|'exchange'|'arena'|'terminal'|'palace'|'campo'|'mairie'|'nave'|'invalides'|'signal'|'townhall'|'fleetbase'|'kidotai'|'tocho'|'ichigaya',scale?:number,launch?:boolean,iron?:boolean},pocket?:{x0:number,x1:number,hp:number},garage?:[number,number][],police?:boolean,air?:number[],swat?:number[],
  guard?:boolean,lanterns?:[number,number,number][],crystal?:number,streetcars?:number[],cablecars?:number[],trolleys?:number[],firetrucks?:number[],pier?:{x0:number,x1:number},
@@ -261,7 +258,7 @@ export type BlockDef={name:string,screens:number,kind:'district'|'stronghold'|'b
 // column (ANGEL). `stone`: x of the Sun Stone, vehicle kind `stone` (STONE). `catrinas`: the street crowds are drawn in catrina makeup. `lakeGreen`: x ranges of the lake drawn green by the storm drains (art only).
 // Target art `campo` is Campo Marte (MEX2.campo). A building's deco `mfloat` is a Día de Muertos parade float (a BARRIER reskinned); `fountain` and `museo` are Alameda's and Chapultepec's art.
 // Mexico City Act 1 (MEX rework card 3), opt-in. A building's `lean` (degrees, signed, + leans east; src/config.ts LEAN) draws it tilted about its base corner and
-// sets the side it topples to when it is destroyed; on a `sinking` level each sink step adds lean and a building past LEAN.topple gives way. Templo Mayor starts in
+// moves its centre of mass that way (it tips that way once it loses support, docs/CHUNKED_BUILDINGS.md card 7); on a `sinking` level each sink step adds lean. Templo Mayor starts in
 // a pit (an authored `ground` dip with a steep west wall and, at its east end, a stone platform with a rubble ramp up to its foot: climb its face or hop from the ramp, src/config.ts MEX1). `pole` x of the Zócalo's flagpole (src/config.ts FLAG): a
 // heavy grabbable prop of vehicle kind `pole`, never loose, swung as a long-reach club and thrown like a spear; its plinth is cleared of street clutter. Target art `palace`
 // is the Palacio Nacional: a long, low arcaded facade with the police command post in its courtyard. A building's `tarp` is a run id: stalls sharing an id are joined by a
@@ -411,8 +408,6 @@ function powered(b:BlockDef,grids:[number,number][],poles:number[]):BlockDef{ret
 // The original packed wall-to-wall Lower Manhattan stays as the Combat Drills map.
 // Drills also carry a short subway line at the far east end, to practise cave-ins, trains and (at Stage 3) snatching a train.
 export const DRILL_BLOCK:BlockDef={...district('nyc','Combat Drills',4,[[400,'s'],[483,'l'],[637,'s'],[724,'s'],[807,'h'],[944,'x'],[1059,'n'],[1128,'m'],[1248,'n'],[1316,'h'],[1454,'l'],[1608,'m'],[1727,'s'],[1810,'m'],[1926,'h'],[2061,'l'],[2219,'m'],[2335,'x'],[2446,'m'],[2562,'h'],[2699,'h'],[2835,'n'],[2907,'l'],[3061,'s'],[3149,'m'],[3268,'h'],[3405,'l'],[3560,'m'],[3675,'s']],[175,375,520,805,1005,1185,1425,1605,1715,1920,2160,2330,2570,2815,3130,3390,3630],[230,710,1005,1195,1580,1910,2160,2370,2550,2830,3120,3380,3650]),subway:[[sc(2600),sc(3840)]]};
-// Demolition drills: Combat Drills with chunked buildings, the sandbox for the destruction rework (docs/CHUNKED_BUILDINGS.md).
-export const CHUNK_DRILL:BlockDef={...DRILL_BLOCK,name:'Demolition Drills',chunked:true};
 // Water drills: a stepped lake (12, 34, 56, 90 and 150px deep) east of an open street with a deep subway line, so every depth band
 // shows up at every stage, plus two police boats. World units; the lake runs from WATER_LAKE[0] to WATER_LAKE[1], surface 6px below
 // the street. Steps: Stage 1 is shallow / wading / over its head at 12 / 34 / 56; Stage 2 at 12 / 34-56 / 90; Stage 3 at 12-34 / 56-90 / 150.
@@ -2161,8 +2156,4 @@ for(const [n,grids,poles] of [
  ['Harbour Bridge Assault',[[0, 3840], [3840, 7680]],[220, 500, 780, 1060, 1340, 1620, 1900, 2180, 2460, 2740, 3020, 3300, 3580, 4140, 4420, 4700, 4980, 5260, 5540, 5820, 6100, 6380, 6660, 6940, 7220]],
  ['Tokyo Final Offensive',[[0, 3840], [3840, 7680]],[220, 500, 780, 1060, 1340, 1620, 1900, 2180, 2460, 2740, 3020, 3300, 3580, 4140, 4420, 4700, 4980, 5260, 5540, 5820, 6100, 6380, 6660, 6940, 7220]]] as [string,[number,number][],number[]][])for(const city of LEVELS){if(city===HONG_KONG)continue;// The HK rework reuses the name Nathan Road; its own grids are set where it is built.
  const i=city.findIndex(b=>b.name===n);if(i>=0)city[i]=powered(city[i],grids,poles);}
-// The chunked cutover (docs/CHUNKED_BUILDINGS.md card 9): the cities switched to chunked buildings so far, in route order. Every level of
-// a city here (its secret and boss levels too) gets `chunked:true`.
-export const CHUNKED_CITIES=['sfo','nyc','mex','par','syd','hkg','tyo'];
-for(const id of CHUNKED_CITIES){const city=LEVELS[CITIES.findIndex(c=>c.id===id)];for(const [i,b] of city.entries())city[i]={...b,chunked:true};}
 export function levelWidth(block:BlockDef){return sc(block.screens*CONFIG.width);}

@@ -1,13 +1,7 @@
 import {test} from 'node:test';import assert from 'node:assert/strict';
 import {bootGame,bootCampaign} from './helpers/game-harness.ts';
-import {createBuildings,canTopple,toppleSpan,crushDamage} from '../src/rules.ts';
+import {crushDamage} from '../src/rules.ts';
 import {DRILL_BLOCK} from '../src/levels.ts';
-
-test('topple span runs from the pivot edge out to full height in the fall direction',()=>{
- const [b]=createBuildings([{x:500,w:100,h:300,hp:10,value:10,kind:'medium',label:'',color:'#000'}]);
- assert.equal(canTopple(b),true);b.tiltDir=1;assert.deepEqual(toppleSpan(b),[600,900]);b.tiltDir=-1;assert.deepEqual(toppleSpan(b),[200,500]);
- const [short]=createBuildings([{x:0,w:80,h:150,hp:10,value:10,kind:'medium',label:'',color:'#000'}]);assert.equal(canTopple(short),false);
-});
 
 test('crush damage falls off along the path and across chain generations',async()=>{
  // Heights are city-scaled ('h' tower 330, landmark 500 authored); crush damage is the same as before the scale-up.
@@ -17,24 +11,25 @@ test('crush damage falls off along the path and across chain generations',async(
  assert.ok(crushDamage(mark,0,0)>190&&crushDamage(mark,1,0)<190,'a landmark flattens only a small building it lands on');
 });
 
-test('real loop: hits leave holes/chunks/hitstop; short buildings squash; tall ones topple away and crush neighbours',async()=>{
+// Chunked (card 9h): a building no longer squashes or topples when its HP runs out. Blows break cells (with debris and hitstop); a short
+// building is broken down where it stands; a tall one goes over only when it loses support on one side (here pushed over whole, as
+// kaijuTest.topple does), and its landing crushes the buildings it comes down on.
+test('real loop: hits break cells with chunks and hitstop; a short building comes down where it stands; a tall one pushed over falls away and crushes its neighbour',async()=>{
  const h=await bootGame(.75);
  try{
   h.click('#drills');h.click('#start');
   const heavy=()=>{h.down('KeyK');h.step(20);h.up('KeyK');};
   h.down('KeyD');h.step(150);h.up('KeyD');
-  heavy();
-  let s=h.state();assert.ok(s.hitstop>0,'a connecting heavy starts hitstop');assert.ok(s.buildings[0].holes>0,'hole where it landed');assert.ok(s.chunks>0,'debris chunks');
+  const hp0=h.state().buildings[0].hp;heavy();
+  let s=h.state();assert.ok(s.hitstop>0,'a connecting heavy starts hitstop');assert.ok(s.buildings[0].hp<hp0,'it took damage');assert.ok(s.chunks>0,'debris chunks');
   h.step(1);assert.ok(h.state().hitstop<s.hitstop,'hitstop counts down');
   for(let n=0;n<30&&h.state().buildings[0].hp>0;n++){h.step(40);heavy();}
-  h.step(80);s=h.state();assert.equal(s.buildings[0].hp,0);assert.equal(s.buildings[0].topple,0,'150px building squashes, does not topple');
-  // Second building is 420px tall: smash it from the west and it falls east onto the next block of buildings.
+  h.step(80);s=h.state();assert.equal(s.buildings[0].hp,0);assert.ok(!s.chunk.tips.some((t:any)=>t.i===0),'the 150px building never tips: it comes down where it stands');
+  // The second building is 588px tall: pushed over east, it falls away from the kaiju onto the next one.
   assert.ok(DRILL_BLOCK.buildings[1].h>=200);const neighbourHP=s.buildings[2].hp;
-  h.down('KeyD');h.step(60);h.up('KeyD');
-  let toppling=false;
-  for(let n=0;n<40&&h.state().buildings[1].hp>0;n++){h.step(40);heavy();}
-  for(let n=0;n<120&&h.state().buildings[1].topple!==2;n++){h.step();if(h.state().buildings[1].topple===1)toppling=true;}
-  s=h.state();assert.ok(toppling,'went through a falling phase');assert.equal(s.buildings[1].topple,2);assert.equal(s.buildings[1].tiltDir,1,'falls away from the attacker');
+  h.test().topple(1,1);let turning=false;
+  for(let n=0;n<240&&!(turning&&!h.state().chunk.chunks.length);n++){h.step();if(h.state().chunk.chunks.some((c:any)=>c.parent===1&&c.tip))turning=true;}
+  s=h.state();assert.ok(turning,'went through a turning phase');assert.deepEqual(s.chunk.tips.filter((t:any)=>t.i===1).map((t:any)=>t.dir),[1],'falls east, away from the attacker');
   assert.ok(s.buildings[2].hp<neighbourHP,'landing crushed the neighbour');
  }finally{h.release();h.cleanup();}
 });

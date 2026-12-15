@@ -41,9 +41,10 @@ test('Belial Acid Deluge: heaves, rears up, geyser, rain soaks both sides in ful
   assert.equal(deepest,B.corrodeMax,'buildings in the downpour are fully corroded');
   assert.ok(st.delugePools>0,'puddles left on the street');
   assert.ok(st.buildingHP.reduce((a:number,b:number)=>a+b,0)<hp0,'buildings took damage');
-  // The corrosion it left keeps eating (Ultimate damage) without touching the meter.
+  // The corrosion it left keeps eating (Ultimate damage) without touching the meter. On chunked buildings the downpour can eat
+  // everything it soaked through by the time the last drop is down (a fully corroded building gives way and drops its corrosion).
   const hp1=st.buildingHP.reduce((a:number,b:number)=>a+b,0);h.step(120);
-  assert.ok(h.state().buildingHP.reduce((a:number,b:number)=>a+b,0)<hp1,'the corrosion keeps eating');
+  if((st.corrosion as number[]).some(c=>c>0))assert.ok(h.state().buildingHP.reduce((a:number,b:number)=>a+b,0)<hp1,'the corrosion keeps eating');
   assert.equal(h.state().ultimate,0,'lingering corrosion and puddles do not refill the meter');
   assert.ok(until(h,()=>h.state().canAct,60),'free to act again');
  }finally{h.release();h.cleanup();}

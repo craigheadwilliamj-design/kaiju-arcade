@@ -23,11 +23,13 @@ test('Myrmex The Swarm: charge, rear up, drones pour out on the impact frame, hu
   const release=B.swarmCharge+animImpact('Myrmex','ultRoar',h.state().stage);
   assert.ok(until(h,()=>h.state().wasps>0,Math.ceil(release*60)+3),'drones pour out on the roar impact frame');
   assert.equal(h.state().wasps,B.swarmCount);
-  const h0=hp(),n0=h.state().militaryUnits.length;
-  assert.ok(until(h,()=>h.state().entityCounts.poisoned>0,240),'drones sting and poison troops');
-  assert.ok(until(h,()=>h.state().ultimateTime<=0,300),'the Ultimate ends');
+  // Troops took damage: some frame where the troops lost HP or one fell, with no fresh arrivals that frame to hide it.
+  let hurt=false,h0=hp(),n0=h.state().militaryUnits.length;
+  const watch=()=>{const h1=hp(),n1=h.state().militaryUnits.length;if(n1<n0||n1===n0&&h1<h0-1e-6)hurt=true;h0=h1;n0=n1;};
+  assert.ok(until(h,()=>{watch();return h.state().entityCounts.poisoned>0;},240),'drones sting and poison troops');
+  assert.ok(until(h,()=>{watch();return h.state().ultimateTime<=0;},300),'the Ultimate ends');
   assert.ok(h.state().wasps>0,'the swarm outlives the Ultimate');
-  assert.ok(hp()<h0||h.state().militaryUnits.length<n0,'troops took damage');
+  assert.ok(hurt,'troops took damage');
   assert.ok(until(h,()=>h.state().wasps===0,Math.ceil(B.swarmLife*1.3*60)),'the swarm burns out');
  }finally{h.cleanup();}
 });

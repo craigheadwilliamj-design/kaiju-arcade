@@ -82,11 +82,11 @@ test('A dive hits an aircraft it plunges through (a high gunship used to be unto
  assert.ok(!heli()||heli().hp<before,'the dive damaged the gunship on the way down');
 });
 
-// Chunked (card 9a): San Francisco's landmarks are cell grids, so the old floor shear (`tryShear`) never runs on them; a level cut through the
-// same floor (a full-depth beam line, as the Fission Beam makes) is the chunked shear. The stump's hitbox stops at the cut, and the top leaves as one chunk.
+// Chunked (card 9a): San Francisco's landmarks are cell grids (the old floor shear went in card 9h); a level cut through a
+// middle floor (a full-depth beam line, as the Fission Beam makes) is the chunked shear. The stump's hitbox stops at the cut, and the top leaves as one chunk.
 test('Sheared landmarks: the hitbox follows the stump, and the chunk keeps its shape',async()=>{
  const h=await boot(2,7300);const s=h.state();const i=s.buildings.findIndex((b:any)=>b.landmark&&b.parts.length>3&&b.w>200&&b.x>7500);assert.ok(i>=0,'the pagoda');
- const before=s.buildings[i],T=h.test(),y=before.base-before.h*.55;assert.equal(h.test().shear(i,.55),false,'no floor shear on a grid');
+ const before=s.buildings[i],T=h.test(),y=before.base-before.h*.55;
  T.shield(999);T.hitCells(i,1e6,'beam',before.x+before.w/2,y,1,false,{radius:6,line:{ox:before.x-40,oy:y,dx:1,dy:0,d0:0,r:6,depth:99,shove:260}});
  for(let k=0;k<30&&!h.state().chunk.chunks.length;k++)h.step(1);
  const b=h.state().buildings[i],top=Math.max(...b.parts.filter((p:any)=>p.solid).map((p:any)=>b.base-p.y));

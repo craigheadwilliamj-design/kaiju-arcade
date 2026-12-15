@@ -5,7 +5,7 @@ export async function bootGame(seed=.75,saved=new Map<string,string>()){
  const ctx=new Proxy({},{get:()=>()=>{}});
  const node=(selector:string)=>{if(!nodes.has(selector))nodes.set(selector,{style:{},value:'',innerHTML:'',focus:()=>{},getContext:()=>ctx,addEventListener:(e:string,f:Function)=>callbacks.set(selector+':'+e,f)});return nodes.get(selector);};
  const priorRandom=Math.random;Math.random=()=>seed;
- const win:any={__kaijuTest:true,__kaijuChunkAll:!!process.env.KAIJU_CHUNK_ALL,innerWidth:1280,localStorage:{getItem:(k:string)=>saved.get(k)||null,setItem:(k:string,v:string)=>saved.set(k,v),removeItem:(k:string)=>saved.delete(k)},addEventListener:(e:string,f:Function)=>events.set(e,f)};
+ const win:any={__kaijuTest:true,innerWidth:1280,localStorage:{getItem:(k:string)=>saved.get(k)||null,setItem:(k:string,v:string)=>saved.set(k,v),removeItem:(k:string)=>saved.delete(k)},addEventListener:(e:string,f:Function)=>events.set(e,f)};
  Object.assign(globalThis,{window:win,document:{querySelector:node,addEventListener:(e:string,f:Function)=>events.set('document:'+e,f)},requestAnimationFrame:(f:Function)=>{raf=f;}});
  await import(`../../dist/game.js?qa=${Date.now()}-${Math.random()}`);
  const held=new Set<string>();
