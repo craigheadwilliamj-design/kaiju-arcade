@@ -13,8 +13,8 @@ import type {Ship} from './ship.ts';
 import {fogAt} from './fog.ts';
 import {NEW_YORK_BLOCK_ONE,DRILL_BLOCK,WATER_DRILL,CHUNK_DRILL,CITIES,LEVELS,levelWidth,cityIndexOf} from './levels.ts';
 import type {BlockDef,Mood} from './levels.ts';
-import {createBuildings,damageBuilding,destruction,exitUnlocked,perfectBonus,solid,overlaps,canExitBlock,damageObjective,separateHorizontal,canTopple,toppleSpan,crushDamage,liftable,chunked,partsFromCells,standing,damageChunk,cellsLeft,hitCells,solveSupport,detachCluster,maskCells,crushRows,maskLow,columnTop,mergeMask,loseCells,stressCells,balance,cellIntact,heightAt,cutLine,type Tip,type DamageShape,type SpreadOpts,type BeamLine} from './rules.ts';
-import {wearFloor,floorAt,floorHeightOf,cellLooks,CELL_SIDE,type CellLook} from './rules.ts';
+import {createBuildings,damageBuilding,destruction,exitUnlocked,perfectBonus,solid,overlaps,canExitBlock,damageObjective,separateHorizontal,canTopple,toppleSpan,crushDamage,liftable,chunked,partsFromCells,standing,down as downB,damageChunk,cellsLeft,hitCells,solveSupport,detachCluster,maskCells,crushRows,maskLow,columnTop,mergeMask,loseCells,stressCells,balance,cellIntact,heightAt,cutLine,type Tip,type DamageShape,type SpreadOpts,type BeamLine} from './rules.ts';
+import {wearFloor,floorAt,floorHeightOf,cellLooks,CELL_SIDE,type CellLook,type Land} from './rules.ts';
 import {createCombat,setGrowth,liftCap,canAct,scale,damageMultiplier,collectCrystal,creditDamage,tickCombat,light,beginHeavy,releaseHeavy,ranged,activateUltimate,activateSuper,cancelCharge,receiveHit,vulnerability,chargeArmor,holdfast,regenHP} from './combat.ts';
 import type {Strike} from './combat.ts';
 import {createMilitary,tickMilitary,spawnUnit,hitUnit as hitUnitBase,intercept,segmentHits,captureUnit,callStrike,GRABBABLE_UNITS,UNITS,WEAPONS,roadLane,ROAD_UNITS,smallArmsScale,blast,NAVAL_UNITS,setNavyUnderDecks,cruiseY,setCover,floatY} from './military.ts';
@@ -1932,10 +1932,11 @@ function heavyLanding(v:Vehicle){const a=v.x,z=v.x+v.w,cx=(a+z)/2;
 // rebuilt for the new height. Without this the old, taller hitbox kept standing in the air over the stump.
 // A chunked building's hitbox is its intact cells (docs/CHUNKED_BUILDINGS.md): rebuild the parts whenever a cell is destroyed.
 // Card 1 only calls it at build time; card 2 calls it after every damageCell that breaks a cell.
-// kaijuDebug.chunk: each chunked building on screen with its cell mask, bottom row first ('#' intact, '.' gone).
+// kaijuDebug.chunk: each chunked building on screen with its cell mask, bottom row first ('#' intact, '.' gone, '_' a landmark's slot outside
+// its silhouette, card 8), whether it is a landmark (land) and its label.
 // latched: building indices whose down latch has fired (card 2), in order, one entry per firing.
 // chunks: the falling chunks (card 3), with the cells each carries and its parent's index; creak: the building is overloaded (stress).
-function chunkDebug(){const vw=viewW();return {latched:[...chunkLatched],buildings:buildings.flatMap((b,i)=>b.grid&&b.x+b.w>=camera&&b.x<=camera+vw?[{i,rows:b.grid.rows,cols:b.grid.cols,mask:Array.from(b.grid.hp,v=>v>0?'#':'.').join(''),creak:b.creak>0,air:b.grid.air,lean:b.grid.lean,gen:b.grid.gen,drawn:cellsDrawn.get(i)??null,
+function chunkDebug(){const vw=viewW();return {latched:[...chunkLatched],buildings:buildings.flatMap((b,i)=>b.grid&&b.x+b.w>=camera&&b.x<=camera+vw?[{i,rows:b.grid.rows,cols:b.grid.cols,mask:Array.from(b.grid.hp,(v,k)=>v>0?'#':b.grid!.land?.void[k]?'_':'.').join(''),land:!!b.grid.land,label:b.label,creak:b.creak>0,air:b.grid.air,lean:b.grid.lean,gen:b.grid.gen,drawn:cellsDrawn.get(i)??null,
   // card 7: each cell's integrity as a share of a fresh one (bottom row first), the columns over a pit, the foot, the authored/sunk lean and sway.
   f:Array.from(b.grid.hp,v=>Math.round(v/b.grid!.max*1e3)/1e3),pit:Array.from(b.grid.pit,v=>v?'v':'-').join(''),base:b.base,sink:b.sink,tilt:b.lean??0,sway:b.sway,lifted:b.lifted}]:[]),
  grabbed:grabbedChunks,carried:held?.carried?{cells:maskCells(held.carried.mask),parent:held.carried.parent,w:held.w,h:held.h,mass:mass(held)}:null,
@@ -2890,6 +2891,9 @@ function tickFloodRetreat(dt:number){const f=finale!,fl=f.flood!,r=rival!,F=FLOO
 // Test only (kaijuTest.patchDrill, card 7): Demolition Drills with a city's style, so a city's one-off (Tokyo's quake-proofing, Hong
 // Kong's dominoes) can be checked on chunked buildings before that city is cut over. Cleared by the next non-drill load.
 let styleOverride:string|null=null,drillPatch:Partial<BlockDef>={};
+// Test only (card 8): every level loads as a chunked copy of itself (kaijuTest.chunkAll, or window.__kaijuChunkAll set before boot, which the
+// test harness sets from KAIJU_CHUNK_ALL), so a city's landmark tests can be run against chunked landmarks before card 9 cuts the city over.
+let chunkAll=!!(window as unknown as {__kaijuTest?:boolean,__kaijuChunkAll?:boolean}).__kaijuTest&&!!(window as unknown as {__kaijuChunkAll?:boolean}).__kaijuChunkAll;
 const style=()=>styleOverride??CITIES[cityIndex].style;
 // Sydney's southerly buster: the wind's direction along x on this level (+1 east, -1 west), 0 in every other city.
 // The southerly buster: opt-in per level (BlockDef.wind), Sydney style only. A Sydney level without the field has no wind (SYD rework card 1: was a default of 1).
@@ -3139,7 +3143,7 @@ function mex2Debug(){const d=domeOf(),st=vehicles.find(o=>o.kind==='stone');
   dome:{dropped:domeDropped,sink:d?.sink??0,lean:d?.lean??0,base:d?.base??0},campo:{woke:campoWoke,t:campoT,launched:campoLaunched},
   stone:st?{x:st.x,y:st.y,w:st.w,vx:st.vx,state:st.state,angle:st.angle}:null,stoneStats:{thrown:stoneThrown,rolled:stoneRolled}};}
 function loadBlock(drill=false){
- block=drill?(drillMap==='water'?WATER_DRILL:drillMap==='chunk'?{...CHUNK_DRILL,...drillPatch}:DRILL_BLOCK):LEVELS[cityIndex][blockIndex];if(!drill){drillPatch={};styleOverride=null;}grabbedChunks=0;drown=null;swimming=false;wetWings=false;charges=[];bubbles=[];depthWarned=false;deepStats.absorbed=deepStats.dropped=deepStats.hits=deepStats.dragged=0;booms=(block.booms??[]).map(([x,kind])=>({x,kind,hits:0,down:false,t:0}));boomStats.hits=boomStats.broken=boomStats.blocked=0;sinkers=[];combat.mercy=0;spans=makeSpans(block);carrierDeck=makeCarrierDeck();setTerrain(block.ground??null,(block.water??[]).map(v=>[...v] as [number,number,number]),carrierDeck?[...spans,carrierDeck]:spans);setNavyUnderDecks(!drill&&!!block.warships);trains=[];wrecked=0;tunnels=new Set();rails=makeRails(block);railTrains=[];railTimer=EL.trainEvery*.4;blazes=new Map();mounded=new Set();exposure=new Map();alert=0;bombQueue=[];bombTimer=0;reinforced=new Set();geysers=[];trainTimer=R.trainEvery*.5;pitted=new WeakSet();worldWidth=levelWidth(block);time=0;actionTime=0;military=createMilitary(drill?selectedTier:block.tier??blockIndex+1,CITIES[cityIndex].difficulty);resetMilitaryFeel();population=createPopulation(Math.random,block.street,block.cars);buildings=createBuildings(block.buildings,{chunked:!!block.chunked});cellTicks=0;chunkLatched=[];for(const b of buildings)if(chunked(b)){refitCells(b);b.grid!.dirty=true;}tips=[];camera=0;cameraY=0;cleared=false;particles=[];chunks=[];hitstop=0;echo=false;lastFreeze=-9;setVehicleLook(CITIES[cityIndex].cars,CITIES[cityIndex].taxi);fallers=[];vehicles=[...createParked(block.cars),...createLamps(worldWidth,500).filter(l=>!(block.poles??[]).some(x=>Math.abs(x-l.x)<70)&&!stationBoxes().some(([p,q])=>l.x+l.w>p-70&&l.x<q+70))];
+ block=drill?(drillMap==='water'?WATER_DRILL:drillMap==='chunk'?{...CHUNK_DRILL,...drillPatch}:DRILL_BLOCK):LEVELS[cityIndex][blockIndex];if(!drill){drillPatch={};styleOverride=null;}grabbedChunks=0;drown=null;swimming=false;wetWings=false;charges=[];bubbles=[];depthWarned=false;deepStats.absorbed=deepStats.dropped=deepStats.hits=deepStats.dragged=0;booms=(block.booms??[]).map(([x,kind])=>({x,kind,hits:0,down:false,t:0}));boomStats.hits=boomStats.broken=boomStats.blocked=0;sinkers=[];combat.mercy=0;spans=makeSpans(block);carrierDeck=makeCarrierDeck();setTerrain(block.ground??null,(block.water??[]).map(v=>[...v] as [number,number,number]),carrierDeck?[...spans,carrierDeck]:spans);setNavyUnderDecks(!drill&&!!block.warships);trains=[];wrecked=0;tunnels=new Set();rails=makeRails(block);railTrains=[];railTimer=EL.trainEvery*.4;blazes=new Map();mounded=new Set();exposure=new Map();alert=0;bombQueue=[];bombTimer=0;reinforced=new Set();geysers=[];trainTimer=R.trainEvery*.5;pitted=new WeakSet();worldWidth=levelWidth(block);time=0;actionTime=0;military=createMilitary(drill?selectedTier:block.tier??blockIndex+1,CITIES[cityIndex].difficulty);resetMilitaryFeel();population=createPopulation(Math.random,block.street,block.cars);buildings=createBuildings(block.buildings,{chunked:!!block.chunked||chunkAll,skip:block.finale?.legs?b=>b.x===block.finale!.tower:undefined});cellTicks=0;chunkLatched=[];for(const b of buildings)if(chunked(b)){refitCells(b);b.grid!.dirty=true;}tips=[];camera=0;cameraY=0;cleared=false;particles=[];chunks=[];hitstop=0;echo=false;lastFreeze=-9;setVehicleLook(CITIES[cityIndex].cars,CITIES[cityIndex].taxi);fallers=[];vehicles=[...createParked(block.cars),...createLamps(worldWidth,500).filter(l=>!(block.poles??[]).some(x=>Math.abs(x-l.x)<70)&&!stationBoxes().some(([p,q])=>l.x+l.w>p-70&&l.x<q+70))];
   if(!drill)setupPocket();else pocketRoof=null;
   stations=[];garageDrops=[];rampage=createRampage();rampFlash=0;wires=[];splashes=[];fired=new Set();ultKill=new Set();
   subs=substations(buildings,block.grids);boReset();pjReset();power=gridNow();roofs=createRoofProps(buildings,block.grids);roofOf=new Map(roofs.map(p=>[p.b,p]));gridOfB=new Map(buildings.map(b=>[b,gridOf(b.x+b.w/2,block.grids)]));
@@ -3263,7 +3267,7 @@ function fellDown(b:typeof buildings[number]){chunkDown(b,false);action='STRUCTU
 function lost(b:typeof buildings[number],n:number){const r=loseCells(b,n);award(r.points);if(r.destroyed)fellDown(b);}
 const quakeProof=(b:typeof buildings[number])=>style()==='tyo'&&b.h>=TW.quakeHeight&&!b.damped;
 function tickChunked(dt:number){
- for(const b of buildings){const g=b.grid;if(!g||b.lifted)continue;const n=cellsLeft(b);if(!n||n===g.hp.length)continue;
+ for(const b of buildings){const g=b.grid;if(!g||b.lifted)continue;const n=cellsLeft(b);if(!n||n===g.cells&&!g.air)continue;
   const s=stressCells(b,dt,quakeProof(b));if(s.over>0){b.creak=Math.max(b.creak,CHUNK.creakSeconds);gravityCells(b,s.cells);}}
  buildings.forEach((b,i)=>{const g=b.grid;if(!g?.dirty)return;g.dirty=false;
   // Every column still holding cells over a pit: nothing is left to stand on, so the foot goes down to the pit floor (lowerFoot).
@@ -3362,7 +3366,8 @@ function breakUp(v:Vehicle,landed:boolean,speed=0,on:typeof buildings[number]|nu
 // that fails comes off the grid as a chunk hinged on the edge of its support and turns over toward the missing side (tickTip), landing
 // off its footprint (landTip). `tips` logs every tip for the debug readout.
 let tips:{i:number,row:number,dir:number,gen:number,cells:number}[]=[];
-function settle(b:typeof buildings[number],i:number){const g=b.grid!,r=balance(b,b.lean??0,undefined,g.push);g.push=0;g.lean=r.lean;if(r.tip)tipOver(b,i,r.tip);}
+// A landmark's drawn lean is measured from its untouched lean (card 8), so an asymmetric silhouette stands upright until it's damaged.
+function settle(b:typeof buildings[number],i:number){const g=b.grid!,r=balance(b,b.lean??0,undefined,g.push);g.push=0;g.lean=g.land?Math.max(-CHUNK.leanMax,Math.min(CHUNK.leanMax,r.lean-g.land.lean0)):r.lean;if(r.tip)tipOver(b,i,r.tip);}
 function tipOver(b:typeof buildings[number],i:number,tip:Tip){const g=b.grid!,m=detachCluster(b,tip.cells),n=tip.cells.length;
  const v=liftedBuilding(nextVehicle++,{x:b.x+m.c0*g.cw,w:m.cols*g.cw,h:m.rows*g.ch,color:b.color,label:''});
  v.y=b.base-(m.r0+m.rows)*g.ch;v.state='flying';v.vx=0;v.vy=0;v.spin=0;v.angle=0;v.mass=n;
@@ -5500,13 +5505,13 @@ function drawCells(b:typeof buildings[number],v:{rows:number,cols:number,hp:Floa
  const g=b.grid!,cw=g.cw,ch=g.ch,bi=buildings.indexOf(b),looks=cellLooks(v,g,grounded),sx=ox-camera+jx;if(!looks.length)return 0;
  // Cells that came from the same place relative to where they are now share one facade draw.
  const groups=new Map<string,CellLook[]>();for(const L of looks){const k=(L.c-L.sc)+','+(L.r-L.sr);(groups.get(k)??groups.set(k,[]).get(k)!).push(L);}
- const whole=looks.length===g.rows*g.cols&&groups.size===1&&looks[0].c===looks[0].sc&&looks[0].r===looks[0].sr&&ox===b.x&&oy===b.base;
+ const whole=looks.length===g.cells&&groups.size===1&&looks[0].c===looks[0].sc&&looks[0].r===looks[0].sr&&ox===b.x&&oy===b.base;
  if(whole)drawStructure(b,b.x-camera+jx,b.h);// intact: exactly the old drawing
  else for(const cells of groups.values()){const L0=cells[0],dc=L0.c-L0.sc,dr=L0.r-L0.sr;ctx.save();ctx.beginPath();
   // A cell on the building's original outside also keeps what overhangs it there: the cornice, the shadow, the roofline and roof props.
   // The clip is a few big rectangles, not one per cell (runs along each row, stacked where rows match): a cheap clip to rasterize.
   // Whole pixels, so the clip stays a plain pixel region (a fractional edge makes the browser build an antialiased mask every frame).
-  for(const q of clipRuns(cells,sx,oy,cw,ch,g.cols,g.rows)){const x0=Math.floor(q[0]),y0=Math.floor(q[1]);ctx.rect(x0,y0,Math.ceil(q[2])-x0,Math.ceil(q[3])-y0);}
+  for(const q of g.land?landClip(g.land,cells,sx,oy,cw,ch,g.cols,g.rows):clipRuns(cells,sx,oy,cw,ch,g.cols,g.rows)){const x0=Math.floor(q[0]),y0=Math.floor(q[1]);ctx.rect(x0,y0,Math.ceil(q[2])-x0,Math.ceil(q[3])-y0);}
   ctx.clip();ctx.translate(ox-b.x+dc*cw,oy-b.base-dr*ch);drawStructure(b,b.x-camera+jx,b.h);ctx.restore();}
  for(const L of looks)if(L.stage)cellDamage(bi,L,sx+L.c*cw,oy-(L.r+1)*ch,L.sc===g.cols-1?cw-7:cw,ch);
  for(const L of looks)if(L.broken)tornEdges(b,bi,L,sx+L.c*cw,oy-(L.r+1)*ch,L.sc===g.cols-1?cw-7:cw,ch);
@@ -5520,6 +5525,16 @@ function clipRuns(cells:CellLook[],sx:number,oy:number,cw:number,ch:number,cols:
   const k=x0+','+x1+','+(L.r-1),o=prev.get(k);if(o&&o[1]<=y1+1){o[1]=y0;below.set(x0+','+x1+','+L.r,o);}else{const q=[x0,y0,x1,y1];out.push(q);below.set(x0+','+x1+','+L.r,q);}
   i=e+1;if(i>=cells.length||cells[i].r!==L.r){prev=new Map(below);below.clear();}}
  return out;}
+// A landmark's clip (card 8): each cell's own slot and the void slots it owns (the silhouette's edges, gaps and trim round it), placed as
+// the cell is placed, widened past the original outside like clipRuns (and up over the grid from the top row, for crowns and spires), merged
+// into as few whole-pixel rectangles as line up.
+function landClip(L:Land,cells:CellLook[],sx:number,oy:number,cw:number,ch:number,cols:number,rows:number){const q:number[][]=[];
+ for(const C of cells)for(const s of [C.s,...L.owns[C.s]]){const sr=Math.floor(s/cols),sc=s%cols,c=C.c+sc-C.sc,r=C.r+sr-C.sr;
+  let x0=sx+c*cw-.5,x1=sx+(c+1)*cw+.5,y0=oy-(r+1)*ch-.5,y1=oy-r*ch+.5;if(sc===0)x0-=10;if(sc===cols-1)x1+=10;if(sr===rows-1)y0-=260;if(sr===0)y1+=6;
+  q.push([Math.floor(x0),Math.floor(y0),Math.ceil(x1),Math.ceil(y1)]);}
+ const merge=(list:number[][],a:number,b:number)=>{list.sort((p,r)=>p[b]-r[b]||p[b+2]-r[b+2]||p[a]-r[a]);const out:number[][]=[];
+  for(const p of list){const l=out[out.length-1];if(l&&l[b]===p[b]&&l[b+2]===p[b+2]&&p[a]<=l[a+2])l[a+2]=Math.max(l[a+2],p[a+2]);else out.push([...p]);}return out;};
+ return merge(merge(q,0,1),1,0).map(p=>[p[0],p[1],p[2],p[3]]);}
 // Damage stage of one cell (cellLooks): cracked (a seeded crack and a chip), or broken (dark smashed windows, a deeper crack, and the floor
 // sagging along the cell's bottom edge).
 function cellDamage(bi:number,L:CellLook,x:number,y:number,w:number,h:number){const R=(k:number)=>cellRand(bi,L.s,9,k);
@@ -5565,7 +5580,8 @@ function dustWall(x0:number,x1:number,y:number,n:number){const k=Math.min(4,1+Ma
 const tiered=(b:typeof buildings[number])=>!!(b.landmark&&!b.shape&&b.parts);
 // Parts in screen space for drawing: building-local parts squashed by h/b.h (collapse), shifted to screen x.
 function drawnParts(b:typeof buildings[number],x:number,h:number){const k=h/b.h;
- return (b.parts??[]).map(p=>{const top=b.base-p.top*k,bot=b.base-(p.base??0)*k;return {x:x+p.x,y:top,w:p.w,h:bot-top,spire:!!p.spire,grounded:!p.base};});}
+ // A chunked landmark's hitbox follows its cells; its tiers are drawn from the authored silhouette and clipped to the cells (card 8).
+ return (b.grid?.land?.parts??b.parts??[]).map(p=>{const top=b.base-p.top*k,bot=b.base-(p.base??0)*k;return {x:x+p.x,y:top,w:p.w,h:bot-top,spire:!!p.spire,grounded:!p.base};});}
 // Paris Act 2 (card 4): an `iron` building shows its frame: glass panes between exposed girders and cross-bracing over the facade, the rivets picked out.
 function drawIronFace(b:typeof buildings[number],x:number,y:number,h:number){const w=b.w-7,bay=Math.max(18,Math.round(w/Math.max(2,Math.round(w/30)))),fl=Math.max(22,Math.round(h/Math.max(2,Math.round(h/34))));
  for(let yy=y+4;yy<y+h-6;yy+=fl)for(let xx=x+3;xx<x+w-4;xx+=bay){rect(xx+2,yy+2,Math.min(bay,x+w-4-xx)-4,fl-4,((xx+yy)>>4)%3?IRON.glass:IRON.glassDark);rect(xx+3,yy+3,3,fl-8,'rgba(255,255,255,.35)');}
@@ -7847,6 +7863,12 @@ if((window as any).__kaijuTest)Object.defineProperty(window,'kaijuTest',{value:{
  caveAt:(x:number)=>caveIn(x,R.pitMin),
  // Card 7 (chunked one-offs on Demolition Drills): reload the drill with temporary block fields and/or a city's style; soft-ground sinking
  // from a slam at x; set a building's authored lean; the Tokyo setback collapse over [x0, x1] between lo and hi px above the foot.
+ chunkAll:(on=true)=>{chunkAll=on;},
+ // Card 8: landmarks and other buildings with authored parts that kept the old model (no grid) on this level.
+ oldParts:()=>buildings.flatMap(b=>!b.grid&&(b.landmark||b.parts)?[{label:b.label,deco:b.deco??null,landmark:!!b.landmark}]:[]),
+ // Card 8: every gridded landmark on the level (on screen or not): its grid, cells, mask, current hitbox parts and authored silhouette.
+ landmarks:()=>buildings.flatMap((b,i)=>b.grid?.land?[{i,label:b.label,shape:b.shape??null,x:b.x,w:b.w,h:b.h,base:b.base,rows:b.grid.rows,cols:b.grid.cols,cells:b.grid.cells,left:cellsLeft(b),air:b.grid.air,
+  mask:Array.from(b.grid.hp,(v,k)=>v>0?'#':b.grid!.land!.void[k]?'_':'.').join(''),lean:b.grid.lean,tilt:b.lean??0,creak:b.creak,down:downB(b),parts:(b.parts??[]).map(p=>({...p})),authored:b.grid.land.parts.map(p=>({...p}))}]:[]),
  patchDrill:(fields:Partial<BlockDef>={},st:string|null=null)=>{if(drillMap!=='chunk')return false;drillPatch=fields;styleOverride=st;loadBlock(true);return true;},
  sinkAt:(x:number)=>sinkAround(x),setLean:(i:number,deg:number)=>{const b=buildings[i];if(b){b.lean=deg;if(b.grid)b.grid.dirty=true;}},
  setback:(i:number,x0:number,x1:number,lo:number,hi:number)=>{const b=buildings[i];return b?.grid?cutSetback(b,x0,x1,lo,hi):0;},

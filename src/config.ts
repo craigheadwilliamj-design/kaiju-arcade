@@ -450,6 +450,10 @@ export const CHUNK = {
  // old model, but nothing is destroyed at LEAN.topple; the lean (up to sinkLeanMax degrees) moves the centre of mass (balance, card 4)
  // until it is past the edge of the base and the building tips: a narrow tower sooner, the drills' 11-floor 4-wide tower at about 21.
  sinkLeanMax:24,
+ // Landmarks (card 8): the grid covers the footprint (street to b.h) and a cell exists only where the authored solid parts cover at least
+ // landmarkCover of it; the rest start destroyed and are never drawn. Landmarks are allowed up to landmarkMaxCols columns (colWidth still sets
+ // the target width) so twin towers, arches and tapering spires keep their shape in cells.
+ landmarkCover:.5,landmarkMaxCols:8,
 };
 
 // Depth bands (blocks with `bands`, src/water.ts): the water's depth at x (surface to bed) against the kaiju's standing height.

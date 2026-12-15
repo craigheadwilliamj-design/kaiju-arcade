@@ -1,9 +1,9 @@
 import {test} from 'node:test';import assert from 'node:assert/strict';
 import {bootGame} from './helpers/game-harness.ts';
-import {createBuildings,liftable,intactBox,chunked,cellAt,cellIntact,damageCell,cellsLeft,cellsHP,partsFromCells,standing,down,heightAt,damageBuilding,spreadDamage,damageChunk,hitCells,destruction,solveSupport,crushRows,detachCluster,mergeMask,loseCells,maskCells,stressCells,balance,tipCheck,canTopple,cutLine,cellLooks,CELL_SIDE,type Building} from '../src/rules.ts';
+import {createBuildings,maskParts,mergeParts,liftable,intactBox,chunked,cellAt,cellIntact,damageCell,cellsLeft,cellsHP,partsFromCells,standing,down,heightAt,damageBuilding,spreadDamage,damageChunk,hitCells,destruction,solveSupport,crushRows,detachCluster,mergeMask,loseCells,maskCells,stressCells,balance,tipCheck,canTopple,cutLine,cellLooks,CELL_SIDE,type Building} from '../src/rules.ts';
 import {CHUNK,FLOORS,COMBAT as B,TWISTS as TW,LEAN,FEEL} from '../src/config.ts';
 import {LEVELS,DRILL_BLOCK,WATER_DRILL,CHUNK_DRILL} from '../src/levels.ts';
-import {hitParts,resetParts} from '../src/hitbox.ts';
+import {hitParts,resetParts,clipParts,checkParts,shapeParts,type Part} from '../src/hitbox.ts';
 import type {BuildingSpec} from '../src/levels.ts';
 
 // Chunked buildings, card 1 (docs/CHUNKED_BUILDINGS.md): the grid, parts from cells, the predicates and Demolition Drills.
@@ -16,7 +16,9 @@ test('grid sizes: rows are floors, columns follow the width and clamp at maxCols
  const wide=one(spec(3*CHUNK.colWidth+4,3*fh));assert.equal(wide.grid!.cols,3,'a wide block is three columns');assert.equal(wide.grid!.rows,3);
  const huge=one(spec(9*CHUNK.colWidth,2*fh));assert.equal(huge.grid!.cols,CHUNK.maxCols,'clamped at maxCols');
  assert.equal(one(spec(30,30,{kind:'tiny'})).grid,undefined,'tiny: no grid');assert.equal(one(spec(80,120,{role:'depot'})).grid,undefined,'role: no grid');
- assert.equal(one(spec(80,300,{landmark:true,shape:'needle'})).grid,undefined,'landmarks wait for card 8');
+ // Card 8: landmarks get a grid; other buildings with authored parts (bridge towers, the upper deck, pylons) keep the old model.
+ assert.ok(chunked(one(spec(80,300,{landmark:true,shape:'needle',parts:[{x:0,w:80,top:300}]}))),'landmarks are gridded (card 8)');
+ assert.equal(one(spec(80,300,{parts:[{x:0,w:30,top:300},{x:50,w:30,top:300}]})).grid,undefined,'non-landmark parts: no grid');
  // Cell integrity is the building's HP shared out over its cells, scaled by the knob; chunked buildings carry no floor stack.
  assert.ok(Math.abs(wide.grid!.max-wide.hp/9*CHUNK.integrity)<1e-4);assert.equal(wide.floors.length,0);assert.equal(wide.hpNow,wide.hp);
  // Off the flag nothing changes: no grid, the old floor stack.
@@ -618,4 +620,98 @@ test('Demolition Drills: a small falling chunk can be grabbed at any stage; a se
  assert.equal(small.held,'building');assert.deepEqual({cells:small.carried.cells,parent:small.carried.parent},{cells:2,parent:0});assert.equal(small.grabbed,1);assert.match(small.mask,/^\.+$/);
  const big=await grabRun(1,[0]);assert.equal(big.cells,6);assert.equal(big.held,null);assert.equal(big.action,'TOO HEAVY');assert.equal(big.grabbed,0);
  const s3=await grabRun(3,[0]);assert.equal(s3.held,'building');assert.equal(s3.carried.cells,6);assert.equal(s3.grabbed,1);
+});
+
+// ---- Card 8: landmarks ----
+// A stepped landmark: a wide podium, a narrower middle tier, a slim top tier and a spire (hit-only) over it. The tiers' edges fall inside
+// columns, so the silhouette's edges sit in void slots owned by the cells beside them.
+const stepped=(o:Partial<BuildingSpec>={})=>{const w=266,h=700,parts:Part[]=[{x:0,w,top:300},{x:40,w:186,top:520},{x:95,w:76,top:700},{x:129,w:8,top:790,base:690,spire:true}];
+ return one(spec(w,h,{landmark:true,label:'STEPPED',parts,hp:2000,value:500,...o}));};
+// The silhouette as a point test (solid parts only), sampled on a 4px lattice over a box: what two part lists agree on.
+const inside=(ps:readonly Part[],x:number,y:number)=>ps.some(p=>!p.spire&&x>=p.x&&x<p.x+p.w&&y>=(p.base??0)&&y<p.top);
+const sameShape=(a:readonly Part[],b:readonly Part[],y0:number,y1:number,w=266)=>{const bad:[number,number][]=[];
+ for(let y=y0+2;y<y1;y+=4)for(let x=2;x<w;x+=4)if(inside(a,x,y)!==inside(b,x,y))bad.push([x,y]);return bad;};
+
+test('landmark grid (card 8): cells only where the silhouette covers half a cell; untouched it keeps its authored parts exactly',()=>{
+ const b=stepped(),g=b.grid!,L=g.land!;assert.ok(L,'a landmark carries its silhouette');
+ assert.equal(g.cols,Math.round(b.w/CHUNK.colWidth),'columns from the width (under landmarkMaxCols)');assert.equal(g.rows,Math.round(b.h/fh));
+ let n=0;for(let r=0;r<g.rows;r++)for(let c=0;c<g.cols;c++){const i=r*g.cols+c,mid={x:(c+.5)*g.cw,y:(r+.5)*g.ch};
+  if(L.void[i]){assert.equal(g.hp[i],0,'a void slot starts destroyed');continue;}n++;assert.ok(g.hp[i]>0);
+  // A real cell's middle is inside the silhouette (each tier here is wider than half a column at its edges).
+  assert.ok(inside(L.parts,mid.x,mid.y),`cell ${r},${c} sits in the silhouette`);}
+ assert.equal(g.cells,n);assert.equal(cellsLeft(b),n);assert.ok(n<g.rows*g.cols,'the slots beside the upper tiers are void');
+ assert.ok(Math.abs(g.max-b.hp/n*CHUNK.integrity)<1e-3,'the HP is shared over the real cells only');assert.equal(b.hpNow,b.hp);
+ assert.deepEqual(b.parts,L.parts.map(p=>({...p})),'untouched: the authored parts, spire and all');
+ // Every slot that holds any of the silhouette has an owner, and the pieces put the whole silhouette back together.
+ const all=mergeParts(L.pieces.flat());assert.deepEqual(sameShape(all,L.parts,0,800),[],'the pieces are the silhouette');
+ assert.ok(all.some(p=>p.spire&&p.top===790),'the spire stays a spire');
+});
+
+test('landmark cut at mid-height (card 8): the lower tiers keep their exact outline, the upper tiers come off as a chunk with theirs',()=>{
+ const b=stepped(),g=b.grid!,cut=7;// row 7 is in the middle tier
+ for(let c=0;c<g.cols;c++)if(cellIntact(b,cut,c))hitCells(b,[[cut,c,1e9]]);
+ // The stump: what was below the cut row, shaped exactly as the authored tiers clipped at the cut (clipParts), and held up.
+ const y=cut*g.ch,stump=clipParts(b.grid!.land!.parts,y);
+ assert.deepEqual(sameShape(b.parts!,stump,0,y),[],'the lower tiers keep their silhouette');
+ assert.ok(!b.parts!.some(p=>(p.base??0)>=y-1e-6&&(p.base??0)<(cut+1)*g.ch),'nothing of the cut row is left');
+ assert.deepEqual(checkParts({...b,parts:b.parts!.filter(p=>p.top<=y+1e-6)}),[],'the stump\'s parts stand on the street, inside the footprint');
+ // The top: one free cluster, everything above the cut; as a chunk its outline is the authored tiers above the cut row, spire included.
+ const {clusters}=solveSupport(b);assert.equal(clusters.length,1,'one piece comes free');
+ const above=b.parts!.filter(p=>(p.base??0)>=(cut+1)*g.ch-1e-6);
+ const m=detachCluster(b,clusters[0]),top=maskParts(b,m);
+ assert.deepEqual(sameShape(top,b.grid!.land!.parts,(cut+1)*g.ch,800),[],'the chunk\'s outline is the upper tiers');
+ assert.deepEqual(sameShape(top,above,0,800),[],'the same outline it had as part of the building');
+ assert.ok(top.some(p=>p.spire),'the spire goes with the top');assert.ok(!b.parts!.some(p=>p.spire),'and leaves the stump');
+ assert.ok(b.parts!.every(p=>p.top<=y+1e-6),'the stump is no taller than the cut');
+});
+
+test('landmark: a slim shaft under half a cell still holds what it carries (no floating turret); void sides draw as outside faces, not torn edges',()=>{
+ // Sydney Tower's shape: a podium, a 14px shaft, the turret on it and a cap: the shaft is far under half a column, but the turret must not drop.
+ const w=266,h=700,b=one(spec(w,h,{landmark:true,label:'NEEDLE',shape:'needle',parts:shapeParts('needle','syd',w,h)})),g=b.grid!;
+ assert.deepEqual(solveSupport(b).clusters,[],'every cell is joined to the street');
+ assert.ok(g.cells>=g.rows,'the shaft is a column of cells');
+ // A cell of the shaft standing in void slots on both sides draws no torn edges there.
+ const looks=cellLooks(g,g),mid=looks.find(L=>L.r===Math.floor(g.rows/2))!;assert.ok(mid,'a shaft cell mid-height');assert.equal(mid.broken,0,'its sides face the outside');
+ // Break the one under it: now that one's neighbour is a torn edge.
+ hitCells(b,[[mid.r-1,mid.c,1e9]]);const after=cellLooks(g,g).find(L=>L.r===mid.r&&L.c===mid.c)!;assert.ok(after.broken&CELL_SIDE.bottom,'a destroyed real cell is a torn edge');
+});
+
+test('landmark scoring: taking every real cell pays the old single payout and the landmark\'s full quota share; void slots never count',()=>{
+ const b=stepped(),g=b.grid!;let pts=0;for(let r=0;r<g.rows;r++)for(let c=0;c<g.cols;c++)if(cellIntact(b,r,c))pts+=hitCells(b,[[r,c,1e9]]).points;
+ assert.equal(pts,b.value*10);assert.equal(g.paid,g.cells);assert.ok(Math.abs(destruction([b])-1)<1e-9);assert.ok(down(b));
+});
+
+// Every campaign city's levels, loaded as chunked copies of themselves (kaijuTest.chunkAll: test only; no level's data changes).
+const CITY_IDS=['sfo','nyc','mex','par','syd','hkg','tyo'];
+test('chunked copies of every level (card 8): every landmark is gridded and stands untouched, exactly its authored silhouette; the Eiffel finale tower and bridge towers keep the old model',async()=>{
+ const {bootCampaign}=await import('./helpers/game-harness.ts');const h=await bootCampaign(.75,{city:'nyc',kaiju:'Kaiban'});const T=h.test();T.chunkAll(true);let seen=0;const old=new Set<string>();
+ try{for(const id of CITY_IDS)for(let bi=0;bi<10;bi++){if(!T.gotoCity(id,bi))continue;const L0=T.landmarks();for(const o of T.oldParts())old.add(o.landmark?o.label:o.deco);
+   if(!L0.length)continue;T.shield(999);h.step(60);const L=T.landmarks();
+   for(const a of L0){seen++;const b=L.find((x:{i:number})=>x.i===a.i);assert.ok(b,`${id} ${bi} ${a.label}`);
+    assert.deepEqual(a.parts,a.authored,`${id} ${bi} ${a.label}: untouched, its hitbox is the authored parts`);
+    assert.equal(b.left,a.cells,`${id} ${bi} ${a.label}: nothing falls off an untouched landmark`);assert.equal(b.air,0);if(!a.tilt)assert.equal(b.lean,0,`${id} ${bi} ${a.label}: drawn upright`);
+    assert.ok(a.cells>0&&a.cells<=a.rows*a.cols);}}}
+ finally{T.chunkAll(false);h.cleanup();}
+ assert.ok(seen>=40,`landmarks checked: ${seen}`);
+ assert.ok(old.has('TOUR EIFFEL'),'the Eiffel finale tower (its breaks rewrite its parts) stays on the old model');
+ assert.ok(old.has('btower')&&old.has('updeck'),'bridge towers and the upper deck stay on the old model');
+});
+
+test('a chunked copy of NYC: a level beam through the Chrysler\'s middle blows its stepped top off; the stump keeps the lower tiers\' outline',async()=>{
+ const {bootCampaign}=await import('./helpers/game-harness.ts');const h=await bootCampaign(.75,{city:'nyc',kaiju:'Kaiban'});const T=h.test();T.chunkAll(true);
+ try{T.gotoCity('nyc',4);const L=T.landmarks().find((x:{label:string})=>x.label==='CHRYSLER');assert.ok(L);T.teleport(L.x-600);T.shield(999);h.step(20);
+  const y=L.base-.55*L.h,cutH=.55*L.h,line={ox:L.x-40,oy:y,dx:1,dy:0,d0:0,r:6,depth:99,shove:260};
+  T.hitCells(L.i,1e6,'beam',L.x+L.w/2,y,1,false,{radius:6,line});
+  for(let k=0;k<30&&!h.state().chunk.chunks.length;k++)h.step(1);// the support solve runs once the blow's hitstop is over
+  const mid=T.landmarks().find((x:{i:number})=>x.i===L.i),ch=L.h/L.rows,cutRow=Math.floor(cutH/ch);
+  assert.ok(h.state().chunk.chunks.some((c:{parent:number,cells:number})=>c.parent===L.i&&c.cells>5),'the top comes off as a chunk');
+  // The stump: every authored part clipped at the cut row's floor, to the pixel.
+  const stump=clipParts(L.authored,cutRow*ch);assert.deepEqual(sameShape(mid.parts,stump,0,cutRow*ch,L.w),[],'the lower tiers keep their outline');
+  assert.ok(mid.parts.every((p:Part)=>p.top<=(cutRow+1)*ch+1e-6),'nothing stands above the cut');
+  for(let k=0;k<400&&h.state().chunk.chunks.length;k++)h.step(3);
+  const tips=h.state().chunk.tips.filter((t:{i:number})=>t.i===L.i);assert.ok(tips.length&&tips[0].dir===1,'it slides off along the beam and tips east');
+  // The hinge row takes crush damage as the top turns over it (card 4); everything under it stands as it was.
+  const end=T.landmarks().find((x:{i:number})=>x.i===L.i),hinge=tips[0].row;assert.ok(hinge>=0&&hinge<cutRow);
+  assert.deepEqual(sameShape(end.parts,stump,0,hinge*ch,L.w),[],'the stump under the hinge row stands unchanged');assert.ok(end.left>0&&!end.down,'a standing landmark, worth finishing off');}
+ finally{T.chunkAll(false);h.cleanup();}
 });
