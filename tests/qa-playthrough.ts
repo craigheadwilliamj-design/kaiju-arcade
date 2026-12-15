@@ -15,7 +15,7 @@ function fightBlock(){
  const s0=h.state(),shield=shielded.has(`${s0.cityCode}${s0.blockIndex+1}`);if(shield)h.test().shield(1e9);
  const startFrames=h.frames();let lastX=-1,stuck=0;
  // Buildings (by index) the bot gave up on this level, and the one it is working: its HP when it last dropped and the polls since (see below).
- const spent=new Set<number>();let work=-1,workHP=0,workT=0;
+ const spent=new Set<number>(),undercut=new Set<number>();let work=-1,workHP=0,workT=0;
  for(let n=0;n<4000;n++){
   const s=h.state();check(s);polls++;if(s.mode!=='playing')break;
   if(s.stage>peakStage){peakStage=s.stage;evolutions[`stage${s.stage}`]=Math.round((h.frames()-cityStart)/60);}
@@ -36,12 +36,12 @@ function fightBlock(){
   const formation=!overhead&&s.formationHP>0&&s.formationX!==null&&!s.exitOpen?{x:s.formationX-66,y:285,w:132,h:150,hp:s.formationHP}:null;
   let target:any=null,goal=s.worldWidth-s.width;
   // A chunked building (card 9c) is aimed at by what is left of it within reach of the street: the box round its solid parts that come down to
-  // within the kaiju's height (and 30 px) of its base when it is a quake-proof Tokyo tower and they overhang the base on the kaiju's side, else the box round its parts within 60 px of the street (a building broken down
+  // within the kaiju's height (and 30 px) of its base when it is a quake-proof Tokyo tower the kaiju couldn't get to the base of (`undercut`, below) and they overhang the base on the kaiju's side, else the box round its parts within 60 px of the street (a building broken down
   // to a stump at one end is worked at that end). Card 9g: the base box alone aimed at an undercut Tokyo tower behind its own overhang, where the kaiju
   // can't stand (only those: taking it everywhere changed San Francisco's run, which then lost Fisherman's Wharf). Old-model buildings keep their whole box.
   const B=s.buildings.map((b:any,i:number)=>{if(!b.chunked)return {...b,i};const sp=(lo:number)=>{const p=b.parts.filter((q:any)=>q.solid&&q.y+q.h>b.base-lo);
    return p.length?{x0:Math.min(...p.map((q:any)=>q.x)),x1:Math.max(...p.map((q:any)=>q.x+q.w))}:null;};const base=sp(60),reach=sp(Math.max(60,s.height+30));if(!base)return {...b,i};
-   const r=b.quake&&reach&&(b.x+b.w/2>=px?reach.x0<base.x0:reach.x1>base.x1)?reach:base;return {...b,i,x:r.x0,w:r.x1-r.x0};});
+   const r=b.quake&&undercut.has(i)&&reach&&(b.x+b.w/2>=px?reach.x0<base.x0:reach.x1>base.x1)?reach:base;return {...b,i,x:r.x0,w:r.x1-r.x0};});
   // A level with two exits (Fisherman's Wharf, Central Park): the route leaves by the side whose level is not a secret one
   // (west to The Fault / Hudson Yards; east is the secret Alcatraz / Coney Island).
   const lv=LEVELS[s.cityIndex]?.[s.blockIndex],route=lv?.exits&&(['west','east'] as const).find(side=>{const to=LEVELS[s.cityIndex].find(b=>b.name===lv.exits![side]);return to&&!to.secret;});
@@ -57,6 +57,10 @@ function fightBlock(){
   // Clear solid obstructions en route, independent of quota/objective targets.
   const blocker=B.filter((b:any)=>b.hp>0&&b.kind==='large'&&!spent.has(b.i)&&(goal>=s.x?b.x>=s.x+s.width-4&&b.x<goal+s.width:b.x+b.w<=s.x+4&&b.x+b.w>goal)).sort((a:any,b:any)=>goal>=s.x?a.x-b.x:b.x-a.x)[0];
   if(blocker){target=blocker;goal=blocker.x>=px?blocker.x-s.width-25:blocker.x+blocker.w+25;}
+  // A quake-proof Tokyo tower whose base spot the kaiju can't get to (stuck well short of it: its floors overhang the gap it broke) is aimed at by
+  // what is in reach from then on (card 9g). Only then: aimed at that way from the start, the kaiju climbed onto a tower's dropped top at Shibuya
+  // and swung at the stump under its own feet while a helicopter shot it down.
+  if(target?.chunked&&target.quake&&!undercut.has(target.i)&&Math.abs(s.x-goal)>30&&stuck>15)undercut.add(target.i);
   // A building the bot has worked for about 20 seconds (troops aside) without its HP dropping is out of its reach where it stands: on chunked
   // buildings (card 9c), Templo Mayor's ruin slab, broken down to a stump below the rubble ramp the bot climbs it from. It no longer blocks
   // anything, so the bot passes it over for the rest of the level (and only comes back if nothing else is left). Only chunked buildings:
