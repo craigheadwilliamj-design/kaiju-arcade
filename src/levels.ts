@@ -2161,4 +2161,8 @@ for(const [n,grids,poles] of [
  ['Harbour Bridge Assault',[[0, 3840], [3840, 7680]],[220, 500, 780, 1060, 1340, 1620, 1900, 2180, 2460, 2740, 3020, 3300, 3580, 4140, 4420, 4700, 4980, 5260, 5540, 5820, 6100, 6380, 6660, 6940, 7220]],
  ['Tokyo Final Offensive',[[0, 3840], [3840, 7680]],[220, 500, 780, 1060, 1340, 1620, 1900, 2180, 2460, 2740, 3020, 3300, 3580, 4140, 4420, 4700, 4980, 5260, 5540, 5820, 6100, 6380, 6660, 6940, 7220]]] as [string,[number,number][],number[]][])for(const city of LEVELS){if(city===HONG_KONG)continue;// The HK rework reuses the name Nathan Road; its own grids are set where it is built.
  const i=city.findIndex(b=>b.name===n);if(i>=0)city[i]=powered(city[i],grids,poles);}
+// The chunked cutover (docs/CHUNKED_BUILDINGS.md card 9): the cities switched to chunked buildings so far, in route order. Every level of
+// a city here (its secret and boss levels too) gets `chunked:true`.
+export const CHUNKED_CITIES=['sfo'];
+for(const id of CHUNKED_CITIES){const city=LEVELS[CITIES.findIndex(c=>c.id===id)];for(const [i,b] of city.entries())city[i]={...b,chunked:true};}
 export function levelWidth(block:BlockDef){return sc(block.screens*CONFIG.width);}

@@ -220,7 +220,8 @@ test('real loop: a toppled flanking tower lands on the pyramid and damages it; d
  try{
   let s=h.state();const t=s.objective,towers=s.buildings.map((b:any,i:number)=>[b,i]).filter(([b]:any)=>b.kind!=='tiny'&&b.h>=Math.round(500*C.cityScale)&&b.x+b.w<t.x-t.w/2+10&&t.x-(b.x+b.w)<500);
   assert.ok(towers.length>=1,'a tower west of the pyramid close enough to land on it');
-  h.test().teleport(towers[0][0].x-s.width-60);h.step(2);const hp0=s.objectiveHP;h.test().smash(towers[0][1]);
+  // Chunked (card 9a): the tower goes over when shoved off its base (`topple`), not when its HP runs out.
+  h.test().teleport(towers[0][0].x-s.width-60);h.step(2);const hp0=s.objectiveHP;h.test().topple(towers[0][1],1);
   for(let n=0;n<60*6;n++)h.step();assert.ok(h.state().objectiveHP<hp0,`the falling tower hurt the pyramid (${hp0} -> ${h.state().objectiveHP})`);
   // Finish it with fists and the exit opens.
   s=h.state();h.test().teleport(s.objective.x-s.objective.w/2-s.width-10);h.step(2);for(let n=0;n<1500&&h.state().objectiveHP>0&&h.state().mode==='playing';n++){hit(h,1);}

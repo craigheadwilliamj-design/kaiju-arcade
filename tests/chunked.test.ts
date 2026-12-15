@@ -2,7 +2,7 @@ import {test} from 'node:test';import assert from 'node:assert/strict';
 import {bootGame} from './helpers/game-harness.ts';
 import {createBuildings,maskParts,mergeParts,liftable,intactBox,chunked,cellAt,cellIntact,damageCell,cellsLeft,cellsHP,partsFromCells,standing,down,heightAt,damageBuilding,spreadDamage,damageChunk,hitCells,destruction,solveSupport,crushRows,detachCluster,mergeMask,loseCells,maskCells,stressCells,balance,tipCheck,canTopple,cutLine,cellLooks,CELL_SIDE,type Building} from '../src/rules.ts';
 import {CHUNK,FLOORS,COMBAT as B,TWISTS as TW,LEAN,FEEL} from '../src/config.ts';
-import {LEVELS,DRILL_BLOCK,WATER_DRILL,CHUNK_DRILL} from '../src/levels.ts';
+import {LEVELS,CITIES,CHUNKED_CITIES,DRILL_BLOCK,WATER_DRILL,CHUNK_DRILL} from '../src/levels.ts';
 import {hitParts,resetParts,clipParts,checkParts,shapeParts,type Part} from '../src/hitbox.ts';
 import type {BuildingSpec} from '../src/levels.ts';
 
@@ -62,8 +62,10 @@ test('predicates: standing, down and heightAt agree with the old reads',()=>{
  const d=one(spec(100,300));for(let r=0;r<d.grid!.rows;r++)for(let k=0;k<d.grid!.cols;k++)damageCell(d,r,k,1e6);assert.equal(standing(d),false,'no cells, not standing');
 });
 
-test('opt-in: only CHUNK_DRILL is chunked, across every level, DRILL_BLOCK and WATER_DRILL',()=>{
- for(const city of LEVELS)for(const l of city)assert.equal(l.chunked,undefined,l.name);
+// Card 9 cuts the cities over one at a time (CHUNKED_CITIES, in route order): every level of a switched city is chunked, every other level not yet.
+test('opt-in: only the cut-over cities and CHUNK_DRILL are chunked, across every level, DRILL_BLOCK and WATER_DRILL',()=>{
+ assert.deepEqual(CHUNKED_CITIES,['sfo'],'card 9a: San Francisco');
+ for(const [i,city] of LEVELS.entries())for(const l of city)assert.equal(l.chunked,CHUNKED_CITIES.includes(CITIES[i].id)?true:undefined,`${CITIES[i].id}: ${l.name}`);
  assert.equal(DRILL_BLOCK.chunked,undefined);assert.equal(WATER_DRILL.chunked,undefined);assert.equal(CHUNK_DRILL.chunked,true);
  assert.equal(CHUNK_DRILL.name,'Demolition Drills');assert.equal(CHUNK_DRILL.buildings,DRILL_BLOCK.buildings,'the same map as Combat Drills');
 });
