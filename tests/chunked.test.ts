@@ -64,7 +64,7 @@ test('predicates: standing, down and heightAt agree with the old reads',()=>{
 
 // Card 9 cuts the cities over one at a time (CHUNKED_CITIES, in route order): every level of a switched city is chunked, every other level not yet.
 test('opt-in: only the cut-over cities and CHUNK_DRILL are chunked, across every level, DRILL_BLOCK and WATER_DRILL',()=>{
- assert.deepEqual(CHUNKED_CITIES,['sfo','nyc'],'card 9a: San Francisco, 9b: New York');
+ assert.deepEqual(CHUNKED_CITIES,['sfo','nyc','mex'],'card 9a: San Francisco, 9b: New York, 9c: Mexico City');
  for(const [i,city] of LEVELS.entries())for(const l of city)assert.equal(l.chunked,CHUNKED_CITIES.includes(CITIES[i].id)?true:undefined,`${CITIES[i].id}: ${l.name}`);
  assert.equal(DRILL_BLOCK.chunked,undefined);assert.equal(WATER_DRILL.chunked,undefined);assert.equal(CHUNK_DRILL.chunked,true);
  assert.equal(CHUNK_DRILL.name,'Demolition Drills');assert.equal(CHUNK_DRILL.buildings,DRILL_BLOCK.buildings,'the same map as Combat Drills');

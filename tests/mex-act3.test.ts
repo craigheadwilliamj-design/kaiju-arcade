@@ -122,12 +122,16 @@ test('real loop: a Magma Dive on a sinkhole opens it; troops, cars and buildings
   slam(h);const s1=h.state();assert.equal(s1.mex3.sinkholeDrops,1,'the heavy landing opened it');assert.ok(s1.mex3.sinkholes[0].open&&s1.mex3.pits>=1);assert.equal(s1.mex3.sinkholeKaiju,1,'the kaiju was standing on it');
   for(let n=0;n<240;n++)h.step(1);
   const s2=h.state();assert.equal(s2.yard.drops,0,'it is not the rail yard');
-  // Buildings that stood on it are gone (sunk and collapsed); the troops fell in and were hurt; the car went in.
-  const left=s2.buildings.filter((b:any)=>b.kind!=='tiny'&&b.hp>0&&b.x+b.w/2>=a&&b.x+b.w/2<z).length;assert.ok(left<solids,`buildings on the hollow went down (${solids} -> ${left})`);
+  // Buildings that stood on it went down into it (chunked, card 9c: they drop to the pit floor and lose what the landing crushes, card 7; what is left stands
+  // down there, shorter); the troops fell in and were hurt; the car went in.
+  const on=s0.buildings.map((b:any,i:number)=>({b,i})).filter(({b}:any)=>b.kind!=='tiny'&&b.x+b.w/2>=a&&b.x+b.w/2<z);
+  // One only partly over it keeps its foot on the street and loses what stood over the hollow.
+  for(const {b,i} of on){const b2=s2.buildings[i];assert.ok(b2.hp<=0||b2.base>=C.ground+SINKHOLE.depth*.5&&b2.hp<b.hp||b2.hp<b.hp*.5,`building ${i} on the hollow went down (hp ${b.hp} -> ${b2.hp}, base ${b.base} -> ${b2.base})`);}
   assert.ok(s2.yard.buildings>=1,'they went down through the yard code');assert.ok(inHole.length>=1&&inHole.every(([id,hp0])=>{const u=s2.unitList.find((q:any)=>q.id===id);return !u||u.hp<hp0;}),'every trooper that stood on it was hurt or killed by the fall');
   assert.ok(s2.pits.some((p:any)=>p.x0<=a+1&&p.x1>=z-1&&p.floor>C.ground+SINKHOLE.depth*.5),'a real pit, SINKHOLE.depth deep');
-  // The kaiju is never trapped: walk east out of the hole and be back on the street.
-  h.down('KeyD');for(let n=0;n<60*10&&h.state().x<z+40;n++)h.step(1);h.up('KeyD');h.step(30);
+  // The kaiju is never trapped: walk east out of the hole and be back on the street. Chunked (card 9c), a building only partly over the hollow
+  // keeps its foot on the street at the edge, a stub he hops when he stalls against it.
+  h.down('KeyD');let lx=-1,still=0;for(let n=0;n<60*10&&h.state().x<z+40;n++){h.step(1);const x=h.state().x;still=Math.abs(x-lx)<.1?still+1:0;lx=x;if(still>20&&h.state().grounded){h.tap('Space');still=0;}}h.up('KeyD');h.step(30);
   const s3=h.state();assert.ok(s3.x>=z-s3.width,`he walked out the far side (x=${s3.x}, edge ${z})`);assert.ok(s3.grounded);assert.ok(s3.hp>0);
   // It opens once: a second slam on the same hole opens nothing more.
   h.test().teleport(mx-s3.width/2);h.step(2);slam(h);assert.equal(h.state().mex3.sinkholeDrops,1);
@@ -140,7 +144,7 @@ test('real loop: a sinkhole opens under a toppling tower and under a thrown buil
   const s0=h.state(),[a,z]=TL.sinkholes![1];h.test().shield(400);
   // The hole is under the car park; a landing within SINKHOLE.reach of its edge counts.
   const tower=s0.buildings.map((b:any,i:number)=>({b,i})).filter(({b}:any)=>b.kind!=='tiny'&&b.h>=500&&!b.landmark&&b.x+b.w<=a&&b.x>=TL.sinkholes![0][1]-1).sort((p:any,q:any)=>q.b.x-p.b.x)[0];
-  assert.ok(tower,'a tower stands between the convoy\'s hollow and the car park');h.test().teleport(tower.b.x-s0.width-60);h.step(2);h.test().smash(tower.i,1);for(let n=0;n<60*5;n++)h.step(1);
+  assert.ok(tower,'a tower stands between the convoy\'s hollow and the car park');h.test().teleport(tower.b.x-s0.width-60);h.step(2);h.test().topple(tower.i,1);for(let n=0;n<60*5;n++)h.step(1);
   assert.ok(h.state().buildings[tower.i].hp<=0,'the tower came down');assert.ok(h.state().mex3.sinkholes[1].open,'falling across the hollow, it opened it');
   h.test().teleport((a+z)/2-s0.width/2);h.step(2);slam(h);assert.ok(h.state().mex3.sinkholes[1].open,'and a dive on it does');
  }finally{h.release();h.cleanup();}

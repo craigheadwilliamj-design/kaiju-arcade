@@ -132,18 +132,23 @@ test('real loop: out of the pit by the climb: up the platform face with W, no ra
  }finally{h.release();h.cleanup();}
 });
 
-test('real loop: lean topples the leaning way whichever way the blow lands; a weak lean is only a tilt',async()=>{
- const h=await boot(0);
- try{
-  let s=h.state();const idx=(sign:number)=>TEMPLO.buildings.findIndex(b=>b.lean!==undefined&&Math.sign(b.lean)===sign&&b.h>=sc(200));
-  const west=idx(-1),east=idx(1);assert.ok(west>=0&&east>=0);
-  // `smash` strikes from the west (dir 1): the west-leaning block still falls west, the east-leaning one east.
-  for(const [i,dir] of [[west,-1],[east,1]] as const){h.test().teleport(TEMPLO.buildings[i].x-s.width-80);h.step(2);assert.ok(h.state().buildings[i].lean!==0,'leaning');assert.equal(h.state().buildings[i].topple,0);h.test().smash(i);
-   for(let n=0;n<8;n++)h.step();const b=h.state().buildings[i];assert.equal(b.tiltDir,dir,`block ${i} leans ${dir>0?'east':'west'} and falls that way`);assert.ok(b.topple>=1||b.hp<=0,'going over');}
-  // A building with no lean falls the way it was struck.
-  const plain=TEMPLO.buildings.findIndex(b=>b.lean===undefined&&b.kind==='medium'&&b.h>=sc(200)&&b.x>sc(1400));h.test().teleport(TEMPLO.buildings[plain].x-s.width-80);h.step(2);h.test().smash(plain);for(let n=0;n<8;n++)h.step();assert.equal(h.state().buildings[plain].tiltDir,1);
-  for(let n=0;n<60*6;n++)h.step();assert.ok(h.state().buildings[west].topple===2&&h.state().buildings[east].topple===2,'they landed');
- }finally{h.release();h.cleanup();}
+// Chunked buildings (card 9c): a building tips when its centre of mass passes the edge of what holds it up. The authored lean is an offset on that centre (card 7),
+// so it shows as a tilt and decides which way only once sinking has added to it. tipOf steps until building i starts to tip (its direction, 0 for none: `chunk.tips` logs every
+// tip of the level); landed: nothing of it is still turning or falling.
+const tipOf=(h:any,i:number,frames:number)=>{for(let n=0;n<frames;n++){h.step(1);const t=h.state().chunk.tips.find((x:any)=>x.i===i);if(t)return t.dir;}return 0;};
+const landed=(h:any,i:number)=>!h.state().chunk.chunks.some((c:any)=>c.parent===i);
+test('real loop: a leaning block draws its lean and stands on it (a weak lean is only a tilt); shoved either way, it tips that way and lands',async()=>{
+ for(const dir of [1,-1] as const){
+  const h=await boot(0);
+  try{
+   const s=h.state();const idx=(sign:number)=>TEMPLO.buildings.findIndex(b=>b.lean!==undefined&&Math.sign(b.lean)===sign&&b.h>=sc(200));
+   const west=idx(-1),east=idx(1),plain=TEMPLO.buildings.findIndex(b=>b.lean===undefined&&b.kind==='medium'&&b.h>=sc(200)&&b.x>sc(1400));assert.ok(west>=0&&east>=0&&plain>=0);
+   for(const i of [west,east,plain]){h.test().teleport(TEMPLO.buildings[i].x-s.width-80);h.step(2);const g=h.state().chunk.buildings.find((x:any)=>x.i===i);
+    if(i!==plain){assert.equal(Math.sign(g.lean),Math.sign(TEMPLO.buildings[i].lean!),`block ${i} draws its lean`);assert.equal(tipOf(h,i,120),0,`block ${i} stands on its lean`);}
+    h.test().topple(i,dir);assert.equal(tipOf(h,i,30),dir,`block ${i} (lean ${TEMPLO.buildings[i].lean??0}) tips ${dir>0?'east':'west'}, the way it was shoved`);
+    for(let n=0;n<60*6&&!landed(h,i);n++)h.step(1);assert.ok(landed(h,i),`block ${i} landed`);assert.equal(h.state().buildingHP[i],0,'and nothing of it stands');}
+  }finally{h.release();h.cleanup();}
+ }
 });
 
 test('real loop: lean draws (the render does not throw) and a slam on sinking ground adds lean; past the threshold a block gives way the way it leans',async()=>{
@@ -202,16 +207,19 @@ test('real loop: a thrown flagpole stops on the first thing it hits (it does not
  }finally{h.release();h.cleanup();}
 });
 
-test('real loop: the cathedral leans east and, destroyed, drops across the Palacio Nacional whichever way it is struck',async()=>{
- const h=await boot(1);
- try{
-  let s=h.state();const i=s.buildings.findIndex((b:any)=>b.landmark&&b.deco===undefined&&b.w>200&&b.h>=sc(450));assert.ok(i>=0);assert.ok(s.buildings[i].lean>0);
-  const cath=ZOCALO.buildings.find(b=>b.label==='CATEDRAL METROPOLITANA')!;assert.equal(s.buildings[i].x,cath.x);
-  h.test().teleport(cath.x+cath.w+30);h.step(2);s=h.state();const hp0=s.objectiveHP;assert.ok(hp0>0);
-  // Struck from the EAST side (face west), still falls east: a hard punch loop, then check the direction.
-  h.test().smash(i);for(let n=0;n<10;n++)h.step();assert.equal(h.state().buildings[i].tiltDir,1);assert.ok(h.state().buildings[i].topple>=1||h.state().buildings[i].hp<=0);
-  for(let n=0;n<60*8;n++)h.step();assert.equal(h.state().buildings[i].topple,2,'it landed');assert.ok(h.state().objectiveHP<hp0,`it hurt the palace (${hp0} -> ${h.state().objectiveHP})`);
- }finally{h.release();h.cleanup();}
+test('real loop: the cathedral leans east; shoved east it drops across the Palacio Nacional and hurts it, shoved west it falls clear',async()=>{
+ for(const dir of [1,-1] as const){
+  const h=await boot(1);
+  try{
+   let s=h.state();const i=s.buildings.findIndex((b:any)=>b.landmark&&b.deco===undefined&&b.w>200&&b.h>=sc(450));assert.ok(i>=0);assert.ok(s.buildings[i].lean>0);
+   const cath=ZOCALO.buildings.find(b=>b.label==='CATEDRAL METROPOLITANA')!;assert.equal(s.buildings[i].x,cath.x);
+   h.test().teleport(cath.x+cath.w+30);h.step(2);s=h.state();const hp0=s.objectiveHP;assert.ok(hp0>0);
+   assert.ok(s.chunk.buildings.find((x:any)=>x.i===i).tilt>0,'it leans east');assert.equal(tipOf(h,i,60),0,'and stands on it');
+   h.test().topple(i,dir);assert.equal(tipOf(h,i,30),dir,`shoved ${dir>0?'east':'west'}, it tips that way`);
+   for(let n=0;n<60*8&&!landed(h,i);n++)h.step(1);assert.ok(landed(h,i),'it landed');
+   if(dir>0)assert.ok(h.state().objectiveHP<hp0,`across the palace: it hurt it (${hp0} -> ${h.state().objectiveHP})`);else assert.equal(h.state().objectiveHP,hp0,'away from the palace: untouched');
+  }finally{h.release();h.cleanup();}
+ }
 });
 
 test('real loop: the palace has art, a garrison and no cover; smashing it opens the exit',async()=>{

@@ -10,6 +10,8 @@ const check=(s:any)=>{assert.ok(Number.isFinite(s.x)&&Number.isFinite(s.y)&&Numb
  {const n=s.entityCounts.units-s.military.filter((u:any)=>NAVAL_UNITS.has(u.type)).length,cap=M.caps[s.militaryTier-1];if(n>cap)assert.fail(`military cap: ${s.cityCode} block ${s.blockIndex+1}, tier ${s.militaryTier}, ${n} units over ${cap}: ${JSON.stringify(s.military.reduce((o:any,u:any)=>(o[u.type+(u.hp>0?'':'(dead)')]=(o[u.type+(u.hp>0?'':'(dead)')]||0)+1,o),{}))} swarm ${s.swarmState}`);}assert.ok(s.entityCounts.enemyShots<=M.projectileCap);assert.ok(s.entityCounts.wrecks<=M.wreckCap);assert.ok(s.shards<=B.shardCap);assert.ok(s.particleCount<=C.particleCap);};
 function fightBlock(){
  const startFrames=h.frames();let lastX=-1,stuck=0;
+ // Buildings (by index) the bot gave up on this level, and the one it is working: its HP when it last dropped and the polls since (see below).
+ const spent=new Set<number>();let work=-1,workHP=0,workT=0;
  for(let n=0;n<4000;n++){
   const s=h.state();check(s);polls++;if(s.mode!=='playing')break;
   if(s.stage>peakStage){peakStage=s.stage;evolutions[`stage${s.stage}`]=Math.round((h.frames()-cityStart)/60);}
@@ -29,6 +31,10 @@ function fightBlock(){
   const overhead=(s.syd1?.crystalY?.[0]??Infinity)<s.ground(s.formationX??0)-200;
   const formation=!overhead&&s.formationHP>0&&s.formationX!==null&&!s.exitOpen?{x:s.formationX-66,y:285,w:132,h:150,hp:s.formationHP}:null;
   let target:any=null,goal=s.worldWidth-s.width;
+  // A chunked building (card 9c) is aimed at by what is left of it within reach of the street: the box round its solid parts that come down near
+  // its base (a building broken down to a stump at one end is worked at that end). Old-model buildings keep their whole box.
+  const B=s.buildings.map((b:any,i:number)=>{if(!b.chunked)return {...b,i};const p=b.parts.filter((q:any)=>q.solid&&q.y+q.h>b.base-60);if(!p.length)return {...b,i};
+   const x0=Math.min(...p.map((q:any)=>q.x)),x1=Math.max(...p.map((q:any)=>q.x+q.w));return {...b,i,x:x0,w:x1-x0};});
   // A level with two exits (Fisherman's Wharf, Central Park): the route leaves by the side whose level is not a secret one
   // (west to The Fault / Hudson Yards; east is the secret Alcatraz / Coney Island).
   const lv=LEVELS[s.cityIndex]?.[s.blockIndex],route=lv?.exits&&(['west','east'] as const).find(side=>{const to=LEVELS[s.cityIndex].find(b=>b.name===lv.exits![side]);return to&&!to.secret;});
@@ -40,10 +46,16 @@ function fightBlock(){
   // A crystal formation comes before a stronghold's objective: the Wharf's cutter sits past deep water that only the Stage 3 lift opens.
   else if(formation){target=formation;goal=target.x-s.width-25;}
   else if(s.objectiveHP>0){const o=s.objective;target={x:o.x-o.w/2,y:435-o.h,w:o.w,h:o.h,hp:s.objectiveHP};goal=target.x-s.width-25;}
-  else if(!s.exitOpen){target=s.buildings.filter((b:any)=>b.hp>0).sort((a:any,b:any)=>Math.abs(a.x-px)-Math.abs(b.x-px))[0];if(target)goal=target.x>=px?target.x-s.width-25:target.x+target.w+25;}
+  else if(!s.exitOpen){if(spent.size&&!B.some((b:any)=>b.hp>0&&!spent.has(b.i)))spent.clear();target=B.filter((b:any)=>b.hp>0&&!spent.has(b.i)).sort((a:any,b:any)=>Math.abs(a.x-px)-Math.abs(b.x-px))[0];if(target)goal=target.x>=px?target.x-s.width-25:target.x+target.w+25;}
   // Clear solid obstructions en route, independent of quota/objective targets.
-  const blocker=s.buildings.filter((b:any)=>b.hp>0&&b.kind==='large'&&(goal>=s.x?b.x>=s.x+s.width-4&&b.x<goal+s.width:b.x+b.w<=s.x+4&&b.x+b.w>goal)).sort((a:any,b:any)=>goal>=s.x?a.x-b.x:b.x-a.x)[0];
+  const blocker=B.filter((b:any)=>b.hp>0&&b.kind==='large'&&!spent.has(b.i)&&(goal>=s.x?b.x>=s.x+s.width-4&&b.x<goal+s.width:b.x+b.w<=s.x+4&&b.x+b.w>goal)).sort((a:any,b:any)=>goal>=s.x?a.x-b.x:b.x-a.x)[0];
   if(blocker){target=blocker;goal=blocker.x>=px?blocker.x-s.width-25:blocker.x+blocker.w+25;}
+  // A building the bot has worked for about 20 seconds (troops aside) without its HP dropping is out of its reach where it stands: on chunked
+  // buildings (card 9c), Templo Mayor's ruin slab, broken down to a stump below the rubble ramp the bot climbs it from. It no longer blocks
+  // anything, so the bot passes it over for the rest of the level (and only comes back if nothing else is left). Only chunked buildings:
+  // cities still on the old model play exactly as before.
+  if(target?.chunked){if(target.i!==work){work=target.i;workHP=target.hp;workT=0;}else if(target.hp<workHP-.01){workHP=target.hp;workT=0;}
+   else if(!s.military.some((u:any)=>u.hp>0&&u.y>370&&Math.abs(u.x+u.w/2-px)<110)&&++workT>200){spent.add(work);work=-1;}}
   const short=s.buildings.find((b:any)=>b.hp>0&&b.kind==='large'&&b.h<70);
   if(!landingProbe&&s.cityIndex===cityIndexOf('nyc')&&s.blockIndex===0&&short&&s.grounded&&s.canAct&&short.x-s.x-s.width<100&&short.x-s.x-s.width>45){
    h.release();h.down('KeyD');h.tap('Space');let penetrated=false;
