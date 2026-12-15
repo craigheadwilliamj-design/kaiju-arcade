@@ -1,0 +1,422 @@
+# Chunked buildings (destruction rework)
+
+**Status: design agreed, no cards started.** The nine work cards are at the end of this file. Each one stands alone: start a session with the card's text.
+
+Buildings stop being HP bars that end in one of two canned deaths, and become grids of cells held up by gravity. Where you hit a building decides how it comes apart. Prompted by Atomotitan: blasting a tower with the Fission Beam and watching it topple over like Kaiban punched it reads wrong. The beam should take the top off.
+
+## Why
+
+Today (`damageBuilding` in `src/rules.ts`, `hit()` / `landTopple()` in `src/game.ts`, `FEEL` in `src/config.ts`):
+
+- Every attack drains one HP pool. Holes are decals on an intact rectangle, so a building that has taken nine punches still reads as whole.
+- At 0 HP a building under `toppleMinHeight` (200px) squashes, and one at or over it creaks, then topples as a rigid rotation about its base corner. The only thing the blow chooses is which way it falls (`tiltDir`).
+- Real structure exists only as one-offs: floor shearing and pancaking (`FLOORS`, `tryShear`, `wearFloor`), the Tokyo setback collapse, Mexico City sinkholes, the yard and lean, the Paris gallery cave-ins. Each was hand-built for its level, and none of them share a base system.
+
+That works for Kaiban and fails for every attack that isn't a punch: the Fission Beam, MechaKaiban's Chest Beam Cannon, Tlézcatl's flame and Belial's acid all end in the same topple.
+
+## Fixed decisions
+
+- **A grid, not a stack of floors.** Rows are floors and columns split each floor side to side. Columns are what make one-sided damage, angled cuts and "lose one side, tip that way" possible.
+- **Gravity decides how buildings fall, not HP.** A building comes down because it lost its support, not because a number hit zero. A tall tower no longer topples because its HP ran out.
+- **Kaiban rarely knocks a whole building over.** Punching mid-height chips cells off. To bring a building down he has to work the base. Taking out the bottom two floors drops everything above.
+- **A dropped section that survives the landing stays standing.** It's shorter, crooked and cracked, still worth points, and there to finish off. A fall does not automatically turn the building to rubble.
+- **The Fission Beam cuts.** It burns the cells along its line, and how deep it cuts depends on charge. A full cut frees the top.
+- **Deterministic, no physics engine.** Free chunks are rigid, rotate only about a support edge, and break along their own cell lines. Same input, same collapse, like fire.
+- **Opt-in rollout.** A `BlockDef` flag `chunked:true`. A new drill map, **Demolition Drills** (`CHUNK_DRILL`, a copy of `DRILL_BLOCK` with the flag on), first, then the cities one at a time. `DRILL_BLOCK` itself stays on the old model until the cutover, because `tests/feel.test.ts` and others assert the old topple on it. The old model stays in place until every level is switched, and then it's removed.
+- **Landmarks come later.** Their authored silhouettes (`parts`, `shape`) keep the current model until their own card.
+
+## The cell model
+
+Every non-tiny, non-role building gets a grid (`tiny` buildings, newsstands and utility `role` buildings keep the current model, since they're a single cell anyway).
+
+- **Rows** are the existing floors: `FLOORS.floorHeight` (40 × `CITY_SCALE`), the same count as today's `floorStack` in `src/rules.ts`.
+- **Columns:** `cols = clamp(round(w / CHUNK.colWidth), 1, CHUNK.maxCols)`. `colWidth` defaults to the floor height, so cells come out roughly square, and `maxCols` is 4. A slim tower is 1 to 2 columns, and a wide block is 3 to 4.
+- **Each cell** holds `hp`, its current integrity, and `max`. A cell is intact while `hp > 0`. A building's `hpNow` becomes a value derived from its cells (the sum of what's left) and is no longer a pool that attacks subtract from.
+- **Cell integrity** is `b.hp / cellCount × CHUNK.integrity`. This replaces `FLOORS.integrity`, so removing every cell costs about what the old HP pool did, scaled by the knob.
+- **Storage:** a flat `Float32Array` (`rows × cols`, bottom row first) on the building, plus `rows`, `cols`, `cw` and `ch`. It's pure data in `src/rules.ts`, the same as `floors[]` today, and it can be tested without the game running.
+
+### The silhouette comes from the cells
+
+`src/hitbox.ts` already treats every building as a list of rectangular parts (landmarks author several), and collision, climbing (`topAt`, `roofUnder`), hits and raycasts all go through them. A chunked building rebuilds its `parts` from its intact cells whenever a cell is destroyed: each column becomes one part per vertical run of intact cells, and adjacent columns with the same run merge into one part. Then `resetParts(b)` is called.
+
+The result: climbing a notched tower, standing in a bite taken out of the roof, and a beam hitting the stump instead of the empty air above it all work with no changes to the hitbox code. A building with every cell intact rebuilds to exactly one full-footprint part, so it behaves exactly like today.
+
+## Damage: where the hit lands
+
+`hit()` gains a cell route for chunked buildings. Each attack type has a damage shape:
+
+| Source | Cells it damages |
+|---|---|
+| Punch / kick / melee | The cell at `at`, full damage, plus `CHUNK.splash` × damage to its four neighbours. |
+| Heavy, charge and shoulder hits | As above, with splash reaching two cells deep along `dir`, so the hit punches inward. |
+| Slam / stomp / pound | The bottom `CHUNK.slamRows` rows in reach, falling off with distance. |
+| Thrown vehicle / chunk | The cell hit, with splash scaled by mass. |
+| Ranged shot | The cell hit, no splash. |
+| Fission Beam / beams | Every cell along the line, per tick (see Atomotitan below). |
+| Flame jet / acid | Surface cells only, the ones on the face exposed to the attack. |
+| Fire (burning) | A random intact cell in the top half each tick. Burning buildings eat in from the roof. |
+| Blasts (depot, bombs) | Every cell within radius, falling off with distance. |
+| Ultimate waves | Every cell in the wave's box. |
+
+A building without `at` (a few sustained sources) uses the cell nearest the attacker's centre at the attacker's height.
+
+All existing multipliers still apply per hit before the damage is split across cells: `vuln()` (corrosion, tangle), Tokyo's quake-proofing (`quakeKeep` under `quakeBreak`), martial law `reinforce`, and `damageMultiplier`.
+
+A destroyed cell is gone. Its surviving neighbours get a broken edge (see Look), and it gets rid of whatever holes were inside it.
+
+## Gravity
+
+After any hit that destroys a cell, the building is marked dirty. Once per frame each dirty building is solved:
+
+### 1. Support (flood fill)
+
+Flood fill from the bottom row: a bottom-row cell is anchored if it has ground under it (the street, rubble, or a surviving stump). Then any intact cell sharing an edge with an anchored cell is anchored too (four directions, so a cell can hang off its neighbour). Every intact cell that isn't anchored belongs to a **free cluster**. Clusters are split by connectivity, so one cut can free two separate pieces.
+
+### 2. Free clusters drop
+
+Each free cluster becomes a **chunk** (below) with the blow's lateral velocity (`dir` × `CHUNK.freeShove`, or `cutShove` for beams) and falls under gravity. It's still drawn on the building's grid, so it looks like the same building sliding down.
+
+### 3. Landing: crush down, keep what survives
+
+When a falling chunk hits something solid (its own stump, the street, a neighbour's roof, a rubble mound):
+
+- **Impact energy** is `E = cells × fallDistance × CHUNK.impactK`.
+- The energy eats rows, alternating between the chunk's bottom row and the top row of what it landed on. Each row costs `CHUNK.rowCost` × its cell count, until the energy runs out. That's the pancake: a short drop loses a floor or two, and a long drop grinds down through the stump.
+- **What survives re-anchors.** If the chunk landed on its own stump or the street within its own footprint and still has cells left, it merges back into the building's grid: a shorter, crooked building with cracks along the crush line (it's offset by however far it slid). It stays a building, worth points, climbable, and there to finish off.
+- **Off its footprint** (it slid off, or landed on a neighbour) it breaks along cell lines: each cell that survives the crush becomes rubble and debris. It deals crush damage to whatever it landed on and goes through `heavyLanding()`, so bridge spans, subways, catacombs and sinkholes react the same as they do to thrown chunks today.
+
+### 4. Tipping (centre of mass vs support)
+
+For every row of a building that's still anchored, compare the centre of mass of everything above that row with the **support span** under it: the x range of the intact cells in that row that carry the load.
+
+- **Centre of mass inside the span:** it holds. It may lean visually (`CHUNK.leanPerOffset`), creak and shed debris.
+- **Centre of mass past an edge of the span:** everything above the row **hinges on that edge** and topples toward the missing side, as a rigid rotation (the topple code generalized from "the whole building around its base corner" to "the cluster above row r, around the support edge at row r"). The hinge cells crush as it turns. When it lands it's a falling chunk (step 3), off its footprint, so it breaks up and crushes what's under it with the same span logic as `landTopple`, including chains and Hong Kong's `dominoFalloff` / `dominoChain`.
+
+This is how Kaiban knocks a tower over now: punch out one side of the base, and the tower falls that way.
+
+### 5. Stress (damage builds up)
+
+Thin supports under heavy load fail slowly on their own:
+
+- For each row, `load = cells above in the same cluster` and `support = intact cells in that row`.
+- If `load / support > CHUNK.stressRatio`, the supporting cells take `CHUNK.stressDamage × (load/support − stressRatio)` per second. The building creaks (the existing `creak` shudder and dust) while that happens.
+- So Kaiban can chew a heavy tower's base down to a couple of cells and walk off, and it pancakes a second later. A light building can survive with big bites out of it.
+
+Stress damage is credited to whoever last hit the building (the same as fire), so the points still count.
+
+## Chunks
+
+A free cluster is a **chunk**: a cell mask cut from a building, with its own position, velocity, angle and angular velocity, drawn with the parent's facade.
+
+- It uses the existing flying-chunk machinery (`liftedBuilding` + `launch` in `src/vehicles.ts`, the `v.chunk` precedent from `tryShear` for shaped tops), extended with a cell mask so its outline is the cells it carries.
+- Mass = cell count. Crush damage on landing = `mass × fall speed × CHUNK.crushK`, applied to buildings (through their cells), ground units, cars, the rival and the kaiju.
+- **Grabbing:** a chunk lying in the street, or one still falling below `liftHeightStage3` worth of cells, can be grabbed and thrown like a lifted building at Stage 3. Open question below.
+- Chunks have their own cap (`CHUNK.cap`). Past the cap, the oldest chunk breaks up at once.
+
+## Atomotitan: the Fission Beam cuts
+
+`fireBeam()` in `src/game.ts` today stops the line at the first building and damages it with `hit()`. Chunked:
+
+- **Every tick, the beam damages every cell its line passes through** (circle radius `r` against cells, the same test it uses on parts now).
+- **It goes through the cells it destroys.** When a cell breaks the line keeps going, out to `CHUNK.beamCut[charge]` cells deep per building (a tap cuts about one cell, a full charge cuts the whole width). Past that it stops as it does today. A full-charge beam held level slices the top off a tower. Sweeping it slices the tops off a row of towers.
+- **Cut shove:** a cluster the beam freed gets `CHUNK.cutShove` along the beam's direction, so the top slides off the stump and falls rather than settling back onto it. A level cut slides it straight off. An angled sweep leaves a stepped stump top, and the top slides down it.
+- **Undercutting:** a beam aimed low cuts the bottom rows, and everything above drops (step 3). Aimed low and swept across, it gives a controlled demolition.
+- The Skytree mast's `through` mode (TYO card 7) stays as it is. It already goes through buildings.
+- **Atom Rave:** seven beams raking in every direction carve the block to pieces. That's the point of an Ultimate.
+- **The Atomotitan boss's beam** (`ATOMOTITAN_BOSS.beamBuilding`) uses the same cut at its own depth, so his rival fight cuts the skyline too.
+- **MechaKaiban's Chest Beam Cannon** pierces every building already. Chunked, it cuts a level line through everything at its height.
+
+## Scoring, quota, and the destroyed latch
+
+- **Points per cell:** destroying a cell pays `value × 10 / cellCount`. A building brought all the way down pays what it does today in total. Chunks that break up on landing pay for every cell they lose.
+- **Quota (`destruction()`):** destroyed cells add up to `value × destroyedCells / cellCount` per building, not `rewarded ? value : 0`. A dropped-and-survived building counts the cells it lost. `exitUnlocked`, `perfectBonus` and the city response thresholds (`RESPONSE.thresholds`) all read `destruction()`, so they follow automatically.
+- **Whole-building events** (`ultKill`, `dropShards`, `gainPlate`, `releaseOccupants`, "STRUCTURE COLLAPSED"): fire once when a building's last anchored cell goes, or when it drops below `CHUNK.downFrac` (25%) of its cells still standing on its footprint. That's the new `rewarded` latch.
+- **Friendly fire and the rival:** the same rules as today, per cell.
+
+## Look
+
+`drawBuilding()` (`src/game.ts` ~5152) draws the facade clipped to the intact-cell mask:
+
+- **Damage stages per cell:** above 66% clean, above 33% cracked, below that broken windows and sagging, then gone.
+- **Broken edges:** an intact cell next to a destroyed one gets a jagged edge, exposed slab ends and rebar on that side. Generated from a seed, so it doesn't flicker.
+- **Holes:** the existing `holes` decals stay for hits that don't break a cell, and are dropped with the cell they sit in.
+- **Lean:** a building holding over a thin support draws tilted toward its centre of mass, up to `CHUNK.leanMax`.
+- **Dust:** every cell that breaks puts out a puff, and every landing raises a dust wall. It reuses `burst`, `spawnChunks` and `spawnSlabs`.
+- **Rubble:** a cell that breaks on the footprint adds to a mound there (`moundAt` in `src/terrain.ts`), scaled from `RUBBLE.heightK`. A building ground down to its stump stands in its own rubble.
+
+## What the one-offs become
+
+| Today | Chunked |
+|---|---|
+| `tryShear` (a hard blow to a middle floor throws the top off) | Splash punches through a row, the support check frees the top, and the blow's shove sends it. The shear thresholds go away. |
+| `wearFloor` pancake / `'top'` | A row loses its cells under stress or crush, and what's above drops onto it. |
+| `canTopple` / `toppleMinHeight` / `landTopple` | Tipping (step 4). Any building can tip if it loses support on one side. Short buildings don't have the leverage. |
+| Tokyo setback collapse (`A SETBACK COLLAPSES`) | A cluster above a cut setback row frees. Still authored, but it's just cells. |
+| `caveIn`, catacombs, Paris gallery collapses | The ground under the bottom row is removed, those cells lose their anchor, and what's above drops into the pit. |
+| `sinkBuildings`, Mexico City sinkholes, the yard | The same: the anchor drops by the sink depth. A building sunk on one side loses support on that side and tips. |
+| Mexico City `lean` | The authored lean is a starting offset on the centre of mass. Sinking adds to it, and past the edge it tips. |
+| Tokyo quake-proof towers | Unchanged per hit (`quakeKeep`), plus a higher `stressRatio`: they hold over thin supports longer. |
+| Hong Kong dominoes | Unchanged: the `dominoFalloff` / `dominoChain` multipliers apply to chunk landings. |
+| Stage 3 lifting (`liftable`) | Lifts the building's intact cells as one chunk. A building that's been notched can still be lifted while it's under the size limits. |
+
+## What else is touched
+
+Most of the risk is in code that reads `hpNow`, `topple`, `h` and `rewarded` directly (`src/game.ts` reads `hpNow` about 200 times and `.topple` about 50). Card 1 adds predicates so the rest of the code doesn't care about the model:
+
+- `standing(b)`: has anchored cells (old model: `hpNow > 0 && !topple && !lifted`).
+- `down(b)`: past the `rewarded` latch.
+- `heightAt(b, x)`: the roof height over column x (from the parts).
+
+Per-building decorations (rooftop props, `roofOf`, hives, combs, bamboo, buns, tarps, Sargathoth tangles, water towers, signs) switch to `standing(b)`, and to "the cell under me is gone" where they sit on a specific cell (roof props sit on the top row and fall when the cell under them goes).
+
+Fire (`blazes`), occupants (`releaseOccupants`), the rival's building damage and the military's cover logic all switch to the predicates.
+
+## Config (`CHUNK` in `src/config.ts`)
+
+Starting values, to tune in drills:
+
+```
+colWidth: FLOORS.floorHeight, maxCols: 4, integrity: 1,
+splash: .3, slamRows: 2,
+freeShove: 60, cutShove: 140,
+impactK: 1, rowCost: 40,          // landing energy and the per-cell price of crushing a row
+stressRatio: 6, stressDamage: 8,  // load/support before cells creak and fail, and how fast
+leanPerOffset: .4, leanMax: 6,    // degrees
+crushK: .5, cap: 24, downFrac: .25,
+beamCut: [1, 4],                  // cells deep per building, tap to full charge
+```
+
+## Open questions
+
+1. **Grabbing chunks.** Can any kaiju grab a severed top lying in the street, or only at Stage 3 like lifted buildings? I'd say Stage 3 under the same size limits, with small chunks at any stage.
+2. **Short buildings.** A 2-row, 1-column shop has no leverage to tip. Is it fine that it just crumbles from the bottom? I think yes.
+3. **Combat feel.** Damage splits across cells, so a building takes more hits to bring down than its HP suggests if you spread them out, and fewer if you focus the base. That's intended, but quota pacing for the 75% exit needs a playtest pass per city.
+4. **The rival.** Does the AI rival need to know about support (aim at the base), or can it just hit what's in front of it? I'd start dumb.
+5. **Performance.** About 60 buildings × up to 48 cells is about 3k cells, and solving only dirty buildings each frame should be cheap. Check on the Hong Kong domino levels, which chain the most.
+
+## Shared notes (every card)
+
+Each card stands alone: start a session with the card's text. Read this whole file first, then `src/rules.ts` (the building model), `src/hitbox.ts` (parts), and `hit()` / `impactFeel` / `landTopple()` / `tryShear()` in `src/game.ts`.
+
+- **Order.** The cards are mostly a chain, because each one builds on the model from the one before.
+  - Card 1 blocks everything.
+  - Card 2 needs 1. Card 3 needs 2. Card 4 needs 3.
+  - Card 5 (Atomotitan) needs 3. It can run alongside card 4.
+  - Card 6 (Look) needs 2. It can run alongside 3, 4 and 5. Expect merges in `drawBuilding`.
+  - Card 7 (one-offs) needs 4.
+  - Card 8 (landmarks) needs 4 and 6.
+  - Card 9 (cutover) needs everything. It's split into one sub-card per city (9a to 9h) and runs last.
+- **The opt-in rule.** Everything new is behind `block.chunked`. Until card 9, **no level but Demolition Drills sets it**, and every existing test must pass unchanged. A test in `tests/chunked.test.ts` pins that no level other than `CHUNK_DRILL` has `chunked`. `tests/sydney.test.ts` pins every city's data hash. Those pins must not move before card 9.
+- **The old model stays alive.** Every chunked branch is an `if(chunked(b))` beside the old code, not a replacement, until card 9's final sub-card deletes the old path. `chunked(b)` is true when the building has a grid (card 1).
+- **Determinism.** No `Math.random()` in the gravity, stress, cutting or scoring paths. Visual noise (dust, edge jitter) can use the existing seeded helpers. Two runs of the same input must give the same collapse. `tests/chunked.test.ts` checks this by running one scenario twice and comparing cell masks.
+- **Tests.** `npm test` builds and runs everything.
+  - A full run rewrites `qa/stress.json` timings. Revert that file unless the change is intended.
+  - The river test `pulls a whole train out of a pit` is flaky under full-suite load. Re-run it alone if it fails.
+  - Pure grid logic goes in `tests/chunked.test.ts` against `src/rules.ts`, with no game boot. Game scenarios boot drills the way `tests/feel.test.ts` does (`h.click('#drills')`, pick the Demolition map, `h.click('#start')`) and read `kaijuDebug.chunk` (card 1 adds it).
+- **Seeing it in the browser.**
+  1. `npm run build`, then serve `dist/`.
+  2. In a Playwright init script, set `window.__kaijuTest=true`. This exposes `kaijuTest` and `kaijuDebug`.
+  3. Title screen → Combat Drills → map **Demolition** → pick the kaiju → Start. `kaijuTest.teleport(x)` moves you to a building.
+- **Screenshots.** Before and after shots go in `docs/screenshots/` (`chunk-<card>-*.png`). Cards 3, 4 and 5 also save a short frame strip of the collapse (every 6th frame) so the motion can be reviewed without running it.
+- **Tuning.** Every number lives in `CHUNK` in `src/config.ts`, commented like `FEEL`. Don't hard-code a value in `src/game.ts`.
+- **Docs.** Each card marks itself done in this file's Status line, adds a line under "Done: notes for later cards" (card 1 creates the section), and adds or updates a "Chunked buildings" entry in `README.md`.
+
+---
+
+## Card 1: Scaffold: the grid, the predicates and Demolition Drills
+
+**Goal.** Buildings on a chunked level carry a cell grid, their hitbox parts come from it, and the rest of the game asks "is this building standing?" through predicates instead of reading `hpNow` and `topple` directly. No behaviour changes anywhere: an intact grid is one full-footprint part, and damage still goes through the old HP pool until card 2. *Blocks every other card.*
+
+**Do.**
+- **Config.** Add `CHUNK` to `src/config.ts` with the starting values from the Config section above, each commented.
+- **The grid (`src/rules.ts`, pure).**
+  - Extend `Building` with an optional `grid?:{rows:number,cols:number,cw:number,ch:number,hp:Float32Array,max:number}`.
+  - `createBuildings(specs, {chunked})` builds a grid for every building that isn't `tiny` and has no `role`. Rows match `floorStack`'s count. Columns follow the cell-model rule. Cell `max` = `b.hp / (rows × cols) × CHUNK.integrity`. Chunked buildings keep `floors[]` empty, so the old shear and pancake code skips them.
+  - Helpers, all exported and pure: `chunked(b)`, `cellAt(b, x, y)` (world point to `[row, col]` or null), `cellIntact(b, r, c)`, `damageCell(b, r, c, amount) → {destroyed:boolean, damage:number}`, `cellsLeft(b)`, and `partsFromCells(b)`. That last one returns `Part[]`: one part per vertical run of intact cells per column, with adjacent columns sharing the same run merged. An intact grid gives one part covering the footprint.
+  - `hpNow` on a chunked building is kept in sync as the sum of what's left, so old code that reads it sees sensible numbers.
+- **Parts.** When a chunked building's cells change, set `b.parts = partsFromCells(b)` and call `resetParts(b)`. Wire one helper, `refitCells(b)`, in `src/game.ts`, and call it from `damageCell`'s callers (card 2 adds those callers. For now it's only called once at build time).
+- **Predicates.** Add to `src/rules.ts` and use across `src/game.ts`:
+  - `standing(b)`: for old-model buildings, `hpNow>0 && !topple && !lifted`. For chunked ones, it has anchored cells and isn't lifted.
+  - `down(b)`: for old-model buildings, `rewarded || hpNow<=0`. For chunked ones, past the `downFrac` latch (card 2 sets the latch. Until then, `hpNow<=0`).
+  - `heightAt(b, x)`: the roof height over street column x, via `topAt`.
+  - Swap the obvious direct reads to these where they mean "is it standing" (decorations, hives, combs, bamboo, buns, tarps, roof props, fire's skip test, occupants, military cover). Leave reads that mean something else alone (damage maths, the topple animation). This is a mechanical refactor, and every existing test must stay green. Don't try to catch all 200 reads in one pass. Get the "is it still there" family and note the rest under "Done: notes for later cards".
+- **The level flag.** Add `chunked?:boolean` to `BlockDef` in `src/levels.ts` with a doc comment. `loadBlock` passes it to `createBuildings`.
+- **Demolition Drills.** In `src/levels.ts`, add `CHUNK_DRILL`, a copy of `DRILL_BLOCK` with `chunked:true` and the name "Demolition Drills". Add it as a third map choice in `drills()` beside Combat and Water (`drillMap:'combat'|'water'|'chunk'`), and load it in the block selection at the `drill?` branch.
+- **Debug.** `kaijuDebug.chunk` returns, for each building on screen: `{i, rows, cols, mask:string}`, where `mask` has one character per cell, bottom row first (`#` intact, `.` gone). Plus `{chunks:[]}`, which stays empty until card 3.
+- **Tests (`tests/chunked.test.ts`).**
+  - Grid sizes: a 1-column skinny tower, a 3-column wide block, the `maxCols` clamp, and tiny and role buildings getting no grid.
+  - `partsFromCells` on an intact grid gives one full-footprint part. With a notch it gives the right parts. With a fully cut row it gives two separate stacks.
+  - `damageCell` keeps `hpNow` equal to the sum of the cells.
+  - Only `CHUNK_DRILL` has `chunked`, across every level in `LEVELS`, `DRILL_BLOCK` and `WATER_DRILL`.
+  - Boot Demolition Drills, and `kaijuDebug.chunk` shows full masks.
+
+**Done when** `npm test` is fully green with no existing test edited, and Demolition Drills loads and plays exactly like Combat Drills (damage still uses the old pool).
+
+---
+
+## Card 2: Damage goes to cells
+
+**Goal.** On a chunked building, every attack damages the cells where it lands, following the damage-shape table, and scoring and the quota count cells. Nothing falls yet: a cell that breaks just leaves a gap (gravity is card 3), so a building can end up full of holes and still standing.
+
+**Do.**
+- **Route `hit()`.** In `hit()` in `src/game.ts`, when `chunked(b)`: apply the existing multipliers (`vuln`, Tokyo `quakeKeep`, `reinforce`, `damageMultiplier`) to the hit's total damage, then spread it over cells by source. Thread a `shape` through to `hit()`: `'melee' | 'heavy' | 'slam' | 'thrown' | 'shot' | 'beam' | 'surface' | 'fire' | 'blast' | 'ult'`. Each caller says what it is. Any caller that doesn't is treated as `melee` at `at`, or at the nearest cell if there's no `at`. Grep every `hit(` call and set its shape. Note in "Done" any you weren't sure of.
+- **Shapes.** Implement the damage-shape table as one function, `spreadDamage(b, shape, damage, at, dir) → [r, c, amount][]`, in `src/rules.ts` (pure, testable). `CHUNK.splash`, `CHUNK.slamRows`, and distance falloff for blasts.
+- **Scoring.**
+  - Each destroyed cell pays `value × 10 / cellCount` through `award()`, credited the same way the old destroyed-building payout is (player vs rival, Ultimate vs not).
+  - `destruction()` sums `value × destroyedCells / cellCount` for chunked buildings. Old-model buildings keep `rewarded ? value : 0`.
+  - **The `down` latch.** When fewer than `CHUNK.downFrac` of a building's cells still stand on its footprint, set `rewarded`, and fire the once-per-building events: `dropShards`, `gainPlate`, `ultKill`, `releaseOccupants` (all of them), and the "STRUCTURE COLLAPSED" action. Wire it so it can't fire twice.
+- **Holes.** Hits that don't break a cell still add a `holes` decal. A cell that breaks takes its holes with it.
+- **Refit** after every cell destroyed (card 1's `refitCells`).
+- **Tests.**
+  - `spreadDamage` for each shape (pure).
+  - Scoring: destroying every cell of a building pays exactly the old single payout (within rounding), and `destruction()` reaches that building's full share.
+  - The `down` latch fires its events once.
+  - Demolition Drills scenario: Kaiban punches a building mid-height. Cells near the impact break, the rest stay intact, and you can climb into the notch (the kaiju stands on the cell below it).
+
+**Done when** the tests pass, everything else is unchanged, and a screenshot shows a drills building with a punched-out notch.
+
+---
+
+## Card 3: Gravity: support, dropping, landing, stress
+
+**Goal.** Cells that lose their connection to the ground fall. The landing crushes floors, and what survives a landing on its own footprint stands again. Thin supports under heavy load creak and fail.
+
+**Do.**
+- **Support solve (`src/rules.ts`, pure).** `solveSupport(b, groundAt) → {anchored:Uint8Array, clusters:number[][]}`. Flood fill (four directions) from bottom-row cells that have ground under them. Clusters of intact cells that aren't anchored are split by connectivity.
+- **Dirty marking.** Any cell destroyed marks its building dirty. Once per frame, solve each dirty building. Each free cluster becomes a chunk.
+- **Chunks (`src/game.ts`, using the `src/vehicles.ts` machinery).** Extend the `liftedBuilding` / `v.chunk` path with a cell mask: `v.cells={cols, rows, mask, cw, ch, color, parent}`. It's drawn from the parent's facade (a plain mask until card 6). Initial velocity: `dir × CHUNK.freeShove` from the blow that freed it. It falls under the existing vehicle gravity. Cap at `CHUNK.cap`: past the cap, the oldest chunk breaks up at once.
+- **Landing (the impact-energy rule).**
+  - `E = cells × fallDistance × CHUNK.impactK`.
+  - Crush alternately the chunk's bottom row and the top row of whatever it landed on (cells of a building, or nothing if it landed on the street), at `CHUNK.rowCost` per cell, until `E` runs out. Crushed cells pay points, kick up dust and add rubble.
+  - Survivors **on the parent's footprint** (overlapping it by at least half the chunk's width) merge back into the parent's grid at their new row offset, possibly shifted sideways by whole columns. Then refit and re-solve. That's how a building can drop two floors and stand.
+  - Survivors **off the footprint** break into rubble cells, deal crush damage (`mass × speed × CHUNK.crushK`) to the buildings, units, cars, rival and kaiju under them, and go through `heavyLanding()`.
+- **Stress.** Each frame, for each anchored row of a chunked building: `load = cells above in the same cluster`, `support = intact cells in the row`. If `load / support > CHUNK.stressRatio`, damage the supporting cells by `CHUNK.stressDamage × (load/support − stressRatio) × dt`, credited to the last attacker, and set `creak` so the building shudders. Tokyo quake-proof towers use a higher ratio (add `CHUNK.quakeStress`).
+- **Debug.** `kaijuDebug.chunk.chunks` lists the live chunks: `{x, y, vx, vy, cells, parent}`.
+- **Tests.**
+  - Pure: `solveSupport` on an intact grid, with the bottom row gone (everything free), and with a cut in the middle (two clusters). Landing arithmetic: a given energy crushes the expected rows.
+  - Scenario: Kaiban takes out the bottom two rows of a drills building. The rest drops, loses some rows to the landing, re-anchors, and the debug mask shows a shorter intact building on the same footprint.
+  - Scenario: a building chewed down to one column under a full stack creaks, then the stack comes down without another hit.
+  - Determinism: run one of these twice and compare the masks.
+
+**Done when** the tests pass, and the frame strips show a drop-and-stand and a stress pancake on Demolition Drills.
+
+---
+
+## Card 4: Tipping
+
+**Goal.** A building that loses support on one side tips toward the missing side, hinged on the edge that's still holding it up. This replaces height-based toppling for chunked buildings.
+
+**Do.**
+- **Tip check (`src/rules.ts`, pure).** `tipCheck(b) → null | {row, pivotX, dir}`. For each anchored row from the bottom up: work out the centre of mass of the cells above it in the same cluster, and the support span (the x range of the intact cells in that row that touch cells above). If the centre of mass is more than `CHUNK.tipMargin` past an edge, return that row and edge. The lowest row that fails wins.
+- **Lean.** If the centre of mass is inside the span but off-centre, store a lean in degrees (`CHUNK.leanPerOffset`, up to `leanMax`) for card 6 to draw. It doesn't affect gameplay.
+- **The hinge rotation.** Generalize the topple state (`topple`, `tilt`, `tiltV`, `tiltDir`, `toppleAccel`) from "the whole building about its base corner" to "the cells above row r about `pivotX`, at height row r". Do it on a chunk: cells above the hinge row come off the parent's grid into a chunk with a pivot. The parent keeps the stump. Hinge cells (the support row's cells at the pivot) take crush damage as it turns.
+- **Landing.** A tipped chunk lands off its footprint (card 3's off-footprint rule). The crush across its span reuses `landTopple`'s structure: the first building in the span takes the most and each further one takes `toppleFalloff` of the last. Chain generations through `toppleGen`. Hong Kong's `dominoFalloff` / `dominoChain` apply on `style()==='hkg'`.
+- **Retire for chunked buildings:** `canTopple`, `toppleMinHeight`, and the "0 HP, so creak and topple" branch in `impactFeel`. Old-model buildings keep all of it.
+- **Lean field.** A building with an authored `lean` (Mexico City) starts with its centre of mass offset by that lean. Sinking (card 7) adds to it.
+- **Tests.**
+  - Pure: `tipCheck` on a grid with the left half of row 1 removed. It tips left about the left edge of the remaining support. With only one corner cell removed, it holds and leans.
+  - Scenario: Kaiban takes out the left side of a tall drills tower's bottom two rows. It tips west, lands on the building to its west, and that building loses cells.
+  - Scenario: punching a tall tower mid-height without undermining it never topples it.
+  - Chain: a tower tipped into a second tall tower that's already been undermined tips that one too (`toppleGen` increases).
+
+**Done when** the tests pass, and frame strips show a tip in each direction.
+
+---
+
+## Card 5: Atomotitan: the beam cuts
+
+**Goal.** The Fission Beam cuts through buildings: it burns every cell on its line, goes through the cells it breaks out to a depth set by charge, and shoves freed tops off their stumps. Atom Rave, the Atomotitan boss's beam and MechaKaiban's Chest Beam Cannon cut too.
+
+**Do.**
+- **`fireBeam()` in `src/game.ts`.** For a chunked building in the beam's path: instead of `wall=` stopping at the first building, step the line through the building's cells. Each tick, damage every cell the beam's circle (`r`) covers (`hit` with shape `'beam'`, one call per cell, or a batched cell call, without the per-hit feedback for each cell). A cell that breaks this tick lets the line continue. Stop at the first intact cell once the beam has gone `CHUNK.beamCut[charge]` cells deep into that building (interpolated by `j.charge` from tap to full). The depth counter resets per building, so a full beam can slice a row of towers.
+- **Cut shove.** A cluster freed by a beam tick gets `CHUNK.cutShove` along `(j.dx, j.dy)` in place of `freeShove`. Tune it so a level full-charge cut slides the top off the stump every time, and a short top on a wide stump with a weak shove can stay put.
+- **Angled cuts.** Nothing extra: an angled sweep removes cells along a diagonal, the freed cluster lands on a stepped stump, and the tip check (card 4) slides it off the low side. Check that it reads right and tune `tipMargin` if it doesn't.
+- **Atom Rave.** Each of the seven beams (`RAVE_BEAMS`) cuts with full-charge depth.
+- **The boss beam** (`ATOMOTITAN_BOSS`): cut depth `CHUNK.bossBeamCut`, applied wherever it currently calls `hit` with `beamBuilding`.
+- **MechaKaiban's Chest Beam Cannon** already pierces every building. On chunked buildings it damages the cells along its line at its full depth.
+- **The Skytree `through` mode** is unchanged.
+- **Tests (`tests/chunked.test.ts` or `tests/atomotitan-moves.test.ts`).**
+  - Scenario: Atomotitan fires a full-charge level beam through a drills tower's upper floors. The row is cut all the way across, a chunk comes off moving in the beam's direction, and it lands off the footprint. The stump stands at the cut height.
+  - Scenario: a tap beam damages the cells it touches but cuts at most `beamCut[0]` deep, and the building stays whole above it.
+  - Scenario: a full beam held level through two adjacent towers cuts both.
+  - The existing Atomotitan tests still pass (they run on old-model levels).
+
+**Done when** the tests pass, and a frame strip shows the top of a drills tower blown off by a full-charge Fission Beam. That's the picture this whole rework is for, so it goes in the README entry.
+
+---
+
+## Card 6: Look
+
+**Goal.** Chunked buildings look like they're coming apart: damage per cell, broken edges, exposed slabs, lean, dust and rubble.
+
+**Do.**
+- **`drawBuilding()` (`src/game.ts` ~5152).** For chunked buildings, clip the existing facade drawing (windows, colour, decorations) to the intact-cell mask, built from the parts or drawn per cell. Keep the per-city facade styles.
+- **Damage stages per cell:** above 66% clean, above 33% cracks (a seeded crack pattern), below that broken and dark windows with a sag on the cell's bottom edge.
+- **Broken edges:** each side of an intact cell that faces a destroyed cell, or the air where a destroyed cell was, gets a seeded jagged edge, slab ends and a couple of rebar strokes. Seed from building index, row, column and side, so it's stable from frame to frame.
+- **Chunks** draw with the same facade and edges as their parent, rotated with their angle.
+- **Lean:** draw the building rotated about its base centre by the lean from card 4.
+- **Dust:** a puff (`burst`) per broken cell, and a dust wall along the landing line for each landing, scaled by the cells crushed.
+- **Rubble per cell:** a cell that breaks on its own footprint adds a mound there (`RUBBLE.heightK` × the cell height, capped by the existing `min` and `max`). Reuse the `mounds` list in `src/terrain.ts`.
+- **Performance:** check with `npm run perf` on Demolition Drills with several buildings partly cut. Note frame times under "Done".
+- **Tests.** Light: drawing a chunked building with a notch doesn't throw, and the debug draw count for cells matches the intact count. The real check is the screenshots.
+
+**Done when** screenshots show: an intact building (identical to the old model), a notched one, a cut stump with a slab edge, a leaning one, and a dropped-and-standing one with its crush line.
+
+---
+
+## Card 7: Fold in the one-offs
+
+**Goal.** The hand-built collapse mechanics work on chunked buildings through the cell model, so a level can switch to `chunked` and keep its twist.
+
+**Do.** For each one, add the chunked branch and a scenario test on Demolition Drills, with the mechanic turned on through its test hook or a temporary block field:
+- **Shear** (`tryShear`): chunked buildings skip it. Splash plus support already does this. Check with a heavy hit to a mid row on a 1-column tower: the row breaks and the top comes off.
+- **Pancake** (`wearFloor`): skipped. Stress and crush already do it.
+- **Tokyo setback collapse** (`A SETBACK COLLAPSES` in `src/game.ts` ~2574): remove the setback's cells and let support solve the rest.
+- **`caveIn`, catacombs, Paris gallery collapses:** lower the ground under the affected columns. Those bottom cells lose their anchor and support solves the rest.
+- **`sinkBuildings`, sinkholes, the yard, Mexico City sinking:** lower the anchor by the sink depth on the columns over the pit. If only some columns are over it, the support span shrinks and the building tips toward the hole.
+- **`lean`:** card 4 already offsets the centre of mass. Sinking adds to it.
+- **Tokyo quake-proofing:** per-hit `quakeKeep` already applies (card 2), and `CHUNK.quakeStress` (card 3). Check the sway animation still plays.
+- **Hong Kong dominoes:** check the multipliers apply (card 4).
+- **Fire:** a burning chunked building damages a top-half cell per tick (the shape `'fire'`), and fire spread uses `standing(b)`.
+- **Stage 3 lifting** (`liftable`): a chunked building under the size limits lifts as one chunk of its intact cells. Its cell count, not its original box, decides mass.
+- **Severed tops can be grabbed** at Stage 3 when under the lift limits, and at any stage when under `CHUNK.smallChunk` cells. This settles open question 1 unless playtest says otherwise.
+
+**Done when** every item has a passing scenario test on Demolition Drills, and no old-model test changed.
+
+---
+
+## Card 8: Landmarks
+
+**Goal.** Landmarks cut, drop and tip like everything else, keeping their authored silhouettes.
+
+**Do.**
+- A landmark's grid covers its bounding box, but a cell exists only where an authored part covers at least half of it. Cells outside the silhouette start destroyed and are never drawn.
+- `partsFromCells` for landmarks intersects the cell runs with the authored parts, so the hitbox keeps its shape at the edges, and spires stay non-solid.
+- `shape`-drawn landmarks (`shapeParts`): draw the shape clipped to the intact-cell mask, and draw chunks with the shape's piece for that region (extend the existing `v.chunk={shape,H,cut}` precedent to a mask).
+- Landmark-specific behaviours (the Tokyo setbacks, bridge towers `btower`, the Skytree mast) keep working. Go through `tests/` for each city's landmark tests and run them against a chunked copy of the level they use.
+- **Tests:** a stepped landmark (several parts) cut at mid-height keeps its lower tiers' shape, and its upper tiers come off as a chunk with the right outline.
+
+**Done when** the tests pass, and screenshots show a few representative landmarks from different cities cut on a chunked copy of their level.
+
+---
+
+## Card 9: City cutover (sub-cards 9a to 9h)
+
+**Goal.** Every level plays on chunked buildings, and the old model is deleted.
+
+Run these one at a time, in route order. Each sub-card sets `chunked:true` on every level of its city (including that city's secret and boss levels), re-tunes, and updates its tests.
+
+- **9a San Francisco, 9b New York, 9c Mexico City, 9d Paris, 9e Sydney, 9f Hong Kong, 9g Tokyo.** For each:
+  - Set `chunked:true` on the city's levels. Re-pin that city in `tests/sydney.test.ts`.
+  - Playtest each level's quota pacing (how many hits to reach the 75% exit) with that city's forced kaiju and with Kaiban. Adjust `CHUNK.integrity` per city through a `CITIES` field if it's too far off, not per level.
+  - Every test that asserted old-model behaviour (topple at 0 HP, squash, shear, pancake, the `rewarded` latch on 0 HP) for that city's levels is updated to the chunked equivalent, with the reason in the commit message.
+  - Run `npm run qa` and commit `qa/playthrough.json`.
+- **9h Everything else and deleting the old model.** Free Play, the fixture cities (`nyc-classic`, `mex-classic` and the rest), `DRILL_BLOCK`, `WATER_DRILL`, and the boss arenas. Then set chunked as the default and delete the old path: `canTopple`, `toppleMinHeight`, `landTopple`'s 0-HP trigger, `tryShear`, `wearFloor`, `floors[]`, `floorStack` and `FLOORS.shear*`. Remove `chunked` from `BlockDef` and the Demolition map (or keep it as a sandbox if it's still useful). `tests/feel.test.ts`'s topple test becomes the chunked version.
+
+**Done when** `npm test` and `npm run qa` are green with no `chunked` flag left, and the README describes one destruction model.
+
+---
+
+## Done: notes for later cards
+
+(Each card adds its notes here.)
