@@ -1109,7 +1109,8 @@ function setupHk2(){for(const k of Object.keys(hk2Stats) as (keyof typeof hk2Sta
  portal=block.harbourTunnel!==undefined?{x:block.harbourTunnel,t:PORTAL.every*.5,n:0,units:new Set()}:null;
  for(const x of block.ferries??[]){const v=newBoat(x,'ferry');v.w=Math.round(v.w*1.5);(v as any).carries=FERRY.carries;v.riders=0;v.y=floatY(v.x+v.w/2,v.h);vehicles.push(v);hk2Stats.ferries++;}}
 // Reeled, the line yanks the bottom box out and the stack tips over away from him like a tower, into the next stack down the row (Hong Kong's domino falloff).
-function pullStack(b:typeof buildings[number],face:number){hk2Stats.pulled++;hit(b,b.hpNow,false,face,{x:face>0?b.x:b.x+b.w,y:b.base-10},false,'whole');shake=Math.max(shake,5);action='CONTAINER STACK TIPPED';actionTime=1.2;}
+// A chunked stack (card 9f) is tipped over whole (a push of its width, as `kaijuTest.topple` does), so it goes into the row like the old model's topple instead of crumbling where it stood.
+function pullStack(b:typeof buildings[number],face:number){hk2Stats.pulled++;if(chunked(b)&&b.grid){b.grid.push+=face*b.grid.cols;b.grid.dirty=true;}else hit(b,b.hpNow,false,face,{x:face>0?b.x:b.x+b.w,y:b.base-10},false,'whole');shake=Math.max(shake,5);action='CONTAINER STACK TIPPED';actionTime=1.2;}
 const portalBox=()=>({x:portal!.x-PORTAL.zone,y:-1e4,w:PORTAL.w+PORTAL.zone*2,h:2e4});
 function portalJammed(){if(!portal)return false;const z=portalBox();let n=0;for(const v of vehicles)if(v.pole===undefined&&v.kind!=='lamp'&&v.state!=='flying'&&v.state!=='held'&&(v.state==='wreck'||v.state==='flat'||isTangled(v))&&overlaps(z,vehicleBox(v)))n++;return n>=PORTAL.jam;}
 function tickHk2(dt:number){
@@ -1164,7 +1165,7 @@ function rideFloat(w:number,h:number,prevBottom:number,wasGrounded:boolean,climb
  for(const f of floats){const top=floatTop(f);if(player.x+w*.3<f.x+PIU_SIK.w&&player.x+w*.7>f.x&&(prevBottom<=top+3||wasGrounded&&was===f&&prevBottom<=top+24)&&player.y+h>=top){
   player.y=top-h-.01;player.vy=0;player.grounded=true;ridingFloat=f;if(was!==f){ccStats.boarded++;pitchCrew(f);action='RIDING THE PARADE';actionTime=1;}return;}}}
 function tickCc(dt:number,w:number){
- if(block.buns){for(const b of bunTowers())if(!spilledTowers.has(b)&&(!standing(b)))spillBuns(b,b.tiltDir||(Math.sign(b.x+b.w/2-(player.x+w/2))||1));
+ if(block.buns){for(const b of bunTowers())if(!spilledTowers.has(b)&&(!standing(b)))spillBuns(b,b.tiltDir||b.grid?.dir||(Math.sign(b.x+b.w/2-(player.x+w/2))||1));
   for(const q of buns){if(q.still>=0){q.still=Math.max(0,q.still-dt);continue;}
    q.vx+=-slopeAt(q.x)*BUNS.gravity*dt;q.vx-=q.vx*BUNS.friction*dt;let nx=q.x+q.vx*dt;if(nx<BUNS.r||nx>worldWidth-BUNS.r){q.vx=-q.vx*.3;nx=Math.max(BUNS.r,Math.min(worldWidth-BUNS.r,nx));}
    const gy=groundAt(nx),box={x:nx-BUNS.r,y:gy-BUNS.r*2,w:BUNS.r*2,h:BUNS.r*2};
@@ -3499,7 +3500,8 @@ function crushSpan(o:{from:number,to:number,height:number,width:number,dir:numbe
   hit(t,crushDamage(height,i,gen,dm(i,gen)),ult,dir,{x,y},false,'heavy');crushed++;
   // A chunked building it lands on is also shoved along the fall (CHUNK.crushPush cells for the first, falling off like the damage):
   // one already undermined goes over too, as the next generation.
-  if(t.grid&&standing(t)){t.grid.push+=dir*CHUNK.crushPush*F.toppleFalloff**i*F.toppleChain**gen*dm(i,gen);t.grid.gen=gen+1;t.grid.dirty=true;}});crushGen=-1;
+  // A container stack (Kwai Chung's `boxes`, card 9f) is loose boxes: it is shoved a whole width, as a reel does, so a row goes over like dominoes.
+  if(t.grid&&standing(t)){t.grid.push+=dir*(t.deco==='boxes'?t.grid.cols:CHUNK.crushPush)*F.toppleFalloff**i*F.toppleChain**gen*dm(i,gen);t.grid.gen=gen+1;t.grid.dirty=true;}});crushGen=-1;
  for(const u of military.units)if(u.hp>0&&!UNITS[u.type].air&&u.x<to&&u.x+u.w>from)hitUnit(military,u,damage*F.toppleUnitFactor,'player',260,dir,ult,'crush');
  for(const v of vehicles)if(grounded(v)&&v.state!=='flat'&&v.x<to&&v.x+v.w>from)flattenVehicle(v,true,ult);
  for(let x=from;x<to;x+=26)spawnDebris(x,groundAt(x)-12,dir,2,.6);

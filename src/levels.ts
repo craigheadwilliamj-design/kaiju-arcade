@@ -2163,6 +2163,6 @@ for(const [n,grids,poles] of [
  const i=city.findIndex(b=>b.name===n);if(i>=0)city[i]=powered(city[i],grids,poles);}
 // The chunked cutover (docs/CHUNKED_BUILDINGS.md card 9): the cities switched to chunked buildings so far, in route order. Every level of
 // a city here (its secret and boss levels too) gets `chunked:true`.
-export const CHUNKED_CITIES=['sfo','nyc','mex','par','syd'];
+export const CHUNKED_CITIES=['sfo','nyc','mex','par','syd','hkg'];
 for(const id of CHUNKED_CITIES){const city=LEVELS[CITIES.findIndex(c=>c.id===id)];for(const [i,b] of city.entries())city[i]={...b,chunked:true};}
 export function levelWidth(block:BlockDef){return sc(block.screens*CONFIG.width);}

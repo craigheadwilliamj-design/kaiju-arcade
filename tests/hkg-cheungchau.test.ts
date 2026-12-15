@@ -38,8 +38,9 @@ test('real loop: a bun tower knocked down any other way spills too, and the buns
  const h=await level();
  try{let s=h.state();const i=s.buildings.findIndex((b:any)=>b.deco==='buns'&&b.x===s.cc.towers[0].x);h.test().teleport(s.cc.towers[0].x+700);h.step(10);
   h.test().hitBuilding(i,1e6);for(let n=0;n<60&&!h.state().cc.towers[0].spilled;n++)h.step();s=h.state();assert.ok(s.cc.towers[0].spilled);assert.ok(s.cc.buns.length>0);const dir=Math.sign(s.cc.buns[0].vx);
-  // Each bun slows on the flat; once it runs off the edge of the festival ground it picks up speed down the slope.
-  let flat=Infinity,slope=0;for(let n=0;n<900&&h.state().cc.buns.length;n++){h.step();const q=h.state().cc.buns[0];if(!q)break;const p=h.state(),g=p.ground(q.x+dir*8)-p.ground(q.x);
+  // Each bun slows on the flat; once it runs off the edge of the festival ground it picks up speed down the slope. The lead bun (furthest along) is
+  // the one followed: the first one out is the slowest, and on chunked buildings (card 9f) the rubble no longer kicks it on, so it stops short of the edge.
+  let flat=Infinity,slope=0;for(let n=0;n<900&&h.state().cc.buns.length;n++){h.step();const q=h.state().cc.buns.reduce((a:any,b:any)=>(b.x-a.x)*dir>0?b:a);if(!q)break;const p=h.state(),g=p.ground(q.x+dir*8)-p.ground(q.x);
    if(Math.abs(g)<.01)flat=Math.min(flat,Math.abs(q.vx));else if(g>0)slope=Math.max(slope,Math.abs(q.vx));}
   assert.ok(slope>flat,`faster downhill (${slope.toFixed(0)}) than at its slowest on the flat (${flat.toFixed(0)})`);
  }finally{h.close?.();}
