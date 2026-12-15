@@ -1944,7 +1944,8 @@ function chunkDebug(){const vw=viewW();return {latched:[...chunkLatched],buildin
   f:Array.from(b.grid.hp,v=>Math.round(v/b.grid!.max*1e3)/1e3),pit:Array.from(b.grid.pit,v=>v?'v':'-').join(''),base:b.base,sink:b.sink,tilt:b.lean??0,sway:b.sway,lifted:b.lifted}]:[]),
  grabbed:grabbedChunks,carried:held?.carried?{cells:maskCells(held.carried.mask),parent:held.carried.parent,w:held.w,h:held.h,mass:mass(held)}:null,
  chunks:fallers.map(v=>{const t=v.cells!.tip;return {x:v.x,y:v.y,vx:v.vx,vy:v.vy,cells:maskCells(v.cells!.mask),parent:v.cells!.parent,tip:t?{tilt:t.tilt,dir:t.dir,gen:t.gen,row:t.row,px:t.px,py:t.py}:null};}),tips:tips.map(t=>({...t}))};}
-function refitCells(b:typeof buildings[number]){if(!chunked(b))return;b.parts=partsFromCells(b);resetParts(b);}
+// A pinned grid (the Eiffel finale tower) keeps the parts its script gives it.
+function refitCells(b:typeof buildings[number]){if(!chunked(b)||b.grid?.pinned)return;b.parts=partsFromCells(b);resetParts(b);}
 function refit(b:typeof buildings[number]){if(!b.landmark||!b.parts)return;b.parts=b.shape?shapeParts(b.shape,CITIES[cityIndex].style,b.w,b.h):clipParts(b.parts,b.h);}
 // Shearing: a hard blow to a middle floor breaks the building there and throws everything above it off as one chunk.
 function tryShear(b:typeof buildings[number],damage:number,at:{x:number,y:number}|undefined,ult:boolean,dir:number){
@@ -2703,19 +2704,16 @@ function tickEiffel(dt:number){const e=eiffel!,c=finale!.climb!,r=rival!,f=final
 // A break: the tower's parts are rewritten, the platforms (perches) recomputed, rubble falls.
 function eiffelBreak(i:number){const e=eiffel!,c=finale!.climb!,r=rival!,t=c.tower!,E=EIFFEL,X0=t.x,base=t.base;
  const keep=(p:Part)=>{if(i===0)return !(p.x===E.legW[0]&&p.top===E.p1&&!p.base);if(i===1)return !(p.base===E.p1&&p.top===E.p2)&&!(p.top===E.p2&&p.x===E.deck2[0]);if(i===2)return !(p.x===E.mount[0]&&p.top===E.mountTop);return true;};
- // What the break takes, as rectangles of the authored silhouette (tower-local x, heights over the base): the parts it drops, and at the first break the
- // first platform's deck west of the east edge of the west leg. A chunked tower (card 9d) is cut along them (trimLand, as the Empire State's setbacks
- // are): its parts then follow its cells. The old model rewrites its parts.
- const g=t.grid,src=e.parts,gone=src.filter(p=>!keep(p)),cuts=gone.map(p=>({x0:p.x,x1:p.x+p.w,lo:p.base??0,hi:p.top}));
- if(i===0)for(const p of src)if(p.top===E.p1&&p.base===E.p1-E.deckT&&p.x<E.legW[1])cuts.push({x0:p.x,x1:E.legW[1],lo:p.base,hi:p.top});
+ // The break rewrites the tower's parts. A chunked tower (card 9d) is pinned: its cells are coarser than the deck and legs (cutting them took whole
+ // spans of deck with the west leg), so its hitbox, drawing and perches all follow these authored parts, as on the old model.
+ const src=e.parts,gone=src.filter(p=>!keep(p));
  let parts=src.filter(keep);
- if(g?.land){const cells:[number,number,number][]=[];for(const q of cuts)cells.push(...trimLand(t,q.x0,q.x1,q.lo,q.hi));hitCells(t,cells,'impact');refitCells(t);g.land.rebase=true;g.dirty=true;}
  if(i===0){parts=parts.map(p=>p.top===E.p1&&p.base===E.p1-E.deckT?{...p,x:E.legW[1],w:E.w-E.legW[1]}:p);
   // The ramp: from the street EIFFEL.ramp px west of the tower up to the first platform's new west end. A girder walkway the shared ramp code walks (and nothing breaks).
   const n0=slopes.length;const lip=X0+E.legW[1]-E.landing;addRamp(X0-E.ramp,groundAt(X0-E.ramp),lip,base-E.p1,'girder',0);addRamp(lip,base-E.p1,X0+E.legW[1],base-E.p1,'girder',0);for(const s of slopes.slice(n0)){s.hp=s.max=1e9;}e.tilt=1;e.stats.ramps++;}
  if(i===2&&e.hive){e.hive=false;const hx=X0+(E.mount[0]+E.mount[1])/2,hy=base-(E.coreTop+E.mountTop)/2;e.hiveFall={x:hx,y:hy,vy:-120,rot:0};e.stats.hiveDrops++;
   for(let k=0;k<E.hiveBurst;k++)wasps.push({x:hx+(Math.random()-.5)*60,y:hy+(Math.random()-.5)*40,vx:0,vy:0,life:HIVE.life,sting:.5,target:null,seed:Math.random()*100,tr:[],wild:true,hx,hy});hiveBursts++;}
- e.parts=parts;if(!g){t.parts=parts;resetParts(t);}
+ e.parts=parts;t.parts=parts;resetParts(t);
  for(const p of gone){const y0=base-p.top,y1=base-(p.base??0);c.scars.push({x:X0+p.x+p.w/2,y0,y1});
   for(let n=0;n<Math.ceil(E.rubble/Math.max(1,gone.length));n++)spawnSlabs(X0+p.x+Math.random()*p.w,y0+Math.random()*(y1-y0),Math.random()<.5?-1:1,'#6d4f36',1,false,1.4);
   for(let n=0;n<8;n++)burst(X0+p.x+Math.random()*p.w,y0+Math.random()*(y1-y0),n%2?'#8a6a48':'#d8cfb2',4);}
