@@ -947,36 +947,20 @@
       "code": "TYO",
       "block": 4,
       "kind": "district",
-      "stage": 2,
-      "seconds": 94,
-      "mode": "results",
-      "hp": 91,
-      "damage": 234,
-      "destruction": 91,
-      "score": 16299614,
-      "x": 9341,
-      "objectiveHP": null,
-      "bossHP": null
-    },
-    {
-      "city": 6,
-      "code": "TYO",
-      "block": 5,
-      "kind": "stronghold",
       "stage": 1,
-      "seconds": 95,
+      "seconds": 27,
       "mode": "gameover",
       "hp": 0,
-      "damage": 477,
-      "destruction": 72,
-      "score": 16667103,
-      "x": 9352,
-      "objectiveHP": 0,
+      "damage": 278,
+      "destruction": 19,
+      "score": 16003832,
+      "x": 3053,
+      "objectiveHP": null,
       "bossHP": null
     }
   ],
   "peaks": {
-    "units": 23,
+    "units": 22,
     "enemyShots": 39,
     "effects": 14,
     "wrecks": 6,
@@ -1001,5 +985,5 @@
     "jetFires": 2,
     "burning": 0
   },
-  "error": "AssertionError [ERR_ASSERTION]: City 6 block 5: gameover x=9352 quota=0.7185277596972107 hp=0"
+  "error": "AssertionError [ERR_ASSERTION]: City 6 block 4: gameover x=3052.9061619454264 quota=0.19224803315712405 hp=0"
 }
