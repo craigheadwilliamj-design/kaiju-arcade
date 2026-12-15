@@ -72,8 +72,9 @@ function fightBlock(){
   const ahead=goal>s.x?1:-1,edge=ahead>0?s.x+s.width:s.x,gap=(u:any)=>(u.x-edge)*ahead;
   // Not from the seabed (Sargathoth walks the bottom under the boats: standing there is standing under the depth charges, so he walks on).
   // Not Kaiban (forced in New York): his ranged doesn't out-range a firing line, and held in Central Park's lake under the helicopters he shrinks to
-  // Stage 1 and goes down there (the chunked cutover, card 9b, tipped the run into that). He swims on through. Every other city's run is unchanged.
-  const shore=s.inWater&&!s.seabed&&s.activeKaiju!=='Kaiban'?s.military.filter((u:any)=>u.hp>0&&u.y>370&&['tank','apc','artillery','soldier'].includes(u.type)&&gap(u)>0&&gap(u)<620):[];
+  // Stage 1 and goes down there (the chunked cutover, card 9b, tipped the run into that). He swims on through. Nor Myrmex (forced in Sydney): his spit is
+  // short, and at Garden Island (card 9e) he stood off the tanks parked at the exit spitting at the water for 40 seconds. Every other city's run is unchanged.
+  const shore=s.inWater&&!s.seabed&&s.activeKaiju!=='Kaiban'&&s.activeKaiju!=='Myrmex'?s.military.filter((u:any)=>u.hp>0&&u.y>370&&['tank','apc','artillery','soldier'].includes(u.type)&&gap(u)>0&&gap(u)<620):[];
   if(shore.length&&Math.min(...shore.map(gap))>380){
    h.up('KeyA');h.up('KeyD');if(s.face!==ahead){h.down(ahead>0?'KeyD':'KeyA');h.step();h.up('KeyA');h.up('KeyD');}
    if(s.canAct&&s.rangedCooldown<=0&&s.cooldown<=0)h.tap('KeyL');h.step(6);continue;}
