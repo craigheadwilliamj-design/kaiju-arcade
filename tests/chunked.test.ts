@@ -685,7 +685,7 @@ test('landmark scoring: taking every real cell pays the old single payout and th
 
 // Every campaign city's levels, loaded as chunked copies of themselves (kaijuTest.chunkAll: test only; no level's data changes).
 const CITY_IDS=['sfo','nyc','mex','par','syd','hkg','tyo'];
-test('chunked copies of every level (card 8): every landmark is gridded and stands untouched, exactly its authored silhouette; the Eiffel finale tower and bridge towers keep the old model',async()=>{
+test('chunked copies of every level (card 8): every landmark is gridded and stands untouched, exactly its authored silhouette; the bridge towers keep the old model (the Eiffel finale tower is gridded since 9d)',async()=>{
  const {bootCampaign}=await import('./helpers/game-harness.ts');const h=await bootCampaign(.75,{city:'nyc',kaiju:'Kaiban'});const T=h.test();T.chunkAll(true);let seen=0;const old=new Set<string>();
  try{for(const id of CITY_IDS)for(let bi=0;bi<10;bi++){if(!T.gotoCity(id,bi))continue;const L0=T.landmarks();for(const o of T.oldParts())old.add(o.landmark?o.label:o.deco);
    if(!L0.length)continue;T.shield(999);h.step(60);const L=T.landmarks();
@@ -695,7 +695,7 @@ test('chunked copies of every level (card 8): every landmark is gridded and stan
     assert.ok(a.cells>0&&a.cells<=a.rows*a.cols);}}}
  finally{T.chunkAll(false);h.cleanup();}
  assert.ok(seen>=40,`landmarks checked: ${seen}`);
- assert.ok(old.has('TOUR EIFFEL'),'the Eiffel finale tower (its breaks rewrite its parts) stays on the old model');
+ assert.ok(!old.has('TOUR EIFFEL'),'9d: the Eiffel finale tower is gridded (pinned, its breaks trim the grid)');
  assert.ok(old.has('btower')&&old.has('updeck'),'bridge towers and the upper deck stay on the old model');
 });
 
