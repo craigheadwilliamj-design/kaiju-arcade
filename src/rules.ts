@@ -125,7 +125,10 @@ function makeGrid(b:BuildingSpec):Grid|null{if(!gridded(b))return null;const lan
 // hitbox keeps its exact edges and spires stay hit-only; drawing clips the facade to the owned slots the same way.
 // owns[s]: the void slots real cell s owns.
 // lean0: the lean balance() finds on the untouched landmark (an authored asymmetry, a stepped tower): the drawn lean is measured from it.
-export type Land={parts:readonly Part[],void:Uint8Array,owner:Int32Array,owns:number[][],pieces:Part[][],lean0:number};
+// cut (card 9b): rectangles [x0, x1, lo, hi] (px from the left edge and up from the foot, where the cell started) taken out of a source cell's
+// silhouette by a setback cut along authored geometry (trimLand); its hitbox pieces are already trimmed, its drawing clip subtracts them.
+// rebase: a scripted cut (cutSetback) leaves the landmark in a new resting shape: the next settle takes its lean as the untouched one (lean0).
+export type Land={parts:readonly Part[],void:Uint8Array,owner:Int32Array,owns:number[][],pieces:Part[][],lean0:number,cut?:Map<number,number[][]>,rebase?:boolean};
 const coverOf=(parts:readonly Part[],x0:number,x1:number,y0:number,y1:number)=>{const N=8;let n=0;
  for(let a=0;a<N;a++)for(let k=0;k<N;k++){const x=x0+(a+.5)*(x1-x0)/N,y=y0+(k+.5)*(y1-y0)/N;if(parts.some(p=>!p.spire&&x>=p.x&&x<p.x+p.w&&y>=(p.base??0)&&y<p.top))n++;}return n/(N*N);};
 function makeLand(parts:readonly Part[],rows:number,cols:number,cw:number,ch:number,H:number):{land:Land,cells:number}{const n=rows*cols,vd=new Uint8Array(n),cov=new Float32Array(n);let best=0,bi=0;
@@ -170,7 +173,23 @@ export function mergeParts(list:Part[]):Part[]{const eq=(a:number,b:number)=>Mat
   stable=next.length===before?stable+1:0;out=next;}
  return out.map(p=>{const q:Part={x:p.x,w:p.w,top:p.top};if(p.base)q.base=p.base;if(p.spire)q.spire=true;return q;});}
 // An untouched landmark: every real cell in place where it started, nothing in a void slot, nothing in the air.
-function landIntact(g:Grid){const L=g.land!;if(g.air)return false;for(let i=0;i<g.hp.length;i++){const on=g.hp[i]>0;if(L.void[i]?on:!on||g.src[i]!==i)return false;}return true;}
+function landIntact(g:Grid){const L=g.land!;if(g.air||L.cut?.size)return false;for(let i=0;i<g.hp.length;i++){const on=g.hp[i]>0;if(L.void[i]?on:!on||g.src[i]!==i)return false;}return true;}
+// A part with the rectangle [x0, x1] x [lo, hi] (px up from the foot) taken out: up to four parts (west, east, under, over).
+export function subtractPart(p:Part,x0:number,x1:number,lo:number,hi:number):Part[]{const b=p.base??0,px1=p.x+p.w;
+ if(px1<=x0||p.x>=x1||p.top<=lo||b>=hi)return [p];const out:Part[]=[],keep=(q:Part)=>{if(q.w>1e-6&&q.top-(q.base??0)>1e-6)out.push(q);},flag=p.spire?{spire:true}:{};
+ const a=Math.max(p.x,x0),z=Math.min(px1,x1);
+ keep({x:p.x,w:a-p.x,top:p.top,...(b?{base:b}:{}),...flag});keep({x:z,w:px1-z,top:p.top,...(b?{base:b}:{}),...flag});
+ keep({x:a,w:z-a,top:Math.min(p.top,lo),...(b?{base:b}:{}),...flag});if(p.top>hi)keep({x:a,w:z-a,top:p.top,base:hi,...flag});return out;}
+// Cut a landmark's setback along its authored geometry (card 9b, the Empire State finale): the rectangle [x0, x1] x [lo, hi] (px from the left edge
+// and up from the foot) comes out of every intact cell's silhouette pieces. A cell with nothing left is returned for the caller to break; one
+// left with something keeps standing, trimmed, and the cut is recorded (Land.cut) for its drawing. Cutting by whole cells put the ledge on
+// a row line instead of the authored ledge (the Empire's 55 px rows left the kaiju standing 29 px low).
+export function trimLand(b:{grid?:Grid},x0:number,x1:number,lo:number,hi:number):[number,number,number][]{const g=b.grid!,L=g.land!,dead:[number,number,number][]=[];
+ for(let i=0;i<g.hp.length;i++){if(!(g.hp[i]>0)||L.void[i])continue;const s=g.src[i],dx=(i%g.cols-s%g.cols)*g.cw,dy=(Math.floor(i/g.cols)-Math.floor(s/g.cols))*g.ch;
+  const was=L.pieces[s]??[],a=x0-dx,z=x1-dx,l=lo-dy,t=hi-dy;if(!was.some(p=>p.x<z&&p.x+p.w>a&&p.top>l&&(p.base??0)<t))continue;
+  const left=was.flatMap(p=>subtractPart(p,a,z,l,t));if(!left.some(p=>!p.spire&&p.w*(p.top-(p.base??0))>=1)){dead.push([Math.floor(i/g.cols),i%g.cols,g.hp[i]]);continue;}
+  L.pieces[s]=left;const cut=L.cut??(L.cut=new Map());(cut.get(s)??cut.set(s,[]).get(s)!).push([a,z,l,t]);}
+ return dead;}
 export function chunked(b:{grid?:Grid}):boolean{return !!b.grid;}
 // World point to the [row, col] of the cell it falls in (edges inclusive), or null when it misses the grid.
 export function cellAt(b:Building,x:number,y:number):[number,number]|null{const g=b.grid;if(!g)return null;

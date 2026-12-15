@@ -13,6 +13,9 @@ import {loose} from '../src/vehicles.ts';
 const NYC=cityIndexOf('nyc'),L=LEVELS[NYC],[,,,TS,GC,CP]=L,at=(n:string)=>L.findIndex(b=>b.name===n),sc=(n:number)=>Math.round(n*C.cityScale);
 const ACT2=[TS,GC,CP],BODY=(stage:number)=>C.playerHeight*[1,1.4,2.8][stage-1];
 const boot=async(name:string,x?:number)=>{const h=await bootCampaign(.75,{city:'nyc',kaiju:'Kaiban'});h.test().goto(at(name),x);h.step(2);return h;};
+// Chunked (card 9b): New York's buildings are cell grids, so the old floor shear (`kaijuTest.shear`) never runs on them; a level cut through the
+// same height (a full-depth beam line, as the Fission Beam makes) takes the top off instead, and the roof fixtures on it break as it goes.
+const cut=(h:any,i:number,frac:number)=>{const b=h.state().buildings[i],y=b.base-b.h*frac;h.test().hitCells(i,1e6,'beam',b.x+b.w/2,y,1,false,{radius:6,line:{ox:b.x-40,oy:y,dx:1,dy:0,d0:0,r:6,depth:99,shove:260}});return h.state().buildings[i].hp<b.hp;};
 
 test('Act 2 data: three levels in order with the right goals, screens, growth and military tiers',()=>{
  assert.deepEqual(ACT2.map(b=>[b.name,b.screens,b.kind]),[['Times Square',7,'district'],['Grand Central',7,'stronghold'],['Central Park',8,'district']]);
@@ -65,7 +68,7 @@ test('Times Square ball: knock One Times Square down and the ball drops and roll
  const h=await boot('Times Square');const ti=TS.buildings.findIndex(b=>b.roof==='ball'),tower=TS.buildings[ti];
  h.test().teleport(tower.x-sc(500));h.step(3);assert.equal(h.state().ball,null);assert.equal(h.state().ballsLoosed,0);
  // A crowd stands in the ball's path east of the tower.
- assert.ok(h.test().shear(ti,.6),'shear the top off the tower');h.step(30);assert.equal(h.state().ballsLoosed,1);assert.ok(h.state().ballFalling||h.state().ball,'it drops first');
+ assert.ok(cut(h,ti,.6),'cut the top off the tower');h.step(30);assert.equal(h.state().ballsLoosed,1);assert.ok(h.state().ballFalling||h.state().ball,'it drops first');
  h.step(Math.ceil(NYC2.ballFall*60));let s=h.state();assert.ok(s.ball&&s.ball.state==='rolling','then rolls');const x0=s.ball.x;
  h.step(180);s=h.state();assert.ok(Math.abs(s.ball.x-x0)>sc(300),`it ran ${Math.round(s.ball.x-x0)}px`);assert.ok(s.ball.vx!==0||s.ball.state==='parked');
  h.step(600);assert.ok(h.state().ballCrowd>=1||Math.abs(h.state().ball.x-x0)>sc(900),'it runs a long way and crowds are crushed');
@@ -178,7 +181,7 @@ test('ball constants: a heavy prop with a finite hit-point pool, thrown hard',()
 
 test('ball grab: after the drop it lies on the street and a Stage 2 kaiju lifts it overhead, spinning; it is never `loose`',async()=>{
  const h=await boot('Times Square');h.test().shield(1e6);const ti=TS.buildings.findIndex(b=>b.roof==='ball'),tower=TS.buildings[ti];
- h.test().teleport(tower.x-sc(500));h.step(3);assert.ok(h.test().shear(ti,.6));h.step(30+Math.ceil(NYC2.ballFall*60));
+ h.test().teleport(tower.x-sc(500));h.step(3);assert.ok(cut(h,ti,.6));h.step(30+Math.ceil(NYC2.ballFall*60));
  let s=h.state();assert.ok(s.ball&&s.ball.state==='rolling','it rolls first');assert.equal(s.stage,2);
  // Too fast to grab while it is still running.
  h.test().teleport(s.ball.x-s.width-20);h.step(1);h.tap('KeyH');h.step(2);assert.equal(h.state().held,null,'a fast ball is not grabbable');

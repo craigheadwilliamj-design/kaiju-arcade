@@ -1,6 +1,6 @@
 import {test} from 'node:test';import assert from 'node:assert/strict';
 import {bootGame} from './helpers/game-harness.ts';
-import {createBuildings,maskParts,mergeParts,liftable,intactBox,chunked,cellAt,cellIntact,damageCell,cellsLeft,cellsHP,partsFromCells,standing,down,heightAt,damageBuilding,spreadDamage,damageChunk,hitCells,destruction,solveSupport,crushRows,detachCluster,mergeMask,loseCells,maskCells,stressCells,balance,tipCheck,canTopple,cutLine,cellLooks,CELL_SIDE,type Building} from '../src/rules.ts';
+import {createBuildings,trimLand,subtractPart,maskParts,mergeParts,liftable,intactBox,chunked,cellAt,cellIntact,damageCell,cellsLeft,cellsHP,partsFromCells,standing,down,heightAt,damageBuilding,spreadDamage,damageChunk,hitCells,destruction,solveSupport,crushRows,detachCluster,mergeMask,loseCells,maskCells,stressCells,balance,tipCheck,canTopple,cutLine,cellLooks,CELL_SIDE,type Building} from '../src/rules.ts';
 import {CHUNK,FLOORS,COMBAT as B,TWISTS as TW,LEAN,FEEL} from '../src/config.ts';
 import {LEVELS,CITIES,CHUNKED_CITIES,DRILL_BLOCK,WATER_DRILL,CHUNK_DRILL} from '../src/levels.ts';
 import {hitParts,resetParts,clipParts,checkParts,shapeParts,type Part} from '../src/hitbox.ts';
@@ -64,7 +64,7 @@ test('predicates: standing, down and heightAt agree with the old reads',()=>{
 
 // Card 9 cuts the cities over one at a time (CHUNKED_CITIES, in route order): every level of a switched city is chunked, every other level not yet.
 test('opt-in: only the cut-over cities and CHUNK_DRILL are chunked, across every level, DRILL_BLOCK and WATER_DRILL',()=>{
- assert.deepEqual(CHUNKED_CITIES,['sfo'],'card 9a: San Francisco');
+ assert.deepEqual(CHUNKED_CITIES,['sfo','nyc'],'card 9a: San Francisco, 9b: New York');
  for(const [i,city] of LEVELS.entries())for(const l of city)assert.equal(l.chunked,CHUNKED_CITIES.includes(CITIES[i].id)?true:undefined,`${CITIES[i].id}: ${l.name}`);
  assert.equal(DRILL_BLOCK.chunked,undefined);assert.equal(WATER_DRILL.chunked,undefined);assert.equal(CHUNK_DRILL.chunked,true);
  assert.equal(CHUNK_DRILL.name,'Demolition Drills');assert.equal(CHUNK_DRILL.buildings,DRILL_BLOCK.buildings,'the same map as Combat Drills');
@@ -717,3 +717,20 @@ test('a chunked copy of NYC: a level beam through the Chrysler\'s middle blows i
   assert.deepEqual(sameShape(end.parts,stump,0,hinge*ch,L.w),[],'the stump under the hinge row stands unchanged');assert.ok(end.left>0&&!end.down,'a standing landmark, worth finishing off');}
  finally{T.chunkAll(false);h.cleanup();}
 });
+
+// ---- Card 9b: a setback cut along a landmark's authored geometry (the Empire State finale) ----
+test('trimLand (card 9b): a setback cut by authored geometry leaves the ledge at its authored height, not on a row line',()=>{
+ // The middle tier's west shoulder, between the podium's top and its own, comes off (x 40..95, 300..520): neither edge is on a cell line.
+ const b=stepped(),g=b.grid!,x0=40,x1=95,lo=300,hi=520;assert.ok(lo%g.ch>1e-6&&hi%g.ch>1e-6&&x1%g.cw>1e-6,'the cut is off the grid lines');
+ const dead=trimLand(b,x0,x1,lo,hi);for(const [r,c] of dead)damageCell(b,r,c,1e9);
+ // Only cells wholly inside go; the rest of the shoulder is trimmed off the cells it runs through, which keep standing.
+ for(const [r,c] of dead){const y0=r*g.ch,y1=y0+g.ch,a=c*g.cw,z=a+g.cw;assert.ok(y0>=lo-1e-6&&y1<=hi+16+1e-6||a>=x0&&z<=x1,`cell ${r},${c} is inside the cut`);}
+ assert.ok(g.land!.cut!.size>0,'some cells were trimmed, not broken');
+ const want=g.land!.parts.flatMap(p=>subtractPart(p,x0,x1,lo,hi));
+ assert.deepEqual(sameShape(partsFromCells(b),want,0,700),[],'the hitbox is the authored silhouette less the cut, to the pixel');
+ const ledge=partsFromCells(b).filter(p=>!p.spire&&p.x<x1&&p.x+p.w>x0).map(p=>p.top);assert.equal(Math.max(...ledge),lo,'the ledge is the podium\'s authored top');
+ // subtractPart: a part the cut misses is unchanged; one it runs through leaves what is west, east, under and over it.
+ assert.deepEqual(subtractPart({x:0,w:10,top:10},20,30,0,5),[{x:0,w:10,top:10}]);
+ assert.deepEqual(subtractPart({x:0,w:30,top:30},10,20,10,20),[{x:0,w:10,top:30},{x:20,w:10,top:30},{x:10,w:10,top:10},{x:10,w:10,top:30,base:20}]);
+});
+

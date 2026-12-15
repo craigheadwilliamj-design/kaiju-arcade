@@ -110,7 +110,7 @@ test('real loop: a geyser reaches farther than the Act 1 vent: a trooper just ou
  }finally{h.release();h.cleanup();}
 });
 
-test('real loop: breaking a deck span drops it, opens the yard below, sinks and brings down the towers on it and only those',async()=>{
+test('real loop: breaking a deck span drops it, opens the yard below, and drops the towers on it (and only those) into the yard, where they stand shorter',async()=>{
  const h=await boot(at('Hudson Yards'),2500);
  try{
   let s=h.state();const sp=s.spans;assert.equal(sp.length,6);assert.ok(sp.every((x:any)=>x.alive));assert.equal(s.pits.length,0,'the yard is covered while the deck stands');
@@ -119,12 +119,14 @@ test('real loop: breaking a deck span drops it, opens the yard below, sinks and 
   h.test().teleport((sp[0].x0+sp[0].x1)/2);h.step(10);
   h.test().smashSpan(k);h.step(4);s=h.state();assert.equal(s.spans[k].alive,false,'span 1 is down');assert.ok(s.spans[0].alive&&s.spans[2].alive,'its neighbours stand');
   assert.equal(s.pits.length,1,'a pit opens down to the yard');assert.deepEqual([s.pits[0].x0,s.pits[0].x1],[sp[k].x0,sp[k].x1]);assert.ok(s.pits[0].floor>=C.ground+R.deepPitDepth-1,'the yard floor is the deep tunnel');
-  assert.equal(s.yard.drops,1);assert.equal(s.yard.buildings,1);assert.equal(s.yard.falling,1,'the tower is going down');
-  // Mid-sink: lower than it was, and leaning.
-  for(let n=0;n<30;n++)h.step();s=h.state();const f=s.yard.list[0];assert.ok(f.sunk>5&&f.sunk<f.depth,`sinking (${f.sunk}/${f.depth})`);assert.ok(f.lean>0&&f.lean<=NYC3.yard.lean+1e-6,'and leaning');
-  const mid=s.buildings.find((b:any)=>b.x===t0.x&&b.w===t0.w)!;assert.ok(mid.base>t0.base,'its base is down in the yard');
-  // It lands and comes down where it stands; the next span's tower is untouched and never topples.
-  for(let n=0;n<60*5;n++)h.step();s=h.state();assert.ok(s.buildings.find((b:any)=>b.x===t0.x&&b.w===t0.w)!.hp<=0,'the tower is destroyed');assert.equal(s.yard.falling,0);
+  // Chunked (card 9b): the tower isn't sunk and leaned by the yard (yardFall is for the old model): with its whole footprint over the pit it
+  // comes off as one chunk, drops to the yard floor, loses floors to the landing (card 3) and stands down there, still a building to finish off.
+  assert.equal(s.yard.drops,1);assert.equal(s.yard.buildings,1);assert.equal(s.yard.falling,0,'nothing for the old sink');
+  const ti=s.buildings.findIndex((b:any)=>b.x===t0.x&&b.w===t0.w),T0=s.buildings[ti];
+  for(let n=0;n<30;n++)h.step();s=h.state();assert.ok(s.chunk.chunks.some((c:any)=>c.parent===ti),'the tower is going down');
+  const mid=s.buildings[ti];assert.ok(mid.base>t0.base,'its base is down in the yard');
+  for(let n=0;n<60*5;n++)h.step();s=h.state();const end=s.buildings[ti];assert.equal(s.chunk.chunks.length,0,'it landed');
+  assert.ok(end.hp>0&&end.hp<T0.hp,`it stands in the yard, floors lost to the landing (${Math.round(T0.hp)} -> ${Math.round(end.hp)})`);assert.ok(end.base>=C.ground+R.deepPitDepth-1,'on the yard floor');
   assert.ok(s.spans[2].alive&&towers(2).length===1&&towers(2)[0].topple===0,'the tower on the next span still stands');assert.equal(s.mode,'playing');
   // Another span: exactly the towers standing on it go down, and a collapsed tower does not take the neighbouring spans with it.
   const k3=3,n3=towers(k3).length;h.test().smashSpan(k3);h.step(4);assert.equal(h.state().yard.buildings,1+n3,'exactly the towers on that span go down');
@@ -351,7 +353,8 @@ test('real loop: at each health break the setback under both kaiju gives way: th
  const wide=s.climbState.perches.find((p:any)=>p.h===EM.tops[1])!;assert.ok(wide.x1-wide.x0>=EM.ledge*2-2,'the ledge below is wider now: the slab fell onto it');
  assert.ok(s.rivalState.stagger>0||s.rivalState.cooldown>0);
  // The geometry: the tier's west face stepped in (solid parts), holes in the face.
- const t2=s.climbState.towerParts[2];assert.equal(t2.x,EM.ledge*3,'tier 2 now starts where tier 3 does');
+ // Chunked (card 9b): the tower's parts come from its cells, not one part per tier, so read the west face of whatever stands over the 800 ledge.
+ const west=Math.min(...s.climbState.towerParts.filter((p:any)=>!p.spire&&p.top>EM.tops[1]+1&&(p.base??0)<EM.tops[2]).map((p:any)=>p.x));assert.ok(Math.abs(west-EM.ledge*3)<1,`tier 2 now starts where tier 3 does (${west})`);
  // Second break: the next ledge down goes the same way.
  h.test().hurtRival(maxHP*.33);h.step(2);s=h.state();assert.equal(s.finaleState.breaks,2);
  for(let n=0;n<60*8&&!(s.climbState.scars===2&&!s.climbState.falling&&s.playerGrounded&&s.climbState.perch);n++){h.step();s=h.state();}

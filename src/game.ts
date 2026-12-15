@@ -13,7 +13,7 @@ import type {Ship} from './ship.ts';
 import {fogAt} from './fog.ts';
 import {NEW_YORK_BLOCK_ONE,DRILL_BLOCK,WATER_DRILL,CHUNK_DRILL,CITIES,LEVELS,levelWidth,cityIndexOf} from './levels.ts';
 import type {BlockDef,Mood} from './levels.ts';
-import {createBuildings,damageBuilding,destruction,exitUnlocked,perfectBonus,solid,overlaps,canExitBlock,damageObjective,separateHorizontal,canTopple,toppleSpan,crushDamage,liftable,chunked,partsFromCells,standing,down as downB,damageChunk,cellsLeft,hitCells,solveSupport,detachCluster,maskCells,crushRows,maskLow,columnTop,mergeMask,loseCells,stressCells,balance,cellIntact,heightAt,cutLine,type Tip,type DamageShape,type SpreadOpts,type BeamLine} from './rules.ts';
+import {createBuildings,trimLand,damageBuilding,destruction,exitUnlocked,perfectBonus,solid,overlaps,canExitBlock,damageObjective,separateHorizontal,canTopple,toppleSpan,crushDamage,liftable,chunked,partsFromCells,standing,down as downB,damageChunk,cellsLeft,hitCells,solveSupport,detachCluster,maskCells,crushRows,maskLow,columnTop,mergeMask,loseCells,stressCells,balance,cellIntact,heightAt,cutLine,type Tip,type DamageShape,type SpreadOpts,type BeamLine} from './rules.ts';
 import {wearFloor,floorAt,floorHeightOf,cellLooks,CELL_SIDE,type CellLook,type Land} from './rules.ts';
 import {createCombat,setGrowth,liftCap,canAct,scale,damageMultiplier,collectCrystal,creditDamage,tickCombat,light,beginHeavy,releaseHeavy,ranged,activateUltimate,activateSuper,cancelCharge,receiveHit,vulnerability,chargeArmor,holdfast,regenHP} from './combat.ts';
 import type {Strike} from './combat.ts';
@@ -2532,8 +2532,10 @@ type Climb={i:number,perches:Perch[],tower:typeof buildings[number]|null,move:{s
 const climbBusy=()=>{const c=finale?.climb;return !!c&&(!!c.move||!!c.pending||!!c.fall||c.emerge>0);};
 function perchesOf(b:typeof buildings[number]):Perch[]{const ps=(b.parts??[]).filter(p=>!p.spire),out:Perch[]=[],top=Math.max(...ps.map(p=>p.top));
  for(const p of ps){let segs:[number,number][]=[[p.x,p.x+p.w]];for(const q of ps)if(q.top>p.top)segs=segs.flatMap(([a,z])=>{if(q.x+q.w<=a||q.x>=z)return [[a,z]] as [number,number][];const o:[number,number][]=[];if(q.x>a)o.push([a,q.x]);if(q.x+q.w<z)o.push([q.x+q.w,z]);return o;});
-  for(const [a,z] of segs)if(z-a>=EMP.ledge*.5||p.top===top&&z-a>=100)out.push({x0:b.x+a,x1:b.x+z,h:p.top});}
- return out.sort((p,q)=>p.h-q.h||p.x0-q.x0);}
+  for(const [a,z] of segs)out.push({x0:b.x+a,x1:b.x+z,h:p.top});}
+ // Touching stretches at the same height are one ledge: a chunked landmark's parts split a ledge where its cells' parts meet (card 9b).
+ const joined:Perch[]=[];for(const q of out.sort((p,q)=>p.h-q.h||p.x0-q.x0)){const l=joined[joined.length-1];if(l&&Math.abs(l.h-q.h)<1e-6&&q.x0<=l.x1+1e-6)l.x1=Math.max(l.x1,q.x1);else joined.push({...q});}
+ return joined.filter(q=>q.x1-q.x0>=EMP.ledge*.5||q.h===top&&q.x1-q.x0>=100);}
 function setupClimb(f:Finale){const r=rival!,fin=block.finale!,t=buildings.find(b=>b.x===fin.tower)??null;if(!t)return;
  const crack=fin.crack??fin.x;f.climb={i:-1,perches:fin.perches!.map(p=>({...p})),tower:t,move:null,press:0,idle:0,pending:null,fall:null,emerge:0,crackX:crack,crackOpen:0,scars:[],retreat:null,skipped:0,moves:{leap:0,climb:0}};
  // Underground until the wake: untouchable and unseen.
@@ -2593,13 +2595,14 @@ function tickClimbFinale(dt:number,w:number,h:number){const f=finale!,c=f.climb!
 function cutLedge(j:number){const f=finale!,c=f.climb!,r=rival!,t=c.tower!,E=EMP,pl=c.perches[j];if(!pl)return;
  const part=(t.parts??[]).find(p=>!p.spire&&p.top===pl.h&&t.x+p.x<=pl.x0+1&&t.x+p.x+p.w>=pl.x1-1);if(!part&&!t.grid)return;
  const len=pl.x1-pl.x0,oldTop=pl.h,y0=t.base-oldTop,wasOn=c.i===j&&!!r.perch;
- const below=Math.max(0,...(t.parts??[]).filter(p=>!p.spire&&p.top<oldTop&&t.x+p.x<pl.x1&&t.x+p.x+p.w>pl.x0).map(p=>p.top));
+ // The tier under the ledge, from the authored parts on a chunked landmark (card 9b): its hitbox parts are split along cell rows.
+ const below=Math.max(0,...(t.grid?.land?t.grid.land.parts:t.parts??[]).filter(p=>!p.spire&&p.top<oldTop&&t.x+p.x<pl.x1&&t.x+p.x+p.w>pl.x0).map(p=>p.top));
  // A chunked tower (card 7): the setback's cells go, and gravity decides what that does to the tiers above (cutSetback).
  if(t.grid)cutSetback(t,pl.x0,pl.x1,below,oldTop);else{
- const newParts=(t.parts??[]).map(p=>p===part?{...p,x:p.x+len,w:p.w-len}:p);t.parts=newParts;resetParts(t);
+ const newParts=(t.parts??[]).map(p=>p===part?{...p,x:p.x+len,w:p.w-len}:p);t.parts=newParts;resetParts(t);}
  // Visible damage: a torn face from the old surface down to the ledge below, holes in it, rubble and dust.
  const faceX=pl.x1;c.scars.push({x:faceX,y0:t.base-oldTop,y1:t.base-below});
- for(let n=0;n<5;n++)t.holes.push({x:faceX-t.x+18+n*7,y:below+(oldTop-below)*(.15+.18*n),r:20+(n%3)*6,seed:(n+1)*7+c.scars.length*13});}
+ for(let n=0;n<5;n++)t.holes.push({x:faceX-t.x+18+n*7,y:below+(oldTop-below)*(.15+.18*n),r:20+(n%3)*6,seed:(n+1)*7+c.scars.length*13});
  for(let n=0;n<E.rubble;n++)spawnSlabs(pl.x0+Math.random()*len,y0-Math.random()*40,Math.random()<.5?-1:1,t.color,1,false,1.4);
  for(let n=0;n<8;n++)burst(pl.x0+Math.random()*len,y0+Math.random()*60,'#d8cfb2',4);
  shake=Math.max(shake,14);banner={label:'THE TOWER GIVES WAY',side:0,life:1.6};action='A SETBACK COLLAPSES';actionTime=1.4;
@@ -2615,10 +2618,15 @@ function cutLedge(j:number){const f=finale!,c=f.climb!,r=rival!,t=c.tower!,E=EMP
 // The Tokyo setback collapse on a chunked building (card 7): every cell whose middle lies over [x0, x1] between `lo` and `hi` px above the
 // foot is gone at once (unpaid, like the old cut: it's the finale's doing), with dust and rubble. Nothing else is decided here: the grid is
 // dirty, so the next support solve drops what lost its support and the tip check turns what is left hanging off one side.
-function cutSetback(b:typeof buildings[number],x0:number,x1:number,lo:number,hi:number){const g=b.grid!,cells:[number,number,number][]=[];
- for(let r=0;r<g.rows;r++){const y=(r+.5)*g.ch;if(y<lo||y>hi)continue;for(let c=0;c<g.cols;c++){const x=b.x+(c+.5)*g.cw;if(x>=x0&&x<=x1&&g.hp[r*g.cols+c]>0)cells.push([r,c,g.hp[r*g.cols+c]]);}}
+// A landmark (card 9b) is cut along its authored geometry instead (trimLand): the cells wholly inside go, the ones the cut runs through keep
+// what is left of them, so the ledge under it is the authored one; the cut reaches a little over `hi` to take the cornice off the ledge's lip.
+function cutSetback(b:typeof buildings[number],x0:number,x1:number,lo:number,hi:number){const g=b.grid!,cells:[number,number,number][]=g.land?trimLand(b,x0-b.x,x1-b.x,lo,hi+16):[];
+ if(!g.land)for(let r=0;r<g.rows;r++){const y=(r+.5)*g.ch;if(y<lo||y>hi)continue;for(let c=0;c<g.cols;c++){const x=b.x+(c+.5)*g.cw;if(x>=x0&&x<=x1&&g.hp[r*g.cols+c]>0)cells.push([r,c,g.hp[r*g.cols+c]]);}}
+ const trimmed=!!g.land&&!!g.land.cut?.size;if(trimmed){refitCells(b);g.dirty=true;}
+ // The finale's own cut: the tower's new shape is its resting one, so it doesn't draw leaning away from the setbacks it lost.
+ if(g.land)g.land.rebase=true;
  const r=hitCells(b,cells,'impact');for(const [row,c] of r.broken){burst(b.x+(c+.5)*g.cw,b.base-(row+.5)*g.ch,'#d8cfb2',6);rubbleAt(b,c);}
- if(r.broken.length){regrip(b);spawnSlabs((x0+x1)/2,b.base-hi,-1,b.color,4,false,1.4);dustWall(x0,x1,b.base-lo,r.broken.length);shake=Math.max(shake,14);action='A SETBACK COLLAPSES';actionTime=1.4;}
+ if(r.broken.length||trimmed){regrip(b);spawnSlabs((x0+x1)/2,b.base-hi,-1,b.color,4,false,1.4);dustWall(x0,x1,b.base-lo,r.broken.length);shake=Math.max(shake,14);action='A SETBACK COLLAPSES';actionTime=1.4;}
  return r.broken.length;}
 function tickClimbRetreat(dt:number,w:number,h:number){const f=finale!,c=f.climb!,r=rival!,E=EMP;void w;void h;
  if(!c.retreat){cancelMoves(r);r.perch=null;c.move=null;c.pending=null;c.fall=null;r.hidden=false;f.started=true;const gy=groundAt(c.crackX),x1=c.crackX-r.w/2,dy=Math.max(0,gy-r.h-r.y);
@@ -3372,7 +3380,7 @@ function breakUp(v:Vehicle,landed:boolean,speed=0,on:typeof buildings[number]|nu
 // off its footprint (landTip). `tips` logs every tip for the debug readout.
 let tips:{i:number,row:number,dir:number,gen:number,cells:number}[]=[];
 // A landmark's drawn lean is measured from its untouched lean (card 8), so an asymmetric silhouette stands upright until it's damaged.
-function settle(b:typeof buildings[number],i:number){const g=b.grid!,r=balance(b,b.lean??0,undefined,g.push);g.push=0;g.lean=g.land?Math.max(-CHUNK.leanMax,Math.min(CHUNK.leanMax,r.lean-g.land.lean0)):r.lean;if(r.tip)tipOver(b,i,r.tip);}
+function settle(b:typeof buildings[number],i:number){const g=b.grid!,r=balance(b,b.lean??0,undefined,g.push);g.push=0;if(g.land?.rebase){g.land.lean0=r.lean;g.land.rebase=false;}g.lean=g.land?Math.max(-CHUNK.leanMax,Math.min(CHUNK.leanMax,r.lean-g.land.lean0)):r.lean;if(r.tip)tipOver(b,i,r.tip);}
 function tipOver(b:typeof buildings[number],i:number,tip:Tip){const g=b.grid!,m=detachCluster(b,tip.cells),n=tip.cells.length;
  const v=liftedBuilding(nextVehicle++,{x:b.x+m.c0*g.cw,w:m.cols*g.cw,h:m.rows*g.ch,color:b.color,label:''});
  v.y=b.base-(m.r0+m.rows)*g.ch;v.state='flying';v.vx=0;v.vy=0;v.spin=0;v.angle=0;v.mass=n;
@@ -5510,7 +5518,7 @@ function drawCells(b:typeof buildings[number],v:{rows:number,cols:number,hp:Floa
  const g=b.grid!,cw=g.cw,ch=g.ch,bi=buildings.indexOf(b),looks=cellLooks(v,g,grounded),sx=ox-camera+jx;if(!looks.length)return 0;
  // Cells that came from the same place relative to where they are now share one facade draw.
  const groups=new Map<string,CellLook[]>();for(const L of looks){const k=(L.c-L.sc)+','+(L.r-L.sr);(groups.get(k)??groups.set(k,[]).get(k)!).push(L);}
- const whole=looks.length===g.cells&&groups.size===1&&looks[0].c===looks[0].sc&&looks[0].r===looks[0].sr&&ox===b.x&&oy===b.base;
+ const whole=!g.land?.cut?.size&&looks.length===g.cells&&groups.size===1&&looks[0].c===looks[0].sc&&looks[0].r===looks[0].sr&&ox===b.x&&oy===b.base;
  if(whole)drawStructure(b,b.x-camera+jx,b.h);// intact: exactly the old drawing
  else for(const cells of groups.values()){const L0=cells[0],dc=L0.c-L0.sc,dr=L0.r-L0.sr;ctx.save();ctx.beginPath();
   // A cell on the building's original outside also keeps what overhangs it there: the cornice, the shadow, the roofline and roof props.
@@ -5536,7 +5544,12 @@ function clipRuns(cells:CellLook[],sx:number,oy:number,cw:number,ch:number,cols:
 function landClip(L:Land,cells:CellLook[],sx:number,oy:number,cw:number,ch:number,cols:number,rows:number){const q:number[][]=[];
  for(const C of cells)for(const s of [C.s,...L.owns[C.s]]){const sr=Math.floor(s/cols),sc=s%cols,c=C.c+sc-C.sc,r=C.r+sr-C.sr;
   let x0=sx+c*cw-.5,x1=sx+(c+1)*cw+.5,y0=oy-(r+1)*ch-.5,y1=oy-r*ch+.5;if(sc===0)x0-=10;if(sc===cols-1)x1+=10;if(sr===rows-1)y0-=260;if(sr===0)y1+=6;
-  q.push([Math.floor(x0),Math.floor(y0),Math.ceil(x1),Math.ceil(y1)]);}
+  let rs=[[Math.floor(x0),Math.floor(y0),Math.ceil(x1),Math.ceil(y1)]];
+  // A setback cut along authored geometry (card 9b, trimLand): what was cut out of this cell isn't drawn, wherever the cell has moved to.
+  for(const [a,z,lo,hi] of L.cut?.get(C.s)??[]){const X0=Math.round(sx+(C.c-C.sc)*cw+a),X1=Math.round(sx+(C.c-C.sc)*cw+z),Y0=Math.round(oy-(C.r-C.sr)*ch-hi),Y1=Math.round(oy-(C.r-C.sr)*ch-lo);
+   rs=rs.flatMap(([p,q,u,v])=>{if(u<=X0||p>=X1||v<=Y0||q>=Y1)return [[p,q,u,v]];const A=Math.max(p,X0),Z=Math.min(u,X1);
+    return [[p,q,A,v],[Z,q,u,v],[A,q,Z,Math.max(q,Y0)],[A,Math.min(v,Y1),Z,v]].filter(([e,f,g2,k])=>g2>e&&k>f);});}
+  q.push(...rs);}
  const merge=(list:number[][],a:number,b:number)=>{list.sort((p,r)=>p[b]-r[b]||p[b+2]-r[b+2]||p[a]-r[a]);const out:number[][]=[];
   for(const p of list){const l=out[out.length-1];if(l&&l[b]===p[b]&&l[b+2]===p[b+2]&&p[a]<=l[a+2])l[a+2]=Math.max(l[a+2],p[a+2]);else out.push([...p]);}return out;};
  return merge(merge(q,0,1),1,0).map(p=>[p[0],p[1],p[2],p[3]]);}
