@@ -76,7 +76,10 @@ test('real loop: both together break, in either order, once each; the first leg 
  const a=await boot();try{wake(a);const max=a.state().rivalState.maxHP,p0=a.state().eiffel.perches.length;a.test().throughLeg();steps(a,1);assert.equal(a.state().eiffel.stage,0);
   a.test().hurtRival(max*(1-E.breaks[0])+1);a.step(2);let s=a.state();assert.ok(s.eiffel.pending,'the warning (groaning iron)');assert.equal(s.eiffel.stage,0,'not yet');
   steps(a,E.warn+.5);s=a.state();assert.equal(s.eiffel.stage,1,'the first break');assert.equal(s.finaleState.breaks,1);assert.ok(s.eiffel.legs[0].broken);assert.deepEqual(s.eiffel.stats.breaks,[0]);
-  const t=tower(s);assert.equal(t.parts.length,9,'the leg is gone');assert.ok(!t.parts.some((p:any)=>p.x<=E.x+E.legW[0]+1&&p.y+p.h>=C.ground-1),'no leg at the west foot');
+  const t=tower(s);
+  // Chunked (card 9d): the tower's parts follow its cells, split by rows, so their count is not the authored one: read the cut from the geometry. The deck
+  // of the first platform no longer reaches west of the leg's east edge.
+  const deckY=C.ground-E.p1;assert.ok(!t.parts.some((p:any)=>p.x<E.x+E.legW[1]-1&&p.y<deckY+E.deckT-1&&p.y+p.h>deckY+1),'the leg is gone, and the deck over it');assert.ok(!t.parts.some((p:any)=>p.x<=E.x+E.legW[0]+1&&p.y+p.h>=C.ground-1),'no leg at the west foot');
   const ramp=s.slopes.filter((q:any)=>q.alive&&q.x0>=E.x-E.ramp-1&&q.x1<=E.x+E.legW[1]+1);assert.ok(ramp.length>=2,'a ramp');
   assert.ok(Math.abs(Math.min(...ramp.map((q:any)=>Math.min(q.y0,q.y1)))-(C.ground-E.p1))<2,'up to the first platform');assert.ok(Math.abs(Math.max(...ramp.map((q:any)=>Math.max(q.y0,q.y1)))-C.ground)<2,'from the street');
   assert.equal(s.eiffel.tilt,1,'the tower lists');assert.notEqual(s.eiffel.perches.length,p0,'the perches are rebuilt');

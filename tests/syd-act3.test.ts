@@ -27,7 +27,8 @@ test('no other level picks up kelp or gunfire',()=>{
 
 test('a kelp building takes KELP.vuln more damage, and drops its ring of snares round its footprint when it falls (once)',async()=>{
  const h=await boot(CROSS);try{const t=h.test(),k=s3(h).kelp[0];t.teleport(k.x-300);h.step(5);
-  t.hitBuilding(k.i,20);h.step(2);const lost=k.max-s3(h).kelp[0].hp;assert.ok(Math.abs(lost-20*(1+KELP.vuln))<1.5,`took ${lost} from a 20 hit`);
+  // A shot: one cell, no splash (card 9e: a melee blow splashes over a chunked building's cells, so the HP it takes isn't the blow's damage; 8 so it fits in one cell).
+  t.hitBuilding(k.i,8,false,'shot');h.step(2);const lost=k.max-s3(h).kelp[0].hp;assert.ok(Math.abs(lost-8*(1+KELP.vuln))<.6,`took ${lost} from an 8 hit`);
   const n0=h.state().bloom.neutral.length;t.hitBuilding(k.i,1e6);h.step(20);assert.equal(s3(h).kelpRings,1);
   const ring=h.state().bloom.neutral.slice(n0);assert.ok(ring.length>=KELP.ring-1&&ring.length<=KELP.ring,`a ring (${ring.length})`);
   assert.ok(ring.some((q:any)=>q.x<k.x)&&ring.some((q:any)=>q.x>k.x+k.w),'both sides of the footprint');

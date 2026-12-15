@@ -1,7 +1,7 @@
 import {test} from 'node:test';import assert from 'node:assert/strict';
 import {LEVELS,CITIES,cityIndexOf,levelWidth,SAN_FRANCISCO} from '../src/levels.ts';
 import {BUILDING_PRESETS,SF,CAMPAIGN as P,CONFIG as C} from '../src/config.ts';
-import {createBuildings,canExitBlock,damageObjective,exitUnlocked,overlaps} from '../src/rules.ts';
+import {createBuildings,damageBuilding,canExitBlock,damageObjective,exitUnlocked,overlaps} from '../src/rules.ts';
 import {createCombat,setGrowth,liftCap} from '../src/combat.ts';
 import {checkParts} from '../src/hitbox.ts';
 import {bootCampaign} from './helpers/game-harness.ts';
@@ -42,7 +42,7 @@ test('goals open the exits: destroying the target opens a stronghold, 75% destru
  for(const b of [EMB,UNI]){const bs=createBuildings(b.buildings),o={x:b.target!.x,hp:P.strongholdHP,maxHP:P.strongholdHP,shattered:false};
   assert.equal(canExitBlock(b.kind,bs,o),false,`${b.name} starts closed`);damageObjective(o,P.strongholdHP,P.strongholdShards);assert.equal(canExitBlock(b.kind,bs,o),true,`${b.name} opens when the target is destroyed`);}
  const bs=createBuildings(CHI.buildings);assert.equal(canExitBlock('district',bs,null),false);
- for(const b of [...bs].sort((p,q)=>q.value-p.value)){if(exitUnlocked(bs))break;b.rewarded=true;}assert.equal(canExitBlock('district',bs,null),true);
+ for(const b of [...bs].sort((p,q)=>q.value-p.value)){if(exitUnlocked(bs))break;damageBuilding(b,1e9);}assert.equal(canExitBlock('district',bs,null),true);
 });
 
 test('crystal lift: liftCap grows a Stage 1 kaiju to Stage 2 mid-level, and no further',()=>{

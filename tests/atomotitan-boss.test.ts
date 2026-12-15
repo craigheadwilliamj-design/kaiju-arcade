@@ -1,12 +1,12 @@
 // Atomotitan as a boss (HKG rework card 7; ATOMOTITAN_BOSS in src/config.ts, the `atom` branch of src/rival.ts). Heavy and straightforward: he walks the kaiju
 // down, combos it up close (every third close move a Stomp along the street), hops onto it with the Butt Slam from mid range, and fires the Fission Beam at range,
-// swept after the kaiju and stopped by the first building. Hits and toppled buildings fill his plates; a full plate makes the next beam the big one. Atom Rave once,
+// swept after the kaiju and stopped by the first building. Hits and the buildings he brings down fill his plates; a full plate makes the next beam the big one. Atom Rave once,
 // low on health (or when a finale says so). His art is his approved Stage 3 strips (his final form) at boss size, and his beam and Rave come out of the jaws
 // and plates where the art has them. Pure checks first, then the real loop in Hong Kong's Central.
 import {test} from 'node:test';import assert from 'node:assert/strict';
 import {createRival,hitRival,tickRival,beginAtom,atomTelegraph,feedPlate,atomMouth} from '../src/rival.ts';import type {Rival,RivalEnv} from '../src/rival.ts';
 import {CONFIG as C,CAMPAIGN as P,ATOMOTITAN_BOSS as AB} from '../src/config.ts';
-import {createBuildings} from '../src/rules.ts';
+import {createBuildings,cellsLeft} from '../src/rules.ts';
 import {LEVELS,cityIndexOf} from '../src/levels.ts';
 import {bootCampaign} from './helpers/game-harness.ts';
 const W=5000,pw=48,ph=69,player=(cx:number,lift=0)=>({x:cx-pw/2,y:C.ground-ph-lift,w:pw,h:ph});
@@ -58,11 +58,13 @@ test('the Fission Beam: aimed at the kaiju, swept after it, ticking on it; stopp
  assert.equal(shield.length,0,'the building between them takes it');assert.ok(b.hpNow<b.hp,'and is burned');
 });
 
-test('plate charge: hits and toppled buildings fill it; a full plate makes the next beam the big one, and spends it',()=>{
+test('plate charge: hits and the buildings he brings down fill it; a full plate makes the next beam the big one, and spends it',()=>{
  const r=atom(),p=player(2500-900);feedPlate(r,.99);assert.ok(r.plate!<1);feedPlate(r,.5);assert.equal(r.plate,1);
  beginAtom(r,'beam',p);run(r,AB.beamTelegraph+.02,p);assert.ok(r.abeam?.full,'the big beam');assert.equal(r.plate,0,'spent');
  const hits=run(r,AB.beamTime,p);assert.ok(hits.every(h=>Math.abs(h.damage-AB.beamDamage*AB.fullDamage)<1e-9));assert.ok(r.abeam,'and it lasts longer');
- const [b]=createBuildings([spec(2300,80,{hp:40,h:300})]),q=atom();beginAtom(q,'beam',p);run(q,AB.beamTelegraph+AB.beamTime,p,[b]);assert.ok(b.hpNow<=0);assert.ok(q.plate!>=AB.plateTopple-1e-9,'a building he brings down feeds him');
+ // Chunked: his beam cuts a line of cells. A one-floor building it cuts through is down and feeds him, once; a tower it only notches feeds nothing.
+ const [b]=createBuildings([spec(2300,80,{hp:40,h:80})]),q=atom();beginAtom(q,'beam',p);run(q,AB.beamTelegraph+AB.beamTime,p,[b]);assert.equal(cellsLeft(b),0);assert.ok(Math.abs(q.plate!-AB.plateTopple)<1e-9,'a building he brings down feeds him, once');
+ const [t]=createBuildings([spec(2300,80,{hp:40,h:300})]),u=atom();beginAtom(u,'beam',p);run(u,AB.beamTelegraph+AB.beamTime,p,[t]);assert.ok(cellsLeft(t)>0&&cellsLeft(t)<t.grid!.cells,'notched');assert.equal(u.plate,0,'a notch is not a building brought down');
  const f=atom();run(f,1,player(4000),[],{feed:.3});assert.ok(Math.abs(f.plate!-.3)<.02,'a feeder pours in');
 });
 

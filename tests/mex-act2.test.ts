@@ -105,7 +105,7 @@ test('opt-in: no other level sets banners, domeSeep, angel, stone, catrinas or l
 
 test('config: the Act 2 blocks are sane',()=>{
  assert.ok(PICADO.burn>0&&PICADO.spacing>0&&PICADO.points>0&&PICADO.reach>0);assert.ok(PICADO.burn<6,'a string burns in a few seconds, not a minute');
- assert.ok(ANGEL.length>F.toppleMinHeight,'tall enough to topple');assert.ok(ANGEL.w<ANGEL.length/3);assert.ok(ANGEL.length<C.width*1.5,'a fall that fits the screen');
+ assert.ok(ANGEL.length>200*C.cityScale,'tall enough to topple');assert.ok(ANGEL.w<ANGEL.length/3);assert.ok(ANGEL.length<C.width*1.5,'a fall that fits the screen');
  assert.ok(STONE.minStage===3&&STONE.mass>=5&&STONE.throwSpeed>STONE.throwLift&&STONE.rerollMin>STONE.grabSpeed&&STONE.glide>0&&STONE.plows>0&&STONE.near>0);
  assert.ok(MEX2.dome.drop>0&&MEX2.dome.tilt>0&&MEX2.dome.sunk>MEX2.dome.drop,'the dome starts sunk and drops a smaller step');
  assert.ok(MEX2.campo.lift>0&&MEX2.campo.wake>MEX2.campo.w/2&&MEX2.campo.pads.length>=2);assert.ok(MEX2.lake.depth>0&&MEX2.lake.x1>MEX2.lake.x0);
@@ -185,8 +185,9 @@ test('real loop: El Ángel falls the way it was struck, crushing the convoy in i
    const lx=dir>0?a.x+a.w+ANGEL.length*.5:a.x-ANGEL.length*.5,ox=dir>0?a.x-ANGEL.length*.6:a.x+a.w+ANGEL.length*.6;
    h.test().spawnUnit('soldier',lx);h.test().spawnUnit('soldier',ox);h.test().spawnVehicle('car',lx+sc(70));h.step(2);
    const unit=(x:number)=>h.state().militaryUnits.find((u:any)=>u.type==='soldier'&&u.hp>0&&Math.abs(u.x-x)<90),hp0=unit(lx).hp,carV=()=>h.state().vehicles.find((v:any)=>v.kind==='car'&&Math.abs(v.x-(lx+sc(70)))<60);
-   assert.ok(carV());h.test().smash(i,dir);for(let n=0;n<8;n++)h.step(1);assert.equal(h.state().buildings[i].tiltDir,dir,`falls ${dir>0?'east':'west'}, the way it was hit`);
-   for(let n=0;n<60*5&&h.state().buildings[i].topple!==2;n++)h.step(1);const b=h.state().buildings[i];assert.equal(b.topple,2,'it landed');
+   assert.ok(carV());h.test().topple(i,dir);let tip=0;for(let n=0;n<30&&!tip;n++){h.step(1);tip=h.state().chunk.tips.find((t:any)=>t.i===i)?.dir??0;}assert.equal(tip,dir,`falls ${dir>0?'east':'west'}, the way it was hit`);
+   // Chunked (card 9c): it has landed once nothing of it is still turning or falling.
+   const landed=()=>!h.state().chunk.chunks.some((c:any)=>c.parent===i);for(let n=0;n<60*5&&!landed();n++)h.step(1);assert.ok(landed(),'it landed');
    assert.ok(!unit(lx)||unit(lx).hp<hp0,`the soldier in its lane was hit (${hp0} -> ${unit(lx)?.hp})`);assert.ok(!carV()||h.state().vehicles.find((v:any)=>v.kind==='car'&&(v.state==='flat'||v.state==='wreck')),'the car in its lane is crushed');
    const t=h.state().objective;assert.ok(t.hp===h.state().objectiveHP&&t.shattered===false,'the target stands');assert.ok(h.state().objectiveHP>=h.state().objective.hp-1);
   }finally{h.release();h.cleanup();}

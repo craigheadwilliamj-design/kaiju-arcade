@@ -2,7 +2,7 @@
 // and it tips into the next), Tsim Sha Tsui's Cross-Harbour Tunnel portal (reinforcements unless it's jammed) and gridlock (a burning wreck beside a jam
 // lights it car by car), and Victoria Harbour flooded end to end: the bed for Sargathoth, barges and Star Ferries at the surface, rain.
 import {test} from 'node:test';import assert from 'node:assert/strict';
-import {BOXES,PORTAL,GRIDLOCK,FERRY,CONFIG as C,FEEL} from '../src/config.ts';
+import {BOXES,PORTAL,GRIDLOCK,FERRY,CONFIG as C,FEEL,FLOORS} from '../src/config.ts';
 import {CITIES,LEVELS,cityIndexOf} from '../src/levels.ts';
 import {setTerrain,groundAt,waterAt} from '../src/terrain.ts';
 import {bootCampaign} from './helpers/game-harness.ts';
@@ -14,7 +14,7 @@ const face=(h:any,f:number)=>{if(h.state().face!==f){tapKey(h,f>0?'KeyD':'KeyA')
 function lineOut(h:any){tapKey(h,'KeyL');for(let n=0;n<60&&h.state().line?.phase==='out';n++)h.step();return h.state().line;}
 
 test('data: Kwai Chung\'s berth and container rows, the tunnel portal at Tsim Sha Tsui, the harbour flooded end to end with barges, ferries, the navy and rain',()=>{
- const kc=lv(KC),stacks=kc.buildings.filter(b=>b.deco==='boxes');assert.ok(stacks.length>=10);assert.ok(stacks.every(b=>b.h>=FEEL.toppleMinHeight),'every stack can topple');
+ const kc=lv(KC),stacks=kc.buildings.filter(b=>b.deco==='boxes');assert.ok(stacks.length>=10);assert.ok(stacks.every(b=>Math.round(b.h/FLOORS.floorHeight)>=3),'every stack is three floors or more, so it can tip (a two-floor piece crumbles)');
  assert.ok(new Set(stacks.map(b=>b.h)).size>=2,'heights vary');assert.equal(kc.water?.length,1);assert.ok(kc.spawn!>kc.water![0][1],'he starts on the quay');assert.equal(kc.start,undefined);
  const ts=lv(TST);assert.ok(ts.harbourTunnel!==undefined);const p=ts.harbourTunnel!;assert.ok(!ts.buildings.some(b=>b.kind!=='tiny'&&b.x<p+PORTAL.w+60&&b.x+b.w>p-60),'the portal is clear');
  assert.deepEqual(ts.buildings.filter(b=>b.landmark).map(b=>b.label),['PENINSULA HOTEL','CLOCK TOWER']);
@@ -33,7 +33,7 @@ test('real loop: reeling a container stack tips it into the row, and the next st
   const row=rows[1],first=st[row[0]],gap0=Math.max(...s.buildings.filter((y:any)=>y.h>40&&y.x+y.w<=first.x).map((y:any)=>y.x+y.w));
   h.test().teleport(Math.max(gap0+4,first.x-s.width-200));h.step(10);face(h,1);
   const l=lineOut(h);assert.equal(l?.target,'building');assert.equal(l.tx,first.x,'latched the row\'s end stack');tapKey(h,'KeyL');h.step(60*6);
-  s=h.state();assert.equal(s.hk2.pulled,1);const down=row.filter(i=>s.hk2.stacks[i].hp<=0||s.hk2.stacks[i].topple);assert.ok(down.length>=2,`the row went down like dominoes (${down.length})`);
+  s=h.state();assert.equal(s.hk2.pulled,1);const down=row.filter(i=>s.hk2.stacks[i].hp<=0);assert.ok(down.length>=2,`the row went down like dominoes (${down.length})`);
  }finally{h.release();h.cleanup();}
 });
 
