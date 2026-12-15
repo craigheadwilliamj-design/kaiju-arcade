@@ -8,9 +8,12 @@ import {CITIES,LEVELS,cityIndexOf} from '../src/levels.ts';
 import {routeLevels} from '../src/campaign.ts';
 const city=process.argv[2]??'sfo',kaijus=process.argv.slice(3).length?process.argv.slice(3):[CITIES[cityIndexOf(city)].kaiju??'Kaiban','Kaiban'];
 const quota=+(process.env.QUOTA??.75),cap=+(process.env.CAP??900);
-// Aim at what is left of a building within reach of the street: the box round its solid parts that come down to street level (a chunked
-// building's parts follow its intact cells, so a notched or cantilevered building is worked where it can be hit).
-const box=(b:any)=>{const p=(b.parts??[]).filter((q:any)=>q.solid&&q.y+q.h>b.base-60);if(!p.length)return b;const x0=Math.min(...p.map((q:any)=>q.x)),x1=Math.max(...p.map((q:any)=>q.x+q.w));return {...b,x:x0,w:x1-x0};};
+// Aim at what is left of a building within the kaiju's reach from the street: the box round its solid parts that come down to within its
+// height (plus REACH px) of the street (a chunked building's parts follow its intact cells, so a notched or cantilevered building is worked
+// where it can be hit). Card 9g: it used to be 60 px, the base only, and an undercut Tokyo tower, its floors above standing over the gap the
+// kaiju had broken at street level, was aimed at behind its own overhang, where the kaiju can't stand, and skipped.
+const REACH=+(process.env.REACH??30);
+const box=(b:any,kh=0)=>{const p=(b.parts??[]).filter((q:any)=>q.solid&&q.y+q.h>b.base-Math.max(60,kh+REACH));if(!p.length)return b;const x0=Math.min(...p.map((q:any)=>q.x)),x1=Math.max(...p.map((q:any)=>q.x+q.w));return {...b,x:x0,w:x1-x0};};
 function run(h:any,bi:number,kaiju:string,chunk:boolean|'none'){
  const T=h.test();T.chunkAll(chunk);T.gotoCity(city,bi);h.step(30);
  let attacks=0,tries=0,aim=-1,flip=1,idle=0,hp0=0,near=1;const f0=h.frames(),skip=new Set<number>();
@@ -19,7 +22,7 @@ function run(h:any,bi:number,kaiju:string,chunk:boolean|'none'){
  // is worked from the far side, then skipped.
  for(;attacks<cap&&h.frames()-f0<60*900;){
   const s=h.state();if(s.mode!=='playing'||s.destruction>=quota)break;T.shield(5);
-  const px=s.x+s.width/2,live=s.buildings.map((b:any,i:number)=>({...b,i})).filter((b:any)=>b.hp>0&&b.kind!=='tiny'&&!skip.has(b.i)).map(box).sort((a:any,b:any)=>Math.abs(a.x+a.w/2-px)-Math.abs(b.x+b.w/2-px));
+  const px=s.x+s.width/2,live=s.buildings.map((b:any,i:number)=>({...b,i})).filter((b:any)=>b.hp>0&&b.kind!=='tiny'&&!skip.has(b.i)).map((b:any)=>box(b,s.height)).sort((a:any,b:any)=>Math.abs(a.x+a.w/2-px)-Math.abs(b.x+b.w/2-px));
   const b=live[0];if(!b)break;if(b.i!==aim){aim=b.i;tries=0;flip=1;idle=0;hp0=b.hp;near=b.x+b.w/2>=px?1:-1;}
   if(b.hp<hp0){hp0=b.hp;idle=0;}else if(idle>12){if(flip>0){flip=-1;idle=0;}else{skip.add(b.i);continue;}}
   const side=near*flip,want=side>0?b.x-s.width+6:b.x+b.w-6;
