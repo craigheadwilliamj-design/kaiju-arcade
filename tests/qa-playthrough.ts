@@ -3,12 +3,16 @@ import {bootGame,bootCampaign} from './helpers/game-harness.ts';import {MILITARY
 import {CHECKPOINT_KEY,PERMANENT_KEY,CAMPAIGN,campaignCityIndex,routeLevels} from '../src/campaign.ts';import {cityIndexOf,LEVELS,CITIES} from '../src/levels.ts';import {NAVAL_UNITS} from '../src/military.ts';
 // QA_CITY=<campaign id> plays just that city's route from a checkpoint (the run's kaiju Mogurodon, as in the full run) and writes nothing: a quick check
 // while a city is being built. Without it the bot plays the whole campaign from a new game and writes qa/playthrough.json.
+// QA_SHIELD=PAR9,TYO7 (city code and level number, comma-separated): the kaiju can't be hurt on those levels (`kaijuTest.shield`), and their rows say `shielded`.
+// For carrying a full run past a level the bot loses by chance, to check what comes after it with the state the run brings; never for the committed run's verdict on that level.
+const shielded=new Set((process.env.QA_SHIELD??'').split(',').filter(Boolean));
 const only=process.env.QA_CITY,from=+(process.env.QA_FROM??0),to=process.env.QA_TO===undefined?Infinity:+process.env.QA_TO;// QA_TO=k: stop after the k-th level// QA_FROM=k (with QA_CITY): start at the k-th level of the route, on full health (for tuning one level)
 const h=only?await bootCampaign(.75,from>0?{city:only,kaiju:CITIES[cityIndexOf(only)].kaiju}:{city:only}):await bootGame(.75),rows:any[]=[],peaks:Record<string,number>={};let beamReady=0,polls=0,landingProbe=false,cityStart=0,peakStage=1,evolutions:Record<string,number>={};
 const check=(s:any)=>{assert.ok(Number.isFinite(s.x)&&Number.isFinite(s.y)&&Number.isFinite(s.hp)&&Number.isFinite(s.score));assert.ok(s.x>=-.001&&s.x+s.width<=s.worldWidth+.001);assert.ok(s.hp>=0&&s.hp<=100);for(const [k,v] of Object.entries(s.entityCounts))peaks[k]=Math.max(peaks[k]||0,Number(v));// Police boats are stationed on the water and sit outside the squad cap (src/military.ts fielded()); everything else is under it.
  // Naval units (police boats, Bay Bridge's warships) are outside the cap, as in the game (NAVAL_UNITS in src/military.ts).
  {const n=s.entityCounts.units-s.military.filter((u:any)=>NAVAL_UNITS.has(u.type)).length,cap=M.caps[s.militaryTier-1];if(n>cap)assert.fail(`military cap: ${s.cityCode} block ${s.blockIndex+1}, tier ${s.militaryTier}, ${n} units over ${cap}: ${JSON.stringify(s.military.reduce((o:any,u:any)=>(o[u.type+(u.hp>0?'':'(dead)')]=(o[u.type+(u.hp>0?'':'(dead)')]||0)+1,o),{}))} swarm ${s.swarmState}`);}assert.ok(s.entityCounts.enemyShots<=M.projectileCap);assert.ok(s.entityCounts.wrecks<=M.wreckCap);assert.ok(s.shards<=B.shardCap);assert.ok(s.particleCount<=C.particleCap);};
 function fightBlock(){
+ const s0=h.state(),shield=shielded.has(`${s0.cityCode}${s0.blockIndex+1}`);if(shield)h.test().shield(1e9);
  const startFrames=h.frames();let lastX=-1,stuck=0;
  // Buildings (by index) the bot gave up on this level, and the one it is working: its HP when it last dropped and the polls since (see below).
  const spent=new Set<number>();let work=-1,workHP=0,workT=0;
@@ -143,7 +147,7 @@ function fightBlock(){
   // Swimming against a quay wall or a hull (HKG card 2): breach up onto it straight away.
   else if(after.swimming&&stuck>4&&after.canAct){h.tap('Space');stuck=0;}
  }
- h.release();const s=h.state();rows.push({city:s.cityIndex+1,code:s.cityCode,block:s.blockIndex+1,kind:s.blockKind,stage:s.stage,...(s.blockKind==='boss'?{evolutionSeconds:evolutions,...(s.cannon?{cannon:s.cannon.stats}:{})}:{}),seconds:Math.round((h.frames()-startFrames)/60),mode:s.mode,hp:Math.round(s.hp),damage:Math.round(s.damageTaken),destruction:Math.round(s.destruction*100),score:s.score,x:Math.round(s.x),objectiveHP:s.objectiveHP,bossHP:s.bossHP});console.log(JSON.stringify(rows.at(-1)));
+ h.release();if(shield)h.test().shield(0);const s=h.state();rows.push({city:s.cityIndex+1,code:s.cityCode,block:s.blockIndex+1,...(shield?{shielded:true}:{}),kind:s.blockKind,stage:s.stage,...(s.blockKind==='boss'?{evolutionSeconds:evolutions,...(s.cannon?{cannon:s.cannon.stats}:{})}:{}),seconds:Math.round((h.frames()-startFrames)/60),mode:s.mode,hp:Math.round(s.hp),damage:Math.round(s.damageTaken),destruction:Math.round(s.destruction*100),score:s.score,x:Math.round(s.x),objectiveHP:s.objectiveHP,bossHP:s.bossHP});console.log(JSON.stringify(rows.at(-1)));
  assert.ok(['results','conquered'].includes(s.mode),`City ${s.cityIndex+1} block ${s.blockIndex+1}: ${s.mode} x=${s.x} quota=${s.destruction} hp=${s.hp}`);
 }
 if(only){try{const city=CAMPAIGN.indexOf(only),route=routeLevels(campaignCityIndex(city));cityStart=h.frames();
@@ -163,5 +167,5 @@ try{
   if(city<CAMPAIGN.length-1){const cp=JSON.parse(h.saved.get(CHECKPOINT_KEY)!);assert.equal(cp.city,city+1);assert.equal(Math.round(cp.banked),h.state().score);h.click('#city-next');}
  }
  assert.equal(h.saved.has(CHECKPOINT_KEY),false);const permanent=JSON.parse(h.saved.get(PERMANENT_KEY)!);assert.deepEqual(permanent.conquered,CAMPAIGN);assert.equal(permanent.unlocked.length,7);assert.equal(permanent.scores.length,1);assert.equal(permanent.scores[0].completed,true);assert.ok(permanent.gallery.includes('Mogurodon'));h.click('#city-next');assert.equal(h.state().mode,'ending');
- await writeFile('qa/playthrough.json',JSON.stringify({scope:'Shared combat; no cheats; deterministic keyboard bot; not browser performance',seed:.75,rows,peaks,polls},null,2)+'\n');console.log(`PASS: all ${rows.length} gameplay levels, campaign completion, checkpoint cleanup and ending.`);
-}catch(error){await writeFile('qa/playthrough.json',JSON.stringify({scope:'Shared combat keyboard bot',seed:.75,rows,peaks,error:String(error)},null,2)+'\n');throw error;}finally{h.cleanup();}
+ await writeFile('qa/playthrough.json',JSON.stringify({scope:'Shared combat; no cheats; deterministic keyboard bot; not browser performance',seed:.75,...(shielded.size?{shielded:[...shielded]}:{}),rows,peaks,polls},null,2)+'\n');console.log(`PASS: all ${rows.length} gameplay levels, campaign completion, checkpoint cleanup and ending.`);
+}catch(error){await writeFile('qa/playthrough.json',JSON.stringify({scope:'Shared combat keyboard bot',seed:.75,...(shielded.size?{shielded:[...shielded]}:{}),rows,peaks,error:String(error)},null,2)+'\n');throw error;}finally{h.cleanup();}

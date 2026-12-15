@@ -7793,7 +7793,9 @@ function render(){
 }
 // The clock starts on the first animation frame (dt 0), not at script load: load time otherwise leaked into the first step,
 // making runs nondeterministic. The clamp still guards against a timestamp going backwards.
-let last=-1;function frame(now:number){if(last<0)last=now;const dt=Math.max(0,Math.min((now-last)/1000,C.maxDelta));last=now;update(dt);render();touchFrame();requestAnimationFrame(frame);}
+let last=-1;function frame(now:number){if(last<0)last=now;const dt=Math.max(0,Math.min((now-last)/1000,C.maxDelta));last=now;update(dt);capParticles();render();touchFrame();requestAnimationFrame(frame);}
+// The particle cap, once a frame: most spawners check it, a few don't, and chunked buildings' dust keeps the list at the cap (card 9e); the oldest go first.
+function capParticles(){if(particles.length>C.particleCap)particles.splice(0,particles.length-C.particleCap);}
 // Touch controls show only in play; the Ultimate ring, Super and Grab/Throw follow the kaiju.
 function touchFrame(){const on=touchUI()&&mode==='playing';touchCtl.show(on);if(on)touchCtl.update({ult:combat.ultimate/B.ultimateMax,superReady:combat.superCharge>=B.superMax&&combat.superTime<=0,holding:!!held});}title();requestAnimationFrame(frame);
 // Read-only inspection hook for smoke tests; no gameplay mutations.

@@ -56,10 +56,10 @@ test('Sydney landmark shapes: the Opera House sails and Sydney Tower have sound 
 // nothing else about either city moved).
 test('every other city is unchanged by Sydney (pinned data hashes); Hong Kong and Tokyo changed only boss and arena name',()=>{
  const hash=(c:unknown,l:unknown)=>createHash('sha256').update(JSON.stringify([c,l])).digest('hex').slice(0,16);
- const pins:Record<string,string>={sfo:'4e473e11b4986f56',nyc:'11ec83c9d0f159e2',mex:'44ae0ccb5194cd06',par:'45cfe60510a9c9ff',hkg:'53f92b13ea96db4b',tyo:'7b13fb97c6e06b6a','nyc-classic':'5f48ba99179897a7',syd:'ca5cfb61b889d6c6'};
+ const pins:Record<string,string>={sfo:'4e473e11b4986f56',nyc:'11ec83c9d0f159e2',mex:'44ae0ccb5194cd06',par:'45cfe60510a9c9ff',hkg:'53f92b13ea96db4b',tyo:'7b13fb97c6e06b6a','nyc-classic':'5f48ba99179897a7',syd:'eb2ff691ba09eeaf'};
  for(const [id,pin] of Object.entries(pins)){const i=cityIndexOf(id);assert.equal(hash(CITIES[i],LEVELS[i]),pin,id);}
  // The chunked cutover (docs/CHUNKED_BUILDINGS.md card 9) sets `chunked:true` on every level of a city as it switches: strip it and the pin from before the switch comes back.
- for(const [id,pin] of [['sfo','446c99c059a28154'],['nyc','0104bfe600b5f113'],['mex','374a15b3fd9cf538'],['par','98a6f1c4f315393f']]){const i=cityIndexOf(id);assert.equal(hash(CITIES[i],LEVELS[i].map(({chunked,...b})=>b)),pin,`${id} without chunked`);}
+ for(const [id,pin] of [['sfo','446c99c059a28154'],['nyc','0104bfe600b5f113'],['mex','374a15b3fd9cf538'],['par','98a6f1c4f315393f'],['syd','ca5cfb61b889d6c6']]){const i=cityIndexOf(id);assert.equal(hash(CITIES[i],LEVELS[i].map(({chunked,...b})=>b)),pin,`${id} without chunked`);}
  // The Tokyo rework's cards add opt-in level fields (`mecha`, `launch`, `resonance`, `response`) and rebuild levels act by act (card 4: Odaiba, Shimbashi, Akihabara; card 5: Shibuya, Shinjuku, the Shinkansen line; card 7: Asakusa, Ichigaya; card 8: Tokyo Tower; card 9: the Sumida River Fireworks). Each card checked here that the levels it hadn't rebuilt,
  // with the card fields stripped, were still the scaffold's exactly; card 9 rebuilt the last of them, so the tyo pin above is the whole check now.
  // HKG card 2b added the opt-in water gates (`ebb`, `booms`) to San Francisco, New York and Mexico City: strip them and the old pins come back.
