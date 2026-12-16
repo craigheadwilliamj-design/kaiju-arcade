@@ -1309,7 +1309,12 @@ export const SPRITES:Record<string,Form&{stages?:Record<number,Form>}>={
   cannonCharge:{src:'assets/mechakaiban-s1-cannon-charge.png',frames:8,fps:12,once:true,...MK1_NATIVE},
   cannonBlast:{src:'assets/mechakaiban-s1-cannon-blast.png',frames:3,fps:14,once:true,...MK1_NATIVE},
   cannonFire:{src:'assets/mechakaiban-s1-cannon-fire.png',frames:4,fps:10,mouth:[147,99],...MK1_NATIVE},
-  cannonClose:{src:'assets/mechakaiban-s1-cannon-close.png',frames:4,fps:16,once:true,...MK1_NATIVE}}},
+  cannonClose:{src:'assets/mechakaiban-s1-cannon-close.png',frames:4,fps:16,once:true,...MK1_NATIVE},
+  // Jump (designer pick "U" of drafts/mechakaiban-s1/jump-v1): he kicks off, his legs trail and tuck, the arms come forward and out
+  // (jumpRise), a fall loop with the arms swaying (jumpAir; also when the boots cut out), and the touchdown settling into his stance.
+  jumpRise:{src:'assets/mechakaiban-s1-jump-rise.png',frames:8,fps:24,once:true,...MK1_NATIVE},
+  jumpAir:{src:'assets/mechakaiban-s1-jump-air.png',frames:4,fps:8,...MK1_NATIVE},
+  jumpLand:{src:'assets/mechakaiban-s1-jump-land.png',frames:5,fps:20,once:true,...MK1_NATIVE}}},
 };
 // Resolves the form drawn for a kaiju at a stage (stage omitted = base form).
 function form(name:string,stage?:number):Form|undefined{const s=SPRITES[name];return s&&((stage&&s.stages?.[stage])||s);}

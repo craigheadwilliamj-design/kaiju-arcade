@@ -107,3 +107,10 @@ the chest around a charging core. Blasts (`fire-*`) and pulse loops (`hold-*`) a
 frame (the pulse a closed loop). GIFs: P `p0-s1`, Q `p0-s2`, R `p1-s0`, S `p1-s1`. Designer picked P: `mechakaiban-s1-cannon-charge`
 is `ch-p0-s1` frames 1-8, `-blast` `fire-p0-s1` frames 1-3, `-fire` `hold-p0-s1` frames 0-3, `-close` the charge's frames 8,6,4,2.
 No reactor fix: the glowing core is meant to be magenta.
+
+## Jump and fall (`jump-v1/`, approved U, in the game)
+
+Rises (`up-p<prompt>-s<seed>`, 8 frames from the standing base): prompt 0 tucks the legs and spreads the arms; prompt 1 (fists up by
+the head) shrank him mid-jump and was dropped. Fall loops (`air-*`, 4-frame closed loops) and landings (`land-*`, 8 frames ending on
+the base) run off each rise's last frame. GIFs: T `p0-s0`, U `p0-s1`, V `p0-s2`. Designer picked U: `mechakaiban-s1-jump-rise` is
+`up-p0-s1` frames 1-8, `-air` `air-p0-s1`, `-land` `land-p0-s1` frames 4-8 (from the touchdown).
