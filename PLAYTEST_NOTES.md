@@ -50,8 +50,8 @@ Running log of bugs and balance issues from playtesting. Nothing here has been w
 
 ### 7. Fission Beam is underpowered
 - **Type:** Balance
-- **Where:** Fission Beam (kaiju not yet noted)
+- **Where:** Atomotitan, Fission Beam (confirmed in `docs/ATOMOTITAN_KIT.md`)
 - **What happened:** Even at full charge, it can't cut through one large building.
 - **Expected:** A fully charged beam should be able to slice through at least one large building.
-- **Notes:** This is the opposite problem from #5. Tlezcatl's flame jet is the beam-like attack that's overtuned. Worth balancing the two side by side so the beam attacks feel distinct and the charge-up pays off.
+- **Notes:** The kit doc says the beam "stops at the first building", and the chunked-buildings doc says the beam should "take the top off" a tower. Check whether the damage is too low or whether the beam stops on the first chunk it hits and never cuts deeper. This is the opposite problem from #5. Tlezcatl's flame jet is the beam-like attack that's overtuned. Worth balancing the two side by side so the beam attacks feel distinct and the charge-up pays off.
 - **Severity:** Annoying (the attack doesn't do its job)
