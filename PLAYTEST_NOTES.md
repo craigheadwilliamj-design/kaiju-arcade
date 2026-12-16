@@ -47,3 +47,11 @@ Running log of bugs and balance issues from playtesting. Nothing here has been w
 - **Repro:** Happens from the start of the map, before any track is damaged.
 - **Notes:** Destruction isn't the cause. Most likely the train path or spawn data doesn't line up with the rendered rails, or the rail meshes are missing or offset from the path the trains follow.
 - **Severity:** Annoying (very visible)
+
+### 7. Fission Beam is underpowered
+- **Type:** Balance
+- **Where:** Fission Beam (kaiju not yet noted)
+- **What happened:** Even at full charge, it can't cut through one large building.
+- **Expected:** A fully charged beam should be able to slice through at least one large building.
+- **Notes:** This is the opposite problem from #5. Tlezcatl's flame jet is the beam-like attack that's overtuned. Worth balancing the two side by side so the beam attacks feel distinct and the charge-up pays off.
+- **Severity:** Annoying (the attack doesn't do its job)
