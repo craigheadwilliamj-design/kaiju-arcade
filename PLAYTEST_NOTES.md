@@ -44,5 +44,6 @@ Running log of bugs and balance issues from playtesting. Nothing here has been w
 - **Where:** Tokyo map, trains
 - **What happened:** Trains appear out of thin air, then move through open space on rails that aren't there.
 - **Expected:** Trains spawn off-screen or out of tunnels or stations, and follow visible track.
-- **Notes:** This could be a spawn-point problem, a train path that doesn't line up with the rendered rails, or rails that never got placed or got destroyed while the path stayed active. Worth checking whether it happens before any destruction or only after track gets wrecked.
+- **Repro:** Happens from the start of the map, before any track is damaged.
+- **Notes:** Destruction isn't the cause. Most likely the train path or spawn data doesn't line up with the rendered rails, or the rail meshes are missing or offset from the path the trains follow.
 - **Severity:** Annoying (very visible)
