@@ -14,3 +14,16 @@ Not registered in `SPRITES`; each waits for the designer's OK before it moves to
   (`mechakaiban_s1_idle_rig.py --motion`).
 - `idle-B-rig-parts.*`: combo B, the rig (`--parts`) plus stiff 1px moves: the head ticks up then forward, then each fist clenches.
 - `walk.png` / `walk.gif` (designer: "SO good"): 24 frames at 20 fps, PixelLab seed 4, `--last` the base so it loops.
+
+## Light combo (awaiting review)
+
+PixelLab, 8 frames each from the base shifted to x=20 (106 px in front for the punches), `--last` the shifted base so each ends in
+stance. Reactor fixed with `tools/mechakaiban_reactor.py --at 101,95`. Game timing as every kaiju's combo: 24 / 21 / 20 fps.
+
+- Picks, in `light-combo.gif` (game speed) and `light-combo-slow.gif` (8 fps): `light1-seed3` (straight piston jab, back and elbow
+  thrusters), `light2-seed3` (overhand: the rear arm swings up and over and drives down), `light3-seed0` (both fists overhead, slammed
+  down in front, thruster flames on impact).
+- Alternates: `light1-seed0` (the forearm becomes a piston ram; `light1-seed0-piston.gif`), `light2-seed2` (straight cross with a big
+  impact star), `light3-seed1` (a lower two-fisted slam).
+- Rejected: the first prompt said "hammer punch" and PixelLab handed him a sledgehammer (light 1 seed 1, light 2 seeds 0 and 1). The
+  re-prompt says bare fists, no weapons.

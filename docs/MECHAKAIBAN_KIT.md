@@ -107,6 +107,12 @@ The boss kit is this kit turned on the kaiju (`docs/TYO_REWORK.md` level 9):
   `public/assets/mechakaiban-s1-idle.png`.
 - **Walk (approved, in the game):** a 24-frame PixelLab two-step cycle at 20 fps (seed 4, `--frames 24 --last` the base so it loops).
   `public/assets/mechakaiban-s1-walk.png`.
+- **Light combo (drafts, awaiting review):** PixelLab, 8 frames each from the base shifted to x=20
+  (`MK1_LEFT={scale:130/256,anchor:20+128*130/256}` once registered), at the shared combo timing (24 / 21 / 20 fps; light hits land
+  on the press, so the strips are cosmetic). Picks: a straight piston jab, an overhand with the rear fist, and the two-fisted overhead
+  slam, each with thruster flames on impact. "Hammer punch" in a prompt makes PixelLab draw a sledgehammer: say bare fists, no
+  weapons. See `drafts/mechakaiban-s1/README.md`.
 - **Reactor colour:** PixelLab drifts the chest reactor from the base's purple (~278°) to pink (~320°) on every generated frame.
-  `tools/mechakaiban_reactor.py` finds the reactor blob per frame (nearest the base reactor at 144,95) and sets its hue back.
+  `tools/mechakaiban_reactor.py` finds the reactor blob per frame (nearest the base reactor, 144,95 standing or `--at 101,95` on
+  the shifted attack base) and sets its hue back.
   `tools/snap_palette.py` doesn't help here: the base isn't palette-reduced (6408 colours) and snapping turned the reactor red.
