@@ -1,6 +1,6 @@
 # MechaKaiban — kit design
 
-Status: **player kit built on a placeholder silhouette, Free Play only** (`tests/mechakaiban.test.ts`; numbers in `MECHA`, `src/config.ts`, provisional — tune in play). Munitions depots exist as building key `D` but no level places one yet. Mark I art is in the game: idle, walk, the light combo, the Thruster Stampede, the minigun burst, the missile lock and the rocket boots (see "Mark I art"); every other move shows the idle. Still to come: the rest of the art, a drawn swim wake, his boss kit (`MECHAKAIBAN_BOSS`, this kit turned on the kaiju; as a rival he uses the shared moveset for now), and his Tokyo finale. He's Tokyo's final boss (on the route since the Tokyo scaffold, `docs/TYO_REWORK.md` card 1: the shared moveset at Tokyo Tower, and beating him unlocks nobody while he's outside the roster) (`docs/TYO_REWORK.md`) and will be playable eventually.
+Status: **player kit built on a placeholder silhouette, Free Play only** (`tests/mechakaiban.test.ts`; numbers in `MECHA`, `src/config.ts`, provisional — tune in play). Munitions depots exist as building key `D` but no level places one yet. Mark I art is in the game: idle, walk, the light combo, the Thruster Stampede, the minigun burst, the missile lock, the rocket boots and the Chest Beam Cannon (see "Mark I art"); every other move shows the idle. Still to come: the rest of the art, a drawn swim wake, his boss kit (`MECHAKAIBAN_BOSS`, this kit turned on the kaiju; as a rival he uses the shared moveset for now), and his Tokyo finale. He's Tokyo's final boss (on the route since the Tokyo scaffold, `docs/TYO_REWORK.md` card 1: the shared moveset at Tokyo Tower, and beating him unlocks nobody while he's outside the roster) (`docs/TYO_REWORK.md`) and will be playable eventually.
 
 ## Identity (from the designer)
 
@@ -143,6 +143,13 @@ The boss kit is this kit turned on the kaiju (`docs/TYO_REWORK.md` level 9):
   burn), on `MK1_NATIVE`. The frames are 256x256 so the jets hang below his soles: the strips carry `feet:196` (a new `Strip`
   field: the frame row the feet stand on; drawSprite, holdPoint, framePoint and artHeight use it in place of the bottom row). The
   game's foot sparks (`mkThrusterFx`) still fire under them: `docs/screenshots/mechakaiban-s1-boots.png`.
+- **Chest Beam Cannon (approved, in the game):** the designer picked P of `drafts/mechakaiban-s1/cannon-v1/`. The chest plates open
+  and the core charges crystal magenta while he plants wide (`cannonCharge`, 8 frames at 12 fps: the 0.7 s `MECHA.cannonCharge`),
+  a white starburst as the beam fires (`cannonBlast`, 3 at 14), the core pulsing while it runs (`cannonFire`, a 4-frame loop at 10),
+  and the plates closing over the Ultimate's last quarter second (`cannonClose`: the charge backwards). All on `MK1_NATIVE`; the
+  core keeps PixelLab's pink-magenta on purpose (it's the beam's colour). The beam is level with the drawn reactor (`cannonFire`'s
+  `mouth`, 147,99) and its damage starts there; with the art it's drawn from his front edge, with no glow ball or end cap over the
+  chest, and a thin bright core joins the reactor to it: `docs/screenshots/mechakaiban-s1-cannon.png`.
 - **Reactor colour:** PixelLab drifts the chest reactor from the base's purple (~278°) to pink (~320°) on every generated frame.
   `tools/mechakaiban_reactor.py` finds the reactor blob per frame (nearest the base reactor, 144,95 standing or `--at 101,95` on
   the shifted attack base) and sets its hue back.

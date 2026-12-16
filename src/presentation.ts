@@ -1301,7 +1301,15 @@ export const SPRITES:Record<string,Form&{stages?:Record<number,Form>}>={
   // Rocket boots (designer pick "K" of drafts/mechakaiban-s1/boots-v1): jets light in both soles, legs straighten, arms swing out
   // for balance (bootsIgnite), then a hover loop with the flames flickering. 256x256 frames: the jets hang below the soles (row 196).
   bootsIgnite:{src:'assets/mechakaiban-s1-boots-ignite.png',frames:4,fps:16,once:true,feet:196,...MK1_NATIVE},
-  bootsFly:{src:'assets/mechakaiban-s1-boots-fly.png',frames:4,fps:12,feet:196,...MK1_NATIVE}}},
+  bootsFly:{src:'assets/mechakaiban-s1-boots-fly.png',frames:4,fps:12,feet:196,...MK1_NATIVE},
+  // Chest Beam Cannon (Ultimate; designer pick "P" of drafts/mechakaiban-s1/cannon-v1): the chest plates open and the core charges
+  // while he plants wide (cannonCharge, the 0.7 s MECHA.cannonCharge), a white starburst as the beam fires (cannonBlast), the core
+  // pulsing for the rest of the beam (cannonFire), and the plates close over the last quarter second (cannonClose: the charge
+  // backwards). `mouth` is the reactor, where the beam starts.
+  cannonCharge:{src:'assets/mechakaiban-s1-cannon-charge.png',frames:8,fps:12,once:true,...MK1_NATIVE},
+  cannonBlast:{src:'assets/mechakaiban-s1-cannon-blast.png',frames:3,fps:14,once:true,...MK1_NATIVE},
+  cannonFire:{src:'assets/mechakaiban-s1-cannon-fire.png',frames:4,fps:10,mouth:[147,99],...MK1_NATIVE},
+  cannonClose:{src:'assets/mechakaiban-s1-cannon-close.png',frames:4,fps:16,once:true,...MK1_NATIVE}}},
 };
 // Resolves the form drawn for a kaiju at a stage (stage omitted = base form).
 function form(name:string,stage?:number):Form|undefined{const s=SPRITES[name];return s&&((stage&&s.stages?.[stage])||s);}

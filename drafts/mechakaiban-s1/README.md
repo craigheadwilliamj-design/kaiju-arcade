@@ -99,3 +99,11 @@ The standing base padded to 256x256 (feet still on row 191, 64 empty rows under 
 prompt 0 straightens the legs and spreads the arms, prompt 1 keeps the hunch. Hover loops (`loop-*`) are 4-frame PixelLab closed loops
 off each ignite's last frame. GIFs: K `p0-s1`, L `p1-s0`, M `p1-s1`, N `p1-s2`. Designer picked K: `mechakaiban-s1-boots-ignite.png`
 is `ig-p0-s1` frames 1-4, `-boots-fly.png` is `loop-p0-s1`; soles on row 196 (`feet:196`). Reactor fixed at 144,95.
+
+## Chest Beam Cannon (`cannon-v1/`, approved P, in the game)
+
+From the standing base. Charges (`ch-p<prompt>-s<seed>`, 8 frames): prompt 0 opens the plates and plants him wide, prompt 1 unfolds
+the chest around a charging core. Blasts (`fire-*`) and pulse loops (`hold-*`) are 4-frame PixelLab runs off each charge's last
+frame (the pulse a closed loop). GIFs: P `p0-s1`, Q `p0-s2`, R `p1-s0`, S `p1-s1`. Designer picked P: `mechakaiban-s1-cannon-charge`
+is `ch-p0-s1` frames 1-8, `-blast` `fire-p0-s1` frames 1-3, `-fire` `hold-p0-s1` frames 0-3, `-close` the charge's frames 8,6,4,2.
+No reactor fix: the glowing core is meant to be magenta.
