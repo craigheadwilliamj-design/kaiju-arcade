@@ -12,9 +12,8 @@ Pose kwargs: lean (deg, upper body rotated forward about the hips), drop (px, hi
 the neck), step (px, front foot forward), push (px, rear foot back), L/R arm (upper, fore) in degrees from straight down, positive
 swinging forward.
   lift (px): both feet and knees pulled up (a tuck in the air), knees forward.
-  jump: 12 frames. 1-5 the launch (1 springs compressed, 2-3 legs snapped straight and arms locked down at his sides, 4 tucking,
-  5 the locked air pose); 6 the air pose again (the fall loop's key); 7-12 the landing (7-9 slammed down, knees deep, fists down
-  in front; 10-11 ratcheted halfway up; 12 back to the base).
+  jump (second pass, legs only): 11 frames. 1-3 bending the knees into a crouch, 4 legs straight pushing off, 5-6 the air
+  pose (feet drawn up a little); 7-11 the landing (knees bend deep, then straighten back to the base).
 """
 import json, math, sys
 from PIL import Image, ImageDraw
@@ -46,13 +45,14 @@ def pose(lean=0, drop=0, head=0, step=0, push=0, L=None, R=None, lift=0):
         sh = q[f'{s} SHOULDER']; l1, l2 = LEN[s]; u, f = map(math.radians, a)
         el = [sh[0] + l1 * math.sin(u), sh[1] + l1 * math.cos(u)]; q[f'{s} ELBOW'] = el; q[f'{s} ARM'] = [el[0] + l2 * math.sin(f), el[1] + l2 * math.cos(f)]
     return q
-COIL = dict(drop=20, lean=6, L=(-15, -10), R=(-20, -15))          # springs compressed, arms pinned back
-SNAP = dict(drop=-10, L=(-5, -5), R=(-10, -10))                    # legs locked straight, arms locked at his sides
-AIR = dict(drop=-6, lift=26, L=(40, 40), R=(30, 30))              # knees up, arms rigid out in front and down
-SLAM = dict(drop=24, lean=10, L=(25, 20), R=(15, 10))             # landing: knees deep, fists slammed down in front
-HALF = dict(drop=11, lean=5, L=(12, 10), R=(5, 5))
-STRIPS = {'jump': {0: {}, 1: COIL, 2: SNAP, 3: SNAP, 4: dict(drop=-8, lift=14, L=(20, 20), R=(15, 15)), 5: AIR, 6: AIR,
-                   7: SLAM, 8: SLAM, 9: SLAM, 10: HALF, 11: HALF, 12: {}}}
+# Second pass (designer: "just bend his knees and then launch up and keep his arms fairly still"): legs only. Arms stay at rest,
+# no lean, no head move; the upper body just rides the hips down and up.
+BEND = dict(drop=16)                 # knees bent, crouched
+UP = dict(drop=-5)                   # legs straight, pushing off
+AIR = dict(drop=-4, lift=12)         # airborne: feet drawn up a little
+HALF = dict(drop=7)
+STRIPS = {'jump': {0: {}, 1: dict(drop=9), 2: BEND, 3: BEND, 4: UP, 5: AIR, 6: AIR,
+                   7: BEND, 8: BEND, 9: HALF, 10: dict(drop=3), 11: {}}}
 def full(kw): d = dict(lean=0, drop=0, head=0, step=0, push=0, L=REST['LEFT'], R=REST['RIGHT'], lift=0); d.update(kw); return d
 def j(q): return [{'x': min(max(q[k][0] / 256, 0), 1), 'y': min(max(q[k][1] / 256, 0), 1), 'label': k, 'z_index': Z[k]} for k in q]
 bones = [('NECK', 'LEFT SHOULDER'), ('NECK', 'RIGHT SHOULDER'), ('LEFT SHOULDER', 'LEFT ELBOW'), ('LEFT ELBOW', 'LEFT ARM'), ('RIGHT SHOULDER', 'RIGHT ELBOW'),
