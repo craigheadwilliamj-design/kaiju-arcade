@@ -28,7 +28,9 @@ stance. Reactor fixed with `tools/mechakaiban_reactor.py --at 101,95`. Game timi
 - Rejected: the first prompt said "hammer punch" and PixelLab handed him a sledgehammer (light 1 seed 1, light 2 seeds 0 and 1). The
   re-prompt says bare fists, no weapons.
 
-## Thruster Stampede (heavy; awaiting review)
+## Thruster Stampede (heavy), first try: rejected
+
+Designer: none of these read as a shoulder ram; it should be a lowered-shoulder football tackle. Kept for reference.
 
 PixelLab, from the base shifted to x=40 (room to brace behind and lunge in front). Reactor fixed with
 `tools/mechakaiban_reactor.py --at 121,95`. Timing as Kaiban's heavy: rear 5 frames at 20 fps (once), hold 4 at 10 (loop), check 8 at
@@ -38,3 +40,14 @@ PixelLab, from the base shifted to x=40 (room to brace behind and lunge in front
   the hold pose), hold `heavy-hold-seed0` (flames swell and flicker, he strains in place; `--last` the hold pose so it loops),
   check `heavy-check-seed1` (head down, shoulder-first ram, then plants and straightens; `--last` the shifted base).
 - Alternates: rear seeds 0 and 2, hold seed 1, check seed 0 (`heavy-alt-check0-slow.gif`: more of a shove).
+
+## Thruster Stampede (heavy), second try: the football tackle (awaiting review)
+
+Skeleton-posed (`tools/mechakaiban_s1_heavy_poses.py`, PixelLab `/animate-with-skeleton-v3` via `tools/pixellab_skeleton.py`, seed 0;
+seed 1 dissolved into noise on two recovery frames). The base at x=40, padded to 256x256 for the skeleton (estimate:
+`tools/mechakaiban-s1-skeleton.json`), cropped back to 256x192 (nothing goes above row 64). One 13-frame generation cut into
+`tackle-rear` (5 frames: he sinks into a lineman's stance, leaning in, knees deep, front forearm tucked, head down) and
+`tackle-check` (8: he drives off the rear leg into a near-horizontal lunge, head tucked behind the lead shoulder, thrusters
+firing, then straightens up). `tackle-hold` is a 4-frame PixelLab loop from the check's first frame (flames swell, he strains in
+place; seed 0). `tackle.gif` / `tackle-slow.gif` play rear, three holds, check. Same timing as Kaiban's heavy (5 at 20 fps, 4 at
+10, 8 at 16).
