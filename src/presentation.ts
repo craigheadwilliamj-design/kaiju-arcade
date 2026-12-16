@@ -1274,7 +1274,7 @@ export const SPRITES:Record<string,Form&{stages?:Record<number,Form>}>={
  ultPound:{src:'assets/atomotitan-s1-ult-pound.png',frames:4,fps:12,...AT1_LEFT,mouth:[[168,110],[167.3,108.3],[166.3,107.3],[166.8,107.8]]},
  ultSettle:{src:'assets/atomotitan-s1-ult-settle.png',frames:5,fps:12,once:true,...AT1_LEFT}},
   stages:{2:ATOMOTITAN_S2,3:ATOMOTITAN_S3}},
- // MechaKaiban (Mark I art started, docs/MECHAKAIBAN_KIT.md): the light combo, the Thruster Stampede, idle (a PixelLab machine idle looped twice, with the fin status lights,
+ // MechaKaiban (Mark I art started, docs/MECHAKAIBAN_KIT.md): the light combo, the Thruster Stampede, the minigun burst, idle (a PixelLab machine idle looped twice, with the fin status lights,
  // reactor pulse and eye flicker added by tools/mechakaiban_s1_idle_rig.py --motion) and the PixelLab walk. Every other move shows the
  // idle until its strip lands; Marks II and III show Mark I until they're drawn. 60 units wide stands him about 84 tall, level with
  // Kaiban's Stage 1.
@@ -1288,7 +1288,11 @@ export const SPRITES:Record<string,Form&{stages?:Record<number,Form>}>={
   // into a charging stance with the lead forearm out, holds while the back thrusters build, then drives forward forearm-first and
   // straightens up. The slide forward is the game's (mkCheck in src/game.ts). Same frame counts and fps as Kaiban's heavy.
   heavyRear:{src:'assets/mechakaiban-s1-heavy-rear.png',frames:5,fps:20,once:true,...MK1_MID},heavyHold:{src:'assets/mechakaiban-s1-heavy-hold.png',frames:4,fps:10,...MK1_MID},
-  heavySlam:{src:'assets/mechakaiban-s1-heavy-slam.png',frames:8,fps:16,once:true,...MK1_MID}}},
+  heavySlam:{src:'assets/mechakaiban-s1-heavy-slam.png',frames:8,fps:16,once:true,...MK1_MID},
+  // Minigun burst (Ranged tap, on the ground): both arms come up level, a rotary barrel slides out of each forearm and both fire
+  // (frames 2-7), then they retract as the arms drop. `mouth` is the upper (front-arm) muzzle; the lower one is MK_GUN2 in
+  // src/game.ts, and the rounds alternate between them (mkGun).
+  rangedStand:{src:'assets/mechakaiban-s1-guns.png',frames:11,fps:20,once:true,mouth:[194,77],...MK1_LEFT}}},
 };
 // Resolves the form drawn for a kaiju at a stage (stage omitted = base form).
 function form(name:string,stage?:number):Form|undefined{const s=SPRITES[name];return s&&((stage&&s.stages?.[stage])||s);}

@@ -819,8 +819,14 @@ function mkRelease(){const l=mkLock;mkLock=null;if(!l||!canAct(combat))return;
  if(l.t>=MK.tapTime&&mkMissiles>0){mkLaunch(l.fill>=1&&mkAlive(l.target)?l.target:null);return;}
  if(mkBurst)return;
  if(mkRounds<=0){mkDry=.35;mkStats.dry++;action='OUT OF AMMO';actionTime=.6;return;}
- mkBurst={left:MK.burstRounds,t:0};mkStats.bursts++;combat.cooldown=Math.max(combat.cooldown,.12);}
-const mkGun=()=>{const w=bodyWidth(),h=bodyHeight();return [player.x+w/2+player.face*w*.55,player.y+h*.48];};
+ mkBurst={left:MK.burstRounds,t:0};mkStats.bursts++;combat.cooldown=Math.max(combat.cooldown,.12);
+ if(player.grounded&&!clingTo&&hasAnim(activeKaiju,'rangedStand',combat.stage))attack={anim:'rangedStand',t:0};}// the arm gun comes up (draw only)
+// The minigun's muzzle: while the burst strip plays, the drawn barrels' tips, alternating round by round between the upper gun (the
+// strip's `mouth`) and the lower one (MK_GUN2, frame px); else ahead of the chest.
+const MK_GUN2:[number,number]=[180,112];let mkBarrel=0;
+const mkGun=()=>{const w=bodyWidth(),h=bodyHeight(),s=scale(combat),on=attack?.anim==='rangedStand',low=on&&(mkBarrel++)%2===1,
+ m=on?(low?framePoint(activeKaiju,'rangedStand',attack!.t,combat.stage,MK_GUN2):holdPoint(activeKaiju,'rangedStand',attack!.t,combat.stage,'mouth')):null;
+ return m?[player.x+w/2+player.face*m[0]*s,player.y+h+C.spriteDrop+m[1]*s]:[player.x+w/2+player.face*w*.55,player.y+h*.48];};
 const mkPod=()=>{const w=bodyWidth(),h=bodyHeight();return [player.x+w/2-player.face*w*.15,player.y+h*.08];};
 function mkRound(){if(mkRounds<=0){mkBurst=null;return;}mkRounds--;mkStats.rounds++;const [x,y]=mkGun(),a=(Math.random()-.5)*2*MK.roundSpread*Math.PI/180;
  tracers.push({x,y,vx:player.face*Math.cos(a)*MK.roundSpeed,vy:Math.sin(a)*MK.roundSpeed,life:MK.roundLife,damage:C.rangedDamage*MK.roundDamage*damageMultiplier(combat)});

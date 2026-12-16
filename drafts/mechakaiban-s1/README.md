@@ -58,10 +58,19 @@ place; seed 0). `tackle.gif` / `tackle-slow.gif` play rear, three holds, check. 
 Third try: every lean 0.6x (peak 57 -> 34 degrees), head tuck about a third, and the front arm out ahead (elbow forward, forearm
 driving) instead of folded to the chest. Skeleton seed 0 (seed 1 broke up on frame 9 again); hold seed 1 (bigger flame build).
 
-## Minigun burst (Ranged tap)
+## Minigun burst (Ranged tap), first try: one arm
+
+Designer liked it but asked for both arms firing; the one-arm files are in `guns-v1-single/`.
 
 Mark I shows no guns, so a rotary barrel slides out of the front forearm. PixelLab from the base at x=20 (seed 0: the arm comes up
 level, the barrel extends over the fist, five firing frames with muzzle flashes; seeds 1 and 2 are alternates, 1 mostly flash at the
 fist, 2 a chunkier gun). None lowered the arm, so `guns-lower-seed1` is a 4-frame PixelLab ending from the gun-out frame to the
-base (one last shot, the barrel retracts, the arm drops). In the game as `public/assets/mechakaiban-s1-guns.png`: seed 0 frames
-1-7 then the lowering frames 1-3, 10 frames at 20 fps, muzzle `mouth:[205,97]`.
+base (one last shot, the barrel retracts, the arm drops). (Was briefly in the game as 10 frames at 20 fps, muzzle (205,97).)
+
+## Twin miniguns (approved, in the game)
+
+Same recipe, both arms: PixelLab seed 0 raises both arms level, one above the other, a gatling barrel out of each forearm, six
+frames of both firing (seeds 1 and 2: thinner pistol-like guns). `twinguns-lower-seed1` is the ending (a last volley, then the arms
+drop and the barrels retract). In the game as `public/assets/mechakaiban-s1-guns.png`: seed 0 frames 1-8, then the ending's frames
+1-3; 11 frames at 20 fps. Muzzles (frame px): upper (194,77) as the strip's `mouth`, lower (180,112) as `MK_GUN2` in `src/game.ts`;
+the rounds alternate between them.

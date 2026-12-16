@@ -122,11 +122,12 @@ The boss kit is this kit turned on the kaiju (`docs/TYO_REWORK.md` level 9):
   stance (seed 1: the back thrusters build). `MK1_MID={scale:130/256,anchor:40+128*130/256}`. The slide forward is the game's (`mkCheck`):
   about 170 px at full thrust, in game: `docs/screenshots/mechakaiban-s1-thruster-stampede.png`. Until his own strips land, the pound,
   slam landing and throws fall back to `heavySlam`, so they play the tackle.
-- **Minigun burst (in the game, awaiting the designer's OK):** Mark I has no visible guns, so a rotary barrel slides out of the
-  front forearm: the arm comes up level, five firing frames, then the barrel retracts as the arm drops (PixelLab seed 0 plus a lowering
-  ending, seed 1; 10 frames at 20 fps, `rangedStand` on `MK1_LEFT`). A burst on the ground plays it (`mkRelease`, draw only: he can
-  still walk); in the air there's no strip yet. Its `mouth` (205,97) is the muzzle, and `mkGun` starts the tracers there while it
-  plays: `docs/screenshots/mechakaiban-s1-minigun.png`. Later Marks can bolt the guns on for good.
+- **Twin miniguns (approved, in the game):** Mark I has no visible guns, so a rotary barrel slides out of each forearm (designer: both
+  arms fire). Both arms come up level, one above the other, six frames of both guns firing, then the barrels retract as the arms drop
+  (PixelLab seed 0 plus a lowering ending, seed 1; 11 frames at 20 fps, `rangedStand` on `MK1_LEFT`). A burst on the ground plays it
+  (`mkRelease`, draw only: he can still walk); in the air there's no strip yet. While it plays `mkGun` starts each round at a drawn
+  muzzle, alternating upper (the strip's `mouth`, 194,77) and lower (`MK_GUN2`, 180,112):
+  `docs/screenshots/mechakaiban-s1-minigun.png`. Later Marks can bolt the guns on for good.
 - **Reactor colour:** PixelLab drifts the chest reactor from the base's purple (~278°) to pink (~320°) on every generated frame.
   `tools/mechakaiban_reactor.py` finds the reactor blob per frame (nearest the base reactor, 144,95 standing or `--at 101,95` on
   the shifted attack base) and sets its hue back.
