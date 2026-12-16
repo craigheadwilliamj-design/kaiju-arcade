@@ -61,4 +61,14 @@ Running log of bugs and balance issues from playtesting. Nothing here has been w
 - **Where:** Campaign, San Francisco boss fight at the Golden Gate Bridge. You play Mogurodon and Kaiban is the boss.
 - **What happened:** Kaiban's sprite doesn't render. The boss is in the fight, but his artwork is missing.
 - **Notes:** Kaiban's art works when you play as him, so the problem is specific to him as a boss or NPC. Likely causes: the boss loads a sprite or animation set that doesn't exist or isn't loaded, the boss isn't using his player art, or a layer or draw-order problem at the bridge.
+- **Lead:** In `src/rival.ts`, the Golden Gate finale has fog states (`dormant`, `hidden`, and `alpha` for how visible he is). If he never fades back in, or his `alpha` stays at 0, he'd be invisible while still in the fight. Check this first.
 - **Severity:** Blocker for that fight (you can't see the boss)
+
+### 9. Boss AI needs a full rework
+- **Type:** Design / AI (larger project, not a single bug)
+- **Where:** Every boss fight
+- **What happened:** Bosses mostly stand still, cycle through a few scripted attacks, and die. They don't move around or react to the player.
+- **Wanted:** A real fight AI that moves around, uses space, and reacts to what the player does (dodging, keeping distance, punishing, backing off).
+- **Idea:** Adapt the QA bots. `tests/qa-playthrough.ts` already drives a kaiju through the real game loop: it moves, picks targets, and decides when to use Ultimate and charge attacks. Its decision logic could become the base for boss behavior, so bosses "play" like a player instead of looping a pattern.
+- **Current state:** Boss logic lives in `src/rival.ts`. Its header says it is an "M4 conventional-HP rival: shared temporary moveset", with each boss's moves layered on top (KAIBAN_BOSS, TLEZCATL_BOSS, and so on). So the base was always meant to be temporary.
+- **Severity:** Big. Affects every campaign city's finale.
