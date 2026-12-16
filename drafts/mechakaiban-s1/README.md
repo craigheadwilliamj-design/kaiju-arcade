@@ -74,3 +74,15 @@ frames of both firing (seeds 1 and 2: thinner pistol-like guns). `twinguns-lower
 drop and the barrels retract). In the game as `public/assets/mechakaiban-s1-guns.png`: seed 0 frames 1-8, then the ending's frames
 1-3; 11 frames at 20 fps. Muzzles (frame px): upper (194,77) as the strip's `mouth`, lower (180,112) as `MK_GUN2` in `src/game.ts`;
 the rounds alternate between them.
+
+## Missile lock, first try: one big pod (`missile-v1/`)
+
+A launcher pod rising off the back over the shoulder (A-D). Designer: all too large; wanted naval-style batteries on each shoulder.
+
+## Missile lock: naval shoulder batteries (`missile-v2/`, approved I and J, in the game)
+
+Rises from the base at x=40: prompt 1 (`up-p0-*`, cell grids tilting up) and prompt 2 (`up-p1-*`, armoured boxes whose fronts open
+on rows of missile tips). Salvos (`fire-<rise>-f<seed>`) are 8-frame PixelLab runs off each rise's last frame; GIFs E-J pair them
+(E/F `p0-s1`, G/H `p0-s2`, I/J `p1-s1`). Designer picked I and J: `public/assets/mechakaiban-s1-missile-rise.png` is `up-p1-s1`
+frames 1-4, `-missile-fire.png` is `fire-p1-s1-f0` frames 1-8 plus the rise's frames 3-1 (the fold), `-missile-fire2.png` the same
+from `fire-p1-s1-f1` (frames 1-7). All reactor-fixed with `--at 121,95`.

@@ -1292,7 +1292,12 @@ export const SPRITES:Record<string,Form&{stages?:Record<number,Form>}>={
   // Minigun burst (Ranged tap, on the ground): both arms come up level, a rotary barrel slides out of each forearm and both fire
   // (frames 2-7), then they retract as the arms drop. `mouth` is the upper (front-arm) muzzle; the lower one is MK_GUN2 in
   // src/game.ts, and the rounds alternate between them (mkGun).
-  rangedStand:{src:'assets/mechakaiban-s1-guns.png',frames:11,fps:20,once:true,mouth:[194,77],...MK1_LEFT}}},
+  rangedStand:{src:'assets/mechakaiban-s1-guns.png',frames:11,fps:20,once:true,mouth:[194,77],...MK1_LEFT},
+  // Missile lock (designer picks "I"/"J" of drafts/mechakaiban-s1/missile-v2): naval box launchers open on both shoulders while L is held
+  // past the tap (missileRise, holds its last frame), then a salvo and the boxes fold away. The two fire strips alternate launch to launch.
+  missileRise:{src:'assets/mechakaiban-s1-missile-rise.png',frames:4,fps:16,once:true,...MK1_MID},
+  missileFire:{src:'assets/mechakaiban-s1-missile-fire.png',frames:11,fps:16,once:true,...MK1_MID},
+  missileFire2:{src:'assets/mechakaiban-s1-missile-fire2.png',frames:10,fps:16,once:true,...MK1_MID}}},
 };
 // Resolves the form drawn for a kaiju at a stage (stage omitted = base form).
 function form(name:string,stage?:number):Form|undefined{const s=SPRITES[name];return s&&((stage&&s.stages?.[stage])||s);}

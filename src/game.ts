@@ -827,13 +827,18 @@ const MK_GUN2:[number,number]=[180,112];let mkBarrel=0;
 const mkGun=()=>{const w=bodyWidth(),h=bodyHeight(),s=scale(combat),on=attack?.anim==='rangedStand',low=on&&(mkBarrel++)%2===1,
  m=on?(low?framePoint(activeKaiju,'rangedStand',attack!.t,combat.stage,MK_GUN2):holdPoint(activeKaiju,'rangedStand',attack!.t,combat.stage,'mouth')):null;
  return m?[player.x+w/2+player.face*m[0]*s,player.y+h+C.spriteDrop+m[1]*s]:[player.x+w/2+player.face*w*.55,player.y+h*.48];};
-const mkPod=()=>{const w=bodyWidth(),h=bodyHeight();return [player.x+w/2-player.face*w*.15,player.y+h*.08];};
+// The pod: the front shoulder battery's missile cells when the form draws them (MK_CELLS, frame pixels of missileRise's last frame),
+// else behind and above the shoulder.
+const MK_CELLS:[number,number]=[152,40];let mkSalvo=0;
+const mkPod=()=>{const w=bodyWidth(),h=bodyHeight(),s=scale(combat),m=hasAnim(activeKaiju,'missileRise',combat.stage)?framePoint(activeKaiju,'missileRise',9,combat.stage,MK_CELLS):null;
+ return m?[player.x+w/2+player.face*m[0]*s,player.y+h+C.spriteDrop+m[1]*s]:[player.x+w/2-player.face*w*.15,player.y+h*.08];};
 function mkRound(){if(mkRounds<=0){mkBurst=null;return;}mkRounds--;mkStats.rounds++;const [x,y]=mkGun(),a=(Math.random()-.5)*2*MK.roundSpread*Math.PI/180;
  tracers.push({x,y,vx:player.face*Math.cos(a)*MK.roundSpeed,vy:Math.sin(a)*MK.roundSpeed,life:MK.roundLife,damage:C.rangedDamage*MK.roundDamage*damageMultiplier(combat)});
  if(particles.length<C.particleCap)particles.push({x,y,vx:player.face*40,vy:-20,life:.06,color:'#fff3c4',size:3});}
 function mkLaunch(target:MkTarget|null){mkMissiles--;mkStats.missiles++;if(target)mkStats.guided++;const [x,y]=mkPod();combat.cooldown=Math.max(combat.cooldown,.25);
  const head=target?0:player.face>0?(Math.random()-.5)*2*MK.unguidedSpread*Math.PI/180:Math.PI+(Math.random()-.5)*2*MK.unguidedSpread*Math.PI/180;
  missiles.push({x,y,vx:player.face*MK.launch*.35,vy:-MK.launch,life:MK.missileLife,target,head,trail:[]});
+ if(player.grounded&&!clingTo&&hasAnim(activeKaiju,'missileFire',combat.stage))attack={anim:(mkSalvo++)%2&&hasAnim(activeKaiju,'missileFire2',combat.stage)?'missileFire2':'missileFire',t:0};// salvo + fold away (draw only)
  burst(x,y,'#d9dde2',6);action=target?'MISSILE AWAY · LOCKED':'MISSILE AWAY';actionTime=.6;}
 // Area damage: a missile, or a depot cooking off. Everything inside r takes dmg (buildings x bld).
 function mkBlast(cx:number,cy:number,r:number,dmg:number,bld:number,ult=false){const zone={x:cx-r,y:cy-r,w:r*2,h:r*2},dir=player.face;mkStats.blasts++;
@@ -995,6 +1000,8 @@ function currentAnim():[string,number]{
 // Diving: the form's dive strip (time since the dive began) when it has one, else the jumpAir loop.
  if(dive&&hasAnim(activeKaiju,'dive',combat.stage))return ['dive',time-dive.t0];
  if(roll&&hasAnim(activeKaiju,'dive',combat.stage))return ['dive',time-roll.t0];
+ // MechaKaiban locking on: the shoulder batteries open (missileRise holds its last frame until L is released).
+ if(isMecha()&&mkLock&&mkLock.t>=MK.tapTime&&mkMissiles>0&&player.grounded&&!clingTo&&hasAnim(activeKaiju,'missileRise',combat.stage))return ['missileRise',mkLock.t-MK.tapTime];
  if(combat.charging){const rear=animDuration(activeKaiju,'heavyRear',combat.stage);return heavyT<rear?['heavyRear',heavyT]:['heavyHold',heavyT-rear];}
  if(jet)return jetPose(jet);
  // Myrmex brewing a Venom Bomb: the brew strip, then its hold loop until L is released.
