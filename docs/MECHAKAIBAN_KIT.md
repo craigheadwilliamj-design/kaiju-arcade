@@ -101,7 +101,9 @@ The boss kit is this kit turned on the kaiju (`docs/TYO_REWORK.md` level 9):
   A re-prompt ("rigid robot, no breathing", seeds 1 and 2) still redrew and wobbled him. Now rigged from the base instead
   (`tools/mechakaiban_s1_idle_rig.py`, 16 frames at 8 fps, nothing flexes): everything above the ankle bands (row 177) settles 1px
   for half the loop like suspension, the reactor pulses, the red fin stripes light in turn from tail to head like status lights, and
-  the eye flickers once. `drafts/mechakaiban-s1/idle-rig.*`.
+  the eye flickers once. `drafts/mechakaiban-s1/idle-rig.*`. The designer liked both that and the PixelLab re-roll and asked
+  for a mix, so two combos are out for review: A is the PixelLab motion (seed 1) with the rig's lights on top (`--motion`), B is
+  the rig with stiff 1px part moves (`--parts`: the head ticks up then forward, each fist clenches in turn).
 - **Walk (designer liked it, not yet registered):** a 24-frame PixelLab two-step cycle at 20 fps (seed 4, `--frames 24 --last` the base so it loops).
   `drafts/mechakaiban-s1/walk.*`.
 - **Reactor colour:** PixelLab drifts the chest reactor from the base's purple (~278°) to pink (~320°) on every generated frame.
