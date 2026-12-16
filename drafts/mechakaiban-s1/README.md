@@ -86,3 +86,9 @@ on rows of missile tips). Salvos (`fire-<rise>-f<seed>`) are 8-frame PixelLab ru
 (E/F `p0-s1`, G/H `p0-s2`, I/J `p1-s1`). Designer picked I and J: `public/assets/mechakaiban-s1-missile-rise.png` is `up-p1-s1`
 frames 1-4, `-missile-fire.png` is `fire-p1-s1-f0` frames 1-8 plus the rise's frames 3-1 (the fold), `-missile-fire2.png` the same
 from `fire-p1-s1-f1` (frames 1-7). All reactor-fixed with `--at 121,95`.
+
+Designer: remove the drawn missiles as soon as they launch (the game flies its own). `fire-p1-s1-f*-clean.png`: first
+`tools/mechakaiban_strip_missiles.py <fire> aim-p1-s1 <out> 3` (drops anything not attached to the robot and anything right of the
+front battery), then `tools/mechakaiban_clean_trails.py <that> aim-p1-s1 <out> 3` (from frame 3 on, puts the aim pose back over
+anything changed outside the two battery boxes except smoke puffs; the boxes are hard-coded for this rise). The game strips are
+built from these; `missile-I-clean.gif` / `missile-J-clean.gif` preview them.

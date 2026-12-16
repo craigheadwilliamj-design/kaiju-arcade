@@ -134,7 +134,8 @@ The boss kit is this kit turned on the kaiju (`docs/TYO_REWORK.md` level 9):
   `missileRise` (4 frames at 16 fps, holds its last frame) plays while L is held past the tap with missiles in the pod; on the launch
   `missileFire` / `missileFire2` alternate (11 and 10 frames at 16: the salvo, then the rise backwards as the boxes fold away), all
   on `MK1_MID`, grounded only, draw only. The game's missile starts at the front battery's cells (`MK_CELLS` 152,40 in
-  `src/game.ts`, through `mkPod`); the strip's own little missiles are launch flair along his facing (he always turns to the lock):
+  `src/game.ts`, through `mkPod`). The salvos' own drawn missiles are erased (designer: no conflicting missiles on screen), so only
+  the flash and smoke stay at the batteries (`tools/mechakaiban_strip_missiles.py`, then `tools/mechakaiban_clean_trails.py`):
   `docs/screenshots/mechakaiban-s1-missile-lock.png`. The pod pips are still HUD-only.
 - **Reactor colour:** PixelLab drifts the chest reactor from the base's purple (~278°) to pink (~320°) on every generated frame.
   `tools/mechakaiban_reactor.py` finds the reactor blob per frame (nearest the base reactor, 144,95 standing or `--at 101,95` on
