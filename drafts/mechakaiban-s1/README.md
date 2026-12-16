@@ -57,3 +57,11 @@ place; seed 0). `tackle.gif` / `tackle-slow.gif` play rear, three holds, check. 
 
 Third try: every lean 0.6x (peak 57 -> 34 degrees), head tuck about a third, and the front arm out ahead (elbow forward, forearm
 driving) instead of folded to the chest. Skeleton seed 0 (seed 1 broke up on frame 9 again); hold seed 1 (bigger flame build).
+
+## Minigun burst (Ranged tap)
+
+Mark I shows no guns, so a rotary barrel slides out of the front forearm. PixelLab from the base at x=20 (seed 0: the arm comes up
+level, the barrel extends over the fist, five firing frames with muzzle flashes; seeds 1 and 2 are alternates, 1 mostly flash at the
+fist, 2 a chunkier gun). None lowered the arm, so `guns-lower-seed1` is a 4-frame PixelLab ending from the gun-out frame to the
+base (one last shot, the barrel retracts, the arm drops). In the game as `public/assets/mechakaiban-s1-guns.png`: seed 0 frames
+1-7 then the lowering frames 1-3, 10 frames at 20 fps, muzzle `mouth:[205,97]`.
