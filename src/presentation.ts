@@ -89,6 +89,8 @@ const AT2_NATIVE={scale:143/256,anchor:56+128*143/256};
 const MK1_NATIVE={scale:130/256,anchor:63+128*130/256};
 // MechaKaiban Mark I attack strips: the same base shifted to x=20, leaving 106px in front of him for the punches.
 const MK1_LEFT={scale:130/256,anchor:20+128*130/256};
+// MechaKaiban Mark I heavy strips: the base at x=40, room behind for the thrusters and in front for the tackle.
+const MK1_MID={scale:130/256,anchor:40+128*130/256};
 // Atomotitan Stage 2 attack strips: the same base shifted to x=20, leaving 93px in front of the snout for lunges and the tail smack.
 const AT2_LEFT={scale:143/256,anchor:20+128*143/256};
 // Atomotitan Stage 2 form (in progress): breathing idle, the bobbing walk, the run, the dash charge, the jump, the crouch, the light combo and the heavy so far. `borrow`: every move not drawn yet plays the Stage 1 strip.
@@ -1272,7 +1274,7 @@ export const SPRITES:Record<string,Form&{stages?:Record<number,Form>}>={
  ultPound:{src:'assets/atomotitan-s1-ult-pound.png',frames:4,fps:12,...AT1_LEFT,mouth:[[168,110],[167.3,108.3],[166.3,107.3],[166.8,107.8]]},
  ultSettle:{src:'assets/atomotitan-s1-ult-settle.png',frames:5,fps:12,once:true,...AT1_LEFT}},
   stages:{2:ATOMOTITAN_S2,3:ATOMOTITAN_S3}},
- // MechaKaiban (Mark I art started, docs/MECHAKAIBAN_KIT.md): the light combo, idle (a PixelLab machine idle looped twice, with the fin status lights,
+ // MechaKaiban (Mark I art started, docs/MECHAKAIBAN_KIT.md): the light combo, the Thruster Stampede, idle (a PixelLab machine idle looped twice, with the fin status lights,
  // reactor pulse and eye flicker added by tools/mechakaiban_s1_idle_rig.py --motion) and the PixelLab walk. Every other move shows the
  // idle until its strip lands; Marks II and III show Mark I until they're drawn. 60 units wide stands him about 84 tall, level with
  // Kaiban's Stage 1.
@@ -1281,7 +1283,12 @@ export const SPRITES:Record<string,Form&{stages?:Record<number,Form>}>={
   // Hydraulic punches (PixelLab, bare fists, thruster flames on impact): a straight piston jab, an overhand with the rear fist, then
   // both fists slammed down from overhead. Frame counts and fps match every kaiju's combo, so his combo times the same.
   light1:{src:'assets/mechakaiban-s1-light1.png',frames:8,fps:24,once:true,...MK1_LEFT},light2:{src:'assets/mechakaiban-s1-light2.png',frames:8,fps:21,once:true,...MK1_LEFT},
-  light3:{src:'assets/mechakaiban-s1-light3.png',frames:8,fps:20,once:true,...MK1_LEFT}}},
+  light3:{src:'assets/mechakaiban-s1-light3.png',frames:8,fps:20,once:true,...MK1_LEFT},
+  // Thruster Stampede, a lowered-shoulder football tackle (skeleton-posed PixelLab, tools/mechakaiban_s1_heavy_poses.py): he sinks
+  // into a charging stance with the lead forearm out, holds while the back thrusters build, then drives forward forearm-first and
+  // straightens up. The slide forward is the game's (mkCheck in src/game.ts). Same frame counts and fps as Kaiban's heavy.
+  heavyRear:{src:'assets/mechakaiban-s1-heavy-rear.png',frames:5,fps:20,once:true,...MK1_MID},heavyHold:{src:'assets/mechakaiban-s1-heavy-hold.png',frames:4,fps:10,...MK1_MID},
+  heavySlam:{src:'assets/mechakaiban-s1-heavy-slam.png',frames:8,fps:16,once:true,...MK1_MID}}},
 };
 // Resolves the form drawn for a kaiju at a stage (stage omitted = base form).
 function form(name:string,stage?:number):Form|undefined{const s=SPRITES[name];return s&&((stage&&s.stages?.[stage])||s);}

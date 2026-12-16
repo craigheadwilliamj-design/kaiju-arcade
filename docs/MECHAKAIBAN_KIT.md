@@ -1,6 +1,6 @@
 # MechaKaiban — kit design
 
-Status: **player kit built on a placeholder silhouette, Free Play only** (`tests/mechakaiban.test.ts`; numbers in `MECHA`, `src/config.ts`, provisional — tune in play). Munitions depots exist as building key `D` but no level places one yet. Mark I art is in the game: idle, walk and the light combo (see "Mark I art"); every other move shows the idle. Still to come: the rest of the art, a drawn swim wake, his boss kit (`MECHAKAIBAN_BOSS`, this kit turned on the kaiju; as a rival he uses the shared moveset for now), and his Tokyo finale. He's Tokyo's final boss (on the route since the Tokyo scaffold, `docs/TYO_REWORK.md` card 1: the shared moveset at Tokyo Tower, and beating him unlocks nobody while he's outside the roster) (`docs/TYO_REWORK.md`) and will be playable eventually.
+Status: **player kit built on a placeholder silhouette, Free Play only** (`tests/mechakaiban.test.ts`; numbers in `MECHA`, `src/config.ts`, provisional — tune in play). Munitions depots exist as building key `D` but no level places one yet. Mark I art is in the game: idle, walk, the light combo and the Thruster Stampede (see "Mark I art"); every other move shows the idle. Still to come: the rest of the art, a drawn swim wake, his boss kit (`MECHAKAIBAN_BOSS`, this kit turned on the kaiju; as a rival he uses the shared moveset for now), and his Tokyo finale. He's Tokyo's final boss (on the route since the Tokyo scaffold, `docs/TYO_REWORK.md` card 1: the shared moveset at Tokyo Tower, and beating him unlocks nobody while he's outside the roster) (`docs/TYO_REWORK.md`) and will be playable eventually.
 
 ## Identity (from the designer)
 
@@ -97,7 +97,7 @@ The boss kit is this kit turned on the kaiju (`docs/TYO_REWORK.md` level 9):
   most of the frame's height, so PixelLab strips have little headroom: jumps, the boots and the overhead smash may need a taller
   frame or a smaller resample (`--width`). The `MK-1` stencil is only a few pixels at native size and reads `MK-L`: touch it up by
   hand if it matters.
-- **Form:** `SPRITES.MechaKaiban` in `src/presentation.ts`, `MK1_NATIVE` (attacks `MK1_LEFT`), 60 units wide (about 84 tall, level with Kaiban's Stage 1).
+- **Form:** `SPRITES.MechaKaiban` in `src/presentation.ts`, `MK1_NATIVE` (light combo `MK1_LEFT`, heavy `MK1_MID`), 60 units wide (about 84 tall, level with Kaiban's Stage 1).
   Marks II and III show Mark I until they're drawn. As Tokyo's boss he's drawn at `MK_BOSS_SCALE` 2.4 (`src/game.ts`), about 200 tall,
   level with the Stage 3 Atomotitan he fights (the old 1.6 sized the placeholder): `docs/screenshots/mechakaiban-s1-tyo-boss.png`.
 - **Idle (approved, in the game):** the first PixelLab roll (seed 0) breathed and flexed like an animal; the designer's note: he's a
@@ -113,6 +113,15 @@ The boss kit is this kit turned on the kaiju (`docs/TYO_REWORK.md` level 9):
   arm out and pops to idle), light 3 both fists overhead and slammed down in front (seed 0); thruster flames fire on each impact, as
   the kit asks. `public/assets/mechakaiban-s1-light{1,2,3}.png`, in game: `docs/screenshots/mechakaiban-s1-light-combo.png`. "Hammer
   punch" in a prompt makes PixelLab draw a sledgehammer: say bare fists, no weapons. Alternates in `drafts/mechakaiban-s1/`.
+- **Thruster Stampede (approved, in the game):** a lowered-shoulder football tackle. Text prompts never got a shoulder ram (he
+  leaned in or shoved), so it's skeleton-posed: `tools/mechakaiban_s1_heavy_poses.py` scripts the joints over the /estimate-skeleton
+  of the base at x=40 (`tools/mechakaiban-s1-skeleton.json`, padded to 256x256) and `tools/pixellab_skeleton.py` draws them (seed 0).
+  The designer's first look was too low with the head tucked; the approved pass has every lean at 0.6x (peak 34 degrees), the head up
+  and the lead forearm driving out ahead. One 13-frame generation is cut into `heavyRear` (5 at 20 fps: he sinks into the charging
+  stance) and `heavySlam` (8 at 16: drives forward forearm-first, then straightens); `heavyHold` is a 4-frame PixelLab loop from the
+  stance (seed 1: the back thrusters build). `MK1_MID={scale:130/256,anchor:40+128*130/256}`. The slide forward is the game's (`mkCheck`):
+  about 170 px at full thrust, in game: `docs/screenshots/mechakaiban-s1-thruster-stampede.png`. Until his own strips land, the pound,
+  slam landing and throws fall back to `heavySlam`, so they play the tackle.
 - **Reactor colour:** PixelLab drifts the chest reactor from the base's purple (~278°) to pink (~320°) on every generated frame.
   `tools/mechakaiban_reactor.py` finds the reactor blob per frame (nearest the base reactor, 144,95 standing or `--at 101,95` on
   the shifted attack base) and sets its hue back.

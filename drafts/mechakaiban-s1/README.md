@@ -44,7 +44,7 @@ PixelLab, from the base shifted to x=40 (room to brace behind and lunge in front
 ## Thruster Stampede (heavy), second try: the football tackle
 
 The first tackle (now `tackle-v1/`) had him too low with the head tucked under. Designer: body up about 40%, head less tucked,
-the lead arm out more. The files below are the third try (awaiting review); the notes describe both.
+the lead arm out more. The files below are the third try (approved and in the game as `public/assets/mechakaiban-s1-heavy-{rear,hold,slam}.png`); the notes describe both.
 
 Skeleton-posed (`tools/mechakaiban_s1_heavy_poses.py`, PixelLab `/animate-with-skeleton-v3` via `tools/pixellab_skeleton.py`, seed 0;
 seed 1 dissolved into noise on two recovery frames). The base at x=40, padded to 256x256 for the skeleton (estimate:
