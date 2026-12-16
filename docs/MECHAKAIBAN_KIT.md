@@ -1,6 +1,6 @@
 # MechaKaiban — kit design
 
-Status: **player kit built on a placeholder silhouette, Free Play only** (`tests/mechakaiban.test.ts`; numbers in `MECHA`, `src/config.ts`, provisional — tune in play). Munitions depots exist as building key `D` but no level places one yet. Mark I art is in the game: idle, walk, the light combo, the Thruster Stampede, the minigun burst and the missile lock (see "Mark I art"); every other move shows the idle. Still to come: the rest of the art, a drawn swim wake, his boss kit (`MECHAKAIBAN_BOSS`, this kit turned on the kaiju; as a rival he uses the shared moveset for now), and his Tokyo finale. He's Tokyo's final boss (on the route since the Tokyo scaffold, `docs/TYO_REWORK.md` card 1: the shared moveset at Tokyo Tower, and beating him unlocks nobody while he's outside the roster) (`docs/TYO_REWORK.md`) and will be playable eventually.
+Status: **player kit built on a placeholder silhouette, Free Play only** (`tests/mechakaiban.test.ts`; numbers in `MECHA`, `src/config.ts`, provisional — tune in play). Munitions depots exist as building key `D` but no level places one yet. Mark I art is in the game: idle, walk, the light combo, the Thruster Stampede, the minigun burst, the missile lock and the rocket boots (see "Mark I art"); every other move shows the idle. Still to come: the rest of the art, a drawn swim wake, his boss kit (`MECHAKAIBAN_BOSS`, this kit turned on the kaiju; as a rival he uses the shared moveset for now), and his Tokyo finale. He's Tokyo's final boss (on the route since the Tokyo scaffold, `docs/TYO_REWORK.md` card 1: the shared moveset at Tokyo Tower, and beating him unlocks nobody while he's outside the roster) (`docs/TYO_REWORK.md`) and will be playable eventually.
 
 ## Identity (from the designer)
 
@@ -137,6 +137,12 @@ The boss kit is this kit turned on the kaiju (`docs/TYO_REWORK.md` level 9):
   `src/game.ts`, through `mkPod`). The salvos' own drawn missiles are erased (designer: no conflicting missiles on screen), so only
   the flash and smoke stay at the batteries (`tools/mechakaiban_strip_missiles.py`, then `tools/mechakaiban_clean_trails.py`):
   `docs/screenshots/mechakaiban-s1-missile-lock.png`. The pod pips are still HUD-only.
+- **Rocket boots (approved, in the game):** the designer picked K of `drafts/mechakaiban-s1/boots-v1/`. Jets light in both soles, his
+  legs straighten and his arms swing out for balance (`bootsIgnite`, 4 frames at 16 fps), then a 4-frame hover loop with the flames
+  flickering (`bootsFly`, 12 fps; PixelLab closed loop off the ignite's last frame). Played while `mkFlying` (`mkFlyT` counts the
+  burn), on `MK1_NATIVE`. The frames are 256x256 so the jets hang below his soles: the strips carry `feet:196` (a new `Strip`
+  field: the frame row the feet stand on; drawSprite, holdPoint, framePoint and artHeight use it in place of the bottom row). The
+  game's foot sparks (`mkThrusterFx`) still fire under them: `docs/screenshots/mechakaiban-s1-boots.png`.
 - **Reactor colour:** PixelLab drifts the chest reactor from the base's purple (~278°) to pink (~320°) on every generated frame.
   `tools/mechakaiban_reactor.py` finds the reactor blob per frame (nearest the base reactor, 144,95 standing or `--at 101,95` on
   the shifted attack base) and sets its hue back.

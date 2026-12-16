@@ -56,7 +56,7 @@ function cell(src:string):{img:HTMLImageElement,x:number,y:number,w:number,h:num
 // mid-height (its centre 0.3 of its width ahead) and keeps it above the feet line.
 // `mouth` (Flame Jet strips): frame px of the jaws, where the flame starts, one [x,y] per frame or a single pair.
 // `angles` (an aim strip): the degrees above level each frame's head points; the game shows the frame nearest the aim instead of playing it.
-type Strip={src:string,frames:number,fps:number,once?:boolean,loop?:[number,number],impact?:number,scale?:number,anchor?:number|number[],hold?:number[]|number[][],pivot?:number[],spinFrom?:number,mouth?:number[]|number[][],angles?:number[],bite?:boolean};
+type Strip={src:string,frames:number,fps:number,once?:boolean,feet?:number,loop?:[number,number],impact?:number,scale?:number,anchor?:number|number[],hold?:number[]|number[][],pivot?:number[],spinFrom?:number,mouth?:number[]|number[][],angles?:number[],bite?:boolean};
 // `loop` [first, last]: the frames before `first` play once as a lead-in, then only first..last repeat (a run whose strip starts and ends on
 // the standing base: lean in once, then keep striding, never popping back upright mid-run). Frames after `last` are not played.
 // Each kaiju has a base form (`width`/`anims`) plus optional per-stage overrides in `stages`. A stage without an entry uses the base form.
@@ -1297,7 +1297,11 @@ export const SPRITES:Record<string,Form&{stages?:Record<number,Form>}>={
   // past the tap (missileRise, holds its last frame), then a salvo and the boxes fold away. The two fire strips alternate launch to launch.
   missileRise:{src:'assets/mechakaiban-s1-missile-rise.png',frames:4,fps:16,once:true,...MK1_MID},
   missileFire:{src:'assets/mechakaiban-s1-missile-fire.png',frames:11,fps:16,once:true,...MK1_MID},
-  missileFire2:{src:'assets/mechakaiban-s1-missile-fire2.png',frames:10,fps:16,once:true,...MK1_MID}}},
+  missileFire2:{src:'assets/mechakaiban-s1-missile-fire2.png',frames:10,fps:16,once:true,...MK1_MID},
+  // Rocket boots (designer pick "K" of drafts/mechakaiban-s1/boots-v1): jets light in both soles, legs straighten, arms swing out
+  // for balance (bootsIgnite), then a hover loop with the flames flickering. 256x256 frames: the jets hang below the soles (row 196).
+  bootsIgnite:{src:'assets/mechakaiban-s1-boots-ignite.png',frames:4,fps:16,once:true,feet:196,...MK1_NATIVE},
+  bootsFly:{src:'assets/mechakaiban-s1-boots-fly.png',frames:4,fps:12,feet:196,...MK1_NATIVE}}},
 };
 // Resolves the form drawn for a kaiju at a stage (stage omitted = base form).
 function form(name:string,stage?:number):Form|undefined{const s=SPRITES[name];return s&&((stage&&s.stages?.[stage])||s);}
@@ -1354,13 +1358,15 @@ export function aimTime(name:string,anim:string,angle:number,stage?:number){cons
  let best=0;a.angles.forEach((v,i)=>{if(Math.abs(v-angle)<Math.abs(a.angles![best]-angle))best=i;});return (best+.5)/a.fps;}
 // True when the strip carries its prop in the jaws (`bite`): the hold point is where the teeth close, not the prop's bottom-centre.
 export function holdBite(name:string,anim:string,stage?:number){return !!pick(name,anim,stage)?.a.bite;}
+// Frame row the feet stand on: `feet` when the strip has room under them (rocket flames), else the bottom row.
+const footRow=(a:Strip,h:number)=>a.feet??h-1;
 // Frame x that sits on the kaiju's origin: the strip's anchor (one per frame if it drifts), else the frame centre.
 function anchorAt(a:Strip,f:number,fw:number){const v=a.anchor;return v==null?fw/2:typeof v==='number'?v:v[Math.min(f,v.length-1)];}
 export function holdPoint(name:string,anim:string,t:number,stage?:number,key:'hold'|'pivot'|'mouth'='hold'):[number,number]|null{
  const p0=pick(name,anim,stage),s=p0?.f,a=p0?.a;if(!s||!a?.[key]||a!==s.anims[anim])return null;
  const c=cell(a.src)!,fw=c.w/a.frames,k=s.width/(256*(a.scale??1)),f=spriteFrame(name,t,anim,stage);
  const p=(typeof a[key][0]==='number'?a[key]:(a[key] as number[][])[f]) as number[];
- return [(p[0]-anchorAt(a,f,fw))*k,-(c.h-1-p[1])*k];}
+ return [(p[0]-anchorAt(a,f,fw))*k,-(footRow(a,c.h)-p[1])*k];}
 // How tall the art of a strip's first frame stands above the feet, in the units drawSprite draws in (multiply by the draw size):
 // the top of its opaque pixels, not the frame's empty headroom. Null until the strip has loaded, or where there is no DOM. Cached.
 const artTall=new Map<string,number>();
@@ -1370,24 +1376,24 @@ export function artHeight(name:string,anim='idle',stage?:number):number|null{
  const fw=Math.round(c.w/a.frames),cv=document.createElement('canvas');cv.width=fw;cv.height=c.h;const g=cv.getContext('2d',{willReadFrequently:true});if(!g)return null;
  g.drawImage(c.img,c.x,c.y,fw,c.h,0,0,fw,c.h);const d=g.getImageData(0,0,fw,c.h).data;let top=c.h;
  for(let i=3;i<d.length;i+=4)if(d[i]>0){top=Math.floor((i>>2)/fw);break;}
- const h=(c.h-top)*s.width/(256*(a.scale??1));artTall.set(key,h);return h;}
+ const h=(footRow(a,c.h)+1-top)*s.width/(256*(a.scale??1));artTall.set(key,h);return h;}
 // Any point of a frame (frame px) as an offset from the feet, like holdPoint; for effects that come off fixed spots of the art.
 export function framePoint(name:string,anim:string,t:number,stage:number|undefined,p:[number,number]):[number,number]|null{
  const p0=pick(name,anim,stage),s=p0?.f,a=p0?.a;if(!s||!a||a!==s.anims[anim])return null;
  const c=cell(a.src);if(!c)return null;const fw=c.w/a.frames,k=s.width/(256*(a.scale??1)),f=spriteFrame(name,t,anim,stage);
- return [(p[0]-anchorAt(a,f,fw))*k,-(c.h-1-p[1])*k];}
+ return [(p[0]-anchorAt(a,f,fw))*k,-(footRow(a,c.h)-p[1])*k];}
 // Draws at the current origin (feet) in the caller's scaled space; flipping and Stage scale come from the caller's transform.
 export function drawSprite(ctx:CanvasRenderingContext2D,name:string,t=0,anim='idle',stage?:number,glow=0,haze=0){if(!hasSprite(name,stage))return false;
  const {f:s,a}=pick(name,anim,stage)!,c=cell(a.src)!,img=c.img,fw=c.w/a.frames,k=s.width/(256*(a.scale??1)),w=fw*k,h=c.h*k;
- const smooth=ctx.imageSmoothingEnabled,fi=spriteFrame(name,t,anim,stage),sx=c.x+fi*fw,sy=c.y,fh=c.h,dx=-anchorAt(a,fi,fw)*k;
+ const smooth=ctx.imageSmoothingEnabled,fi=spriteFrame(name,t,anim,stage),sx=c.x+fi*fw,sy=c.y,fh=c.h,dx=-anchorAt(a,fi,fw)*k,dy=-(footRow(a,c.h)+1)*k;
  // Enlarged sprites (Stage 3, title art): nearest-neighbour at a non-integer zoom doubles some source pixels and not others, so
  // lines change thickness and crawl as the sprite moves. Scale up by a whole number first, then smooth down to the target size.
  const m=ctx.getTransform?.(),zoom=m?Math.hypot(m.a,m.b)*k:0,even=zoom>1.01?evenPixels(img,sx,sy,fw,fh,Math.ceil(zoom)):null;
- if(even){ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';ctx.drawImage(even,0,0,even.width,even.height,dx,-h,w,h);}
- else{ctx.imageSmoothingEnabled=false;ctx.drawImage(img,sx,sy,fw,fh,dx,-h,w,h);}
- if(glow>0){const g=plateLayer(a.src,img,sx,sy,fw,fh,Math.min(PLATE_SEGMENTS,Math.ceil(glow*PLATE_SEGMENTS)));if(g){ctx.imageSmoothingEnabled=false;ctx.drawImage(g,0,0,fw,fh,dx,-h,w,h);}}
+ if(even){ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';ctx.drawImage(even,0,0,even.width,even.height,dx,dy,w,h);}
+ else{ctx.imageSmoothingEnabled=false;ctx.drawImage(img,sx,sy,fw,fh,dx,dy,w,h);}
+ if(glow>0){const g=plateLayer(a.src,img,sx,sy,fw,fh,Math.min(PLATE_SEGMENTS,Math.ceil(glow*PLATE_SEGMENTS)));if(g){ctx.imageSmoothingEnabled=false;ctx.drawImage(g,0,0,fw,fh,dx,dy,w,h);}}
  // haze: every plate lit at once, faintly (Atomotitan's banked plate charge at rest), at this alpha.
- if(haze>0&&glow<=0){const g=plateLayer(a.src,img,sx,sy,fw,fh,PLATE_SEGMENTS);if(g){const al=ctx.globalAlpha;ctx.globalAlpha=al*Math.min(1,haze);ctx.imageSmoothingEnabled=false;ctx.drawImage(g,0,0,fw,fh,dx,-h,w,h);ctx.globalAlpha=al;}}
+ if(haze>0&&glow<=0){const g=plateLayer(a.src,img,sx,sy,fw,fh,PLATE_SEGMENTS);if(g){const al=ctx.globalAlpha;ctx.globalAlpha=al*Math.min(1,haze);ctx.imageSmoothingEnabled=false;ctx.drawImage(g,0,0,fw,fh,dx,dy,w,h);ctx.globalAlpha=al;}}
  ctx.imageSmoothingEnabled=smooth;return true;}
 // Atomotitan's plate charge: his rust-orange dorsal plates light up crystal magenta in PLATE_SEGMENTS steps from tail to head. The game
 // draws it over whatever strip is playing, so no art needs lit variants. Plate pixels are found by colour; "tail to head" is the frame's

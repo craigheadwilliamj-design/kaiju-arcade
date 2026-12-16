@@ -793,6 +793,7 @@ let stampede:{dir:number,hits:Set<object>,turned:boolean,bellowed:boolean,chargi
 const isMecha=()=>activeKaiju==='MechaKaiban';
 type MkTarget={x:number,y:number,w:number,h:number};
 // Payload (missiles), belt (rounds) and boot fuel (0-1) start full every block (loadBlock). mkSpaceT: how long Space has been held.
+let mkFlyT=0;// seconds the boots have been firing (the ignite strip, then the hover loop)
 let mkMissiles=MK.payload,mkRounds=MK.belt,mkFuel=1,mkFlying=false,mkSpaceT=0,mkDry=0;
 let mkLock:{t:number,target:MkTarget|null,fill:number}|null=null,mkBurst:{left:number,t:number}|null=null;
 let mkCheck:{dir:number,left:number,dmg:number,kb:number,hits:Set<object>}|null=null;
@@ -901,6 +902,7 @@ function tickMecha(dt:number,w:number,h:number){
  mkSpaceT=keys.has('Space')?mkSpaceT+dt:0;
  const was=mkFlying;
  mkFlying=mkSpaceT>=MK.bootDelay&&mkFuel>0&&canAct(combat)&&!clingTo&&!held&&!dive&&!roll&&!combat.charging&&!mkCheck&&combat.ultimateTime<=0&&!(swimming&&player.grounded&&mkSpaceT<MK.bootDelay*2);
+ mkFlyT=mkFlying?mkFlyT+dt:0;
  if(mkFlying){mkFuel=Math.max(0,mkFuel-dt/MK.fuel);mkThrusterFx(0,1,true);if(!was){action='ROCKET BOOTS';actionTime=.5;}if(mkFuel<=0){mkFlying=false;action='OUT OF FUEL';actionTime=.7;}}
  else mkFuel=Math.min(1,mkFuel+dt/MK.refill);
  if(mkCheck)tickCheck(dt,w,h);
@@ -1000,6 +1002,8 @@ function currentAnim():[string,number]{
 // Diving: the form's dive strip (time since the dive began) when it has one, else the jumpAir loop.
  if(dive&&hasAnim(activeKaiju,'dive',combat.stage))return ['dive',time-dive.t0];
  if(roll&&hasAnim(activeKaiju,'dive',combat.stage))return ['dive',time-roll.t0];
+ // MechaKaiban on the rocket boots: the ignite strip, then the hover loop.
+ if(isMecha()&&mkFlying&&hasAnim(activeKaiju,'bootsFly',combat.stage)){const ig=animDuration(activeKaiju,'bootsIgnite',combat.stage);return mkFlyT<ig?['bootsIgnite',mkFlyT]:['bootsFly',mkFlyT-ig];}
  // MechaKaiban locking on: the shoulder batteries open (missileRise holds its last frame until L is released).
  if(isMecha()&&mkLock&&mkLock.t>=MK.tapTime&&mkMissiles>0&&player.grounded&&!clingTo&&hasAnim(activeKaiju,'missileRise',combat.stage))return ['missileRise',mkLock.t-MK.tapTime];
  if(combat.charging){const rear=animDuration(activeKaiju,'heavyRear',combat.stage);return heavyT<rear?['heavyRear',heavyT]:['heavyHold',heavyT-rear];}

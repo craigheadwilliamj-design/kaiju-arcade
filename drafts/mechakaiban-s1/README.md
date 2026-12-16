@@ -92,3 +92,10 @@ Designer: remove the drawn missiles as soon as they launch (the game flies its o
 front battery), then `tools/mechakaiban_clean_trails.py <that> aim-p1-s1 <out> 3` (from frame 3 on, puts the aim pose back over
 anything changed outside the two battery boxes except smoke puffs; the boxes are hard-coded for this rise). The game strips are
 built from these; `missile-I-clean.gif` / `missile-J-clean.gif` preview them.
+
+## Rocket boots (`boots-v1/`, approved K, in the game)
+
+The standing base padded to 256x256 (feet still on row 191, 64 empty rows under them for the jets). Ignites (`ig-p<prompt>-s<seed>`):
+prompt 0 straightens the legs and spreads the arms, prompt 1 keeps the hunch. Hover loops (`loop-*`) are 4-frame PixelLab closed loops
+off each ignite's last frame. GIFs: K `p0-s1`, L `p1-s0`, M `p1-s1`, N `p1-s2`. Designer picked K: `mechakaiban-s1-boots-ignite.png`
+is `ig-p0-s1` frames 1-4, `-boots-fly.png` is `loop-p0-s1`; soles on row 196 (`feet:196`). Reactor fixed at 144,95.
