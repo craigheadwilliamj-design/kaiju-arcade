@@ -27,3 +27,14 @@ stance. Reactor fixed with `tools/mechakaiban_reactor.py --at 101,95`. Game timi
   impact star), `light3-seed1` (a lower two-fisted slam).
 - Rejected: the first prompt said "hammer punch" and PixelLab handed him a sledgehammer (light 1 seed 1, light 2 seeds 0 and 1). The
   re-prompt says bare fists, no weapons.
+
+## Thruster Stampede (heavy; awaiting review)
+
+PixelLab, from the base shifted to x=40 (room to brace behind and lunge in front). Reactor fixed with
+`tools/mechakaiban_reactor.py --at 121,95`. Timing as Kaiban's heavy: rear 5 frames at 20 fps (once), hold 4 at 10 (loop), check 8 at
+16 (once; the strip's 9th frame, the closing base, is dropped). The check's slide forward is the game's (`mkCheck`), not the art's.
+
+- Picks, in `heavy.gif` / `heavy-slow.gif`: rear `heavy-rear-seed1` (wide brace, back and boot thrusters igniting; its last frame is
+  the hold pose), hold `heavy-hold-seed0` (flames swell and flicker, he strains in place; `--last` the hold pose so it loops),
+  check `heavy-check-seed1` (head down, shoulder-first ram, then plants and straightens; `--last` the shifted base).
+- Alternates: rear seeds 0 and 2, hold seed 1, check seed 0 (`heavy-alt-check0-slow.gif`: more of a shove).
