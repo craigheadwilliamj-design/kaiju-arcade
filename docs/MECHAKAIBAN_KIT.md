@@ -1,6 +1,6 @@
 # MechaKaiban — kit design
 
-Status: **player kit built on a placeholder silhouette, Free Play only** (`tests/mechakaiban.test.ts`; numbers in `MECHA`, `src/config.ts`, provisional — tune in play). Munitions depots exist as building key `D` but no level places one yet. Mark I has a base still (see "Mark I art"). Still to come: the rest of the art, a drawn swim wake, his boss kit (`MECHAKAIBAN_BOSS`, this kit turned on the kaiju; as a rival he uses the shared moveset for now), and his Tokyo finale. He's Tokyo's final boss (on the route since the Tokyo scaffold, `docs/TYO_REWORK.md` card 1: the shared moveset at Tokyo Tower, and beating him unlocks nobody while he's outside the roster) (`docs/TYO_REWORK.md`) and will be playable eventually.
+Status: **player kit built on a placeholder silhouette, Free Play only** (`tests/mechakaiban.test.ts`; numbers in `MECHA`, `src/config.ts`, provisional — tune in play). Munitions depots exist as building key `D` but no level places one yet. Mark I art is in the game: idle and walk (see "Mark I art"); every other move shows the idle. Still to come: the rest of the art, a drawn swim wake, his boss kit (`MECHAKAIBAN_BOSS`, this kit turned on the kaiju; as a rival he uses the shared moveset for now), and his Tokyo finale. He's Tokyo's final boss (on the route since the Tokyo scaffold, `docs/TYO_REWORK.md` card 1: the shared moveset at Tokyo Tower, and beating him unlocks nobody while he's outside the roster) (`docs/TYO_REWORK.md`) and will be playable eventually.
 
 ## Identity (from the designer)
 
@@ -96,16 +96,17 @@ The boss kit is this kit turned on the kaiju (`docs/TYO_REWORK.md` level 9):
   ratio 0.718 against the art's 0.727: `MK1_NATIVE={scale:130/256,anchor:63+128*130/256}` once strips land. He's tall and fills
   most of the frame's height, so PixelLab strips have little headroom: jumps, the boots and the overhead smash may need a taller
   frame or a smaller resample (`--width`). The `MK-1` stencil is only a few pixels at native size and reads `MK-L`: touch it up by
-  hand if it matters. Not registered in `SPRITES` yet (designer review first); the game still draws his placeholder silhouette.
-- **Idle (draft, second try):** the first PixelLab roll (seed 0) breathed and flexed like an animal; the designer's note: he's a machine.
-  A re-prompt ("rigid robot, no breathing", seeds 1 and 2) still redrew and wobbled him. Now rigged from the base instead
-  (`tools/mechakaiban_s1_idle_rig.py`, 16 frames at 8 fps, nothing flexes): everything above the ankle bands (row 177) settles 1px
-  for half the loop like suspension, the reactor pulses, the red fin stripes light in turn from tail to head like status lights, and
-  the eye flickers once. `drafts/mechakaiban-s1/idle-rig.*`. The designer liked both that and the PixelLab re-roll and asked
-  for a mix, so two combos are out for review: A is the PixelLab motion (seed 1) with the rig's lights on top (`--motion`), B is
-  the rig with stiff 1px part moves (`--parts`: the head ticks up then forward, each fist clenches in turn).
-- **Walk (designer liked it, not yet registered):** a 24-frame PixelLab two-step cycle at 20 fps (seed 4, `--frames 24 --last` the base so it loops).
-  `drafts/mechakaiban-s1/walk.*`.
+  hand if it matters.
+- **Form:** `SPRITES.MechaKaiban` in `src/presentation.ts`, `MK1_NATIVE`, 60 units wide (about 84 tall, level with Kaiban's Stage 1).
+  Marks II and III show Mark I until they're drawn. As Tokyo's boss he's drawn at `MK_BOSS_SCALE` 2.4 (`src/game.ts`), about 200 tall,
+  level with the Stage 3 Atomotitan he fights (the old 1.6 sized the placeholder): `docs/screenshots/mechakaiban-s1-tyo-boss.png`.
+- **Idle (approved, in the game):** the first PixelLab roll (seed 0) breathed and flexed like an animal; the designer's note: he's a
+  machine. A rigged idle and two combos followed (`drafts/mechakaiban-s1/`), and the designer picked combo A: a PixelLab re-roll
+  prompted as a rigid robot (seed 1, 8 frames) looped twice, with lights added by `tools/mechakaiban_s1_idle_rig.py --motion`: the red
+  fin stripes flare in turn from tail to head like status lights, the reactor pulses, the eye flickers once. 16 frames at 8 fps,
+  `public/assets/mechakaiban-s1-idle.png`.
+- **Walk (approved, in the game):** a 24-frame PixelLab two-step cycle at 20 fps (seed 4, `--frames 24 --last` the base so it loops).
+  `public/assets/mechakaiban-s1-walk.png`.
 - **Reactor colour:** PixelLab drifts the chest reactor from the base's purple (~278°) to pink (~320°) on every generated frame.
   `tools/mechakaiban_reactor.py` finds the reactor blob per frame (nearest the base reactor at 144,95) and sets its hue back.
   `tools/snap_palette.py` doesn't help here: the base isn't palette-reduced (6408 colours) and snapping turned the reactor red.

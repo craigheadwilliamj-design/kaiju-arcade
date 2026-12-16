@@ -84,6 +84,9 @@ const AT1_LEFT={scale:165/256,anchor:20+128*165/256};
 // Atomotitan Stage 2 strips: the atomotitan-s2 base still, the user's art keyed with tools/key_render.py --square (a 143x98 upright
 // dinosaur at x=56, feet on row 191 of a 256x192 frame).
 const AT2_NATIVE={scale:143/256,anchor:56+128*143/256};
+// MechaKaiban Mark I strips: the mechakaiban-s1 base still, the designer's render keyed with tools/key_render.py (a 130x181 upright steel
+// gorilla at x=63, feet on row 191 of a 256x192 frame). Idle and walk are PixelLab strips from that base (docs/MECHAKAIBAN_KIT.md).
+const MK1_NATIVE={scale:130/256,anchor:63+128*130/256};
 // Atomotitan Stage 2 attack strips: the same base shifted to x=20, leaving 93px in front of the snout for lunges and the tail smack.
 const AT2_LEFT={scale:143/256,anchor:20+128*143/256};
 // Atomotitan Stage 2 form (in progress): breathing idle, the bobbing walk, the run, the dash charge, the jump, the crouch, the light combo and the heavy so far. `borrow`: every move not drawn yet plays the Stage 1 strip.
@@ -1267,6 +1270,12 @@ export const SPRITES:Record<string,Form&{stages?:Record<number,Form>}>={
  ultPound:{src:'assets/atomotitan-s1-ult-pound.png',frames:4,fps:12,...AT1_LEFT,mouth:[[168,110],[167.3,108.3],[166.3,107.3],[166.8,107.8]]},
  ultSettle:{src:'assets/atomotitan-s1-ult-settle.png',frames:5,fps:12,once:true,...AT1_LEFT}},
   stages:{2:ATOMOTITAN_S2,3:ATOMOTITAN_S3}},
+ // MechaKaiban (Mark I art started, docs/MECHAKAIBAN_KIT.md): idle (a PixelLab machine idle looped twice, with the fin status lights,
+ // reactor pulse and eye flicker added by tools/mechakaiban_s1_idle_rig.py --motion) and the PixelLab walk. Every other move shows the
+ // idle until its strip lands; Marks II and III show Mark I until they're drawn. 60 units wide stands him about 84 tall, level with
+ // Kaiban's Stage 1.
+ 'MechaKaiban':{width:60,anims:{idle:{src:'assets/mechakaiban-s1-idle.png',frames:16,fps:8,...MK1_NATIVE},
+  walk:{src:'assets/mechakaiban-s1-walk.png',frames:24,fps:20,...MK1_NATIVE}}},
 };
 // Resolves the form drawn for a kaiju at a stage (stage omitted = base form).
 function form(name:string,stage?:number):Form|undefined{const s=SPRITES[name];return s&&((stage&&s.stages?.[stage])||s);}

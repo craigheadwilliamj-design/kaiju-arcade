@@ -1,4 +1,7 @@
-# MechaKaiban Mark I drafts (awaiting review)
+# MechaKaiban Mark I drafts
+
+Approved and in the game: combo A as the idle (`public/assets/mechakaiban-s1-idle.png`) and the walk
+(`public/assets/mechakaiban-s1-walk.png`). The rest stay here for reference.
 
 Not registered in `SPRITES`; each waits for the designer's OK before it moves to `public/assets/` and gets wired in
 (docs/MECHAKAIBAN_KIT.md workflow). GIFs are 2x on a slate backdrop.
