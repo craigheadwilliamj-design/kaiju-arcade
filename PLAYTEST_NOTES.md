@@ -55,3 +55,10 @@ Running log of bugs and balance issues from playtesting. Nothing here has been w
 - **Expected:** A fully charged beam should be able to slice through at least one large building.
 - **Notes:** The kit doc says the beam "stops at the first building", and the chunked-buildings doc says the beam should "take the top off" a tower. Check whether the damage is too low or whether the beam stops on the first chunk it hits and never cuts deeper. This is the opposite problem from #5. Tlezcatl's flame jet is the beam-like attack that's overtuned. Worth balancing the two side by side so the beam attacks feel distinct and the charge-up pays off.
 - **Severity:** Annoying (the attack doesn't do its job)
+
+### 8. Kaiban is invisible in the San Francisco boss fight
+- **Type:** Bug (rendering / art)
+- **Where:** San Francisco boss fight, playing as Kaiban
+- **What happened:** Kaiban's sprite doesn't render during the fight. He's still in the game, but his artwork is missing.
+- **Notes:** Likely causes: a missing sprite or animation set for that fight, a draw-order or layer problem with the boss arena, or a state the boss fight puts him in that has no art. Worth checking whether the other kaiju render there.
+- **Severity:** Blocker for that fight (you can't see your own kaiju)
