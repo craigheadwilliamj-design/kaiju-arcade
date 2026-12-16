@@ -97,3 +97,10 @@ The boss kit is this kit turned on the kaiju (`docs/TYO_REWORK.md` level 9):
   most of the frame's height, so PixelLab strips have little headroom: jumps, the boots and the overhead smash may need a taller
   frame or a smaller resample (`--width`). The `MK-1` stencil is only a few pixels at native size and reads `MK-L`: touch it up by
   hand if it matters. Not registered in `SPRITES` yet (designer review first); the game still draws his placeholder silhouette.
+- **Idle (draft):** an 8-frame PixelLab loop at 8 fps (`tools/pixellab_animate.py`, seed 0): hydraulic breathing, shoulders rise and
+  settle, slight head bob. `drafts/mechakaiban-s1/idle.*`.
+- **Walk (draft):** a 24-frame PixelLab two-step cycle at 20 fps (seed 4, `--frames 24 --last` the base so it loops).
+  `drafts/mechakaiban-s1/walk.*`.
+- **Reactor colour:** PixelLab drifts the chest reactor from the base's purple (~278°) to pink (~320°) on every generated frame.
+  `tools/mechakaiban_reactor.py` finds the reactor blob per frame (nearest the base reactor at 144,95) and sets its hue back.
+  `tools/snap_palette.py` doesn't help here: the base isn't palette-reduced (6408 colours) and snapping turned the reactor red.
