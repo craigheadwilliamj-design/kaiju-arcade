@@ -1,6 +1,6 @@
 # MechaKaiban — kit design
 
-Status: **player kit built on a placeholder silhouette, Free Play only** (`tests/mechakaiban.test.ts`; numbers in `MECHA`, `src/config.ts`, provisional — tune in play). Munitions depots exist as building key `D` but no level places one yet. Still to come: art, a drawn swim wake, his boss kit (`MECHAKAIBAN_BOSS`, this kit turned on the kaiju; as a rival he uses the shared moveset for now), and his Tokyo finale. He's Tokyo's final boss (on the route since the Tokyo scaffold, `docs/TYO_REWORK.md` card 1: the shared moveset at Tokyo Tower, and beating him unlocks nobody while he's outside the roster) (`docs/TYO_REWORK.md`) and will be playable eventually.
+Status: **player kit built on a placeholder silhouette, Free Play only** (`tests/mechakaiban.test.ts`; numbers in `MECHA`, `src/config.ts`, provisional — tune in play). Munitions depots exist as building key `D` but no level places one yet. Mark I has a base still (see "Mark I art"). Still to come: the rest of the art, a drawn swim wake, his boss kit (`MECHAKAIBAN_BOSS`, this kit turned on the kaiju; as a rival he uses the shared moveset for now), and his Tokyo finale. He's Tokyo's final boss (on the route since the Tokyo scaffold, `docs/TYO_REWORK.md` card 1: the shared moveset at Tokyo Tower, and beating him unlocks nobody while he's outside the roster) (`docs/TYO_REWORK.md`) and will be playable eventually.
 
 ## Identity (from the designer)
 
@@ -82,3 +82,18 @@ The boss kit is this kit turned on the kaiju (`docs/TYO_REWORK.md` level 9):
 - **Missile locks:** a visible reticle settles on the kaiju (the telegraph), then the missile comes. The boss has the same 4-missile payload, reloaded at each break. Atomotitan's Fission Beam can shoot a missile down.
 - **Rocket boots:** he takes off to reposition and fire from the air, the way Myrmex holds a post, until his fuel runs out and he has to land. Landed with an empty tank is the opening.
 - **The chest cannon:** fired at each break. Atomotitan's Fission Beam can meet it head-on and lock it in a button-mash beam struggle: win and the cannon blows back into MechaKaiban, lose and it hits Atomotitan for a large share of his health. See `BEAMLOCK` under level 9 in `docs/TYO_REWORK.md`.
+
+## Mark I art (started)
+
+- **Workflow rule (designer):** as for every kaiju, preview GIFs of every strip and approval *before* anything is registered in
+  `SPRITES` or rigged into the game.
+- **Look:** the prototype. A riveted lilac-steel war machine in Kaiban's gorilla build: hunched, huge segmented forearms and fists
+  hanging low, olive-drab military plating with a white star on the shoulder and `MK-1` stencilled on the chest, a boar-like snout
+  with white tusks, a red eye and open jaws, a row of back fins striped red, and the purple reactor hex in the middle of the chest
+  (the cannon's source). No guns or missile pod showing yet: Mark I is the bare frame they get bolted onto in later Marks.
+- **Base:** the designer's render (`tools/mechakaiban-s1-render.png`, with alpha) keyed with `tools/key_render.py`, no flags
+  (grid 8.060 x 7.965). A 130x181 sprite at x=63, feet on row 191 of a 256x192 frame (`public/assets/mechakaiban-s1.png`),
+  ratio 0.718 against the art's 0.727: `MK1_NATIVE={scale:130/256,anchor:63+128*130/256}` once strips land. He's tall and fills
+  most of the frame's height, so PixelLab strips have little headroom: jumps, the boots and the overhead smash may need a taller
+  frame or a smaller resample (`--width`). The `MK-1` stencil is only a few pixels at native size and reads `MK-L`: touch it up by
+  hand if it matters. Not registered in `SPRITES` yet (designer review first); the game still draws his placeholder silhouette.
