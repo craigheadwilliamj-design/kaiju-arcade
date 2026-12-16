@@ -38,3 +38,11 @@ Running log of bugs and balance issues from playtesting. Nothing here has been w
 - **What happened:** It does a lot of damage and reads as a laser beam, not a flamethrower.
 - **Ideas to explore:** Lower damage per tick, a wider cone or spread, damage falloff over distance, lingering fire or burn damage over time, and VFX that looks more like flame.
 - **Severity:** To explore
+
+### 6. Tokyo trains are a mess
+- **Type:** Bug (world / traffic)
+- **Where:** Tokyo map, trains
+- **What happened:** Trains appear out of thin air, then move through open space on rails that aren't there.
+- **Expected:** Trains spawn off-screen or out of tunnels or stations, and follow visible track.
+- **Notes:** This could be a spawn-point problem, a train path that doesn't line up with the rendered rails, or rails that never got placed or got destroyed while the path stayed active. Worth checking whether it happens before any destruction or only after track gets wrecked.
+- **Severity:** Annoying (very visible)
