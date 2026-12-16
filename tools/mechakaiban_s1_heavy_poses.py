@@ -10,9 +10,9 @@ frames}) and OUTDIR/heavy_sheet.png (stick figures over the base). LEFT is the s
 Pose kwargs: lean (deg, upper body rotated forward about the hips), drop (px, hips down), head (deg, extra tuck of the head about
 the neck), step (px, front foot forward), push (px, rear foot back), L/R arm (upper, fore) in degrees from straight down, positive
 swinging forward.
-  heavy: 13 frames, cut into heavyRear (frames 1-5: he sinks into a lineman's stance, leaning in, knees deep, front arm tucked to
-  the chest, head down; frame 5 is the hold pose) and heavySlam (6-13: he drives off the rear leg into a near-horizontal lunge,
-  lead shoulder first and head tucked behind it, rear arm flung back, then straightens back up to the base).
+  heavy: 13 frames, cut into heavyRear (frames 1-5: he sinks into a lineman's stance, leaning in, knees deep, front arm out in
+  front ready to drive) and heavySlam (6-13: he drives off the rear leg into a low lunge, lead shoulder and forearm thrust out
+  ahead, head up, rear arm flung back, then straightens back up to the base).
 """
 import json, math, sys
 from PIL import Image, ImageDraw
@@ -42,15 +42,19 @@ def pose(lean=0, drop=0, head=0, step=0, push=0, L=None, R=None):
         sh = q[f'{s} SHOULDER']; l1, l2 = LEN[s]; u, f = map(math.radians, a)
         el = [sh[0] + l1 * math.sin(u), sh[1] + l1 * math.cos(u)]; q[f'{s} ELBOW'] = el; q[f'{s} ARM'] = [el[0] + l2 * math.sin(f), el[1] + l2 * math.cos(f)]
     return q
-TUCK = (25, 150)      # front arm: elbow down and in, fist folded up against the chest (a blocker's forearm)
+# Second pass (designer: body up about 40%, head less tucked, the lead arm leaning out more): every lean is 0.6x the first pass's,
+# the head tuck about a third, and the front arm drives out ahead (elbow forward, forearm angled up and out) instead of folding to
+# the chest.
+BRACE = (45, 120)     # front arm in the stance: elbow out in front, forearm up and forward, ready to drive
+DRIVE = (75, 105)     # front arm in the hit: thrust out ahead, forearm leading
 STRIPS = {
- 'heavy': {0: {}, 1: dict(lean=8, drop=4, head=4, L=(15, 90)), 2: dict(lean=16, drop=9, head=8, L=(20, 125), R=(0, 30)),
-           3: dict(lean=24, drop=14, head=12, L=TUCK, R=(-10, 20), push=4), 4: dict(lean=28, drop=16, head=14, L=TUCK, R=(-15, 15), push=6),
-           5: dict(lean=30, drop=17, head=15, L=TUCK, R=(-15, 15), push=6),
-           6: dict(lean=42, drop=15, head=18, L=TUCK, R=(-40, -10), step=14, push=14), 7: dict(lean=54, drop=13, head=20, L=TUCK, R=(-60, -30), step=26, push=20),
-           8: dict(lean=57, drop=13, head=20, L=TUCK, R=(-65, -35), step=30, push=22), 9: dict(lean=50, drop=12, head=16, L=TUCK, R=(-50, -20), step=28, push=18),
-           10: dict(lean=32, drop=9, head=10, L=(25, 110), R=(-25, 10), step=20, push=10), 11: dict(lean=16, drop=5, head=5, L=(20, 70), step=12, push=4),
-           12: dict(lean=6, drop=2, L=(10, 30), step=4), 13: {}},
+ 'heavy': {0: {}, 1: dict(lean=5, drop=4, head=2, L=(25, 90)), 2: dict(lean=10, drop=9, head=3, L=(35, 110), R=(0, 30)),
+           3: dict(lean=14, drop=14, head=4, L=BRACE, R=(-10, 20), push=4), 4: dict(lean=17, drop=16, head=5, L=BRACE, R=(-15, 15), push=6),
+           5: dict(lean=18, drop=17, head=5, L=BRACE, R=(-15, 15), push=6),
+           6: dict(lean=25, drop=15, head=6, L=(60, 110), R=(-40, -10), step=14, push=14), 7: dict(lean=32, drop=13, head=6, L=DRIVE, R=(-60, -30), step=26, push=20),
+           8: dict(lean=34, drop=13, head=6, L=DRIVE, R=(-65, -35), step=30, push=22), 9: dict(lean=30, drop=12, head=5, L=(70, 105), R=(-50, -20), step=28, push=18),
+           10: dict(lean=19, drop=9, head=3, L=(45, 95), R=(-25, 10), step=20, push=10), 11: dict(lean=10, drop=5, head=2, L=(25, 70), step=12, push=4),
+           12: dict(lean=4, drop=2, L=(10, 30), step=4), 13: {}},
 }
 def full(kw): d = dict(lean=0, drop=0, head=0, step=0, push=0, L=REST['LEFT'], R=REST['RIGHT']); d.update(kw); return d
 def j(q): return [{'x': min(max(q[k][0] / 256, 0), 1), 'y': min(max(q[k][1] / 256, 0), 1), 'label': k, 'z_index': Z[k]} for k in q]

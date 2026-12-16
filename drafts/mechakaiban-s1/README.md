@@ -41,7 +41,10 @@ PixelLab, from the base shifted to x=40 (room to brace behind and lunge in front
   check `heavy-check-seed1` (head down, shoulder-first ram, then plants and straightens; `--last` the shifted base).
 - Alternates: rear seeds 0 and 2, hold seed 1, check seed 0 (`heavy-alt-check0-slow.gif`: more of a shove).
 
-## Thruster Stampede (heavy), second try: the football tackle (awaiting review)
+## Thruster Stampede (heavy), second try: the football tackle
+
+The first tackle (now `tackle-v1/`) had him too low with the head tucked under. Designer: body up about 40%, head less tucked,
+the lead arm out more. The files below are the third try (awaiting review); the notes describe both.
 
 Skeleton-posed (`tools/mechakaiban_s1_heavy_poses.py`, PixelLab `/animate-with-skeleton-v3` via `tools/pixellab_skeleton.py`, seed 0;
 seed 1 dissolved into noise on two recovery frames). The base at x=40, padded to 256x256 for the skeleton (estimate:
@@ -51,3 +54,6 @@ seed 1 dissolved into noise on two recovery frames). The base at x=40, padded to
 firing, then straightens up). `tackle-hold` is a 4-frame PixelLab loop from the check's first frame (flames swell, he strains in
 place; seed 0). `tackle.gif` / `tackle-slow.gif` play rear, three holds, check. Same timing as Kaiban's heavy (5 at 20 fps, 4 at
 10, 8 at 16).
+
+Third try: every lean 0.6x (peak 57 -> 34 degrees), head tuck about a third, and the front arm out ahead (elbow forward, forearm
+driving) instead of folded to the chest. Skeleton seed 0 (seed 1 broke up on frame 9 again); hold seed 1 (bigger flame build).
