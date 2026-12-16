@@ -1,6 +1,6 @@
 # MechaKaiban — kit design
 
-Status: **player kit built on a placeholder silhouette, Free Play only** (`tests/mechakaiban.test.ts`; numbers in `MECHA`, `src/config.ts`, provisional — tune in play). Munitions depots exist as building key `D` but no level places one yet. Mark I art is in the game: idle and walk (see "Mark I art"); every other move shows the idle. Still to come: the rest of the art, a drawn swim wake, his boss kit (`MECHAKAIBAN_BOSS`, this kit turned on the kaiju; as a rival he uses the shared moveset for now), and his Tokyo finale. He's Tokyo's final boss (on the route since the Tokyo scaffold, `docs/TYO_REWORK.md` card 1: the shared moveset at Tokyo Tower, and beating him unlocks nobody while he's outside the roster) (`docs/TYO_REWORK.md`) and will be playable eventually.
+Status: **player kit built on a placeholder silhouette, Free Play only** (`tests/mechakaiban.test.ts`; numbers in `MECHA`, `src/config.ts`, provisional — tune in play). Munitions depots exist as building key `D` but no level places one yet. Mark I art is in the game: idle, walk and the light combo (see "Mark I art"); every other move shows the idle. Still to come: the rest of the art, a drawn swim wake, his boss kit (`MECHAKAIBAN_BOSS`, this kit turned on the kaiju; as a rival he uses the shared moveset for now), and his Tokyo finale. He's Tokyo's final boss (on the route since the Tokyo scaffold, `docs/TYO_REWORK.md` card 1: the shared moveset at Tokyo Tower, and beating him unlocks nobody while he's outside the roster) (`docs/TYO_REWORK.md`) and will be playable eventually.
 
 ## Identity (from the designer)
 
@@ -97,7 +97,7 @@ The boss kit is this kit turned on the kaiju (`docs/TYO_REWORK.md` level 9):
   most of the frame's height, so PixelLab strips have little headroom: jumps, the boots and the overhead smash may need a taller
   frame or a smaller resample (`--width`). The `MK-1` stencil is only a few pixels at native size and reads `MK-L`: touch it up by
   hand if it matters.
-- **Form:** `SPRITES.MechaKaiban` in `src/presentation.ts`, `MK1_NATIVE`, 60 units wide (about 84 tall, level with Kaiban's Stage 1).
+- **Form:** `SPRITES.MechaKaiban` in `src/presentation.ts`, `MK1_NATIVE` (attacks `MK1_LEFT`), 60 units wide (about 84 tall, level with Kaiban's Stage 1).
   Marks II and III show Mark I until they're drawn. As Tokyo's boss he's drawn at `MK_BOSS_SCALE` 2.4 (`src/game.ts`), about 200 tall,
   level with the Stage 3 Atomotitan he fights (the old 1.6 sized the placeholder): `docs/screenshots/mechakaiban-s1-tyo-boss.png`.
 - **Idle (approved, in the game):** the first PixelLab roll (seed 0) breathed and flexed like an animal; the designer's note: he's a
@@ -107,11 +107,12 @@ The boss kit is this kit turned on the kaiju (`docs/TYO_REWORK.md` level 9):
   `public/assets/mechakaiban-s1-idle.png`.
 - **Walk (approved, in the game):** a 24-frame PixelLab two-step cycle at 20 fps (seed 4, `--frames 24 --last` the base so it loops).
   `public/assets/mechakaiban-s1-walk.png`.
-- **Light combo (drafts, awaiting review):** PixelLab, 8 frames each from the base shifted to x=20
-  (`MK1_LEFT={scale:130/256,anchor:20+128*130/256}` once registered), at the shared combo timing (24 / 21 / 20 fps; light hits land
-  on the press, so the strips are cosmetic). Picks: a straight piston jab, an overhand with the rear fist, and the two-fisted overhead
-  slam, each with thruster flames on impact. "Hammer punch" in a prompt makes PixelLab draw a sledgehammer: say bare fists, no
-  weapons. See `drafts/mechakaiban-s1/README.md`.
+- **Light combo (approved, in the game):** PixelLab, 8 frames each from the base shifted to x=20 (`MK1_LEFT`, 106 px in front),
+  `--last` the shifted base so each ends in stance, at the shared combo timing (24 / 21 / 20 fps; light hits land on the press, so
+  the strips are cosmetic). Light 1 a straight piston jab (seed 3), light 2 an overhand with the rear fist (seed 3; it ends with the
+  arm out and pops to idle), light 3 both fists overhead and slammed down in front (seed 0); thruster flames fire on each impact, as
+  the kit asks. `public/assets/mechakaiban-s1-light{1,2,3}.png`, in game: `docs/screenshots/mechakaiban-s1-light-combo.png`. "Hammer
+  punch" in a prompt makes PixelLab draw a sledgehammer: say bare fists, no weapons. Alternates in `drafts/mechakaiban-s1/`.
 - **Reactor colour:** PixelLab drifts the chest reactor from the base's purple (~278°) to pink (~320°) on every generated frame.
   `tools/mechakaiban_reactor.py` finds the reactor blob per frame (nearest the base reactor, 144,95 standing or `--at 101,95` on
   the shifted attack base) and sets its hue back.

@@ -1,7 +1,7 @@
 # MechaKaiban Mark I drafts
 
-Approved and in the game: combo A as the idle (`public/assets/mechakaiban-s1-idle.png`) and the walk
-(`public/assets/mechakaiban-s1-walk.png`). The rest stay here for reference.
+Approved and in the game: combo A as the idle (`public/assets/mechakaiban-s1-idle.png`), the walk
+(`public/assets/mechakaiban-s1-walk.png`) and the light combo picks (`public/assets/mechakaiban-s1-light{1,2,3}.png`). The rest stay here for reference.
 
 Not registered in `SPRITES`; each waits for the designer's OK before it moves to `public/assets/` and gets wired in
 (docs/MECHAKAIBAN_KIT.md workflow). GIFs are 2x on a slate backdrop.
@@ -15,7 +15,7 @@ Not registered in `SPRITES`; each waits for the designer's OK before it moves to
 - `idle-B-rig-parts.*`: combo B, the rig (`--parts`) plus stiff 1px moves: the head ticks up then forward, then each fist clenches.
 - `walk.png` / `walk.gif` (designer: "SO good"): 24 frames at 20 fps, PixelLab seed 4, `--last` the base so it loops.
 
-## Light combo (awaiting review)
+## Light combo (picks approved and in the game)
 
 PixelLab, 8 frames each from the base shifted to x=20 (106 px in front for the punches), `--last` the shifted base so each ends in
 stance. Reactor fixed with `tools/mechakaiban_reactor.py --at 101,95`. Game timing as every kaiju's combo: 24 / 21 / 20 fps.
