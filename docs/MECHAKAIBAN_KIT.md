@@ -1,6 +1,6 @@
 # MechaKaiban — kit design
 
-Status: **player kit built on a placeholder silhouette, Free Play only** (`tests/mechakaiban.test.ts`; numbers in `MECHA`, `src/config.ts`, provisional — tune in play). Munitions depots exist as building key `D` but no level places one yet. Mark I art is in the game: idle, walk, the light combo, the Thruster Stampede, the minigun burst, the missile lock, the rocket boots, the Chest Beam Cannon, the jump, the run and the rocket dive (see "Mark I art"); every other move shows the idle. Still to come: the rest of the art, a drawn swim wake, his boss kit (`MECHAKAIBAN_BOSS`, this kit turned on the kaiju; as a rival he uses the shared moveset for now), and his Tokyo finale. He's Tokyo's final boss (on the route since the Tokyo scaffold, `docs/TYO_REWORK.md` card 1: the shared moveset at Tokyo Tower, and beating him unlocks nobody while he's outside the roster) (`docs/TYO_REWORK.md`) and will be playable eventually.
+Status: **player kit built on a placeholder silhouette, Free Play only** (`tests/mechakaiban.test.ts`; numbers in `MECHA`, `src/config.ts`, provisional — tune in play). Munitions depots exist as building key `D` but no level places one yet. Mark I art is in the game: idle, walk, the light combo, the Thruster Stampede, the minigun burst, the missile lock, the rocket boots, the Chest Beam Cannon, the jump, the run, the rocket dive and the boots-down pound (see "Mark I art"); every other move shows the idle. Still to come: the rest of the art, a drawn swim wake, his boss kit (`MECHAKAIBAN_BOSS`, this kit turned on the kaiju; as a rival he uses the shared moveset for now), and his Tokyo finale. He's Tokyo's final boss (on the route since the Tokyo scaffold, `docs/TYO_REWORK.md` card 1: the shared moveset at Tokyo Tower, and beating him unlocks nobody while he's outside the roster) (`docs/TYO_REWORK.md`) and will be playable eventually.
 
 ## Identity (from the designer)
 
@@ -120,8 +120,8 @@ The boss kit is this kit turned on the kaiju (`docs/TYO_REWORK.md` level 9):
   and the lead forearm driving out ahead. One 13-frame generation is cut into `heavyRear` (5 at 20 fps: he sinks into the charging
   stance) and `heavySlam` (8 at 16: drives forward forearm-first, then straightens); `heavyHold` is a 4-frame PixelLab loop from the
   stance (seed 1: the back thrusters build). `MK1_MID={scale:130/256,anchor:40+128*130/256}`. The slide forward is the game's (`mkCheck`):
-  about 170 px at full thrust, in game: `docs/screenshots/mechakaiban-s1-thruster-stampede.png`. Until his own strips land, the pound
-  and throws fall back to `heavySlam`, so they play the tackle.
+  about 170 px at full thrust, in game: `docs/screenshots/mechakaiban-s1-thruster-stampede.png`. Until his own strip lands, the throw
+  falls back to `heavySlam`, so it plays the tackle.
 - **Twin miniguns (approved, in the game):** Mark I has no visible guns, so a rotary barrel slides out of each forearm (designer: both
   arms fire). Both arms come up level, one above the other, six frames of both guns firing, then the barrels retract as the arms drop
   (PixelLab seed 0 plus a lowering ending, seed 1; 11 frames at 20 fps, `rangedStand` on `MK1_LEFT`). A burst on the ground plays it
@@ -165,6 +165,11 @@ The boss kit is this kit turned on the kaiju (`docs/TYO_REWORK.md` level 9):
   pushes back up (`slamLand`, 8 at 16). 256x256 frames with the feet on the bottom row (the headroom holds the flames), on
   `MK1_NATIVE`. The slam landing no longer borrows the tackle (`heavySlam`); the pound and throws still do:
   `docs/screenshots/mechakaiban-s1-dive.png`.
+- **Boots-down pound (approved, in the game):** the designer picked "Pound 3" of `drafts/mechakaiban-s1/pound-v1/`. Flame under the
+  boots hops him up and holds him with both fists clasped overhead, then he crashes down fists-first into a rolling dust cloud and
+  straightens up (`pound`, 11 frames at 16, `impact:6`: the frame the fists meet the street, so the shockwave goes off 0.375 s in).
+  256x256 frames with the feet on the bottom row, on `MK1_NATIVE`. The pound no longer borrows the tackle; only the throw still does:
+  `docs/screenshots/mechakaiban-s1-pound.png`.
 - **Reactor colour:** PixelLab drifts the chest reactor from the base's purple (~278°) to pink (~320°) on every generated frame.
   `tools/mechakaiban_reactor.py` finds the reactor blob per frame (nearest the base reactor, 144,95 standing or `--at 101,95` on
   the shifted attack base) and sets its hue back.

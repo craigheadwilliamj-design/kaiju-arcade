@@ -128,3 +128,10 @@ The standing base padded to 256x256 with 64 rows of headroom (feet on the bottom
 prompt 0 a steep dive-bomb, prompt 1 an upside-down missile dive. Slams (`sl-*`, 8 frames) run off each dive's last frame and end
 on the padded base. GIFs: 1 `p0-s1`, 2 `p0-s2`, 3 `p1-s1`, 4 `p1-s2`. Designer picked 2 (the head-first ones were awkward on the
 landing): `mechakaiban-s1-dive.png` is `dv-p0-s2` frames 1-4, `-slam-land.png` `sl-p0-s2` frames 1-8. Reactor fixed at 144,159.
+
+## Boots-down pound (`pound-v1/`, approved Pound 3, in the game)
+
+12-frame PixelLab runs from the padded base (`dv/base-up`, 64 rows of headroom), closed on it. Prompt 0 a boot hop with the fists
+raised, prompt 1 a longer hover with the fists clasped like a hammer. GIFs: 1 `pd-p0-s0`, 2 `pd-p0-s2`, 3 `pd-p1-s1` (the other
+three seeds are in `pd-cmp.png`). Designer picked 3: `mechakaiban-s1-pound.png` is `pd-p1-s1` frames 1-11, impact on its frame 6
+(source frame 7, the fists hitting the street).

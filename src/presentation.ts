@@ -1322,7 +1322,11 @@ export const SPRITES:Record<string,Form&{stages?:Record<number,Form>}>={
   // blasting flames up and back (dive, held on its last frame), then slams fists-first into the street in a burst of dust, crunches
   // down and pushes back up (slamLand). 256x256 frames, feet on the bottom row: the headroom holds the flames.
   dive:{src:'assets/mechakaiban-s1-dive.png',frames:4,fps:24,once:true,...MK1_NATIVE},
-  slamLand:{src:'assets/mechakaiban-s1-slam-land.png',frames:8,fps:16,once:true,...MK1_NATIVE}}},
+  slamLand:{src:'assets/mechakaiban-s1-slam-land.png',frames:8,fps:16,once:true,...MK1_NATIVE},
+  // Boots-down pound (Crouch + Light; designer pick "Pound 3" of drafts/mechakaiban-s1/pound-v1): flame under the boots hops him up
+  // and holds him with both fists clasped overhead, then he crashes down fists-first into a rolling dust cloud (impact on frame 6,
+  // the fists meeting the street) and straightens up. 256x256 frames, feet on the bottom row.
+  pound:{src:'assets/mechakaiban-s1-pound.png',frames:11,fps:16,once:true,impact:6,...MK1_NATIVE}}},
 };
 // Resolves the form drawn for a kaiju at a stage (stage omitted = base form).
 function form(name:string,stage?:number):Form|undefined{const s=SPRITES[name];return s&&((stage&&s.stages?.[stage])||s);}
