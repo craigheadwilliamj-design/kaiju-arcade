@@ -1340,7 +1340,16 @@ export const SPRITES:Record<string,Form&{stages?:Record<number,Form>}>={
   // and rises back (crouchUp: crouchDown backwards).
   crouchDown:{src:'assets/mechakaiban-s1-crouch-down.png',frames:8,fps:22,once:true,...MK1_NATIVE},
   crouch:{src:'assets/mechakaiban-s1-crouch.png',frames:4,fps:6,...MK1_NATIVE},
-  crouchUp:{src:'assets/mechakaiban-s1-crouch-up.png',frames:8,fps:22,once:true,...MK1_NATIVE}}},
+  crouchUp:{src:'assets/mechakaiban-s1-crouch-up.png',frames:8,fps:22,once:true,...MK1_NATIVE},
+  // Climb (designer: "jams his fists into the wall to pull himself up"; drafts/mechakaiban-s1/climb-v3, loop seed 4): frames are
+  // the base at x=40. The loop is rigged by tools/mechakaiban_s1_climb_poses.py: each fist punches in high, stays buried while he
+  // hauls up on it, rips out and punches in higher, one fist always in the wall. His wall face is frame x 183; anchor 183 - 24 x
+  // 130/60 = 131 puts it on the edge of the 48-wide box. climbGrab eases from the standing x=40 anchor (105) to 131, climbMantle
+  // back. climbPunch is rigged too: winds the free fist back, drives it in on frame 4 with rubble.
+  climbGrab:{src:'assets/mechakaiban-s1-climb-grab.png',frames:5,fps:20,once:true,...MK1_MID,anchor:[105,111.5,118,124.5,131]},
+  climb:{src:'assets/mechakaiban-s1-climb.png',frames:8,fps:13,...MK1_MID,anchor:131},
+  climbPunch:{src:'assets/mechakaiban-s1-climb-punch.png',frames:8,fps:24,once:true,impact:4,...MK1_MID,anchor:131},
+  climbMantle:{src:'assets/mechakaiban-s1-climb-mantle.png',frames:9,fps:20,once:true,...MK1_MID,anchor:[131,127.8,124.5,121.3,118,114.8,111.5,108.3,105]}}},
 };
 // Resolves the form drawn for a kaiju at a stage (stage omitted = base form).
 function form(name:string,stage?:number):Form|undefined{const s=SPRITES[name];return s&&((stage&&s.stages?.[stage])||s);}

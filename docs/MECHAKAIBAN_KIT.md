@@ -1,6 +1,6 @@
 # MechaKaiban — kit design
 
-Status: **player kit built on a placeholder silhouette, Free Play only** (`tests/mechakaiban.test.ts`; numbers in `MECHA`, `src/config.ts`, provisional — tune in play). Munitions depots exist as building key `D` but no level places one yet. Mark I art is in the game: idle, walk, the light combo, the Thruster Stampede, the minigun burst, the missile lock, the rocket boots, the Chest Beam Cannon, the jump, the run, the rocket dive, the boots-down pound, grab/carry/throw and the crouch (see "Mark I art"); climb and swim still show the idle. Still to come: the rest of the art, a drawn swim wake, his boss kit (`MECHAKAIBAN_BOSS`, this kit turned on the kaiju; as a rival he uses the shared moveset for now), and his Tokyo finale. He's Tokyo's final boss (on the route since the Tokyo scaffold, `docs/TYO_REWORK.md` card 1: the shared moveset at Tokyo Tower, and beating him unlocks nobody while he's outside the roster) (`docs/TYO_REWORK.md`) and will be playable eventually.
+Status: **player kit built on a placeholder silhouette, Free Play only** (`tests/mechakaiban.test.ts`; numbers in `MECHA`, `src/config.ts`, provisional — tune in play). Munitions depots exist as building key `D` but no level places one yet. Mark I art is in the game: idle, walk, the light combo, the Thruster Stampede, the minigun burst, the missile lock, the rocket boots, the Chest Beam Cannon, the jump, the run, the rocket dive, the boots-down pound, grab/carry/throw, the crouch and the fist-jam climb (see "Mark I art"); swim still shows the idle. Still to come: the rest of the art, a drawn swim wake, his boss kit (`MECHAKAIBAN_BOSS`, this kit turned on the kaiju; as a rival he uses the shared moveset for now), and his Tokyo finale. He's Tokyo's final boss (on the route since the Tokyo scaffold, `docs/TYO_REWORK.md` card 1: the shared moveset at Tokyo Tower, and beating him unlocks nobody while he's outside the roster) (`docs/TYO_REWORK.md`) and will be playable eventually.
 
 ## Identity (from the designer)
 
@@ -181,6 +181,16 @@ The boss kit is this kit turned on the kaiju (`docs/TYO_REWORK.md` level 9):
   back (`crouchUp`: the crouch-down backwards). About 79% of his standing height, so the art stands a little above the crouched
   hitbox (38 of 69); the lower take-cover crouches (1-3, 61-69%) are in the drafts. With the strip he's no longer squashed to 60%:
   `docs/screenshots/mechakaiban-s1-crouch.png`.
+- **Climb (approved, in the game):** designer: "what if he just jams his fists into the wall to pull himself up" (after v1/v2
+  were "very gallop-y"; he "needs to go hand over hand"). Pick: seed 4 of `drafts/mechakaiban-s1/climb-v3/`. The `climb` loop
+  (8 at 13) is rigged with `tools/mechakaiban_s1_climb_poses.py` (`fist.json`) and run through PixelLab skeleton-v3 from the base at
+  x=40. The torso stays upright and still. Each fist punches in high, stays buried while he hauls up on it, rips out and punches
+  in higher; one fist is always in the wall and the legs step up. `climbPunch` (8 at 24, impact 4) uses the same rig
+  (`punch.json`, seed 5): he winds the free fist back and drives it in at chest height with rubble. `climbGrab` (5 at 20): he
+  leaps and punches a fist in high. `climbMantle` (9 at 20): from clinging to his standing pose. All use `MK1_MID`. His wall face
+  is frame x 183; anchor 183 - 24 x 130/60 = 131. The grab eases from 105 to 131 and the mantle back. PixelLab drew wall and
+  ledge lines; `tools/mechakaiban_erase_wall.py` and `tools/mechakaiban_erase_lines.py` removed them.
+  `docs/screenshots/mechakaiban-s1-climb.png`.
 - **Reactor colour:** PixelLab drifts the chest reactor from the base's purple (~278°) to pink (~320°) on every generated frame.
   `tools/mechakaiban_reactor.py` finds the reactor blob per frame (nearest the base reactor, 144,95 standing or `--at 101,95` on
   the shifted attack base) and sets its hue back.
