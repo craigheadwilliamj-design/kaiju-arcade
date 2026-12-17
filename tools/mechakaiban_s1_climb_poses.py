@@ -10,6 +10,11 @@ frame 0 the front (LEFT) hand reaches high while the rear hand pulls at chest he
 the wall; frame 4 the mirror. Hands move up while reaching and down while pulling (they ride the wall as he rises), so the
 cycle reads as hand over hand. Writes OUTDIR/base256.png, OUTDIR/climb.json and OUTDIR/climb_sheet.png.
 
+Also OUTDIR/fist.json (designer: "what if he just jams his fists into the wall to pull himself up"): the same body and legs,
+but each arm runs a punch cycle. Phase 0-0.5 the fist is buried in the wall and slides from high to chest height as he hauls
+up on it; 0.5-0.75 it rips out and cocks back by the shoulder; 0.75-1 it jabs up into the wall high. The arms are half a cycle
+apart, so one fist is always buried.
+
 Also OUTDIR/punch.json: the wall punch, rigged so PixelLab can't swing the fist away from the wall. Its reference pose is loop
 frame 4 (rear hand high gripping, front hand at the chest); pass that loop frame as the base. Frames 1-3 cock the front fist
 back by the shoulder, 4-5 drive it straight into the wall at chest height (arm locked), 6-8 pull it back to the chest.
@@ -45,8 +50,20 @@ for k in range(N):
     for s, up in (('RIGHT', a), ('LEFT', 1 - a)):
         q[f'{s} KNEE'] = lerp(KDN[s][0], KUP[s][0], up); q[f'{s} LEG'] = lerp(KDN[s][1], KUP[s][1], up)
     frames.append(q)
+def fist_hand(s, ph, q):
+    sh = q[f'{s} SHOULDER']; cock = (sh[0] - 10, sh[1] - 8)
+    if ph <= .5: return lerp(HI[s], LO[s], ph / .5)
+    if ph <= .75: return lerp(LO[s], cock, (ph - .5) / .25)
+    return lerp(cock, HI[s], (ph - .75) / .25)
+FIST = []
+for k, q in enumerate(frames):
+    q = dict(q)
+    for s_, off in (('LEFT', 0), ('RIGHT', .5)):
+        h = fist_hand(s_, (k / N + off) % 1, q); q[f'{s_} ARM'] = h; q[f'{s_} ELBOW'] = elbow(q[f'{s_} SHOULDER'], h, *LEN[s_])
+    FIST.append(q)
 kpj = lambda q: [{'x': min(max(p[0] / 256, 0), 1), 'y': min(max(p[1] / 256, 0), 1), 'label': j, 'z_index': Z[j]} for j, p in q.items()]
 json.dump({'first': kpj(B), 'frames': [kpj(q) for q in frames]}, open(f'{OUT}/climb.json', 'w'))
+json.dump({'first': kpj(B), 'frames': [kpj(q) for q in FIST]}, open(f'{OUT}/fist.json', 'w'))
 P0 = frames[4]
 TORSO = ('NOSE', 'LEFT EYE', 'RIGHT EYE', 'LEFT EAR', 'RIGHT EAR', 'NECK', 'LEFT SHOULDER', 'RIGHT SHOULDER', 'LEFT HIP', 'RIGHT HIP')
 def punch(dx, hand):
@@ -70,10 +87,11 @@ for i, q in enumerate(frames):
     for a_, b_ in bones: d.line([q[a_], q[b_]], fill=(0, 255, 255) if 'LEFT' in a_ + b_ else (255, 255, 0), width=3)
     sheet.paste(c, (i * 256, 0))
 sheet.save(f'{OUT}/climb_sheet.png')
-sheet = Image.new('RGBA', (256 * 8, 256), (40, 40, 60, 255))
-for i, q in enumerate(PUNCH):
+for nm, seq in (('fist', FIST), ('punch', PUNCH)):
+  sheet = Image.new('RGBA', (256 * 8, 256), (40, 40, 60, 255))
+  for i, q in enumerate(seq):
     c = Image.new('RGBA', (256, 256), (40, 40, 60, 255)); d = ImageDraw.Draw(c); d.line([(WALL, 0), (WALL, 255)], fill=(120, 120, 140), width=2)
     for a_, b_ in bones: d.line([q[a_], q[b_]], fill=(0, 255, 255) if 'LEFT' in a_ + b_ else (255, 255, 0), width=3)
     sheet.paste(c, (i * 256, 0))
-sheet.save(f'{OUT}/punch_sheet.png')
+  sheet.save(f'{OUT}/{nm}_sheet.png')
 print('front shoulder', [round(v) for v in sh], 'hit', [round(v) for v in HIT], 'wall', WALL)

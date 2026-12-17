@@ -172,3 +172,11 @@ cocks the front fist, then drives it in at chest height; the skeleton stops Pixe
 alpha is thresholded (PixelLab ghosted the wind-up). Grab (base → loop frame 0) and mantle (loop frame 0 → base) are plain
 animate. Drawn wall and ledge lines are erased with `tools/mechakaiban_erase_wall.py` and `tools/mechakaiban_erase_lines.py`.
 GIFs `climb2-{2,3}-{game,slow}.gif`: grab → climb ×2 → punch → climb → mantle.
+
+## Climb v3: fist-jam loop (concept check)
+
+Designer: "what if he just jams his fists into the wall to pull himself up". `fist.json` from
+`tools/mechakaiban_s1_climb_poses.py` (`fist_sheet.png`): the same steady body and stepping legs as v2. Each arm buries its fist
+high, slides it down to the chest as he hauls up, rips it out and cocks it back, then jabs it in higher. The arms are half a
+cycle apart. Skeleton-v3 seeds 2, 3 and 4 (seed 4 throws a little rubble). Loop-only GIFs `fist-{2,3,4}-{game,slow}.gif` on a
+scrolling stand-in wall. Grab, punch and mantle get rebuilt on whichever loop is picked.
