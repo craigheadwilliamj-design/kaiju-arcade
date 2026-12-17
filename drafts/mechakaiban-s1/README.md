@@ -151,3 +151,12 @@ while gripping, then the top of the fists (the mean x of the top 22 rows, the to
 lower (`cd2-cmp.png`): 2 a deep squat (79-85%), 3 a flat take-cover crouch (61-69%). Hold loops (`hold-*`, 4-frame closed) off each
 last frame. GIFs: 1 `p3-s0`, 2 `p3-s1`, 3 `p3-s2`, 4 `p2-s0` (the dotted line is the crouched hitbox). Designer picked 4:
 `mechakaiban-s1-crouch-down.png` is `cd-p2-s0` frames 1-8, `-crouch` `hold-p2-s0`, `-crouch-up` `cd-p2-s0` frames 7-0.
+
+## Climb v1 (awaiting pick)
+
+Three sets, one per grab seed (s0/s1/s2), each played as grab → climb loop ×2 → wall punch → climb → mantle. GIFs: `climb-v1/climb-{A,B,C}-{game,slow}.gif` (A=s0, B=s1, C=s2; slow is 2.5×). The brick strip is a stand-in for the building.
+
+- **Grab** (5 frames): PixelLab animate from `base-up.png`, prompt "jumps up onto a tall vertical wall… (the wall itself is not drawn)". PixelLab still drew a thin wall edge, which `erase_wall.py` removed (thin vertical strokes ≥14 px tall).
+- **Climb** (8 frames): a closed loop, cling to cling, hand over hand.
+- **Punch** (8 frames): PixelLab keeps drawing the fist swinging *back* off the wall, not into it. Image-edit impact keys put him standing on the ground instead. These are the best of nine tries.
+- **Mantle** (9 frames): from the cling to the standing base.
