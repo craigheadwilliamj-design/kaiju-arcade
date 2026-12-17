@@ -144,3 +144,10 @@ right. Off prompt 2's last frames: `carry-*` (4-frame closed loop), `cwalk-*` (8
 the base). GIFs draw a stand-in car at the hold points. Designer picked 1 (`p2-s0`): `mechakaiban-s1-grab.png` is `gr-p2-s0` frames
 1-8, `-carry` `carry-p2-s0`, `-carry-walk` `cwalk-p2-s0`, `-throw` `throw-p2-s0` frames 1-8. Hold points: low in front (196,255)
 while gripping, then the top of the fists (the mean x of the top 22 rows, the top row).
+
+## Crouch (`crouch-v1/`, approved Crouch 4, in the game)
+
+8-frame PixelLab drops from the standing base. Prompts 0-1 only got him to ~86% of his height (`cd-cmp.png`); prompts 2-3 went
+lower (`cd2-cmp.png`): 2 a deep squat (79-85%), 3 a flat take-cover crouch (61-69%). Hold loops (`hold-*`, 4-frame closed) off each
+last frame. GIFs: 1 `p3-s0`, 2 `p3-s1`, 3 `p3-s2`, 4 `p2-s0` (the dotted line is the crouched hitbox). Designer picked 4:
+`mechakaiban-s1-crouch-down.png` is `cd-p2-s0` frames 1-8, `-crouch` `hold-p2-s0`, `-crouch-up` `cd-p2-s0` frames 7-0.

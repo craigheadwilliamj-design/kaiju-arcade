@@ -1334,7 +1334,13 @@ export const SPRITES:Record<string,Form&{stages?:Record<number,Form>}>={
   grab:{src:'assets/mechakaiban-s1-grab.png',frames:8,fps:22,once:true,...MK1_NATIVE,hold:[[196,255],[196,255],[196,255],[157,144],[119,33],[116,21],[116,22],[116,23]]},
   carry:{src:'assets/mechakaiban-s1-carry.png',frames:4,fps:6,...MK1_NATIVE,hold:[[116,23],[118,23],[117,23],[118,23]]},
   carryWalk:{src:'assets/mechakaiban-s1-carry-walk.png',frames:8,fps:10,...MK1_NATIVE,hold:[[116,23],[116,20],[116,18],[116,20],[116,23],[116,20],[116,18],[116,20]]},
-  throw:{src:'assets/mechakaiban-s1-throw.png',frames:8,fps:18,once:true,...MK1_NATIVE}}},
+  throw:{src:'assets/mechakaiban-s1-throw.png',frames:8,fps:18,once:true,...MK1_NATIVE},
+  // Crouch (designer pick "Crouch 4" of drafts/mechakaiban-s1/crouch-v1): he sinks into a squat behind his fists, keeping his
+  // hunch (about 79% of his standing height, so the art stands a little above the crouched hitbox), holds with the head scanning,
+  // and rises back (crouchUp: crouchDown backwards).
+  crouchDown:{src:'assets/mechakaiban-s1-crouch-down.png',frames:8,fps:22,once:true,...MK1_NATIVE},
+  crouch:{src:'assets/mechakaiban-s1-crouch.png',frames:4,fps:6,...MK1_NATIVE},
+  crouchUp:{src:'assets/mechakaiban-s1-crouch-up.png',frames:8,fps:22,once:true,...MK1_NATIVE}}},
 };
 // Resolves the form drawn for a kaiju at a stage (stage omitted = base form).
 function form(name:string,stage?:number):Form|undefined{const s=SPRITES[name];return s&&((stage&&s.stages?.[stage])||s);}
