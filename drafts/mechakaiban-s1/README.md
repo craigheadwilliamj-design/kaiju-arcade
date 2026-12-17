@@ -160,3 +160,15 @@ Three sets, one per grab seed (s0/s1/s2), each played as grab → climb loop ×2
 - **Climb** (8 frames): a closed loop, cling to cling, hand over hand.
 - **Punch** (8 frames): PixelLab keeps drawing the fist swinging *back* off the wall, not into it. Image-edit impact keys put him standing on the ground instead. These are the best of nine tries.
 - **Mantle** (9 frames): from the cling to the standing base.
+
+## Climb v2 (awaiting pick)
+
+Designer on v1: "These are all very gallop-y up the side of the building. He needs to go hand over hand." So the loop is no
+longer free-prompted. `tools/mechakaiban_s1_climb_poses.py` rigs it on his skeleton (`climb_sheet.png`): the torso stays
+upright and still, pushed up to the wall, and only the limbs move. One hand reaches high while the other pulls down at the
+chest, and the opposite knee steps up. Loop: PixelLab skeleton-v3 from the base at x=40, seeds 2 and 3 (seed 1 dropped to a
+standing frame). The punch uses the same rig (`punch_sheet.png`). He leans back off the wall holding on with the rear hand,
+cocks the front fist, then drives it in at chest height; the skeleton stops PixelLab swinging it away from the wall. Its
+alpha is thresholded (PixelLab ghosted the wind-up). Grab (base → loop frame 0) and mantle (loop frame 0 → base) are plain
+animate. Drawn wall and ledge lines are erased with `tools/mechakaiban_erase_wall.py` and `tools/mechakaiban_erase_lines.py`.
+GIFs `climb2-{2,3}-{game,slow}.gif`: grab → climb ×2 → punch → climb → mantle.
