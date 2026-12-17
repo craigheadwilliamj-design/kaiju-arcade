@@ -121,3 +121,10 @@ the base) run off each rise's last frame. GIFs: T `p0-s0`, U `p0-s1`, V `p0-s2`.
 knuckle-gallop. Designer: the gallops are fun but stutter (each loop goes stand, gallop, stand). `run-v2`: 8-frame closed gallop
 cycles off mid-gallop key poses (`keys.png`); smoother, but they changed his body too much. Designer picked Run 1 (`run-p0-s0`):
 `mechakaiban-s1-run.png` is its frames 1-12, `loop:[4,11]` (frames 5 and 13 of the source match, an 8-frame stride).
+
+## Rocket dive (`dive-v1/`, approved Dive 2, in the game)
+
+The standing base padded to 256x256 with 64 rows of headroom (feet on the bottom row). Dives (`dv-p<prompt>-s<seed>`, 4 frames):
+prompt 0 a steep dive-bomb, prompt 1 an upside-down missile dive. Slams (`sl-*`, 8 frames) run off each dive's last frame and end
+on the padded base. GIFs: 1 `p0-s1`, 2 `p0-s2`, 3 `p1-s1`, 4 `p1-s2`. Designer picked 2 (the head-first ones were awkward on the
+landing): `mechakaiban-s1-dive.png` is `dv-p0-s2` frames 1-4, `-slam-land.png` `sl-p0-s2` frames 1-8. Reactor fixed at 144,159.

@@ -1317,7 +1317,12 @@ export const SPRITES:Record<string,Form&{stages?:Record<number,Form>}>={
   // (jumpRise), a fall loop with the arms swaying (jumpAir; also when the boots cut out), and the touchdown settling into his stance.
   jumpRise:{src:'assets/mechakaiban-s1-jump-rise.png',frames:8,fps:24,once:true,...MK1_NATIVE},
   jumpAir:{src:'assets/mechakaiban-s1-jump-air.png',frames:4,fps:8,...MK1_NATIVE},
-  jumpLand:{src:'assets/mechakaiban-s1-jump-land.png',frames:5,fps:20,once:true,...MK1_NATIVE}}},
+  jumpLand:{src:'assets/mechakaiban-s1-jump-land.png',frames:5,fps:20,once:true,...MK1_NATIVE},
+  // Rocket dive (designer pick "Dive 2" of drafts/mechakaiban-s1/dive-v1): he tips into a steep dive-bomb, fists leading, the boots
+  // blasting flames up and back (dive, held on its last frame), then slams fists-first into the street in a burst of dust, crunches
+  // down and pushes back up (slamLand). 256x256 frames, feet on the bottom row: the headroom holds the flames.
+  dive:{src:'assets/mechakaiban-s1-dive.png',frames:4,fps:24,once:true,...MK1_NATIVE},
+  slamLand:{src:'assets/mechakaiban-s1-slam-land.png',frames:8,fps:16,once:true,...MK1_NATIVE}}},
 };
 // Resolves the form drawn for a kaiju at a stage (stage omitted = base form).
 function form(name:string,stage?:number):Form|undefined{const s=SPRITES[name];return s&&((stage&&s.stages?.[stage])||s);}
