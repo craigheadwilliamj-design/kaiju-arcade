@@ -5,7 +5,7 @@ import {ROSTER,ENDINGS,GUESTS,validFreePlay,selectable,freePlayable,moveList} fr
 import {LEVELS,cityIndexOf} from '../src/levels.ts';
 import {MECHA as MK,CONFIG as C} from '../src/config.ts';
 
-// MechaKaiban (docs/MECHAKAIBAN_KIT.md): Free Play only, his kit on Mark I idle, walk, light combo, Thruster Stampede, twin minigun, missile lock, rocket boots, chest cannon, jump, run, rocket dive and pound art (every other move shows the idle).
+// MechaKaiban (docs/MECHAKAIBAN_KIT.md): Free Play only, his kit on Mark I idle, walk, light combo, Thruster Stampede, twin minigun, missile lock, rocket boots, chest cannon, jump, run, rocket dive, pound and grab/carry/throw art (crouch, climb and swim show the idle).
 async function mecha(){const h=await bootCampaign(.75);h.test().setKaiju('MechaKaiban');h.step(30);assert.equal(h.state().activeKaiju,'MechaKaiban');return h;}
 const until=(h:any,f:()=>boolean,max=300)=>{for(let n=0;n<max&&!f();n++)h.step();return f();};
 const mk=(h:any)=>h.state().mecha;

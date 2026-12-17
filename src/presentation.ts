@@ -1326,7 +1326,15 @@ export const SPRITES:Record<string,Form&{stages?:Record<number,Form>}>={
   // Boots-down pound (Crouch + Light; designer pick "Pound 3" of drafts/mechakaiban-s1/pound-v1): flame under the boots hops him up
   // and holds him with both fists clasped overhead, then he crashes down fists-first into a rolling dust cloud (impact on frame 6,
   // the fists meeting the street) and straightens up. 256x256 frames, feet on the bottom row.
-  pound:{src:'assets/mechakaiban-s1-pound.png',frames:11,fps:16,once:true,impact:6,...MK1_NATIVE}}},
+  pound:{src:'assets/mechakaiban-s1-pound.png',frames:11,fps:16,once:true,impact:6,...MK1_NATIVE},
+  // Grab, carry and throw (designer pick "1" of drafts/mechakaiban-s1/carry-v1): he stoops, grips low in front, and presses the load
+  // up over his head in both fists (grab); holds it there with a slight strain (carry), stomps along with the arms locked up
+  // (carryWalk), and hurls it forward overhead, settling back into his hunch (throw). 256x256 frames, feet on the bottom row; `hold`
+  // is the load's bottom-centre: low in front of his hands while he grips, then on top of his fists.
+  grab:{src:'assets/mechakaiban-s1-grab.png',frames:8,fps:22,once:true,...MK1_NATIVE,hold:[[196,255],[196,255],[196,255],[157,144],[119,33],[116,21],[116,22],[116,23]]},
+  carry:{src:'assets/mechakaiban-s1-carry.png',frames:4,fps:6,...MK1_NATIVE,hold:[[116,23],[118,23],[117,23],[118,23]]},
+  carryWalk:{src:'assets/mechakaiban-s1-carry-walk.png',frames:8,fps:10,...MK1_NATIVE,hold:[[116,23],[116,20],[116,18],[116,20],[116,23],[116,20],[116,18],[116,20]]},
+  throw:{src:'assets/mechakaiban-s1-throw.png',frames:8,fps:18,once:true,...MK1_NATIVE}}},
 };
 // Resolves the form drawn for a kaiju at a stage (stage omitted = base form).
 function form(name:string,stage?:number):Form|undefined{const s=SPRITES[name];return s&&((stage&&s.stages?.[stage])||s);}
