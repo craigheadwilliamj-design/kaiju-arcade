@@ -1,6 +1,6 @@
 # MechaKaiban — kit design
 
-Status: **player kit built on a placeholder silhouette, Free Play only** (`tests/mechakaiban.test.ts`; numbers in `MECHA`, `src/config.ts`, provisional — tune in play). Munitions depots exist as building key `D` but no level places one yet. Mark I art is in the game: idle, walk, the light combo, the Thruster Stampede, the minigun burst, the missile lock, the rocket boots, the Chest Beam Cannon, the jump, the run, the rocket dive, the boots-down pound, grab/carry/throw, the crouch, the fist-jam climb and the plank swim (see "Mark I art"): every move in his kit has art. Still to come: Mark II and III art, a drawn swim wake, his boss kit (`MECHAKAIBAN_BOSS`, this kit turned on the kaiju; as a rival he uses the shared moveset for now), and his Tokyo finale. He's Tokyo's final boss (on the route since the Tokyo scaffold, `docs/TYO_REWORK.md` card 1: the shared moveset at Tokyo Tower, and beating him unlocks nobody while he's outside the roster) (`docs/TYO_REWORK.md`) and will be playable eventually.
+Status: **player kit built on a placeholder silhouette, Free Play only** (`tests/mechakaiban.test.ts`; numbers in `MECHA`, `src/config.ts`, provisional — tune in play). Munitions depots exist as building key `D` but no level places one yet. Mark I art is in the game: idle, walk, the light combo, the Thruster Stampede, the minigun burst, the missile lock, the rocket boots, the Chest Beam Cannon, the jump, the run, the rocket dive, the boots-down pound, grab/carry/throw, the crouch, the fist-jam climb and the plank swim (see "Mark I art"): every move in his kit has art. Still to come: Mark II and III art, a drawn swim wake, his boss kit (`MECHAKAIBAN_BOSS`, this kit turned on the kaiju; as a rival he uses the shared moveset for now, and the rival draw shows only his idle; the designer is rigging the boss sprites later), and his Tokyo finale. He's Tokyo's final boss (on the route since the Tokyo scaffold, `docs/TYO_REWORK.md` card 1: the shared moveset at Tokyo Tower, and beating him unlocks nobody while he's outside the roster) (`docs/TYO_REWORK.md`) and will be playable eventually.
 
 ## Identity (from the designer)
 
@@ -197,7 +197,7 @@ The boss kit is this kit turned on the kaiju (`docs/TYO_REWORK.md` level 9):
   turned level, arms flat at his sides, legs straight back, a +-2px bob and a slight pitch. PixelLab drew the boot flame. Whenever
   he floats in deep water, moving or not, the game plays `swim`; it's the first form with its own swim strip, and the others still
   sink their idle or walk to the shoulders. `feet: 262` puts the water surface on his back at frame row 148 (see the comment in
-  `src/presentation.ts`). He still swings his light attack in the upright light-combo pose.
+  `src/presentation.ts`). His attacks in the water (light combo, minigun, missiles) stand him upright; that's by design (designer: "Standing to attack in water is fine").
   `docs/screenshots/mechakaiban-s1-swim.png`.
 - **Crouched minigun (approved, in the game):** designer: "the chunkier one with the big flashes" (A of
   `drafts/mechakaiban-s1/crouch-guns-v1/`). A Ranged tap while crouched now plays `rangedCrouch` (12 frames at 20 fps, `MK1_LEFT`)
