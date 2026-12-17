@@ -1,6 +1,6 @@
 # MechaKaiban — kit design
 
-Status: **player kit built on a placeholder silhouette, Free Play only** (`tests/mechakaiban.test.ts`; numbers in `MECHA`, `src/config.ts`, provisional — tune in play). Munitions depots exist as building key `D` but no level places one yet. Mark I art is in the game: idle, walk, the light combo, the Thruster Stampede, the minigun burst, the missile lock, the rocket boots, the Chest Beam Cannon, the jump, the run, the rocket dive, the boots-down pound, grab/carry/throw, the crouch and the fist-jam climb (see "Mark I art"); swim still shows the idle. Still to come: the rest of the art, a drawn swim wake, his boss kit (`MECHAKAIBAN_BOSS`, this kit turned on the kaiju; as a rival he uses the shared moveset for now), and his Tokyo finale. He's Tokyo's final boss (on the route since the Tokyo scaffold, `docs/TYO_REWORK.md` card 1: the shared moveset at Tokyo Tower, and beating him unlocks nobody while he's outside the roster) (`docs/TYO_REWORK.md`) and will be playable eventually.
+Status: **player kit built on a placeholder silhouette, Free Play only** (`tests/mechakaiban.test.ts`; numbers in `MECHA`, `src/config.ts`, provisional — tune in play). Munitions depots exist as building key `D` but no level places one yet. Mark I art is in the game: idle, walk, the light combo, the Thruster Stampede, the minigun burst, the missile lock, the rocket boots, the Chest Beam Cannon, the jump, the run, the rocket dive, the boots-down pound, grab/carry/throw, the crouch, the fist-jam climb and the plank swim (see "Mark I art"): every move in his kit has art. Still to come: Mark II and III art, a drawn swim wake, his boss kit (`MECHAKAIBAN_BOSS`, this kit turned on the kaiju; as a rival he uses the shared moveset for now), and his Tokyo finale. He's Tokyo's final boss (on the route since the Tokyo scaffold, `docs/TYO_REWORK.md` card 1: the shared moveset at Tokyo Tower, and beating him unlocks nobody while he's outside the roster) (`docs/TYO_REWORK.md`) and will be playable eventually.
 
 ## Identity (from the designer)
 
@@ -50,7 +50,7 @@ Status: **player kit built on a placeholder silhouette, Free Play only** (`tests
 ## Water (settled)
 
 - **He swims.** Roster `water:'swim'` with the other swimmers (`SWIM.speeds` gets an entry; proposed on the fast side, near Atomotitan's .62, since he's driven by thrusters).
-- **Barely an animation.** Proposed: the swim stand-in every swimmer already uses (the idle or walk strip sunk to the shoulders with a bob), plus a thruster wake drawn by the game behind him: a churn of white water and bubbles. No new strip needed.
+- **Barely an animation.** (Settled: the plank `swim` strip, see "Mark I art".) Proposed: the swim stand-in every swimmer already uses (the idle or walk strip sunk to the shoulders with a bob), plus a thruster wake drawn by the game behind him: a churn of white water and bubbles. No new strip needed.
 - **The boots and water.** Open: can he fly up out of the water on the boots (a lift-off instead of a breach), and does fuel refill while he's swimming?
 
 ## Ammunition and the HUD (settled direction)
@@ -191,6 +191,14 @@ The boss kit is this kit turned on the kaiju (`docs/TYO_REWORK.md` level 9):
   is frame x 183; anchor 183 - 24 x 130/60 = 131. The grab eases from 105 to 131 and the mantle back. PixelLab drew wall and
   ledge lines; `tools/mechakaiban_erase_wall.py` and `tools/mechakaiban_erase_lines.py` removed them.
   `docs/screenshots/mechakaiban-s1-climb.png`.
+- **Swim (approved, in the game):** designer: "he of all characters do not need a 'swim'. arms to the sides, level like a plank
+  body, thrusters from the feet, subtle bob for effect". Pick: Plank 1 of `drafts/mechakaiban-s1/swim-v1/`. `swim` is 7 frames at
+  8 fps, `MK1_MID`, anchor 135. The skeleton is rigged in `tools/mechakaiban_s1_swim_poses.py` (`plank.json`): the standing pose
+  turned level, arms flat at his sides, legs straight back, a +-2px bob and a slight pitch. PixelLab drew the boot flame. Whenever
+  he floats in deep water, moving or not, the game plays `swim`; it's the first form with its own swim strip, and the others still
+  sink their idle or walk to the shoulders. `feet: 262` puts the water surface on his back at frame row 148 (see the comment in
+  `src/presentation.ts`). He still swings his light attack in the upright light-combo pose.
+  `docs/screenshots/mechakaiban-s1-swim.png`.
 - **Reactor colour:** PixelLab drifts the chest reactor from the base's purple (~278°) to pink (~320°) on every generated frame.
   `tools/mechakaiban_reactor.py` finds the reactor blob per frame (nearest the base reactor, 144,95 standing or `--at 101,95` on
   the shifted attack base) and sets its hue back.

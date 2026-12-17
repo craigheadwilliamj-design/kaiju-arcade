@@ -152,7 +152,7 @@ lower (`cd2-cmp.png`): 2 a deep squat (79-85%), 3 a flat take-cover crouch (61-6
 last frame. GIFs: 1 `p3-s0`, 2 `p3-s1`, 3 `p3-s2`, 4 `p2-s0` (the dotted line is the crouched hitbox). Designer picked 4:
 `mechakaiban-s1-crouch-down.png` is `cd-p2-s0` frames 1-8, `-crouch` `hold-p2-s0`, `-crouch-up` `cd-p2-s0` frames 7-0.
 
-## Climb v1 (awaiting pick)
+## Climb v1 (superseded by v3)
 
 Three sets, one per grab seed (s0/s1/s2), each played as grab → climb loop ×2 → wall punch → climb → mantle. GIFs: `climb-v1/climb-{A,B,C}-{game,slow}.gif` (A=s0, B=s1, C=s2; slow is 2.5×). The brick strip is a stand-in for the building.
 
@@ -161,7 +161,7 @@ Three sets, one per grab seed (s0/s1/s2), each played as grab → climb loop ×2
 - **Punch** (8 frames): PixelLab keeps drawing the fist swinging *back* off the wall, not into it. Image-edit impact keys put him standing on the ground instead. These are the best of nine tries.
 - **Mantle** (9 frames): from the cling to the standing base.
 
-## Climb v2 (awaiting pick)
+## Climb v2 (superseded by v3)
 
 Designer on v1: "These are all very gallop-y up the side of the building. He needs to go hand over hand." So the loop is no
 longer free-prompted. `tools/mechakaiban_s1_climb_poses.py` rigs it on his skeleton (`climb_sheet.png`): the torso stays
@@ -187,7 +187,7 @@ Picked: seed 4 ("option 3"). The full set on it is `fclimb-{game,slow}.gif` (gra
   and throws up rubble.
 - mantle (`mantle.png`): animate from loop frame 0 to the base, seed 4.
 
-## Swim v1 (awaiting pick)
+## Swim v1 (picked: Plank 1)
 
 Designer: "he of all characters do not need a 'swim'. arms to the sides, level like a plank body, thrusters from the feet,
 subtle bob for effect". `plank.json` from `tools/mechakaiban_s1_swim_poses.py` (`plank_sheet.png`) is the standing skeleton turned

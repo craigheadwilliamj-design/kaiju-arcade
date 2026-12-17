@@ -1349,7 +1349,15 @@ export const SPRITES:Record<string,Form&{stages?:Record<number,Form>}>={
   climbGrab:{src:'assets/mechakaiban-s1-climb-grab.png',frames:5,fps:20,once:true,...MK1_MID,anchor:[105,111.5,118,124.5,131]},
   climb:{src:'assets/mechakaiban-s1-climb.png',frames:8,fps:13,...MK1_MID,anchor:131},
   climbPunch:{src:'assets/mechakaiban-s1-climb-punch.png',frames:8,fps:24,once:true,impact:4,...MK1_MID,anchor:131},
-  climbMantle:{src:'assets/mechakaiban-s1-climb-mantle.png',frames:9,fps:20,once:true,...MK1_MID,anchor:[131,127.8,124.5,121.3,118,114.8,111.5,108.3,105]}}},
+  climbMantle:{src:'assets/mechakaiban-s1-climb-mantle.png',frames:9,fps:20,once:true,...MK1_MID,anchor:[131,127.8,124.5,121.3,118,114.8,111.5,108.3,105]},
+  // Swim (designer: "he of all characters do not need a 'swim'. arms to the sides, level like a plank body, thrusters from the
+  // feet, subtle bob for effect"; pick Plank 1 of drafts/mechakaiban-s1/swim-v1): rigged by tools/mechakaiban_s1_swim_poses.py
+  // (plank.json), the boot flame by PixelLab; the generated strip's first 7 frames, shifted 10px right with the flame tip
+  // feathered. Plays in deep water, moving or not. The water surface rides along his back at frame row 148, as in the drafts.
+  // The surface sits SWIM.sink x 69 = 44.85 units above his box bottom, and sprites draw C.spriteDrop (8) below it. 52.85
+  // units is 114.5 frame px at 130/60 px a unit, so feet = 148 + 114.5 - 1, about 262 (below the frame: the box bottom is under
+  // the art).
+  swim:{src:'assets/mechakaiban-s1-swim.png',frames:7,fps:8,...MK1_MID,anchor:135,feet:262}}},
 };
 // Resolves the form drawn for a kaiju at a stage (stage omitted = base form).
 function form(name:string,stage?:number):Form|undefined{const s=SPRITES[name];return s&&((stage&&s.stages?.[stage])||s);}
