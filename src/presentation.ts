@@ -1280,6 +1280,9 @@ export const SPRITES:Record<string,Form&{stages?:Record<number,Form>}>={
  // Kaiban's Stage 1.
  'MechaKaiban':{width:60,anims:{idle:{src:'assets/mechakaiban-s1-idle.png',frames:16,fps:8,...MK1_NATIVE},
   walk:{src:'assets/mechakaiban-s1-walk.png',frames:24,fps:20,...MK1_NATIVE},
+  // Run (designer pick "Run 1" of drafts/mechakaiban-s1/run-v1): a forward-leaning stomping sprint, fists pumping. Frames 0-3 lean
+  // him in once, then 4-11 (one stride; the source repeats on an 8-frame period) loop.
+  run:{src:'assets/mechakaiban-s1-run.png',frames:12,fps:20,loop:[4,11],...MK1_NATIVE},
   // Hydraulic punches (PixelLab, bare fists, thruster flames on impact): a straight piston jab, an overhand with the rear fist, then
   // both fists slammed down from overhead. Frame counts and fps match every kaiju's combo, so his combo times the same.
   light1:{src:'assets/mechakaiban-s1-light1.png',frames:8,fps:24,once:true,...MK1_LEFT},light2:{src:'assets/mechakaiban-s1-light2.png',frames:8,fps:21,once:true,...MK1_LEFT},

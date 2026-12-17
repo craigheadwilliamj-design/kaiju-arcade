@@ -114,3 +114,10 @@ Rises (`up-p<prompt>-s<seed>`, 8 frames from the standing base): prompt 0 tucks 
 the head) shrank him mid-jump and was dropped. Fall loops (`air-*`, 4-frame closed loops) and landings (`land-*`, 8 frames ending on
 the base) run off each rise's last frame. GIFs: T `p0-s0`, U `p0-s1`, V `p0-s2`. Designer picked U: `mechakaiban-s1-jump-rise` is
 `up-p0-s1` frames 1-8, `-air` `air-p0-s1`, `-land` `land-p0-s1` frames 4-8 (from the touchdown).
+
+## Run (`run-v1/` approved Run 1, in the game; `run-v2/` not used)
+
+`run-v1`: 16-frame PixelLab runs from the standing base, closed on it. Runs 1-3 (`run-p0-*`) an upright sprint, 4-6 (`run-p1-*`) a
+knuckle-gallop. Designer: the gallops are fun but stutter (each loop goes stand, gallop, stand). `run-v2`: 8-frame closed gallop
+cycles off mid-gallop key poses (`keys.png`); smoother, but they changed his body too much. Designer picked Run 1 (`run-p0-s0`):
+`mechakaiban-s1-run.png` is its frames 1-12, `loop:[4,11]` (frames 5 and 13 of the source match, an 8-frame stride).
