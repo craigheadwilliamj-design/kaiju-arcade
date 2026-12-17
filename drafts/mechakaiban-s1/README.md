@@ -195,3 +195,12 @@ subtle bob for effect". `plank.json` from `tools/mechakaiban_s1_swim_poses.py` (
 seeds 1-3 drew the boot flames. Each strip's last frame broke the pose (seed 1 stood up), so the GIFs loop the first 7.
 `plank-{1,2,3}-{game,slow}.gif` show him with the stand-in water surface at frame row 148, which rides his back like a surfaced
 sub. (Crawl, cruise and tread loops were tried before the designer's note and dropped.)
+
+## Crouched minigun (`crouch-guns-v1/`, awaiting pick)
+
+There was no crouched firing pose, so a minigun burst from the crouch stood him up into `rangedStand`. These start from the crouch
+hold (`crouch.png` frame 0 moved left to x=20, like the standing guns, `MK1_LEFT`). PixelLab 8 frames: "staying low in a deep crouch"
+he raises both arms level, a gatling slides out of each forearm, and both fire. Then a 4-frame ending ("one last burst, the
+barrels retract, the arms drop") back to the crouch. 12 frames each, reactor-fixed at 101,95. Seed 0 stood nearly all the way up
+(`rejected-seed0-stands-up.png`). Seeds 1 and 2 rise about 10px to aim (top row 49 to 36/39; standing is 11). GIFs
+`cgun-{1,2}-{game,slow}.gif`: crouch hold, the strip at 20 fps, crouch hold.
