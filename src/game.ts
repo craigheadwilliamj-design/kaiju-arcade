@@ -793,6 +793,7 @@ let stampede:{dir:number,hits:Set<object>,turned:boolean,bellowed:boolean,chargi
 const isMecha=()=>activeKaiju==='MechaKaiban';
 type MkTarget={x:number,y:number,w:number,h:number};
 // Payload (missiles), belt (rounds) and boot fuel (0-1) start full every block (loadBlock). mkSpaceT: how long Space has been held.
+let mkFlyT=0;// seconds the boots have been firing (the ignite strip, then the hover loop)
 let mkMissiles=MK.payload,mkRounds=MK.belt,mkFuel=1,mkFlying=false,mkSpaceT=0,mkDry=0;
 let mkLock:{t:number,target:MkTarget|null,fill:number}|null=null,mkBurst:{left:number,t:number}|null=null;
 let mkCheck:{dir:number,left:number,dmg:number,kb:number,hits:Set<object>}|null=null;
@@ -819,15 +820,26 @@ function mkRelease(){const l=mkLock;mkLock=null;if(!l||!canAct(combat))return;
  if(l.t>=MK.tapTime&&mkMissiles>0){mkLaunch(l.fill>=1&&mkAlive(l.target)?l.target:null);return;}
  if(mkBurst)return;
  if(mkRounds<=0){mkDry=.35;mkStats.dry++;action='OUT OF AMMO';actionTime=.6;return;}
- mkBurst={left:MK.burstRounds,t:0};mkStats.bursts++;combat.cooldown=Math.max(combat.cooldown,.12);}
-const mkGun=()=>{const w=bodyWidth(),h=bodyHeight();return [player.x+w/2+player.face*w*.55,player.y+h*.48];};
-const mkPod=()=>{const w=bodyWidth(),h=bodyHeight();return [player.x+w/2-player.face*w*.15,player.y+h*.08];};
+ mkBurst={left:MK.burstRounds,t:0};mkStats.bursts++;combat.cooldown=Math.max(combat.cooldown,.12);
+ if(player.grounded&&!clingTo){const a=player.crouched&&hasAnim(activeKaiju,'rangedCrouch',combat.stage)?'rangedCrouch':'rangedStand';if(hasAnim(activeKaiju,a,combat.stage))attack={anim:a,t:0};}}// the arm guns come up (draw only), from the crouch when crouched
+// The minigun's muzzle: while the burst strip plays, the drawn barrels' tips, alternating round by round between the upper gun (the
+// strip's `mouth`) and the lower one (MK_GUN2, frame px; MK_CGUN2 for the crouched strip); else ahead of the chest.
+const MK_GUN2:[number,number]=[180,112],MK_CGUN2:[number,number]=[150,130];let mkBarrel=0;
+const mkGun=()=>{const w=bodyWidth(),h=bodyHeight(),s=scale(combat),a=attack?.anim,on=a==='rangedStand'||a==='rangedCrouch',low=on&&(mkBarrel++)%2===1,
+ m=on?(low?framePoint(activeKaiju,a!,attack!.t,combat.stage,a==='rangedCrouch'?MK_CGUN2:MK_GUN2):holdPoint(activeKaiju,a!,attack!.t,combat.stage,'mouth')):null;
+ return m?[player.x+w/2+player.face*m[0]*s,player.y+h+C.spriteDrop+m[1]*s]:[player.x+w/2+player.face*w*.55,player.y+h*.48];};
+// The pod: the front shoulder battery's missile cells when the form draws them (MK_CELLS, frame pixels of missileRise's last frame),
+// else behind and above the shoulder.
+const MK_CELLS:[number,number]=[152,40];let mkSalvo=0;
+const mkPod=()=>{const w=bodyWidth(),h=bodyHeight(),s=scale(combat),m=hasAnim(activeKaiju,'missileRise',combat.stage)?framePoint(activeKaiju,'missileRise',9,combat.stage,MK_CELLS):null;
+ return m?[player.x+w/2+player.face*m[0]*s,player.y+h+C.spriteDrop+m[1]*s]:[player.x+w/2-player.face*w*.15,player.y+h*.08];};
 function mkRound(){if(mkRounds<=0){mkBurst=null;return;}mkRounds--;mkStats.rounds++;const [x,y]=mkGun(),a=(Math.random()-.5)*2*MK.roundSpread*Math.PI/180;
  tracers.push({x,y,vx:player.face*Math.cos(a)*MK.roundSpeed,vy:Math.sin(a)*MK.roundSpeed,life:MK.roundLife,damage:C.rangedDamage*MK.roundDamage*damageMultiplier(combat)});
  if(particles.length<C.particleCap)particles.push({x,y,vx:player.face*40,vy:-20,life:.06,color:'#fff3c4',size:3});}
 function mkLaunch(target:MkTarget|null){mkMissiles--;mkStats.missiles++;if(target)mkStats.guided++;const [x,y]=mkPod();combat.cooldown=Math.max(combat.cooldown,.25);
  const head=target?0:player.face>0?(Math.random()-.5)*2*MK.unguidedSpread*Math.PI/180:Math.PI+(Math.random()-.5)*2*MK.unguidedSpread*Math.PI/180;
  missiles.push({x,y,vx:player.face*MK.launch*.35,vy:-MK.launch,life:MK.missileLife,target,head,trail:[]});
+ if(player.grounded&&!clingTo&&hasAnim(activeKaiju,'missileFire',combat.stage))attack={anim:(mkSalvo++)%2&&hasAnim(activeKaiju,'missileFire2',combat.stage)?'missileFire2':'missileFire',t:0};// salvo + fold away (draw only)
  burst(x,y,'#d9dde2',6);action=target?'MISSILE AWAY · LOCKED':'MISSILE AWAY';actionTime=.6;}
 // Area damage: a missile, or a depot cooking off. Everything inside r takes dmg (buildings x bld).
 function mkBlast(cx:number,cy:number,r:number,dmg:number,bld:number,ult=false){const zone={x:cx-r,y:cy-r,w:r*2,h:r*2},dir=player.face;mkStats.blasts++;
@@ -890,6 +902,7 @@ function tickMecha(dt:number,w:number,h:number){
  mkSpaceT=keys.has('Space')?mkSpaceT+dt:0;
  const was=mkFlying;
  mkFlying=mkSpaceT>=MK.bootDelay&&mkFuel>0&&canAct(combat)&&!clingTo&&!held&&!dive&&!roll&&!combat.charging&&!mkCheck&&combat.ultimateTime<=0&&!(swimming&&player.grounded&&mkSpaceT<MK.bootDelay*2);
+ mkFlyT=mkFlying?mkFlyT+dt:0;
  if(mkFlying){mkFuel=Math.max(0,mkFuel-dt/MK.fuel);mkThrusterFx(0,1,true);if(!was){action='ROCKET BOOTS';actionTime=.5;}if(mkFuel<=0){mkFlying=false;action='OUT OF FUEL';actionTime=.7;}}
  else mkFuel=Math.min(1,mkFuel+dt/MK.refill);
  if(mkCheck)tickCheck(dt,w,h);
@@ -910,7 +923,8 @@ function tickCookoffs(dt:number){for(const c of cookoffs){c.t-=dt;if(c.t>0)conti
  cookoffs=cookoffs.filter(c=>c.left>0);}
 // The Chest Beam Cannon (Ultimate): charge, then a beam straight across the view through everything in its line.
 function tickCannon(dt:number,w:number,h:number){const c=mkCannon!,g=Math.sqrt(scale(combat));ultimateTimer-=dt;
- c.ox=player.x+w/2+player.face*w*.3;c.oy=player.y+h*.42;c.dir=player.face;c.half=MK.cannonWidth*g/2;
+ const m=holdPoint(activeKaiju,'cannonFire',0,combat.stage,'mouth'),s=scale(combat);// from the drawn reactor when the form has one
+ c.ox=m?player.x+w/2+player.face*m[0]*s:player.x+w/2+player.face*w*.3;c.oy=m?player.y+h+C.spriteDrop+m[1]*s:player.y+h*.42;c.dir=player.face;c.half=MK.cannonWidth*g/2;
  if(ultimateTimer>0){for(let n=0;n<2&&particles.length<C.particleCap;n++)particles.push({x:c.ox+(Math.random()-.5)*20,y:c.oy+(Math.random()-.5)*20,vx:(Math.random()-.5)*40,vy:(Math.random()-.5)*40,life:.2,color:n?'#ffbedf':'#f291ca',size:2});return;}
  if(!c.fired){c.fired=true;shake=Math.max(shake,12);action='CHEST BEAM CANNON';actionTime=1.6;}
  const end=c.dir>0?camera+viewW()+40:camera-40;c.len=Math.max(0,(end-c.ox)*c.dir);
@@ -982,6 +996,10 @@ let airJumps=0;
 function gravityScale(){return wings()&&!dive&&!roll?(player.vy<0?MV.myrmexRiseGravity:MV.myrmexFallGravity):activeKaiju==='Sargathoth'&&!dive&&!roll&&player.vy>0?SARG.fallGravity:1;}
 function currentAnim():[string,number]{
  if(attack)return [attack.anim,attack.t];
+ // MechaKaiban's Chest Beam Cannon: charge, the blast as it fires, the core pulsing, the plates closing at the end.
+ if(mkCannon&&combat.ultimateTime>0&&hasAnim(activeKaiju,'cannonFire',combat.stage)){const el=B.ultimateDuration-combat.ultimateTime,cl=animDuration(activeKaiju,'cannonClose',combat.stage),bl=animDuration(activeKaiju,'cannonBlast',combat.stage);
+  if(!mkCannon.fired)return ['cannonCharge',el];if(combat.ultimateTime<=cl)return ['cannonClose',cl-combat.ultimateTime];
+  const f=el-MK.cannonCharge;return f<bl?['cannonBlast',f]:['cannonFire',f-bl];}
  // A form with an ultSettle strip plays it over the last stretch of the Ultimate, so it comes down from the Ultimate pose and lands on
  // its idle exactly as the Ultimate ends.
  if(combat.ultimateTime>0&&hasAnim(activeKaiju,'ultSettle',combat.stage)){const d=animDuration(activeKaiju,'ultSettle',combat.stage);if(combat.ultimateTime<=d)return ['ultSettle',d-combat.ultimateTime];}
@@ -989,6 +1007,10 @@ function currentAnim():[string,number]{
 // Diving: the form's dive strip (time since the dive began) when it has one, else the jumpAir loop.
  if(dive&&hasAnim(activeKaiju,'dive',combat.stage))return ['dive',time-dive.t0];
  if(roll&&hasAnim(activeKaiju,'dive',combat.stage))return ['dive',time-roll.t0];
+ // MechaKaiban on the rocket boots: the ignite strip, then the hover loop.
+ if(isMecha()&&mkFlying&&hasAnim(activeKaiju,'bootsFly',combat.stage)){const ig=animDuration(activeKaiju,'bootsIgnite',combat.stage);return mkFlyT<ig?['bootsIgnite',mkFlyT]:['bootsFly',mkFlyT-ig];}
+ // MechaKaiban locking on: the shoulder batteries open (missileRise holds its last frame until L is released).
+ if(isMecha()&&mkLock&&mkLock.t>=MK.tapTime&&mkMissiles>0&&player.grounded&&!clingTo&&hasAnim(activeKaiju,'missileRise',combat.stage))return ['missileRise',mkLock.t-MK.tapTime];
  if(combat.charging){const rear=animDuration(activeKaiju,'heavyRear',combat.stage);return heavyT<rear?['heavyRear',heavyT]:['heavyHold',heavyT-rear];}
  if(jet)return jetPose(jet);
  // Myrmex brewing a Venom Bomb: the brew strip, then its hold loop until L is released.
@@ -5156,7 +5178,7 @@ function update(dt:number){
  if(!jet||jet.phase!=='on'){const bel=isBelial();jetFuel=Math.min(1,jetFuel+(bel?B.vomitRegen:B.jetRegen)*dt);if(jetLocked&&jetFuel>=(bel?B.vomitRelight:B.jetRelight))jetLocked=false;}
  heavyT=combat.charging?heavyT+dt:0;
  if((!running&&dashT<=0)||attack||(loopAnim==='dash'&&loopT>=animDuration(activeKaiju,'dash',combat.stage)))dashAnim=false;
- {const next=isClimbing?'climb':!player.grounded?'jumpAir':player.crouched?'crouch':walking?(held&&hasAnim(activeKaiju,'carryWalk',combat.stage)?'carryWalk':running&&!held&&dashAnim&&hasAnim(activeKaiju,'dash',combat.stage)?'dash':running&&!held&&hasAnim(activeKaiju,'run',combat.stage)?'run':'walk'):held&&hasAnim(activeKaiju,'carry',combat.stage)?'carry':'idle';
+ {const next=swimming&&player.grounded&&hasAnim(activeKaiju,'swim',combat.stage)?'swim':isClimbing?'climb':!player.grounded?'jumpAir':player.crouched?'crouch':walking?(held&&hasAnim(activeKaiju,'carryWalk',combat.stage)?'carryWalk':running&&!held&&dashAnim&&hasAnim(activeKaiju,'dash',combat.stage)?'dash':running&&!held&&hasAnim(activeKaiju,'run',combat.stage)?'run':'walk'):held&&hasAnim(activeKaiju,'carry',combat.stage)?'carry':'idle';
   // A run picked up from a standstill or a walk plays its lean-in; one carried on from a dash, a landing or a swing starts striding.
   const lead=next==='run'?loopLead(activeKaiju,'run',combat.stage):0;
   if(attack||combat.charging||combat.ultimateTime>0||jet){loopAnim=next;loopT=0;loopSkip=lead;loopIntro=null;}
@@ -7241,7 +7263,7 @@ function drawCampaignObjective(){
  else if(r.sarg&&hasSprite('Sargathoth',SRG_STAGE)){const [anim,t]=srgAnim(r);drawSilhouette(ctx,'Sargathoth',0,0,SRG_SCALE,t,false,anim,SRG_STAGE);}
  else if(r.atom&&hasSprite('Atomotitan',ATOM_STAGE)){const [anim,t]=atomAnim(r);drawSilhouette(ctx,'Atomotitan',0,0,ATOM_SCALE,t,false,anim,ATOM_STAGE,atomGlow(r));}
  else if(r.myrmex&&hasSprite('Myrmex',MYR_STAGE)){const [anim,t]=myrAnim(r);drawSilhouette(ctx,'Myrmex',0,0,MYR_SCALE,t,false,anim,MYR_STAGE);}
- else if(r.mecha){drawSilhouette(ctx,'MechaKaiban',0,0,1.6,time,false);}
+ else if(r.mecha){drawSilhouette(ctx,'MechaKaiban',0,0,MK_BOSS_SCALE,time,false);}
  else if(r.tlez&&hasSprite('Tlézcatl',TLEZ_STAGE)){const [anim,t]=tlezAnim(r);drawSilhouette(ctx,'Tlézcatl',0,0,TLEZ_SCALE,t,false,anim,TLEZ_STAGE);}else{poly([[-36,-16],[-46,-50],[-28,-42],[-32,-82],[-14,-74],[-7,-106],[12,-88],[28,-70],[38,-55],[35,-22]],tint);rect(-25,-75,50,62,'#4e5e59');rect(8,-74,35,27,tint);rect(27,-66,6,4,'#f1a8d4');rect(-26,-14,19,14,'#314b43');rect(10,-14,23,14,'#314b43');if(r.windup>0){rect(12,-48,35,12,'#f2b077');text('!',0,-123,20,'#f0a569','center');}}
  ctx.restore();
  if((r.alpha??1)>=.6)text(bossName().toUpperCase(),x+r.w/2,r.y-15,11,'#324c44','center');
@@ -7405,6 +7427,9 @@ function drawAtomFx(r:Rival){const cam=camera;
  if(r.windup>0&&r.attack==='stomp'){ctx.globalAlpha=.15+.2*Math.abs(Math.sin(time*14));rect(r.x+r.w/2-AB.stompReach-cam,r.y+r.h-10,AB.stompReach*2,10,'#ff5fa8');ctx.globalAlpha=1;}
  if(r.windup>0&&r.attack==='butt'&&r.mark!==undefined){ctx.globalAlpha=.3+.3*Math.abs(Math.sin(time*12));ctx.strokeStyle='#ff5fa8';ctx.lineWidth=3;ctx.beginPath();ctx.ellipse(r.mark-cam,groundAt(r.mark)-3,AB.buttRadius*.8,10,0,0,7);ctx.stroke();ctx.lineWidth=1;ctx.globalAlpha=1;}
  if(r.windup>0&&r.attack==='beam'){const [ox,oy]=atomMouth(r),px=player.x+bodyWidth()/2,py=player.y+bodyHeight()*.5;ctx.globalAlpha=.25+.3*Math.abs(Math.sin(time*16));ctx.strokeStyle='#ff5fa8';ctx.setLineDash([10,8]);ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(ox-cam,oy);ctx.lineTo(px-cam,py);ctx.stroke();ctx.setLineDash([]);ctx.lineWidth=1;ctx.globalAlpha=1;}}
+// MechaKaiban as Tokyo's boss: his Mark I art (84 units tall) at 2.4x stands about 200 tall, level with the Stage 3 Atomotitan he fights
+// (1.6 sized the old placeholder silhouette).
+const MK_BOSS_SCALE=2.4;
 const ATOM_STAGE=3,ATOM_SCALE=4.6,SRG_STAGE=3,SRG_SCALE=1.7,SRG_ANIMS=['idle','walk','lineStart','lineHold','lineReel','heavyRear','heavyHold','heavySlam','crouch','ultCharge','ultRoar','ultPound','ultSettle'];
 let sargWet:boolean|null=null;
 // Tangled on the kaiju: the share of its walk (and attack recovery) left.
@@ -7522,10 +7547,13 @@ function drawMecha(){
   ctx.strokeStyle=col;ctx.lineWidth=2;for(let k=0;k<4;k++){const a=spin+k*Math.PI/2;ctx.beginPath();ctx.arc(cx,cy,r,a,a+.7);ctx.stroke();}
   ctx.lineWidth=3;ctx.beginPath();ctx.arc(cx,cy,r*.55,-Math.PI/2,-Math.PI/2+f*Math.PI*2);ctx.stroke();rect(cx-1,cy-1,3,3,col);text(f>=1?'LOCKED':'LOCKING',cx,cy-r-6,8,col,'center');
   if(cx<0||cx>viewW())text(cx<0?'◀ TARGET':'TARGET ▶',cx<0?8:viewW()-8,cy,10,col,cx<0?'left':'right');}
- const c=mkCannon;if(c){if(!c.fired){const g=.4+.6*Math.min(1,1-ultimateTimer/MK.cannonCharge);ctx.fillStyle=`rgba(242,145,202,${(.35*g).toFixed(2)})`;ctx.beginPath();ctx.arc(c.ox-camera,c.oy,c.half*g,0,Math.PI*2);ctx.fill();}
-  else if(c.len>0){const x0=c.ox-camera,x1=x0+c.dir*c.len,lo=Math.min(x0,x1),w=Math.abs(x1-x0),flick=1+Math.sin(time*40)*.06;
+ // With the drawn cannon (Mark I art) the strip shows the charge and the core, so no glow ball or end cap over it: the beam leaves his
+ // front edge, level with the reactor.
+ const c=mkCannon,art=hasAnim(activeKaiju,'cannonFire',combat.stage);if(c){if(!c.fired&&!art){const g=.4+.6*Math.min(1,1-ultimateTimer/MK.cannonCharge);ctx.fillStyle=`rgba(242,145,202,${(.35*g).toFixed(2)})`;ctx.beginPath();ctx.arc(c.ox-camera,c.oy,c.half*g,0,Math.PI*2);ctx.fill();}
+  else if(c.fired&&c.len>0){const front=player.x+bodyWidth()/2+c.dir*bodyWidth()*.5,x0=(art?front:c.ox)-camera,x1=c.ox-camera+c.dir*c.len,lo=Math.min(x0,x1),w=Math.abs(x1-x0),flick=1+Math.sin(time*40)*.06;
    rect(lo,c.oy-c.half*1.25*flick,w,c.half*2.5*flick,'#d46fae55');rect(lo,c.oy-c.half*flick,w,c.half*2*flick,'#f291ca');rect(lo,c.oy-c.half*.55,w,c.half*1.1,'#ffbedf');rect(lo,c.oy-c.half*.2,w,c.half*.4,'#ffffff');
-   ctx.fillStyle='#ffbedf';ctx.beginPath();ctx.arc(x0,c.oy,c.half*1.2,0,Math.PI*2);ctx.fill();}}}
+   if(art){const r=c.ox-camera,a=Math.min(r,x0),b=Math.abs(x0-r);rect(a,c.oy-c.half*.3*flick,b,c.half*.6*flick,'#ffbedf');rect(a,c.oy-c.half*.12,b,c.half*.24,'#ffffff');}// the core feeding the beam
+   if(!art){ctx.fillStyle='#ffbedf';ctx.beginPath();ctx.arc(x0,c.oy,c.half*1.2,0,Math.PI*2);ctx.fill();}}}}
 // MechaKaiban's weapons row (missile pips, the AMMO belt, boot FUEL), above the health meter.
 function mechaHud(){if(!isMecha())return;const y=touchUI()?132+TOUCH_BAR:458;
  text('MISSILES',24,y-7,9,'#c9d6e2');for(let i=0;i<MK.payload;i++){const on=i<mkMissiles;rect(24+i*16,y-2,12,9,on?'#f291ca':'#2c3540');if(on)rect(26+i*16,y,8,2,'#ffbedf');}
