@@ -180,3 +180,9 @@ Designer: "what if he just jams his fists into the wall to pull himself up". `fi
 high, slides it down to the chest as he hauls up, rips it out and cocks it back, then jabs it in higher. The arms are half a
 cycle apart. Skeleton-v3 seeds 2, 3 and 4 (seed 4 throws a little rubble). Loop-only GIFs `fist-{2,3,4}-{game,slow}.gif` on a
 scrolling stand-in wall. Grab, punch and mantle get rebuilt on whichever loop is picked.
+
+Picked: seed 4 ("option 3"). The full set on it is `fclimb-{game,slow}.gif` (grab → climb ×2 → punch → climb → mantle):
+- grab (`grab.png`): animate from the base at x=40 to loop frame 0, seed 4. He leaps and punches a fist in high, with a spark.
+- punch (`punch.png`): skeleton `punch.json` from loop frame 4, seed 5. He winds back, then drives the fist in at chest height
+  and throws up rubble.
+- mantle (`mantle.png`): animate from loop frame 0 to the base, seed 4.
