@@ -186,3 +186,12 @@ Picked: seed 4 ("option 3"). The full set on it is `fclimb-{game,slow}.gif` (gra
 - punch (`punch.png`): skeleton `punch.json` from loop frame 4, seed 5. He winds back, then drives the fist in at chest height
   and throws up rubble.
 - mantle (`mantle.png`): animate from loop frame 0 to the base, seed 4.
+
+## Swim v1 (awaiting pick)
+
+Designer: "he of all characters do not need a 'swim'. arms to the sides, level like a plank body, thrusters from the feet,
+subtle bob for effect". `plank.json` from `tools/mechakaiban_s1_swim_poses.py` (`plank_sheet.png`) is the standing skeleton turned
+90 degrees: level, legs straight back, arms flat along his sides, with a +-2px bob and a +-1.5 degree pitch. PixelLab skeleton-v3
+seeds 1-3 drew the boot flames. Each strip's last frame broke the pose (seed 1 stood up), so the GIFs loop the first 7.
+`plank-{1,2,3}-{game,slow}.gif` show him with the stand-in water surface at frame row 148, which rides his back like a surfaced
+sub. (Crawl, cruise and tread loops were tried before the designer's note and dropped.)
