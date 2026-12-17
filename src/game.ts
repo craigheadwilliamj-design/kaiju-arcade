@@ -821,12 +821,12 @@ function mkRelease(){const l=mkLock;mkLock=null;if(!l||!canAct(combat))return;
  if(mkBurst)return;
  if(mkRounds<=0){mkDry=.35;mkStats.dry++;action='OUT OF AMMO';actionTime=.6;return;}
  mkBurst={left:MK.burstRounds,t:0};mkStats.bursts++;combat.cooldown=Math.max(combat.cooldown,.12);
- if(player.grounded&&!clingTo&&hasAnim(activeKaiju,'rangedStand',combat.stage))attack={anim:'rangedStand',t:0};}// the arm gun comes up (draw only)
+ if(player.grounded&&!clingTo){const a=player.crouched&&hasAnim(activeKaiju,'rangedCrouch',combat.stage)?'rangedCrouch':'rangedStand';if(hasAnim(activeKaiju,a,combat.stage))attack={anim:a,t:0};}}// the arm guns come up (draw only), from the crouch when crouched
 // The minigun's muzzle: while the burst strip plays, the drawn barrels' tips, alternating round by round between the upper gun (the
-// strip's `mouth`) and the lower one (MK_GUN2, frame px); else ahead of the chest.
-const MK_GUN2:[number,number]=[180,112];let mkBarrel=0;
-const mkGun=()=>{const w=bodyWidth(),h=bodyHeight(),s=scale(combat),on=attack?.anim==='rangedStand',low=on&&(mkBarrel++)%2===1,
- m=on?(low?framePoint(activeKaiju,'rangedStand',attack!.t,combat.stage,MK_GUN2):holdPoint(activeKaiju,'rangedStand',attack!.t,combat.stage,'mouth')):null;
+// strip's `mouth`) and the lower one (MK_GUN2, frame px; MK_CGUN2 for the crouched strip); else ahead of the chest.
+const MK_GUN2:[number,number]=[180,112],MK_CGUN2:[number,number]=[150,130];let mkBarrel=0;
+const mkGun=()=>{const w=bodyWidth(),h=bodyHeight(),s=scale(combat),a=attack?.anim,on=a==='rangedStand'||a==='rangedCrouch',low=on&&(mkBarrel++)%2===1,
+ m=on?(low?framePoint(activeKaiju,a!,attack!.t,combat.stage,a==='rangedCrouch'?MK_CGUN2:MK_GUN2):holdPoint(activeKaiju,a!,attack!.t,combat.stage,'mouth')):null;
  return m?[player.x+w/2+player.face*m[0]*s,player.y+h+C.spriteDrop+m[1]*s]:[player.x+w/2+player.face*w*.55,player.y+h*.48];};
 // The pod: the front shoulder battery's missile cells when the form draws them (MK_CELLS, frame pixels of missileRise's last frame),
 // else behind and above the shoulder.

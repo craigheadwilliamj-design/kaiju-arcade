@@ -199,6 +199,11 @@ The boss kit is this kit turned on the kaiju (`docs/TYO_REWORK.md` level 9):
   sink their idle or walk to the shoulders. `feet: 262` puts the water surface on his back at frame row 148 (see the comment in
   `src/presentation.ts`). He still swings his light attack in the upright light-combo pose.
   `docs/screenshots/mechakaiban-s1-swim.png`.
+- **Crouched minigun (approved, in the game):** designer: "the chunkier one with the big flashes" (A of
+  `drafts/mechakaiban-s1/crouch-guns-v1/`). A Ranged tap while crouched now plays `rangedCrouch` (12 frames at 20 fps, `MK1_LEFT`)
+  rather than standing him up into `rangedStand`. From the crouch hold, both arms come up and the gatlings slide out and fire,
+  then fold away back into the crouch; he rises only about 10px to aim. The rounds alternate between the drawn muzzles: `mouth`
+  (200,94) and `MK_CGUN2` (150,130) in `src/game.ts`. `docs/screenshots/mechakaiban-s1-crouch-guns.png`.
 - **Reactor colour:** PixelLab drifts the chest reactor from the base's purple (~278°) to pink (~320°) on every generated frame.
   `tools/mechakaiban_reactor.py` finds the reactor blob per frame (nearest the base reactor, 144,95 standing or `--at 101,95` on
   the shifted attack base) and sets its hue back.

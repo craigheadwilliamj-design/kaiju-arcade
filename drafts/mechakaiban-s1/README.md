@@ -196,7 +196,7 @@ seeds 1-3 drew the boot flames. Each strip's last frame broke the pose (seed 1 s
 `plank-{1,2,3}-{game,slow}.gif` show him with the stand-in water surface at frame row 148, which rides his back like a surfaced
 sub. (Crawl, cruise and tread loops were tried before the designer's note and dropped.)
 
-## Crouched minigun (`crouch-guns-v1/`, awaiting pick)
+## Crouched minigun (`crouch-guns-v1/`, picked A: `strip-1.png`, in the game)
 
 There was no crouched firing pose, so a minigun burst from the crouch stood him up into `rangedStand`. These start from the crouch
 hold (`crouch.png` frame 0 moved left to x=20, like the standing guns, `MK1_LEFT`). PixelLab 8 frames: "staying low in a deep crouch"

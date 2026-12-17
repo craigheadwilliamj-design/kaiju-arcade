@@ -1296,6 +1296,10 @@ export const SPRITES:Record<string,Form&{stages?:Record<number,Form>}>={
   // (frames 2-7), then they retract as the arms drop. `mouth` is the upper (front-arm) muzzle; the lower one is MK_GUN2 in
   // src/game.ts, and the rounds alternate between them (mkGun).
   rangedStand:{src:'assets/mechakaiban-s1-guns.png',frames:11,fps:20,once:true,mouth:[194,77],...MK1_LEFT},
+  // Crouched burst (designer: "the chunkier one with the big flashes", A of drafts/mechakaiban-s1/crouch-guns-v1): from the
+  // crouch hold he raises both arms, the gatlings slide out and fire, then fold away back into the crouch. He stays low (rises
+  // about 10px to aim). `mouth` is the upper muzzle; the lower one is MK_CGUN2 in src/game.ts.
+  rangedCrouch:{src:'assets/mechakaiban-s1-guns-crouch.png',frames:12,fps:20,once:true,mouth:[200,94],...MK1_LEFT},
   // Missile lock (designer picks "I"/"J" of drafts/mechakaiban-s1/missile-v2): naval box launchers open on both shoulders while L is held
   // past the tap (missileRise, holds its last frame), then a salvo and the boxes fold away. The two fire strips alternate launch to launch.
   missileRise:{src:'assets/mechakaiban-s1-missile-rise.png',frames:4,fps:16,once:true,...MK1_MID},
