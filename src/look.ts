@@ -14,7 +14,7 @@ const LAYERS=[// parallax speeds (share of the camera's), back to front. The vol
 const FRONTS:Record<string,{src:string,body:[number,number,number,number]}>={
  hotel:{src:'assets/look/front-hotel.png',body:[8,158,206,720]},apart:{src:'assets/look/front-apart.png',body:[8,43,286,691]},
  office:{src:'assets/look/front-office.png',body:[8,23,263,767]},low:{src:'assets/look/front-low.png',body:[8,60,190,384]}};
-const STREET='assets/look/street.png';
+const STREET='assets/look/street.png',PROPS='assets/look/props.png';
 const HAZE='255,150,92';
 
 const art=new Map<string,HTMLImageElement|HTMLCanvasElement>();
@@ -27,14 +27,15 @@ function scale2x(src:HTMLCanvasElement|HTMLImageElement){const w=src.width,h=src
   const f=b!==k&&l!==r;d[i]=f&&l===b?l:e;d[i+1]=f&&b===r?r:e;d[j]=f&&l===k?l:e;d[j+1]=f&&k===r?r:e;}
  q.putImageData(im,0,0);return o;}
 export function loadLook(){if(!lookScene||typeof Image==='undefined')return;
- for(const src of [...LAYERS.map(l=>l.src),...Object.values(FRONTS).map(f=>f.src),STREET]){const im=new Image();
+ try{const f=new FontFace('Kaiju HUD',"url('assets/look/hud-font.woff2')");(document as any).fonts.add(f);f.load().catch(()=>{});}catch{}
+ for(const src of [...LAYERS.map(l=>l.src),...Object.values(FRONTS).map(f=>f.src),STREET,PROPS]){const im=new Image();
   im.onload=()=>{let v:HTMLImageElement|HTMLCanvasElement=im;if(LAYERS.some(l=>l.src===src))try{v=scale2x(scale2x(im));}catch{}art.set(src,v);};im.src=src;}}
 
 // One soft round glow, tinted once and stretched for every light.
 const glows=new Map<string,HTMLCanvasElement>();
 function glowDisc(rgb:string){let c=glows.get(rgb);if(!c){c=canvas(128,128);const g=c.getContext('2d')!,r=g.createRadialGradient(64,64,0,64,64,64);
  r.addColorStop(0,`rgba(${rgb},1)`);r.addColorStop(.25,`rgba(${rgb},.5)`);r.addColorStop(.6,`rgba(${rgb},.13)`);r.addColorStop(1,`rgba(${rgb},0)`);g.fillStyle=r;g.fillRect(0,0,128,128);glows.set(rgb,c);}return c;}
-const RGB={fire:'255,122,40',acid:'150,230,60'};
+const RGB={fire:'255,122,40',acid:'150,230,60'},LAMP='255,196,110';
 
 // Everything big is baked once at the screen's scale (shading and haze included) and only blitted after that.
 const bakes=new Map<string,HTMLCanvasElement>();
@@ -49,13 +50,15 @@ const H=900;// the backdrop's height in world px: taller than the view from the 
 // The backdrop, in the caller's world-scaled space: from `top` down to the street line.
 export function paintBackdrop(ctx:C2,W:number,top:number,ground:number,camera:number){
  if(!LAYERS.every(l=>art.has(l.src)))return false;const y0=ground-H,s=scaleOf(ctx);
- LAYERS.forEach((l,i)=>{const im=art.get(l.src)!,w=Math.round(H*im.width/im.height),c=bake(l.src,w,H,s,g=>{g.drawImage(im,0,0,w,H);g.globalCompositeOperation='source-atop';
+ const layer=(i:number)=>{const l=LAYERS[i],im=art.get(l.src)!,w=Math.round(H*im.width/im.height),c=bake(l.src,w,H,s,g=>{g.drawImage(im,0,0,w,H);g.globalCompositeOperation='source-atop';
    // Warm haze: the further back the layer, the paler, thickest at the foot. The near row stays dark, so the kaiju stand out against it.
    const [a,b]=[[0,.12],[.10,.55],[.06,.42],[0,.20]][i],q=g.createLinearGradient(0,H*.35,0,H);q.addColorStop(0,`rgba(${HAZE},${a})`);q.addColorStop(1,`rgba(${HAZE},${b})`);g.fillStyle=q;g.fillRect(0,0,w,H);
    if(i===3){g.fillStyle='rgba(40,20,52,.34)';g.fillRect(0,0,w,H);}
    if(i===0){g.globalCompositeOperation='lighter';g.globalAlpha=.3;for(const x of [.475*w-w,.475*w,.475*w+w])g.drawImage(glowDisc('255,170,80'),x-520,H-470-360,1040,720);
-    g.globalAlpha=1;g.globalCompositeOperation='source-over';const t=g.createLinearGradient(0,0,0,300);t.addColorStop(0,'rgba(74,44,84,1)');t.addColorStop(1,'rgba(74,44,84,0)');g.fillStyle=t;g.fillRect(0,0,w,300);}});
-  const t=topOf(c)/c.height;tile(ctx,c,w,H*(1-t),camera*l.speed,y0+H*t,W,s,Math.round(t*c.height));});
+    g.globalAlpha=1;g.globalCompositeOperation='source-over';const t=g.createLinearGradient(0,0,0,300);t.addColorStop(0,'rgba(74,44,84,1)');t.addColorStop(1,'rgba(74,44,84,0)');g.fillStyle=t;g.fillRect(0,0,w,300);}});return {c,w,l};};
+ // Sky and far mountains move together, so they are one opaque picture: one full-screen blend fewer each frame.
+ const back=()=>{const far=layer(1),sky=layer(0);return {c:bake('sky+far',sky.w,H,s,g=>{g.setTransform(1,0,0,1,0,0);g.drawImage(sky.c,0,0);g.drawImage(far.c,0,0);}),w:sky.w,l:sky.l};};
+ const one=LAYERS[0].speed===LAYERS[1].speed;for(const {c,w,l} of one?[back(),layer(2),layer(3)]:[0,1,2,3].map(layer)){const t=topOf(c)/c.height;tile(ctx,c,w,H*(1-t),camera*l.speed,y0+H*t,W,s,Math.round(t*c.height));}
  if(top<y0){ctx.fillStyle='#4a2c54';ctx.fillRect(0,top,W,y0-top+1);}return true;}
 export function paintStreet(ctx:C2,W:number,ground:number,camera:number,bottom:number){const im=art.get(STREET);if(!im)return false;const w=im.width,h=im.height,s=scaleOf(ctx);
  const c=bake(STREET,w,h,s,g=>{g.drawImage(im,0,0,w,h);const q=g.createLinearGradient(0,0,0,h);q.addColorStop(0,'rgba(255,140,70,.30)');q.addColorStop(.25,'rgba(120,50,70,.18)');q.addColorStop(1,'rgba(36,24,38,.96)');g.fillStyle=q;g.fillRect(0,0,w,h);});
@@ -73,9 +76,9 @@ export function paintFront(ctx:C2,full:number,x:number,y:number,w:number,h:numbe
 
 // A burning building: tongues that swell, climb, redden and go up as smoke. Same place and time, same flame: nothing is stored.
 const FLAME=['#fff0b0','#ffc84a','#ff9526','#f0581c','#a8301e','#4a2c3a'];
-export function paintBlaze(ctx:C2,x:number,y:number,w:number,h:number,heat:number,time:number,seed=0){const n=Math.round(16+w/4);
+export function paintBlaze(ctx:C2,x:number,y:number,w:number,h:number,heat:number,time:number,seed=0,size=1){const n=Math.round((16+w/4)/size);
  for(let pass=0;pass<2;pass++)for(let i=0;i<n;i++){const a=(i*.618034)%1,b=(i*.754877+seed*.0137)%1,p=(time*(.75+b*.5)+a*7+seed*.031)%1,smoke=p>.72;if(smoke!==(pass===0))continue;
-  const row=(i%5)/5,cx=x+w*(.08+.84*b)+Math.sin(time*5+i*2.3)*5*p,cy=y+h*.5*row*heat+8-p*(46+40*a)*heat-(smoke?(p-.72)*150:0),r=(smoke?9+(p-.72)*50:(1-p)*8+3)*(.7+.6*a)*Math.sqrt(heat);
+  const row=(i%5)/5,cx=x+w*(.08+.84*b)+Math.sin(time*5+i*2.3)*5*p,cy=y+h*.5*row*heat+8*size-p*(46+40*a)*heat-(smoke?(p-.72)*150*size:0),r=(size<1?size*1.35:1)*(smoke?9+(p-.72)*50:(1-p)*8+3)*(.7+.6*a)*Math.sqrt(heat);
   ctx.globalAlpha=smoke?.5*(1-p)/.28:.92;ctx.fillStyle=FLAME[Math.min(5,Math.floor(p*7))];ctx.beginPath();ctx.ellipse(cx,cy,r*.72,r*(smoke?.8:1.35),0,0,7);ctx.fill();}
  ctx.globalAlpha=1;}
 
@@ -111,3 +114,50 @@ export function paintPuff(ctx:C2,x:number,y:number,size:number,life:number,color
 
 // Screen-space finish under the HUD: a plum vignette. (A real bloom, reading the frame back each frame, more than halved the frame rate.)
 export function paintFinish(ctx:C2){const s=scaleOf(ctx),c=bake('vignette',960,540,s,g=>{g.scale(1,540/960);const q=g.createRadialGradient(480,440,240,480,480,660);q.addColorStop(0,'rgba(38,16,44,0)');q.addColorStop(1,'rgba(38,16,44,.5)');g.fillStyle=q;g.fillRect(0,0,960,960);});ctx.drawImage(c,0,0,960,540);}
+
+// ---- Vehicles, troops, people and street furniture: one sheet (assets/look/props.png), every picture facing right ----
+type Cell=[number,number,number,number];
+const CELLS:Record<string,Cell>={'lamp':[0,0,64,217],'kiosk':[66,0,91,97],'artillery':[159,0,165,91],'emplacement':[326,0,128,91],'civ2':[456,0,23,79],'apc':[481,0,152,78],'police-run':[0,219,456,77],'tank':[458,219,166,76],'civ1-run':[0,298,456,76],'police':[458,298,50,75],'civ0':[510,298,21,75],'civ0-run':[533,298,488,75],'civ2-run':[0,376,472,75],'soldier':[474,376,63,74],'civ1':[539,376,34,74],'soldier-run':[0,453,504,74],'bomber':[506,453,187,70],'bus':[695,453,197,69],'bus-red':[0,529,197,69],'heli':[199,529,178,65],'face-mogurodon':[379,529,64,64],'face-tlezcatl':[445,529,64,64],'van':[511,529,120,62],'van-teal':[633,529,120,62],'patrol':[755,529,132,55],'jet':[0,600,155,52],'car':[157,600,113,44],'car-cream':[272,600,113,44],'car-red':[387,600,113,44],'taxi':[502,600,85,42],'car2':[589,600,126,41],'car2-blue':[717,600,126,41],'car2-white':[845,600,126,41]};
+// World px per art px. People share one scale; vehicles are sized to sit on their hitboxes, a touch longer than the box.
+const PERSON=.41,SIZE:Record<string,number>={car:.47,'car-cream':.47,'car-red':.47,car2:.45,'car2-blue':.45,'car2-white':.45,taxi:.56,van:.55,'van-teal':.55,bus:.52,'bus-red':.52,patrol:.42,apc:.4,tank:.44,artillery:.4,emplacement:.36,
+ heli:.42,jet:.45,bomber:.46,lamp:.42,kiosk:.66};
+const RUN=8;
+const propArt=new Map<string,HTMLCanvasElement>();
+function box(name:string){const c=CELLS[name],run=name.endsWith('-run'),k=SIZE[name]??PERSON;return {c,run,cw:run?c[2]/RUN:c[2],k,w:Math.max(2,Math.round((run?c[2]/RUN:c[2])*k/2)*2),h:Math.round(c[3]*k)};}
+export function propSize(name:string){const b=box(name);return {w:b.w,h:b.h};}
+export type PropState=''|'wreck'|'flash';
+// Draw one, standing on (cx, foot) in the caller's space. Baked per size and state, then only blitted. False: not loaded yet.
+export function paintProp(ctx:C2,name:string,cx:number,foot:number,state:PropState='',frame=0){const im=art.get(PROPS);if(!im||!CELLS[name])return false;const b=box(name),s=scaleOf(ctx),f=b.run?((Math.floor(frame)%RUN)+RUN)%RUN:0,key=`${name}|${f}|${state}@${s}`;
+ let c=propArt.get(key);if(!c){if(propArt.size>260)propArt.clear();c=canvas(b.w*s,b.h*s);const g=c.getContext('2d')!,W=c.width,H=c.height;g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';
+  g.drawImage(im,b.c[0]+f*b.cw,b.c[1],b.cw,b.c[3],0,0,W,H);g.globalCompositeOperation='source-atop';
+  if(state==='flash'){g.fillStyle='#fff';g.fillRect(0,0,W,H);}
+  else{const q=g.createLinearGradient(0,0,0,H);q.addColorStop(0,'rgba(255,190,110,.16)');q.addColorStop(.45,'rgba(255,150,90,0)');q.addColorStop(1,'rgba(46,22,52,.34)');g.fillStyle=q;g.fillRect(0,0,W,H);
+   if(state==='wreck'){g.fillStyle='rgba(22,13,24,.74)';g.fillRect(0,0,W,H);g.fillStyle='rgba(255,110,40,.35)';for(let i=0;i<5;i++)g.fillRect(W*((i*.618+.1)%1),H*(.3+.12*i),Math.max(1,W*.05),Math.max(1,s));}}
+  propArt.set(key,c);}
+ ctx.drawImage(c,cx-b.w/2,foot-b.h,b.w,b.h);return true;}
+export function paintFace(ctx:C2,name:string,x:number,y:number,size:number,left=false){const im=art.get(PROPS),c=CELLS['face-'+name];if(!im||!c)return false;const o=ctx.imageSmoothingEnabled;ctx.imageSmoothingEnabled=false;ctx.save();ctx.translate(x+(left?size:0),y);ctx.scale(left?-1:1,1);ctx.drawImage(im,c[0],c[1],c[2],c[3],0,0,size,size);ctx.restore();ctx.imageSmoothingEnabled=o;return true;}
+// One soft dark oval, stretched under each thing on the street.
+let shade:HTMLCanvasElement|null=null;
+export function paintShade(ctx:C2,cx:number,ground:number,w:number,a=.6){if(!shade){shade=canvas(64,16);const g=shade.getContext('2d')!;g.scale(1,.25);const r=g.createRadialGradient(32,32,2,32,32,32);r.addColorStop(0,'rgba(18,8,24,1)');r.addColorStop(.6,'rgba(18,8,24,.7)');r.addColorStop(1,'rgba(18,8,24,0)');g.fillStyle=r;g.fillRect(0,0,64,64);}
+ ctx.globalAlpha=a;ctx.drawImage(shade,cx-w*.6,ground-4,w*1.2,9);ctx.globalAlpha=1;}
+const GLOW:Record<string,string>={lamp:LAMP,shot:'255,214,120',red:'255,60,60',blue:'70,130,255',pink:'255,120,200'};
+export function paintGlow(ctx:C2,x:number,y:number,r:number,kind:string,a:number){ctx.save();ctx.globalCompositeOperation='lighter';ctx.globalAlpha=a;ctx.drawImage(glowDisc(GLOW[kind]),x-r,y-r,r*2,r*2);ctx.restore();}
+// Smoke off a wreck or a hurt vehicle: puffs that rise, swell and thin.
+export function paintSmoke(ctx:C2,x:number,y:number,size:number,time:number,seed:number){for(let i=0;i<4;i++){const p=(time*.55+i/4+seed*.137)%1;ctx.globalAlpha=.5*(1-p)*Math.min(1,p*6);ctx.fillStyle=i%2?'#4a3a48':'#352a38';ctx.beginPath();ctx.arc(x+Math.sin(time*1.6+i*2+seed)*4*p+p*8,y-p*size*3.2,size*(.35+p*.6),0,7);ctx.fill();}ctx.globalAlpha=1;}
+// Blurred blades over a helicopter's mast (hx, hy), reach r.
+export function paintRotor(ctx:C2,hx:number,hy:number,r:number,time:number){ctx.fillStyle='rgba(30,18,34,.28)';ctx.beginPath();ctx.ellipse(hx,hy,r,r*.09,0,0,7);ctx.fill();for(const o of [0,1.6]){const k=Math.cos(time*41+o);ctx.fillStyle='rgba(28,18,30,.8)';ctx.fillRect(hx-Math.abs(k)*r,hy-1,Math.abs(k)*r*2,1.6);}ctx.fillStyle='rgba(255,200,130,.35)';ctx.fillRect(hx-r*.9,hy-1.6,r*1.8,.7);}
+// A round in flight: a hot streak with a glow behind it.
+export function paintTracer(ctx:C2,x:number,y:number,vx:number,vy:number,len:number,w:number){const v=Math.hypot(vx,vy)||1,dx=vx/v*len,dy=vy/v*len;ctx.lineCap='round';ctx.lineWidth=w*2;ctx.strokeStyle='rgba(255,130,50,.45)';ctx.beginPath();ctx.moveTo(x-dx,y-dy);ctx.lineTo(x,y);ctx.stroke();ctx.lineWidth=w;ctx.strokeStyle='#fff0b8';ctx.beginPath();ctx.moveTo(x-dx*.45,y-dy*.45);ctx.lineTo(x,y);ctx.stroke();ctx.lineCap='butt';}
+
+// ---- HUD skin: the game's own HUD colours mapped to plum and amber, a pixel font, panels and bevelled bars ----
+const SKIN:Record<string,string>={'#15262c':'#1c1026','#15262cd0':'#1c1026d8','#15262cdd':'#1c1026e6','#213a40':'#2a1735e0','#334744':'#4a3150','#263b3c':'#4a3150','#293e3c':'#4a3150','#aabe9b':'#ff9a52','#56685d':'#8a5a5e','#7f948f':'#9a6f86','#4a5650':'#5a3f58',
+ '#a4b6a8':'#d9a58c','#8fa39e':'#d9a58c','#9aaea2':'#d9a58c','#c5cabb':'#e8c9ac','#e4e7d1':'#ffeccd','#e7edde':'#fff3dc','#f0dca0':'#ffd98a'};
+export function skinColor(c:string){return SKIN[c]??c;}
+export const HUD_INK='#ffe9c6',HUD_FONT="'Kaiju HUD',monospace";
+export function paintPanel(ctx:C2,x:number,y:number,w:number,h:number){const g=ctx.createLinearGradient(0,y,0,y+h);g.addColorStop(0,'rgba(58,30,66,.93)');g.addColorStop(1,'rgba(26,13,36,.93)');
+ ctx.fillStyle='#120818';ctx.fillRect(x+1,y-1,w-2,h+2);ctx.fillRect(x-1,y+1,w+2,h-2);ctx.fillStyle='#c26a45';ctx.fillRect(x+1,y,w-2,h);ctx.fillRect(x,y+1,w,h-2);ctx.fillStyle='#1c1026';ctx.fillRect(x+1,y+1,w-2,h-2);ctx.fillStyle=g;ctx.fillRect(x+1,y+1,w-2,h-2);ctx.fillStyle='rgba(255,205,140,.5)';ctx.fillRect(x+2,y,w-4,1);}
+export function paintBar(ctx:C2,x:number,y:number,w:number,h:number,k:number,color:string,ghost=0,marks:number[]=[]){k=Math.max(0,Math.min(1,k));ctx.fillStyle='#120818';ctx.fillRect(x-2,y-2,w+4,h+4);ctx.fillStyle='#c26a45';ctx.fillRect(x-1,y-1,w+2,h+2);ctx.fillStyle='#2b1833';ctx.fillRect(x,y,w,h);
+ if(ghost>k){ctx.fillStyle='#fff0f6';ctx.fillRect(x,y,w*Math.min(1,ghost),h);}
+ ctx.fillStyle=color;ctx.fillRect(x,y,w*k,h);ctx.fillStyle='rgba(255,255,255,.38)';ctx.fillRect(x,y,w*k,Math.max(1,h*.28));ctx.fillStyle='rgba(30,8,36,.32)';ctx.fillRect(x,y+h*.68,w*k,h*.32);
+ for(const m of marks){ctx.fillStyle='#fff0df';ctx.fillRect(x+w*m-.5,y-3,1.5,h+6);}}
+export function paintHeader(ctx:C2,h:number){const g=ctx.createLinearGradient(0,0,0,h);g.addColorStop(0,'#3a1e42');g.addColorStop(1,'#1c1026');ctx.fillStyle=g;ctx.fillRect(0,0,960,h);ctx.fillStyle='#120818';ctx.fillRect(0,h,960,3);ctx.fillStyle='#ff9a52';ctx.fillRect(0,h-1,960,1.5);ctx.fillStyle='rgba(255,170,100,.25)';ctx.fillRect(0,h-3,960,2);}

@@ -31,7 +31,7 @@ import type {HitPart,Part} from './hitbox.ts';
 import {loopLead,artHeight,SPRITES,moveList,hudScore,ROSTER,ENDINGS,INTRO_DURATION,INTRO_SCENES,introScene,selectable,freePlayable,rosterInfo,validFreePlay,canViewEnding,endingFor,loadPresentationArt,loadKaijuArt,loadBossArt,hasSprite,hasAnim,framePoint,holdPoint,holdBite,aimTime,spinFrom,animDuration,animImpact,drawSilhouette,drawMenuBackdrop,drawIntro,drawEnding} from './presentation.ts';
 import type {FreePlayChoice} from './presentation.ts';
 import {createTouch,touchDevice} from './touch.ts';
-import {lookScene,lookOn,toggleLook,loadLook,paintBackdrop,paintStreet,paintFront,contactShadow,litSprite,paintBlaze,paintLights,paintEmbers,paintPuff,paintFinish} from './look.ts';
+import {lookScene,lookOn,toggleLook,loadLook,paintBackdrop,paintStreet,paintFront,contactShadow,litSprite,paintBlaze,paintLights,paintEmbers,paintPuff,paintFinish,propSize,paintProp,paintFace,paintShade,paintGlow,paintSmoke,paintRotor,paintTracer,skinColor,HUD_INK,HUD_FONT,paintPanel,paintBar,paintHeader} from './look.ts';
 import type {Light} from './look.ts';
 const canvas=document.querySelector<HTMLCanvasElement>('#game')!;
 let ctx=canvas.getContext('2d')!;ctx.imageSmoothingEnabled=false;
@@ -2954,11 +2954,12 @@ function drawBlaze(b:typeof buildings[number],x:number,h:number){const f=blazes.
 // Rubble: a collapsed building heaps over its footprint; a toppled tower leaves a ridge where it fell.
 function heapRubble(b:typeof buildings[number]){if(mounded.has(b)||b.kind==='tiny'||b.role||b.lifted||b.upperDeck||b.deco==='concourse')return;mounded.add(b);
  addMound(b.x-6,b.x+b.w+4,Math.max(RB.min,Math.min(RB.max,b.h*RB.heightK)),RB.side);}
-function drawMounds(){for(const m of moundList()){const a=m.x0-camera,z=m.x1-camera;if(z<-20||a>viewW()+20)continue;ctx.fillStyle='#6d6a5f';ctx.beginPath();ctx.moveTo(a,bedAt(m.x0));
+function drawMounds(){for(const m of moundList()){const a=m.x0-camera,z=m.x1-camera;if(z<-20||a>viewW()+20)continue;const L=looking();ctx.fillStyle=L?'#4a3346':'#6d6a5f';ctx.beginPath();ctx.moveTo(a,bedAt(m.x0));
  for(let x=m.x0;x<=m.x1;x+=6)ctx.lineTo(x-camera,groundAt(x));
  // Over a cave-in the heap rests on the pit floor point by point, instead of a straight base line cutting a wedge across the hole.
  if(pitList().some(p=>p.x0<m.x1&&p.x1>m.x0)){ctx.lineTo(z,groundAt(m.x1));for(let x=m.x1;x>=m.x0;x-=6)ctx.lineTo(x-camera,bedAt(x));}else ctx.lineTo(z,bedAt(m.x1));
  ctx.closePath();ctx.fill();
+ if(L){for(let x=Math.ceil(m.x0/7)*7+3;x<m.x1-5;x+=7){const t=groundAt(x),r=(x*31)%17,d=bedAt(x)-t;for(let y=0;y<d-3;y+=8){const k=(x*13+y*7)%5,w=6+(x*7+y*3)%6;rect(x-camera-3,t+y+r%4,w,6,'#24152a');rect(x-camera-2,t+y+r%4,w-2,4,['#7d5a5e','#94696a','#5f4456','#a88074','#6e4e5c'][k]);if(y===0)rect(x-camera-2,t+r%4,w-2,1.4,'#ffc48a');}}continue;}
  for(let x=m.x0+4;x<m.x1-6;x+=11){const t=groundAt(x);rect(x-camera,t+2+((x*7)%9),8,6,(x*13)%3?'#898879':'#55534b');}}}
 // Mexico City: soft lake-bed ground (opt-in per level: BlockDef.sinking). A heavy impact near buildings sinks them; sunk far enough, they give way.
 // Lean (src/config.ts LEAN, the opt-in building field `lean`, degrees, + leans east): the side it leans is the side it topples to, and the tilt it starts the fall with.
@@ -5388,8 +5389,9 @@ function update(dt:number){
  const head=player.y+bodyHeight()-1.4*bodyHeight(),rise=C.ground-head+(130-C.ground)/zoom,targetY=onSeabed()?Math.min(0,C.ground-(player.y+bodyHeight())+SWIM.seabedView/zoom):Math.max(0,rise);cameraY+=(targetY-cameraY)*Math.min(1,dt*C.cameraSpeed*1.4);
  if(objectiveOpen()&&(player.x>=worldWidth-bodyWidth()-3||(openLayout()&&player.x<=3))){exitSide=player.x<=3?'west':'east';results();}
 }
-function rect(x:number,y:number,w:number,h:number,color:string){ctx.fillStyle=color;ctx.fillRect(Math.round(x),Math.round(y),Math.round(w),Math.round(h));}
-function text(s:string,x:number,y:number,size=12,color='#e7edde',align:CanvasTextAlign='left'){ctx.fillStyle=color;ctx.font=`bold ${size}px monospace`;ctx.textAlign=align;ctx.fillText(s,Math.round(x),Math.round(y));}
+let skin=false;// the painted look's HUD: while it draws, rect() and text() take its colours and font
+function rect(x:number,y:number,w:number,h:number,color:string){ctx.fillStyle=skin?skinColor(color):color;ctx.fillRect(Math.round(x),Math.round(y),Math.round(w),Math.round(h));}
+function text(s:string,x:number,y:number,size=12,color='#e7edde',align:CanvasTextAlign='left'){if(skin){ctx.font=`${Math.round(size*1.5)}px ${HUD_FONT}`;ctx.textAlign=align;ctx.fillStyle='#120818';ctx.fillText(s,Math.round(x)+1,Math.round(y)+1);ctx.fillStyle=skinColor(color);ctx.fillText(s,Math.round(x),Math.round(y));return;}ctx.fillStyle=color;ctx.font=`bold ${size}px monospace`;ctx.textAlign=align;ctx.fillText(s,Math.round(x),Math.round(y));}
 function poly(points:number[][],color:string){ctx.fillStyle=color;ctx.beginPath();points.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.closePath();ctx.fill();}
 // The swarm in the sky (Paris, states 3 and 4): at 3 a scatter of far specks drifting over the skyline; at 4 a dark churning mass of them banked over
 // the far skyline, pulsing. Far parallax, so it hangs over the city rather than following the kaiju.
@@ -5719,7 +5721,9 @@ function drawBoard(b:typeof buildings[number],x:number,y:number,h:number,lit:boo
  rect(x+8,by,bw-16,bh,ph?ad[0]:ad[1]);rect(x+8,by+bh*.62,bw-16,bh*.38,ph?ad[1]:ad[0]);
  text(ad[2],x+bw/2,by+bh*.5,Math.max(8,Math.min(15,Math.floor((bw-22)/ad[2].length*1.7))),ph?ad[1]:ad[0],'center');
  for(let k=0;k<5;k++)rect(x+10+((time*60+k*37)%(bw-24)),by+bh*.7+k%2*5,10,3,ph?ad[0]:ad[1]);}
-function facade(b:typeof buildings[number],x:number,y:number,h:number,gridLit:boolean,dark=false){const th=CITIES[cityIndex],m=moodNow(),bw=b.w-7,base=b.base,st=th.style;
+function facade(b:typeof buildings[number],x:number,y:number,h:number,gridLit:boolean,dark=false){
+ if(looking()&&b.kind==='tiny'&&b.label==='NEWS'){const z=propSize('kiosk');paintShade(ctx,x+b.w/2,b.base,b.w);ctx.save();ctx.translate(Math.round(x+b.w/2),b.base);ctx.scale(1,Math.min(1,h/b.h));const ok=paintProp(ctx,'kiosk',0,1);ctx.restore();if(ok){paintGlow(ctx,x+b.w/2,b.base-z.h*.5,40,'lamp',.3);return;}}
+ const th=CITIES[cityIndex],m=moodNow(),bw=b.w-7,base=b.base,st=th.style;
  if(looking()&&!b.landmark&&!b.role&&paintFront(ctx,b.h,x,y,bw,h))return;
  const seed=(n:number)=>((n*2654435761+b.x*97)>>>0)%1000/1000,win=(xx:number,yy:number,off:string)=>(seed(xx*7+yy*13)<(dark?(block.moodRamp?m.lights*.55+(NYC2.darkWindows-m.lights*.55)*Math.min(1,m.lights):NYC2.darkWindows):m.lights*.55+(gridLit?.2:0)))?m.win:off;
  rect(x+5,y+8,b.w,h-8,'#222b31');rect(x,y,bw,h,b.color);
@@ -6377,15 +6381,25 @@ function monster(x:number,y:number,face:number,crouched:boolean,pose:number){
 // On touch screens the thumbs cover the bottom corners, so the meters row moves up into a taller top bar (TOUCH_BAR deeper) and the
 // panels under it move down with it.
 const TOUCH_BAR=28;
-function hud(){const ink=CITIES[cityIndex].ink,T=touchUI(),hy=T?TOUCH_BAR:0;
+// The painted look's top bar, block panel and boss bar (same information and places as the old HUD's).
+function lookTop(T:boolean,hy:number){paintHeader(ctx,72+hy);paintPanel(ctx,14,8,56,56);const faced=paintFace(ctx,activeKaiju==='Mogurodon'?'mogurodon':activeKaiju==='Tlézcatl'?'tlezcatl':'',16,10,52),nx=faced?80:20;
+ text(activeKaiju.toUpperCase(),nx,32,17,HUD_INK);text(`${stageHud()}${combat.superTime>0?' / SUPER':''}`,nx,51,10,'#ffb27a');
+ const d=destruction(buildings);text('DISTRICT DESTRUCTION',330,23,9,'#d9a58c');paintBar(ctx,330,33,290,12,d,d>=.75?'#ffd34d':'#ff8a3a',0,[.75]);text('75%',330+290*.75,61,9,'#ffd98a','center');text(`${Math.round(d*100)}%`,636,46,17,'#ffc46a');
+ text('SCORE',746,23,9,'#d9a58c');text(hudScore(netScore()),746,48,21,'#fff3dc');text(`${CITIES[cityIndex].code} / ${String(blockIndex+1).padStart(2,'0')}`,938,28,11,HUD_INK,'right');if(!T)text('ESC Ⅱ',938,49,10,'#d9a58c','right');}
+function lookBlock(){paintPanel(ctx,20,84,260,46);text(session!=='drill'?`${String(blockIndex+1).padStart(2,'0')} ${block.name.toUpperCase()}`:`DRILL / RESPONSE TIER ${military.tier}`,30,102,11,HUD_INK);text(`HOSTILES  ${military.units.length} / ${M.caps[military.tier-1]}`,30,121,9,'#ffb27a');}
+function lookBoss(){const o=objective,k=o?o.hp/o.maxHP:rival!.hp/rival!.maxHP,label=o?(o.art==='crystal'?'STRONGHOLD CRYSTAL':o.label):`${bossName().toUpperCase()} / M4 RIVAL`,face=!o&&rival?.tlez;paintPanel(ctx,320,80,face?376:390,42);text(label,332,96,11,HUD_INK);
+ paintBar(ctx,332,103,300,10,k,'#f0452f');const hp=o?.shattered?(o.art==='crystal'?'SHATTERED':'DESTROYED'):`${Math.ceil(o?.hp??rival!.hp)} HP`;text(hp,632,96,10,'#ffb27a','right');if(face)paintFace(ctx,'tlezcatl',646,79,44,true);}
+function hud(){skin=looking();try{hudBody();}finally{skin=false;}}
+function hudBody(){const ink=skin?HUD_INK:CITIES[cityIndex].ink,T=touchUI(),hy=T?TOUCH_BAR:0;
+ if(skin)lookTop(T,hy);else{
  rect(0,0,960,72+hy,'#15262c');rect(0,71+hy,960,2,'#aabe9b');if(T)rect(20,73,920,1,'#2a3d41');rect(20,18,4,35,'#f08bbf');text(activeKaiju.toUpperCase(),35,31,15);text(`${stageHud()}${combat.superTime>0?' / SUPER':''}`,35,49,9,'#8fa39e');
  text('DISTRICT DESTRUCTION',330,23,9,'#a4b6a8');rect(330,34,290,11,'#334744');rect(330,34,290*destruction(buildings),11,'#c8ed82');rect(330+290*.75,31,2,17,'#f3a2c9');text('75%',330+290*.75,59,9,'#f3a2c9','center');text(`${Math.round(destruction(buildings)*100)}%`,635,45,17,'#c8ed82');
- text('SCORE',746,23,9,'#a4b6a8');text(hudScore(netScore()),746,47,21);text(`${CITIES[cityIndex].code} / ${String(blockIndex+1).padStart(2,'0')}`,938,28,11,'#e4e7d1','right');if(!T)text('ESC Ⅱ',938,49,10,'#9aaea2','right');
+ text('SCORE',746,23,9,'#a4b6a8');text(hudScore(netScore()),746,47,21);text(`${CITIES[cityIndex].code} / ${String(blockIndex+1).padStart(2,'0')}`,938,28,11,'#e4e7d1','right');if(!T)text('ESC Ⅱ',938,49,10,'#9aaea2','right');}
  if(T)meters(91);ctx.save();ctx.translate(0,hy);
- rect(20,86,260,24,'#213a40');text(session!=='drill'?`${String(blockIndex+1).padStart(2,'0')} ${block.name.toUpperCase()}`:`DRILL / RESPONSE TIER ${military.tier}`,30,102,9,'#e4e7d1');text(`HOSTILES ${military.units.length} / ${M.caps[military.tier-1]}`,30,124,9,ink);
- if(objective||rival){const value=objective?objective.hp/objective.maxHP:rival!.hp/rival!.maxHP;const label=objective?(objective.art==='crystal'?'STRONGHOLD CRYSTAL':objective.label):`${bossName().toUpperCase()} / M4 RIVAL`;text(label,330,94,10,ink);rect(330,101,300,6,'#6b8c83');rect(330,101,300*value,6,'#e9a0c8');text(objective?.shattered?(objective.art==='crystal'?'CRYSTAL SHATTERED':'DESTROYED'):`${Math.ceil(objective?.hp??rival!.hp)} HP`,650,107,10,ink);
+ if(skin)lookBlock();else{rect(20,86,260,24,'#213a40');text(session!=='drill'?`${String(blockIndex+1).padStart(2,'0')} ${block.name.toUpperCase()}`:`DRILL / RESPONSE TIER ${military.tier}`,30,102,9,'#e4e7d1');text(`HOSTILES ${military.units.length} / ${M.caps[military.tier-1]}`,30,124,9,ink);}
+ if(skin&&(objective||rival))lookBoss();else if(objective||rival){const value=objective?objective.hp/objective.maxHP:rival!.hp/rival!.maxHP;const label=objective?(objective.art==='crystal'?'STRONGHOLD CRYSTAL':objective.label):`${bossName().toUpperCase()} / M4 RIVAL`;text(label,330,94,10,ink);rect(330,101,300,6,'#6b8c83');rect(330,101,300*value,6,'#e9a0c8');text(objective?.shattered?(objective.art==='crystal'?'CRYSTAL SHATTERED':'DESTROYED'):`${Math.ceil(objective?.hp??rival!.hp)} HP`,650,107,10,ink);
   if(!objective&&rival?.sarg&&block.finale?.holdfast&&(rival.anchor??0)>0){const k=Math.min(1,(rival.anchorDmg??0)/SB.holdfastBreak);rect(330,111,300,5,'#1d3a2c');rect(330,111,300*k,5,'#4bd98a');text('HOLDFAST',650,117,8,'#2f6b4a');}}
- if(block.kind==='boss'&&rival)text('ARENA LOCKED',935,126,11,ink,'right');
+ if(block.kind==='boss'&&rival){if(skin){paintPanel(ctx,826,84,114,22);text('ARENA LOCKED',883,99,10,'#ffd34d','center');}else text('ARENA LOCKED',935,126,11,ink,'right');}
  // Tour Eiffel (PAR card 7): the current tower section's meter beside the boss bar (chip dark, acid wear green; full = corroded through), and the break fraction
  // and the floor marked on the boss bar. Both conditions are needed for a break.
  if(eiffel&&rival&&finale?.woke&&!rival.retreating){const e=eiffel,l=curLeg(),E=EIFFEL;
@@ -6412,7 +6426,7 @@ function hud(){const ink=CITIES[cityIndex].ink,T=touchUI(),hy=T?TOUCH_BAR:0;
  if(actionTime>0)text(action,480,153,12,ink,'center');
  drawCannonPrompt();drawBanner();ctx.restore();
  if(T)overheadMeters();else meters();
- minimap();if(!T)text('TEMP ART / M7',939,530,8,'#a0af99','right');
+ minimap();if(!T&&!skin)text('TEMP ART / M7',939,530,8,'#a0af99','right');
 }
 // Whole-block strip map: skyline (gold landmarks, exposed caches pink), hostiles, objective/rival, exits, view window, player.
 function minimap(){const mx=X.minimapX,my=X.minimapY,mw=X.minimapW,mh=X.minimapH,k=mw/worldWidth,open=objectiveOpen();
@@ -6431,10 +6445,11 @@ function minimap(){const mx=X.minimapX,my=X.minimapY,mw=X.minimapW,mh=X.minimapH
  if(subs.length){const names=subs.length===2?['W','E']:subs.map((_,i)=>`${i+1}`);text(`POWER ${names.map((n,i)=>`${n} ${power[i]?'ON':'OFF'}`).join(' · ')}`,mx-12,my+27,9,power.every(Boolean)?'#8fd4ff':'#d9b4a8','right');}}
 // The meters row (HP, Ultimate, Super, damage penalty) at bar height y: the bottom of the screen, or the touch top bar.
 function meters(y=488){
- const bar=(x:number,width:number,value:number,max:number,label:string,color:string)=>{if(x!==24)rect(x,y,width,5,'#263b3c');rect(x,y,width*Math.max(0,Math.min(1,value/max)),5,color);text(label,x,y-7,9,color);};
- rect(24,y,205,5,'#263b3c');if(hpGhost>combat.hp)rect(24,y,205*Math.min(1,hpGhost/B.maxHP),5,'#fff0f6');if(hurtFlash>0&&hurtRed)rect(22,y-2,209,9,'#e8506a55');
+ if(skin&&y===488)paintPanel(ctx,12,470,936,66);
+ const bar=(x:number,width:number,value:number,max:number,label:string,color:string)=>{if(skin){text(label,x,y-6,10,color);paintBar(ctx,x,y,width,y===488?8:5,value/max,color,x===24?hpGhost/B.maxHP:0,x===24?B.up.map(t=>t/B.maxHP):[]);return;}if(x!==24)rect(x,y,width,5,'#263b3c');rect(x,y,width*Math.max(0,Math.min(1,value/max)),5,color);text(label,x,y-7,9,color);};
+ if(!skin){rect(24,y,205,5,'#263b3c');if(hpGhost>combat.hp)rect(24,y,205*Math.min(1,hpGhost/B.maxHP),5,'#fff0f6');if(hurtFlash>0&&hurtRed)rect(22,y-2,209,9,'#e8506a55');}
  bar(24,205,combat.hp,B.maxHP,`CRYSTAL / HP  ${Math.ceil(combat.hp)} / ${B.maxHP}`,'#f4a1d0');
- for(const threshold of B.up)rect(24+205*threshold/B.maxHP,y-3,1,10,'#fff0df');
+ if(!skin)for(const threshold of B.up)rect(24+205*threshold/B.maxHP,y-3,1,10,'#fff0df');
  bar(280,190,combat.ultimate,B.ultimateMax,`[U] ${ultimateLabel()}${combat.ultimate>=B.ultimateMax?' · READY':''}`,'#c9ef83');
  bar(520,190,combat.superTime>0?combat.superTime:combat.superCharge,combat.superTime>0?B.superDuration:B.superMax,combat.superTime>0?`SUPER · ${Math.ceil(combat.superTime)}s`:combat.superCharge>=B.superMax?'[I] SUPER · READY':'[I] SUPER · OVERFLOW CRYSTALS','#b4c8fb');
  text(`DAMAGE PENALTY  −${Math.round(combat.penalty)}`,934,y-7,9,'#c5cabb','right');
@@ -6461,6 +6476,7 @@ function drawVehicles(layer:0|1){if(layer===0&&block.bull!==undefined)drawBullPl
 function drawVehicle(v:Vehicle){
  if(v.kind==='tether')return;// drawn with its balloon (drawBalloons)
  const x=v.x-camera;if(x<-90||x>viewW()+90)return;const off=v.state==='held'||upright(v)?0:VC.laneOffset[v.lane],w=v.w,h=v.h;
+ if(looking()&&lookVehicle(v,x,off))return;
  if(v.state==='flat'&&v.kind==='building'){rect(x,groundAt(v.x+v.w/2)-7,w,7,'#62625b');for(let j=0;j<w;j+=13)rect(x+j,groundAt(v.x+v.w/2)-8-(j%7),10,8+j%7,'#898879');rect(x+w*.3,groundAt(v.x+v.w/2)-12,w*.25,6,v.color);return;}
  if(v.state==='flat'){rect(x,groundAt(v.x+v.w/2)+off-5,w,5,'#485858');rect(x+3,groundAt(v.x+v.w/2)+off-7,w-8,3,v.color);return;}
  ctx.save();ctx.translate(Math.round(x+w/2),Math.round(v.y+h/2+off));ctx.rotate(v.angle);ctx.scale(v.state==='driving'||v.kind==='carriage'?v.dir:1,v.state==='wreck'?.72:1);
@@ -6553,9 +6569,11 @@ function drawCivilian(c:{x:number,variant:number,panicked:boolean},x:number){
  else{rect(-4,4,1,4,CIV_SHIRT[v]);rect(3,4,1,4,CIV_SHIRT[v]);}
  rect(-3+step,11,2,3,CIV_PANTS[v]);rect(1-step,11,2,3,CIV_PANTS[v]);rect(-3+step,13,2,1,'#2b3d40');rect(1-step,13,2,1,'#2b3d40');
  ctx.restore();}
+function lookCivilian(c:{x:number,variant:number,panicked:boolean},x:number){const away=c.x<player.x+bodyWidth()/2?-1:1,d=c.panicked?away:-away,name=`civ${c.variant}`;ctx.save();ctx.translate(Math.round(x+M.civilianW/2),Math.round(groundAt(c.x)));paintShade(ctx,0,0,16,.5);ctx.scale(d,1);const ok=paintProp(ctx,c.panicked?name+'-run':name,0,1,'',c.x*d/6+c.variant*3);ctx.restore();return ok;}
 function drawPopulation(){
  for(const c of population.civilians){if(c.escaped)continue;const x=c.x-camera;if(x<-20||x>viewW()+20)continue;
  if(c.squashed){const w=M.civilianW*1.3;rect(x-w*.15,groundAt(c.x)-2,w,2,'#7a2a2a');rect(x+w*.2,groundAt(c.x)-3,w*.35,1,'#646d5c');continue;}
+ if(looking()&&lookCivilian(c,x))continue;
  drawCivilian(c,x);}
 }
 // Ground unit body, drawn from its top-centre (shared by live units and carried/thrown props).
@@ -6621,9 +6639,48 @@ function drawBanner(){if(!banner)return;const a=Math.min(1,banner.life/.4,(2.4-b
 const swat=(u:object)=>!!block.police&&!guardUnits.has(u);
 // In a hazmat level (Alcatraz) every soldier wears a yellow suit and visor.
 const hazmat=(u:{type:string})=>!!block.hazmat&&u.type==='soldier';
+// The painted look's vehicles and troops: same places, states and light bars as the old drawings. Each returns false while the sheet loads.
+const LOOK_CARS=['car','car2','car-cream','car2-blue','car-red','car2-white'],FLASHERS=(cx:number,y:number)=>{const r=Math.sin(time*10)>0;paintGlow(ctx,cx+(r?-4:4),y,17,r?'red':'blue',.85);};
+function lookVehicle(v:Vehicle,x:number,off:number){const n=v.id??0,name=v.kind==='car'?(v.label==='TAXI'?'taxi':LOOK_CARS[n%6]):v.kind==='van'?(n%2?'van':'van-teal'):v.kind==='bus'?(n%2?'bus':'bus-red'):v.kind==='patrol'||v.kind==='apc'||v.kind==='tank'||v.kind==='artillery'?v.kind:v.kind==='lamp'&&v.pole===undefined&&v.label!=='tree'&&v.label!=='bull head'?'lamp':'';
+ if(!name)return false;const w=v.w,h=v.h,cx=Math.round(x+w/2),g=groundAt(v.x+w/2)+off,state=v.state==='wreck'||v.state==='flat'?'wreck':'',a=ctx.globalAlpha;let ok=true;
+ if(v.state==='flat'){paintShade(ctx,cx,g,w);ctx.globalAlpha=a;ctx.save();ctx.translate(cx,g);ctx.scale(1.1,.3);ok=paintProp(ctx,name,0,1,state);ctx.restore();return ok;}
+ const lift=g-(v.y+h+off);if(v.state!=='held'&&lift<260&&!(name==='lamp'&&upright(v))){paintShade(ctx,cx,g,w*1.05,.6*a*(1-Math.max(0,lift)/260));ctx.globalAlpha=a;}
+ ctx.save();ctx.translate(cx,Math.round(v.y+h/2+off));ctx.rotate(v.angle);ctx.scale(v.state==='driving'?v.dir:1,v.state==='wreck'?.8:1);
+ if(name==='lamp'){if(!upright(v)){ctx.translate(-w/2,0);ctx.rotate(Math.PI/2);ok=paintProp(ctx,name,0,0,state);}else{ok=paintProp(ctx,name,0,h/2+1,state);if(!state)for(const s of [-10,10])paintGlow(ctx,s,-h/2+9,30,'lamp',.5);}}
+ else{ok=paintProp(ctx,name,0,h/2+1,state);if(!state&&v.state==='driving')paintGlow(ctx,w*.52,h*.18,15,'lamp',.6);if(!state&&name==='patrol'&&v.state==='driving')FLASHERS(0,-h/2);}
+ ctx.restore();ctx.globalAlpha=a;if(!ok)return false;
+ if(v.burn&&v.burn>0&&v.state!=='held')paintBlaze(ctx,x,v.y+off+h*(v.state==='flying'?.3:.45),w,h*.4,.45*Math.min(1,v.burn/2),time,v.x+n,.6);
+ else if(v.state==='wreck'&&v.rewarded&&name!=='lamp')paintSmoke(ctx,cx,v.y+off+h*.3,11,time,n);ctx.globalAlpha=a;return true;}
+const LOOK_AIR:Record<string,string>={helicopter:'heli',jet:'jet',bomber:'bomber'};
+const lastX=new WeakMap<object,{x:number,t:number,go:number}>();// who is on the move, for the run cycle
+function moving(u:{x:number}){let m=lastX.get(u);if(!m){m={x:u.x,t:time,go:-1};lastX.set(u,m);}if(m.t!==time){if(Math.abs(u.x-m.x)>.05)m.go=time;m.x=u.x;m.t=time;}return time-m.go<.12;}
+function lookUnit(u:Unit,x:number,y:number){const cx=Math.round(x+u.w/2),st=u.flash>0?'flash':'',foot=u.type==='police'||u.type==='soldier';let ok=true;
+ const name=foot?u.type:LOOK_AIR[u.type]??(['patrol','apc','tank','artillery','emplacement'].includes(u.type)?u.type:'');if(!name)return false;
+ if(!UNITS[u.type].air)paintShade(ctx,cx,y+u.h,foot?18:u.w*1.05,.6);
+ ctx.save();ctx.translate(cx,Math.round(y));ctx.scale(u.face,1);
+ if(foot){const run=moving(u);ok=paintProp(ctx,run?name+'-run':name,0,u.h+1,st,u.x*u.face/6+u.id*3);if(u.spotter){rect(-4,-12,1,8,'#1c1026');const on=u.call>MF.spotterSeconds*.5?Math.sin(time*30)>0:Math.sin(time*6)>0;rect(-5,-14,3,3,on?'#ff5a4a':'#5a2a2a');if(on)paintGlow(ctx,-4,-12,12,'red',.9);}}
+ else if(LOOK_AIR[u.type]){const z=propSize(name);if(u.type==='helicopter'){ctx.translate(0,Math.sin(time*2.2+u.id)*1.5);ctx.rotate(moving(u)?.07:0);}ok=paintProp(ctx,name,0,u.h/2+z.h/2,st);
+  if(u.type==='helicopter'){const t=u.h/2-z.h/2;paintRotor(ctx,4,t+6,36,time);ctx.fillStyle='rgba(28,18,30,.45)';ctx.beginPath();ctx.arc(-z.w/2+4,t+z.h*.34,6.5,0,7);ctx.fill();if(Math.sin(time*7+u.id)>.6)paintGlow(ctx,-2,t+z.h*.8,14,'red',.8);}
+  else if(u.type==='jet')paintGlow(ctx,-z.w/2,u.h/2,17+3*Math.sin(time*60),'shot',.8);}
+ else{ok=paintProp(ctx,name,0,u.h+1,st);if(u.type==='patrol')FLASHERS(0,u.h-propSize(name).h+2);}
+ ctx.restore();return ok;}
+// A street crystal: faceted, lit from inside.
+function lookCrystal(x:number,g:number){paintGlow(ctx,x,g-26,58,'pink',.6+.15*Math.sin(time*2.4+x*.01));paintShade(ctx,x,g,52);for(const [dx,w,h,lean] of [[-13,9,38,-6],[12,9,42,6],[0,13,64,1]]){const t=x+dx+lean,b=x+dx;poly([[b-w,g],[b-w-1+lean*.5,g-h*.7],[t,g-h],[b+w+lean*.5,g-h*.66],[b+w,g]],'#6d2058');poly([[b-w+1.5,g],[b-w+1+lean*.5,g-h*.69],[t,g-h+2],[b+lean*.3,g-h*.55],[b-1,g]],'#ffb0dc');poly([[b-1,g],[b+lean*.3,g-h*.55],[t,g-h+2],[b+w-1+lean*.5,g-h*.65],[b+w-1.5,g]],'#d1569f');poly([[b-w+2.5,g-h*.3],[b-w+2.5+lean*.4,g-h*.66],[t-1,g-h+4],[b-w*.35+lean*.4,g-h*.6]],'#ffe6f4');}}
+function lookWreck(w:typeof military.wrecks[number],x:number){const name=LOOK_AIR[w.type]??(['patrol','apc','tank','artillery','emplacement'].includes(w.type)?w.type:'');if(!name)return false;const cx=x+w.w/2,z=propSize(name),off=w.lane===null?0:VC.laneOffset[w.lane],g=groundAt(w.x+w.w/2)+off;let ok=true;
+ if(!w.falling)paintShade(ctx,cx,g,w.w*1.1);ctx.save();
+ if(w.air){ctx.translate(cx,w.y+w.h/2);ctx.rotate(w.angle);ok=paintProp(ctx,name,0,z.h/2,'wreck');}else{ctx.translate(cx,w.y+w.h+off);ctx.scale(1,.8);ok=paintProp(ctx,name,0,1,'wreck');}ctx.restore();if(!ok)return false;
+ if(w.air)paintBlaze(ctx,x+w.w*.15,w.y+w.h*.3,w.w*.7,w.h*.4,w.falling?.5:.42,time,w.falling?0:w.x,.6);paintSmoke(ctx,cx,w.y+off,w.falling?16:13,time,Math.round(w.w));return true;}
+function lookShot(p:typeof military.projectiles[number],x:number){const y=p.y,v=Math.hypot(p.vx,p.vy)||1,big=p.weapon!=='bullet';if(p.fist)return false;
+ if(p.age<.07)paintGlow(ctx,p.startX-camera,p.startY,big?46:20,'shot',.95);
+ if(p.weapon==='bullet'){paintTracer(ctx,x,y,p.vx,p.vy,16,1.6);return true;}
+ if(p.weapon==='bomb'||p.weapon==='artillery'){const wx=p.targetX-camera,gy=groundAt(p.targetX)-2,k=.55+.45*Math.sin(time*12);ctx.globalAlpha=.2+.15*k;ctx.fillStyle='#ff4a34';ctx.beginPath();ctx.ellipse(wx,gy,p.radius,7,0,0,7);ctx.fill();ctx.globalAlpha=1;ctx.strokeStyle='#ff7a52';ctx.lineWidth=2.5;ctx.beginPath();ctx.ellipse(wx,gy,p.radius,7,0,0,7);ctx.stroke();ctx.lineWidth=1.5;ctx.beginPath();ctx.ellipse(wx,gy,p.radius*(1-(time*1.4)%1),7*(1-(time*1.4)%1),0,0,7);ctx.stroke();skin=true;text('!',wx,gy-14,18,'#ffd34d','center');skin=false;}
+ if(p.weapon==='rocket'){for(let i=1;i<6;i++){ctx.globalAlpha=.4*(1-i/6);ctx.fillStyle='#d8b8a8';ctx.beginPath();ctx.arc(x-p.vx/v*i*8,y-p.vy/v*i*8+Math.sin(time*9+i)*1.5,2+i*1.1,0,7);ctx.fill();}ctx.globalAlpha=1;}
+ if(p.weapon!=='bomb')paintGlow(ctx,x,y,24,'shot',.75);
+ ctx.save();ctx.translate(x,y);ctx.rotate(Math.atan2(p.vy,p.vx));if(p.weapon==='bomb'){rect(-8,-4,14,8,'#3a4432');rect(4,-3,5,6,'#c9553a');rect(-11,-5,4,10,'#5a5a3c');}else if(p.weapon==='rocket'){rect(-8,-2,14,5,'#e4d6c0');rect(5,-2,4,5,'#c9553a');rect(-9,-4,3,9,'#8a7a70');}else{rect(-7,-3,12,6,'#d9924a');rect(3,-2,5,4,'#fff0b4');}ctx.restore();return true;}
 function drawMilitary(layer:0|1){
  const front=(lane:0|1|null)=>lane===1;
  for(const wreck of military.wrecks){const x=wreck.x-camera;if(x<-100||x>viewW()+40||front(wreck.lane)!==(layer===1))continue;
+  if(looking()&&lookWreck(wreck,x))continue;
   if(wreck.air){ctx.save();ctx.translate(x+wreck.w/2,wreck.y+wreck.h/2);ctx.rotate(wreck.angle);poly([[-wreck.w/2,0],[-wreck.w*.2,-wreck.h*.45],[wreck.w*.4,-wreck.h*.3],[wreck.w/2,wreck.h*.2],[-wreck.w*.3,wreck.h*.45]],'#2f3a37');rect(-wreck.w*.3,-3,wreck.w*.5,5,'#4c5a55');
    if(wreck.falling){const f=Math.sin(time*40)>0;poly([[-8,-4],[-wreck.w*.6,-10-(f?6:0)],[-wreck.w*.4,2],[-wreck.w*.7,10],[-6,6]],f?'#ff8a1f':'#ffcf73');}ctx.restore();
    const n=wreck.falling?4:3;for(let j=0;j<n;j++)rect(x+wreck.w*.5-(wreck.falling?j*wreck.vx*.04:0)+Math.sin(time*3+j)*4,wreck.y-8-j*12-(time*12%12),7+j*3,8,j===0&&wreck.falling?'#5e6460':'#718077');
@@ -6631,7 +6688,8 @@ function drawMilitary(layer:0|1){
    continue;}
   ctx.save();ctx.translate(0,wreck.lane===null?0:VC.laneOffset[wreck.lane]);rect(x,wreck.y+wreck.h*.65,wreck.w,wreck.h*.35,'#3c4945');rect(x+8,wreck.y+wreck.h*.5,wreck.w*.6,6,'#677165');for(let j=0;j<3;j++)rect(x+wreck.w*.5+Math.sin(time+j)*4,wreck.y-8-j*12-(time*12%12),7+j*3,8,'#718077');ctx.restore();}
  for(const u of military.units){const lane=roadLane(u);if(u.hp<=0||u.x+u.w<camera-100||u.x>camera+viewW()+100||front(lane)!==(layer===1))continue;const x=u.x-camera,y=u.y+(lane===null?0:VC.laneOffset[lane]),d=UNITS[u.type];
- ctx.save();ctx.translate(Math.round(x+u.w/2),Math.round(y));ctx.scale(u.face,1);if(u.flash>0)ctx.filter='brightness(0) invert(1)';
+ const painted=looking()&&lookUnit(u,x,y);
+ if(!painted){ctx.save();ctx.translate(Math.round(x+u.w/2),Math.round(y));ctx.scale(u.face,1);if(u.flash>0)ctx.filter='brightness(0) invert(1)';
  if(u.type==='police'||u.type==='soldier'){ctx.scale(u.w/7,u.h/14);
  if(u.spotter){rect(-3,-7,1,7,'#2b3d40');rect(-4,-9,3,3,(u.call>MF.spotterSeconds*.5?Math.sin(time*30)>0:Math.sin(time*6)>0)?'#ff5a4a':'#5a2a2a');}
  if(block.garde){// Versailles: the mounted Garde Républicaine. A bay horse under a rider in the dark tunic with white cross-belts, the silver helmet's red plume streaming back.
@@ -6645,12 +6703,12 @@ function drawMilitary(layer:0|1){
  }else{
  drawGroundUnit(u.type,u.w,u.h,u);
  }
- ctx.restore();
- if(u.hp<u.maxHP*.6){for(let j=0;j<2;j++)rect(x+u.w/2+Math.sin(time*4+j)*3,y-j*11-6-(time*10%10),5+j*3,6,'#6d7970');}
+ ctx.restore();}
+ if(painted){if(u.hp<u.maxHP*.6&&u.h!==UNITS.police.h&&u.type!=='soldier')paintSmoke(ctx,x+u.w/2,y+2,8,time,u.id);}else if(u.hp<u.maxHP*.6){for(let j=0;j<2;j++)rect(x+u.w/2+Math.sin(time*4+j)*3,y-j*11-6-(time*10%10),5+j*3,6,'#6d7970');}
  if(u.stun>0)for(let j=0;j<3;j++){const t=time*7+j*2.1;rect(x+u.w/2+Math.cos(t)*(u.w*.35+4)-2,y-8+Math.sin(t)*3-2,4,4,'#f7e27a');}
  }
  if(layer===1)return;
- for(const p of military.projectiles){if(p.dead||p.salvo)continue;const x=p.x-camera,y=p.y;
+ for(const p of military.projectiles){if(p.dead||p.salvo)continue;const x=p.x-camera,y=p.y;if(looking()&&lookShot(p,x))continue;
  // A walker's rocket fist: a steel fist with a flame behind it.
  if(p.fist){const d=Math.sign(p.vx)||1;rect(x-7,y-6,14,12,'#7d90a3');rect(x+d*4-2,y-5,4,10,'#4b5a68');rect(x-d*13-4,y-3,8,6,Math.sin(time*50)>0?'#ffb13b':'#ff6a1a');continue;}
  if(p.weapon==='bomb'||p.weapon==='artillery'){
@@ -6662,7 +6720,7 @@ function drawMilitary(layer:0|1){
  else if(p.weapon==='bomb'){rect(x-4,y-6,8,13,'#354e46');rect(x-7,y-7,14,3,'#a99c68');rect(x-2,y+5,4,3,'#c7b17c');}
  else {rect(x-4,y-5,8,10,'#f4ca8c');rect(x-1,y-3,3,6,'#fff0c7');}
  }
- for(const e of military.effects){const x=e.x-camera,r=e.radius*(1-e.life/M.impactSeconds);ctx.strokeStyle=e.harmless?'#e6d9b0':'#e49b6e';ctx.lineWidth=e.harmless?3:5;ctx.beginPath();ctx.arc(x,e.y,Math.max(2,r),0,Math.PI*2);ctx.stroke();rect(x-4,e.y-4,8,8,e.harmless?'#fff0c9':'#f7be7d');}
+ for(const e of military.effects){const x=e.x-camera,r=e.radius*(1-e.life/M.impactSeconds);if(looking()){const k=Math.max(0,Math.min(1,e.life/M.impactSeconds));paintGlow(ctx,x,e.y,e.radius*(.9+.5*(1-k))+14,'shot',.9*k);ctx.globalAlpha=k;ctx.strokeStyle=e.harmless?'#ffe9c6':'#ffb35c';ctx.lineWidth=1+3*k;ctx.beginPath();ctx.arc(x,e.y,Math.max(2,r),0,7);ctx.stroke();ctx.globalAlpha=1;continue;}ctx.strokeStyle=e.harmless?'#e6d9b0':'#e49b6e';ctx.lineWidth=e.harmless?3:5;ctx.beginPath();ctx.arc(x,e.y,Math.max(2,r),0,Math.PI*2);ctx.stroke();rect(x-4,e.y-4,8,8,e.harmless?'#fff0c9':'#f7be7d');}
 }
 
 // ---- San Francisco Act 1 drawing: procedural structures and vehicles (no final art) ----
@@ -7297,7 +7355,7 @@ function drawCampaignObjective(){
  else if(r.tlez&&hasSprite('Tlézcatl',TLEZ_STAGE)){const [anim,t]=tlezAnim(r),put=(c:CanvasRenderingContext2D)=>drawSilhouette(c,'Tlézcatl',0,0,TLEZ_SCALE,t,false,anim,TLEZ_STAGE);if(looking()){// Lit unflipped, so the sun stays on its own side whichever way he faces.
    const cx=Math.round(x+r.w/2+tlezShudder(r)),fy=Math.round(r.y+r.h+C.spriteDrop);ctx.scale(r.face,1);ctx.translate(-cx,-fy);litSprite(ctx,'rival',c=>{c.translate(cx,fy);c.scale(r.face,1);put(c);},cx-210,fy-230,420,250,lookLights(),camera);}else put(ctx);}else{poly([[-36,-16],[-46,-50],[-28,-42],[-32,-82],[-14,-74],[-7,-106],[12,-88],[28,-70],[38,-55],[35,-22]],tint);rect(-25,-75,50,62,'#4e5e59');rect(8,-74,35,27,tint);rect(27,-66,6,4,'#f1a8d4');rect(-26,-14,19,14,'#314b43');rect(10,-14,23,14,'#314b43');if(r.windup>0){rect(12,-48,35,12,'#f2b077');text('!',0,-123,20,'#f0a569','center');}}
  ctx.restore();
- if((r.alpha??1)>=.6)text(bossName().toUpperCase(),x+r.w/2,r.y-15,11,'#324c44','center');
+ if((r.alpha??1)>=.6){skin=looking();text(bossName().toUpperCase(),x+r.w/2,r.y-(skin?34:15),skin?15:11,skin?HUD_INK:'#324c44','center');skin=false;}
  for(const shot of r.shots){const sx=shot.x-camera;poly([[sx-10,shot.y],[sx-3,shot.y-6],[sx+9,shot.y],[sx+2,shot.y+6]],'#d694bf');}
  // Kaiban's Debris Shotgun chunks, and the Stampede lane the bellow lights up on the street (the length of the run, in his locked facing).
  for(const k of r.rocks??[]){const sx=k.x-camera-KB.rockSize/2;rect(sx,k.y-KB.rockSize/2,KB.rockSize,KB.rockSize,'#8b7b6a');rect(sx,k.y+KB.rockSize/2-2,KB.rockSize,2,'#26343a');}
@@ -7733,8 +7791,8 @@ function render(){
  rect(exitX,groundAt(worldWidth-65)-90,5,90,objectiveOpen()?'#c7ee83':'#6a7d75');
  if(objectiveOpen()){poly([[exitX-20,358],[exitX+6,358],[exitX+6,348],[exitX+27,365],[exitX+6,382],[exitX+6,372],[exitX-20,372]],'#c7ee83');text('EXIT',exitX,342,10,'#213d35','center');}
  if(openLayout()){const wx=60-camera;rect(wx,groundAt(60)-90,5,90,objectiveOpen()?'#c7ee83':'#6a7d75');if(objectiveOpen()){poly([[wx+25,358],[wx-1,358],[wx-1,348],[wx-22,365],[wx-1,382],[wx-1,372],[wx+25,372]],'#c7ee83');text('EXIT',wx+3,342,10,'#213d35','center');}}
- for(const g of growths){if(g.big){drawFormation(g);continue;}const x=g.x-camera;poly([[x-22,groundAt(g.x)],[x-16,groundAt(g.x)-40],[x-5,groundAt(g.x)-24],[x+3,groundAt(g.x)-62],[x+16,groundAt(g.x)-40],[x+22,groundAt(g.x)]],'#cf77b4');poly([[x-4,groundAt(g.x)-5],[x+3,groundAt(g.x)-55],[x+10,groundAt(g.x)-34]],'#ffbedf');text('CRYSTAL',x,groundAt(g.x)-72,8,'#334b43','center');}
- for(const shard of shards){const x=shard.x-camera,y=shard.y+Math.sin(time*3+shard.x)*2;poly([[x,y-8],[x+5,y],[x,y+6],[x-5,y]],'#ffc1e3');rect(x-1,y-5,2,6,'#fff1f6');}
+ for(const g of growths){if(g.big){drawFormation(g);continue;}const x=g.x-camera;if(looking()){lookCrystal(x,groundAt(g.x));skin=true;text('CRYSTAL',x,groundAt(g.x)-74,9,'#ffd6ea','center');skin=false;continue;}poly([[x-22,groundAt(g.x)],[x-16,groundAt(g.x)-40],[x-5,groundAt(g.x)-24],[x+3,groundAt(g.x)-62],[x+16,groundAt(g.x)-40],[x+22,groundAt(g.x)]],'#cf77b4');poly([[x-4,groundAt(g.x)-5],[x+3,groundAt(g.x)-55],[x+10,groundAt(g.x)-34]],'#ffbedf');text('CRYSTAL',x,groundAt(g.x)-72,8,'#334b43','center');}
+ for(const shard of shards){const x=shard.x-camera,y=shard.y+Math.sin(time*3+shard.x)*2;if(looking())paintGlow(ctx,x,y,20,'pink',.75);poly([[x,y-8],[x+5,y],[x,y+6],[x-5,y]],'#ffc1e3');rect(x-1,y-5,2,6,'#fff1f6');}
  // Lava pools: a glowing puddle on the street, flickering and shrinking toward the middle as it cools.
  // Flame Jet fires: ragged tongues of flame along the street that shrink and redden as they die down.
  for(const p of pools){if(!p.fire)continue;const f=Math.min(1,p.life/p.max*1.6),x=p.x-camera,z=p.size??1;if(x>viewW()+40||x+p.w<-40)continue;

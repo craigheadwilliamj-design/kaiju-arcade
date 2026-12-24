@@ -18,10 +18,23 @@ Status: **test, waiting for the designer's call.** Off everywhere in the real ga
 - **Speed:** everything large is baked once at screen scale and then only blitted. A full-screen bloom was tried and dropped: it more than
   halved the frame rate.
 
-Still the old art: cars, troops, street props, HUD, flame shapes.
+- **Vehicles, troops, people, street furniture:** one sheet (`props.png`; cells in `CELLS`, world px per art px in `SIZE`), every picture
+  facing right. `paintProp` bakes each one per size and state (lit, wreck, white hit flash). Game side: `lookVehicle`, `lookUnit`,
+  `lookWreck`, `lookShot`, `lookCivilian`, `lookCrystal`. Sprites overhang their hitboxes a little (a tank is 73 px drawn on a 59 px box).
+  People run on 8 frames stepped by distance covered, so feet don't slide.
+- **HUD:** `hud()` sets `skin`, and while it is on `rect()` and `text()` take the plum and amber colours (`SKIN`) and the pixel font. The top
+  bar, block panel, boss bar and meters have their own drawings (`lookTop`, `lookBlock`, `lookBoss`, `paintBar`), with portraits cut from
+  the kaiju's own sprites. Same information, same places, desktop and touch.
+
+Still the old art: debris chunks, the stage-change crystal, menus and pop-up screens, the touch buttons. Portraits exist for Mogurodon and
+Tlézcatl only; anyone else gets an empty frame. Vehicles special to other cities (trams, boats, trains) have no painted version yet.
 
 ## Assets (`public/assets/look/`)
 
 PixelLab. Fronts: `/create-image-pixen` (1 generation each) at up to 768 px tall, on a "plain flat pure magenta background", then
 flood-filled out from the border. Backdrop: one 512x288 Pixen painting split by `/create-parallax-background` with `image` (75 generations;
 90 from a description). Its layers download from `backblaze.pixellab.ai`, which the environment's network must allow.
+
+Props: Pixen at about twice the drawn size, then `/remove-background`; run cycles from `/animate-with-text-v3` (8 frames, first and last frame
+the same). 1 generation each. Car, van and bus colours are recoloured copies. HUD font: Jersey 15 (SIL Open Font License,
+`hud-font-LICENSE.txt`); Pixelify Sans was tried first, but its 5 reads as an 8.
