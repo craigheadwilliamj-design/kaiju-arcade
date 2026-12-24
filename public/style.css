@@ -54,3 +54,5 @@ body.painted .t-ult{background:conic-gradient(#c9ef83 var(--fill,0deg),rgba(194,
 body.painted .t-super{border-color:#f4a1d0!important;background:radial-gradient(circle at 50% 28%,rgba(244,139,191,.7),rgba(110,34,88,.75) 75%)!important}
 body.painted .t-stick{background:rgba(28,16,38,.55);border-color:#c26a45;box-shadow:0 0 0 2px #120818}body.painted .t-stick span{color:#ffb27a}
 body.painted .t-knob{background:radial-gradient(circle at 42% 30%,#ffd98a,#f0803a 70%);border-color:#ffe08a;box-shadow:0 0 0 2px #120818,0 0 calc(var(--u)*3) rgba(255,140,60,.45)}
+/* The painted-look test scene's own controls: which level, and painted against current art. */
+#look-bar{position:fixed;z-index:60;top:10px;left:50%;transform:translateX(-50%);display:flex;gap:8px}#look-bar.away{display:none}#look-bar select,#look-bar button{font:600 12px 'IBM Plex Mono',monospace;height:36px;padding:0 12px;color:#ffe9c6;background:#2a1732;border:1px solid #ff9a52;border-radius:2px;max-width:46vw}

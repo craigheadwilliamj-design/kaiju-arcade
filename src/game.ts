@@ -32,7 +32,7 @@ import {loopLead,artHeight,SPRITES,moveList,hudScore,ROSTER,ENDINGS,INTRO_DURATI
 import type {FreePlayChoice} from './presentation.ts';
 import {createTouch,touchDevice} from './touch.ts';
 import type {Cloud,Mark} from './look.ts';
-import {lookScene,lookOn,toggleLook,loadLook,paintBackdrop,paintStreet,paintFront,contactShadow,litSprite,fireSites,paintScorch,paintFire,paintGroundFire,paintBurn,paintBoom,paintLump,paintDust,paintSparks,paintMark,paintSwing,contactOf,paintBreath,paintGather,paintCrest,paintGlob,paintLava,paintAura,paintQuill,paintSmoulder,paintTrail,paintLights,paintEmbers,paintPuff,paintFinish,propSize,paintProp,paintFace,paintShade,paintGlow,paintSmoke,paintRotor,paintTracer,skinColor,HUD_INK,HUD_FONT,paintPanel,paintBar,paintHeader} from './look.ts';
+import {lookScene,lookOn,toggleLook,loadLook,paintBackdrop,paintStreet,paintFront,frontFor,paintAcid,paintWater,paintStone,paintSeats,paintPiece,setLookLevel,contactShadow,litSprite,fireSites,paintScorch,paintFire,paintGroundFire,paintBurn,paintBoom,paintLump,paintDust,paintSparks,paintMark,paintSwing,contactOf,paintBreath,paintGather,paintCrest,paintGlob,paintLava,paintAura,paintQuill,paintSmoulder,paintTrail,paintLights,paintEmbers,paintPuff,paintFinish,propSize,paintProp,paintFace,paintShade,paintGlow,paintSmoke,paintRotor,paintTracer,skinColor,HUD_INK,HUD_FONT,paintPanel,paintBar,paintHeader} from './look.ts';
 import type {Light} from './look.ts';
 const canvas=document.querySelector<HTMLCanvasElement>('#game')!;
 let ctx=canvas.getContext('2d')!;ctx.imageSmoothingEnabled=false;
@@ -2172,7 +2172,7 @@ function tickSeeps(dt:number){const A=ACID.auto;for(const v of seeps){
 // ---- Xochimilco art (MEX rework card 8) ----
 // Chinampa ground: dark wet farmland with furrows and young shoots; the front strip is the mud lapping round the kaiju's ankles.
 function drawSoft(){for(const [a,z] of block.soft??[]){const x0=Math.max(a,camera-24),x1=Math.min(z,camera+viewW()+24);if(x1<=x0)continue;
-  ctx.fillStyle='#4a3a26';ctx.beginPath();ctx.moveTo(x0-camera,groundAt(x0)-1);for(let x=Math.ceil(x0/8)*8;x<=x1;x+=8)ctx.lineTo(x-camera,groundAt(x)-3+((x*7)%3));ctx.lineTo(x1-camera,groundAt(x1)+60);ctx.lineTo(x0-camera,groundAt(x0)+60);ctx.closePath();ctx.fill();
+  ctx.fillStyle='#4a3a26';ctx.beginPath();ctx.moveTo(x0-camera,groundAt(x0)-1);for(let x=Math.ceil(x0/8)*8;x<=x1;x+=8)ctx.lineTo(x-camera,groundAt(x)-3+((x*7)%3));ctx.lineTo(x1-camera,groundAt(x1)+60);ctx.lineTo(x0-camera,groundAt(x0)+60);ctx.closePath();if(looking()){paintStone(ctx,'soil',x0-camera,groundAt(x0)-40,x1-x0,130,camera);for(let x=Math.ceil(x0/17)*17;x<x1;x+=17){const y=groundAt(x),n=(x/17|0)%5;rect(x-camera,y-5,3,6,'#4f7a3a');rect(x-camera+5,y-8,3,9,'#6c9a4a');if(n<2){rect(x-camera-2,y-9,7,5,'#c8501c');rect(x-camera-1,y-10,5,3,'#ffa52e');}}continue;}ctx.fill();
   for(let x=Math.ceil(x0/22)*22;x<x1;x+=22){const y=groundAt(x);rect(x-camera,y+5+((x*5)%9),14,2,'#2b2116');if((x/22|0)%3===0){rect(x-camera+3,y-8,2,8,'#5f8a4f');rect(x-camera+7,y-11,2,11,'#6c9556');}}}}
 function drawSoftFront(){if(!softFeet())return;const w=bodyWidth(),fx=player.x+w/2-camera,y=groundAt(player.x+w/2),k=XOCHI.soft.sink;
  ctx.globalAlpha=.85;rect(fx-w*.55,y-k,w*1.1,k+4,'#4a3a26');ctx.globalAlpha=1;for(let n=-2;n<=2;n++)rect(fx+n*w*.2+Math.sin(time*3+n)*3,y-k-1,10,2,'#6b5638');}
@@ -2207,7 +2207,7 @@ function drawTrajinera(v:Vehicle,L:number,T:number,w:number,h:number){
  if(v.variant==='food'&&!ch){rect(L+w*.12,T+h*.1,w*.18,h*.3,'#555');rect(L+w*.12,T+h*.05,w*.18,3,'#222');for(let k=0;k<3;k++)rect(L+w*.17+Math.sin(time*3+k)*3,T-6-k*8-((time*14+k*5)%8),4,4,'#d8d4cc');rect(L+w*.62,T+h*.12,w*.22,h*.28,'#d9a441');}
  if(v.variant==='mariachi'&&!ch)rect(L+w*.7,T+h*.1,6,h*.3,'#7a4e2a');}
 function drawRock(){for(const [a,z] of block.rock??[]){const x0=Math.max(a,camera-24),x1=Math.min(z,camera+viewW()+24);if(x1<=x0)continue;
-  ctx.fillStyle=ROCK.color;ctx.beginPath();ctx.moveTo(x0-camera,groundAt(x0)-1);for(let x=Math.ceil(x0/8)*8;x<=x1;x+=8)ctx.lineTo(x-camera,groundAt(x)-4+((x*7)%5)-2);ctx.lineTo(x1-camera,groundAt(x1)+60);ctx.lineTo(x0-camera,groundAt(x0)+60);ctx.closePath();ctx.fill();
+  ctx.fillStyle=ROCK.color;ctx.beginPath();ctx.moveTo(x0-camera,groundAt(x0)-1);for(let x=Math.ceil(x0/8)*8;x<=x1;x+=8)ctx.lineTo(x-camera,groundAt(x)-4+((x*7)%5)-2);ctx.lineTo(x1-camera,groundAt(x1)+60);ctx.lineTo(x0-camera,groundAt(x0)+60);ctx.closePath();if(looking()){paintStone(ctx,'lava',x0-camera,groundAt(x0)-40,x1-x0,130,camera);continue;}ctx.fill();
   for(let x=Math.ceil(x0/30)*30;x<x1;x+=30){const h=3+((x*13)%6),y=groundAt(x)-4,w=16+((x*3)%12);poly([[x-camera,y+2],[x-camera+3,y-h],[x-camera+w-4,y-h+1],[x-camera+w,y+2]],ROCK.edge);rect(x-camera+4,y+7+((x*11)%14),12+((x*5)%9),1,'#120f0c');rect(x-camera+((x*3)%20),y+16+((x*7)%12),2,6,'#120f0c');}}}
 // A closed sinkhole: a stain of acid on the road and cracks across it.
 function drawSinkholes(){(block.sinkholes??[]).forEach(([a,z],i)=>{if(sinkOpen.has(i)||z<camera-40||a>camera+viewW()+40)return;const mx=(a+z)/2,y=groundAt(mx)-4;
@@ -2225,6 +2225,7 @@ function drawTren(){const L=block.tren;if(!L)return;const T=MEX3.tren,x0=Math.ma
   for(let k=0;k<3;k++){const cx=tx+k*car,ca=Math.max(L[0]-camera,cx+2),cz=Math.min(L[1]-camera,cx+car-2);if(cz<=ca)continue;
    if(t.crashed){ctx.save();ctx.translate(cx+car/2,y+T.h*.55);ctx.rotate((k-1)*.12*t.dir);rect(-car/2+2,-T.h*.5,car-4,T.h-6,'#5d6462');rect(-car/2+2,-T.h*.2,car-4,3,'#5a2a26');for(let w=-car/2+10;w<car/2-14;w+=22)rect(w,-T.h*.3,12,8,'#2a2e2d');
     if(Math.sin(time*13+k*2+t.x)>0)poly([[-10,-T.h*.5],[-2,-T.h*.5-12-Math.abs(Math.sin(time*9+k))*8],[6,-T.h*.5]],'#ff8a1f');ctx.restore();continue;}
+   if(looking()){ctx.save();ctx.beginPath();ctx.rect(ca-1,y-40,cz-ca+2,T.h+60);ctx.clip();const ok=paintPiece(ctx,'tram',cx+car/2,y+T.h-1,car-1,t.flash>0?'flash':'',T.h);ctx.restore();if(ok)continue;}
    rect(ca,y,cz-ca,T.h-3,t.flash>0?'#fff4dc':'#e6ece8');rect(ca,y+T.h*.5,cz-ca,4,'#2c8a9a');rect(ca,y+T.h-6,cz-ca,3,'#2c3332');
    for(let w=cx+8;w<cx+car-12;w+=20)if(w>ca&&w+10<cz)rect(w,y+6,10,9,'#2c3a46');}
   const nose=t.dir>0?tx+R.trainLength:tx;if(!t.crashed&&nose>L[0]-camera&&nose<L[1]-camera)rect(nose-(t.dir>0?4:0),y+T.h-16,4,5,'#fff4c0');void b;}}
@@ -2254,8 +2255,8 @@ function drawPolePlinth(){const cx=block.pole!,x=cx-camera;if(x<-200||x>viewW()+
  const mast=vehicles.find(o=>o.kind==='pole');if(mast&&mast.state==='parked'&&upright(mast)){rect(x-34,gy-ph-26,68,12,'#1d2a2d');text('BANDERA MONUMENTAL',x,gy-ph-17,7,'#f0dca0','center');}}
 // Templo Mayor's excavation: the stone face behind the pit, steps up the ramp, the serpent heads at the foot of the west wall and the twin shrines' footings.
 function drawPitRuins(){const P=block.pit;if(!P)return;const a=P.x0-camera,z=P.x1-camera;if(z<-60||a>viewW()+60)return;const top=C.ground-3,rampX=P.slabX,floor=C.ground+P.floor;
- ctx.fillStyle='#8a806b';ctx.beginPath();ctx.moveTo(a,top);ctx.lineTo(z,top);for(let wx=P.x1;wx>=P.x0;wx-=8)ctx.lineTo(wx-camera,bedAt(wx)+1);ctx.closePath();ctx.fill();
- ctx.fillStyle='#6f6753';for(let wx=P.x0;wx<P.x1;wx+=26){const g=bedAt(wx);for(let yy=top+10;yy<g;yy+=18)rect(wx-camera+((yy/18|0)%2?9:0),yy,24,1,'#5d5646');}
+ ctx.fillStyle='#8a806b';ctx.beginPath();ctx.moveTo(a,top);ctx.lineTo(z,top);for(let wx=P.x1;wx>=P.x0;wx-=8)ctx.lineTo(wx-camera,bedAt(wx)+1);ctx.closePath();if(looking())paintStone(ctx,'temple',Math.max(a,-60),top,Math.min(z,viewW()+60)-Math.max(a,-60),floor-top+4,camera);else ctx.fill();
+ if(!looking())for(let wx=P.x0;wx<P.x1;wx+=26){const g=bedAt(wx);for(let yy=top+10;yy<g;yy+=18)rect(wx-camera+((yy/18|0)%2?9:0),yy,24,1,'#5d5646');}
  // The twin shrines' footings against the back face, and the serpent heads (a stone snake's head, fangs and a turquoise eye) facing each other on the floor.
  for(const k of [.38,.62]){const fx=P.x0+(rampX-P.x0)*k-camera;rect(fx-26,floor-34,52,34,'#9a9078');rect(fx-20,floor-48,40,14,'#a69c84');rect(fx-14,floor-60,28,12,'#b3a98f');for(let st=0;st<3;st++)rect(fx-26+st*6,floor-12-st*10,52-st*12,2,'#6f6753');}
  const head=(hx:number,dir:number)=>{const x=hx-camera;poly([[x,floor],[x,floor-26],[x+dir*10,floor-34],[x+dir*30,floor-30],[x+dir*40,floor-18],[x+dir*34,floor-6],[x+dir*30,floor]],'#7d7660');rect(x+dir*22-2,floor-26,5,5,'#3fb7a8');poly([[x+dir*34,floor-8],[x+dir*38,floor-1],[x+dir*31,floor-4]],'#e6dfc8');poly([[x+dir*14,floor],[x+dir*20,floor-8],[x+dir*26,floor]],'#e6dfc8');};
@@ -2948,7 +2949,7 @@ function tickFire(dt:number){const rain=!!moodNow().rain,wd=windDir();
  // Fuel and flame pools against a wall can set it alight.
  for(const p of pools){if(!p.fire)continue;for(const b of buildings)if(b.hpNow>0&&b.kind!=='tiny'&&p.x<b.x+b.w+FI.poolReach&&p.x+p.w>b.x-FI.poolReach){expose(b,FI.poolChance*dt);break;}}}
 // A burning building's flames: tongues in its upper floors, more of it alight as the heat climbs; a glow at night.
-function drawBlaze(b:typeof buildings[number],x:number,h:number){const f=blazes.get(b)??(looking()&&afire(b)?{heat:afire(b)}:null);if(!f)return;if(looking()){paintScorch(ctx,x,b.base-h,b.w-7,h,f.heat,time,b.x);return;}const y=b.base-h,bw=b.w-7,rows=Math.max(1,Math.ceil(f.heat*Math.min(6,h/40)));
+function drawBlaze(b:typeof buildings[number],x:number,h:number){const f=blazes.get(b)??(looking()&&afire(b)?{heat:afire(b)}:null);if(!f)return;if(looking()){paintScorch(ctx,lookFront(b),x,b.base-h,b.w-7,h,f.heat,time,b.x);return;}const y=b.base-h,bw=b.w-7,rows=Math.max(1,Math.ceil(f.heat*Math.min(6,h/40)));
  {const gl=thr(moodNow().lights,.7,.6);if(gl>0){ctx.globalAlpha=.18*f.heat*gl;rect(x-10,y-20,bw+20,h*.6,'#ff8a1f');ctx.globalAlpha=1;}}
  for(let r=0;r<rows;r++){const yy=y+14+r*30;for(let xx=8;xx<bw-8;xx+=22){const hh=10+8*Math.abs(Math.sin(time*10+xx*.3+r*1.7));poly([[x+xx-6,yy+12],[x+xx-1,yy+12-hh],[x+xx+3,yy+12-hh*.6],[x+xx+7,yy+12]],r%2?'#ffb13b':'#e8401a');}}
  const lean=windDir()*TW.flameLean;for(let k=0;k<3;k++){const cx=x+bw*(.25+k*.25),hh=(14+10*Math.abs(Math.sin(time*8+k)))*f.heat;poly([[cx-8,y+2],[cx+lean*hh/12,y-hh],[cx+8,y+2]],'#ff8a1f');}}
@@ -2980,16 +2981,16 @@ function drawFallingFire(v:Vehicle){const c=v.cells!,b=buildings[c.parent],m=c.m
  const a=t?t.dir*t.tilt:0,at=(X:number,Y:number):[number,number]=>{if(!t)return [X,Y];const px=t.px-camera,dx=X-px,dy=Y-t.py;return [px+dx*Math.cos(a)-dy*Math.sin(a),t.py+dx*Math.sin(a)+dy*Math.cos(a)];};
  {const [tx,ty]=at(x+v.w/2,v.y);paintTrail(ctx,tx-v.w/2,ty,v.w,t?t.tiltV*t.reach*.6:Math.abs(v.vy),time,v.id);}
  if(heat<.05)return;const own=new Map<number,number>();for(let i=0;i<m.hp.length;i++)if(m.hp[i]>0)own.set(m.src?.[i]??(m.r0+Math.floor(i/m.cols))*g.cols+m.c0+i%m.cols,i);
- const sites:ReturnType<typeof fireSites>=[];for(const s of fireSites(b.h,b.w-7,heat,b.x)){const q=Math.min(g.cols-1,Math.floor(s.x/g.cw)),r=Math.max(0,Math.min(g.rows-1,Math.floor((b.h-s.y+s.h*.5)/g.ch))),i=own.get(r*g.cols+q);if(i===undefined)continue;
+ const sites:ReturnType<typeof fireSites>=[];for(const s of fireSites(lookFront(b),b.h,b.w-7,heat,b.x)){const q=Math.min(g.cols-1,Math.floor(s.x/g.cw)),r=Math.max(0,Math.min(g.rows-1,Math.floor((b.h-s.y+s.h*.5)/g.ch))),i=own.get(r*g.cols+q);if(i===undefined)continue;
   const [X,Y]=at(x+(i%m.cols)*g.cw+s.x-q*g.cw,v.y+v.h-Math.floor(i/m.cols)*g.ch-(b.h-s.y-r*g.ch));sites.push({...s,x:X,y:Y});}
  paintFire(ctx,sites,[],heat*.6,time,b.x,t?-t.dir:1);}
 // The painted look's building fires, over the facades: each burning window's flames follow its room, so they drop, lean and go out with the cells.
 function drawFires(){for(const o of burnt.keys()){const b=o as typeof buildings[number],f={heat:afire(b)};if(!standing(b)||b.kind==='tiny'||f.heat<.05)continue;const x=b.x-camera+(b.jolt>0?b.joltDir*F.joltPixels*b.jolt/F.joltSeconds:0);if(x>viewW()+260||x+b.w<-260)continue;
  const g=b.grid,top=b.base-b.h,sites:ReturnType<typeof fireSites>=[],roofs:[number,number][]=[];
  if(g){const at=new Map<number,number>(),peak=new Map<number,number>();for(let i=0;i<g.hp.length;i++)if(g.hp[i]>0){at.set(g.src[i],i);peak.set(i%g.cols,Math.max(peak.get(i%g.cols)??0,Math.floor(i/g.cols)+1));}
-  for(const s of fireSites(b.h,b.w-7,f.heat,b.x)){const c=Math.min(g.cols-1,Math.floor(s.x/g.cw)),r=Math.max(0,Math.min(g.rows-1,Math.floor((b.h-s.y+s.h*.5)/g.ch))),i=at.get(r*g.cols+c);if(i===undefined)continue;sites.push({...s,x:x+s.x+(i%g.cols-c)*g.cw,y:top+s.y-(Math.floor(i/g.cols)-r)*g.ch});}
+  for(const s of fireSites(lookFront(b),b.h,b.w-7,f.heat,b.x)){const c=Math.min(g.cols-1,Math.floor(s.x/g.cw)),r=Math.max(0,Math.min(g.rows-1,Math.floor((b.h-s.y+s.h*.5)/g.ch))),i=at.get(r*g.cols+c);if(i===undefined)continue;sites.push({...s,x:x+s.x+(i%g.cols-c)*g.cw,y:top+s.y-(Math.floor(i/g.cols)-r)*g.ch});}
   for(const [c,r] of peak)roofs.push([x+Math.min(b.w-16,(c+.5)*g.cw),b.base-r*g.ch]);}
- else{for(const s of fireSites(b.h,b.w-7,f.heat,b.x))sites.push({...s,x:x+s.x,y:top+s.y});roofs.push([x+b.w*.3,top],[x+b.w*.7,top]);}
+ else{for(const s of fireSites(lookFront(b),b.h,b.w-7,f.heat,b.x))sites.push({...s,x:x+s.x,y:top+s.y});roofs.push([x+b.w*.3,top],[x+b.w*.7,top]);}
  const a=(g?g.lean*Math.PI/180:0)+(b.sway>0?Math.sin(b.sway*18)*.012*b.sway:0),cx=x+b.w/2;ctx.save();if(a){ctx.translate(cx,b.base);ctx.rotate(a);ctx.translate(-cx,-b.base);}paintFire(ctx,sites,roofs,f.heat,time,b.x,windDir()||1);ctx.restore();}}
 // Rubble: a collapsed building heaps over its footprint; a toppled tower leaves a ridge where it fell.
 function heapRubble(b:typeof buildings[number]){if(mounded.has(b)||b.kind==='tiny'||b.role||b.lifted||b.upperDeck||b.deco==='concourse')return;mounded.add(b);
@@ -2999,6 +3000,8 @@ function drawMounds(){for(const m of moundList()){const a=m.x0-camera,z=m.x1-cam
  // Over a cave-in the heap rests on the pit floor point by point, instead of a straight base line cutting a wedge across the hole.
  if(pitList().some(p=>p.x0<m.x1&&p.x1>m.x0)){ctx.lineTo(z,groundAt(m.x1));for(let x=m.x1;x>=m.x0;x-=6)ctx.lineTo(x-camera,bedAt(x));}else ctx.lineTo(z,bedAt(m.x1));
  ctx.closePath();ctx.fill();
+ // A slope as wide as Templo Mayor's ruins is dressed stone; a heap from a fallen building is loose rubble.
+ if(L&&m.x1-m.x0>300){const y=groundAt((m.x0+m.x1)/2);paintStone(ctx,'temple',a,y-4,z-a,Math.max(bedAt(m.x0),bedAt((m.x0+m.x1)/2),bedAt(m.x1))-y+8,camera);for(let x=m.x0;x<m.x1;x+=8)rect(x-camera,groundAt(x),8.5,3,'#c98a6a');continue;}
  if(L){for(let x=Math.ceil(m.x0/7)*7+3;x<m.x1-5;x+=7){const t=groundAt(x),r=(x*31)%17,d=bedAt(x)-t;for(let y=0;y<d-3;y+=8){const k=(x*13+y*7)%5,w=6+(x*7+y*3)%6;rect(x-camera-3,t+y+r%4,w,6,'#24152a');rect(x-camera-2,t+y+r%4,w-2,4,['#7d5a5e','#94696a','#5f4456','#a88074','#6e4e5c'][k]);if(y===0)rect(x-camera-2,t+r%4,w-2,1.4,'#ffc48a');}}continue;}
  for(let x=m.x0+4;x<m.x1-6;x+=11){const t=groundAt(x);rect(x-camera,t+2+((x*7)%9),8,6,(x*13)%3?'#898879':'#55534b');}}}
 // Mexico City: soft lake-bed ground (opt-in per level: BlockDef.sinking). A heavy impact near buildings sinks them; sunk far enough, they give way.
@@ -5432,9 +5435,9 @@ function update(dt:number){
  if(objectiveOpen()&&(player.x>=worldWidth-bodyWidth()-3||(openLayout()&&player.x<=3))){exitSide=player.x<=3?'west':'east';results();}
 }
 let skin=false;// the painted look's HUD: while it draws, rect() and text() take its colours and font
-function rect(x:number,y:number,w:number,h:number,color:string){ctx.fillStyle=skin?skinColor(color):color;ctx.fillRect(Math.round(x),Math.round(y),Math.round(w),Math.round(h));}
+function rect(x:number,y:number,w:number,h:number,color:string){ctx.fillStyle=skin?skinColor(color):dusk?duskColor(color):color;ctx.fillRect(Math.round(x),Math.round(y),Math.round(w),Math.round(h));}
 function text(s:string,x:number,y:number,size=12,color='#e7edde',align:CanvasTextAlign='left'){if(skin){ctx.font=`${Math.round(size*1.5)}px ${HUD_FONT}`;ctx.textAlign=align;ctx.fillStyle='#120818';ctx.fillText(s,Math.round(x)+1,Math.round(y)+1);ctx.fillStyle=skinColor(color);ctx.fillText(s,Math.round(x),Math.round(y));return;}ctx.fillStyle=color;ctx.font=`bold ${size}px monospace`;ctx.textAlign=align;ctx.fillText(s,Math.round(x),Math.round(y));}
-function poly(points:number[][],color:string){ctx.fillStyle=color;ctx.beginPath();points.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.closePath();ctx.fill();}
+function poly(points:number[][],color:string){ctx.fillStyle=dusk?duskColor(color):color;ctx.beginPath();points.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.closePath();ctx.fill();}
 // The swarm in the sky (Paris, states 3 and 4): at 3 a scatter of far specks drifting over the skyline; at 4 a dark churning mass of them banked over
 // the far skyline, pulsing. Far parallax, so it hangs over the city rather than following the kaiju.
 function drawSwarmSky(W:number){if(swarmState<3)return;const big=swarmState>=4,n=big?HIVE.mass:Math.round(HIVE.mass*.3),cx=W*.55-camera*.03,cy=big?120:110;
@@ -5448,7 +5451,7 @@ function background(){
  // W covers the zoomed-out view; layers repeat across it and the street fill runs down past the old 540 floor.
  const W=viewW()+100,top=C.ground-(C.ground+cameraY)/zoom-20,th=CITIES[cityIndex],m=moodNow(),night=m.lights>.6,nightA=thr(m.lights,.6,.4);
  // Sky: a gradient from the city's zenith colour down to its horizon light (flat fill where gradients are unavailable).
- if(looking()&&paintBackdrop(ctx,W,top,C.ground,camera)&&paintStreet(ctx,W,C.ground,camera,540+C.ground/zoom))return;
+ if(looking()){const route=CITIES[cityIndex].id==='mex',land=hasTerrain();setLookLevel(route?blockIndex+1:0,route?volcano:0);if(paintBackdrop(ctx,W,top,C.ground,camera,time)&&paintStreet(ctx,W,C.ground,camera,540+C.ground/zoom,land?bedAt:undefined)){if(land){drawRiverBack();drawBooms();}return;}}
  const g=ctx.createLinearGradient?.(0,top,0,C.ground);if(g&&g.addColorStop){g.addColorStop(0,m.top);g.addColorStop(1,m.bottom);ctx.fillStyle=g;ctx.fillRect(0,top,W,540-top);}else rect(0,top,W,540-top,m.bottom);
  if(nightA>0){ctx.globalAlpha=nightA;for(let k=0;k<60;k++){const sx=(k*137%997)/997*W,sy=top+((k*71%331)/331)*(260-top);if(sy<300)rect(sx,sy,k%7?1:2,k%7?1:2,(Math.sin(time*2+k)>.6)?'#ffffff':'#c9d4e8');}ctx.globalAlpha=1;}
  // Sun (or moon), low in the sky so it reads behind the skyline.
@@ -5682,13 +5685,14 @@ function drawHiveBlob(hx:number,hy:number,R:number,a:number){ctx.globalAlpha=a;
  ctx.globalAlpha=1;for(let k=0;k<10;k++){const t=time*2+k*.7;rect(hx+Math.cos(t*1.3+k)*R*1.2,hy+Math.sin(t+k*2)*R*.8,3,2,'#201810');}}
 function drawStructure(b:typeof buildings[number],x:number,h:number){
  const y=b.base-h;
- if(b.prop){drawProp(b,x,h);if(b.prop==='ahuejote')drawBlaze(b,x,h);return;}
+ if(b.prop){if(looking()&&b.prop==='taco'&&paintPiece(ctx,['stall','stallb','stallc','stalld'][Math.abs(Math.floor(b.x/53))%4],x+b.w/2,b.base+1,b.w*1.1,'',h*1.25)){drawBlaze(b,x,h);return;}if(looking()&&(b.prop==='tree'||b.prop==='ahuejote')&&paintPiece(ctx,b.prop==='tree'?(Math.floor(b.x/37)%3?'tree':'treeb'):'ahuejote',x+b.w/2,b.base+2,b.w*(b.prop==='tree'?1.15:1.7),'',h*1.04)){drawBlaze(b,x,h);return;}drawProp(b,x,h);if(b.prop==='ahuejote')drawBlaze(b,x,h);return;}
  if(b.landmark&&b.label==='TOUR EIFFEL'&&eiffel){drawEiffel(b,x);return;}
  if(b.role){drawUtility(b,x,h);return;}
  const g=gridOfB.get(b)??-1,lit=g>=0&&power[g],dark=!!(block.night||block.moodRamp||block.blackout)&&g>=0&&!power[g],tiers=tiered(b)?drawnParts(b,x,h):null;
  // Damage marks go on the facade: the whole front, or a tiered landmark's biggest solid tier.
  let fx=x,fy=y,fw=b.w,fh=h;
- if(tiers){drawTiers(b,tiers);const f=tiers.filter(t=>!t.spire).reduce((a,t)=>t.w*t.h>a.w*a.h?t:a);fx=f.x;fy=f.y;fw=f.w;fh=f.h;}
+ const painted=looking()&&(b.landmark||b.deco)&&lookPlace(b,x,y,h);
+ if(painted){}else if(tiers){drawTiers(b,tiers);const f=tiers.filter(t=>!t.spire).reduce((a,t)=>t.w*t.h>a.w*a.h?t:a);fx=f.x;fy=f.y;fw=f.w;fh=f.h;}
  else if(b.landmark&&b.shape&&b.shape!=='tower')drawLandmarkShape(b,x,y,h);else if(b.deco)drawDeco(b,x,y,h);else facade(b,x,y,h,lit,dark);
  if(b.board&&!tiers&&!b.deco)drawBoard(b,x,y,h,!dark);
  if(b.electric&&!tiers&&!b.deco)drawElectric(b,x,y,h);
@@ -5697,10 +5701,10 @@ function drawStructure(b:typeof buildings[number],x:number,h:number){
  if(b.label==='TOUR MONTPARNASSE'&&b.landmark)drawMontparnasse(b,x,y,h);
  if(b.label&&h>35&&!b.landmark&&!looking()){rect(x+4,y+h-47,b.w-16,17,'#263e46');text(b.label,x+(b.w-8)/2,y+h-35,9,'#eddfa8','center');}
  // Landmarks: stepped crown and blinking spire (seen when climbing), gold pilasters, and a street-level name banner.
- if(b.landmark&&!tiers&&(!b.shape||b.shape==='tower')&&b.label!=='TOUR MONTPARNASSE'){const cx=x+(b.w-7)/2;for(let px=x+8;px<x+b.w-14;px+=34)rect(px,y+7,3,h-7,'#e4cf8a');rect(x+12,y-14,b.w-31,14,b.color);rect(x+9,y-17,b.w-25,4,'#e4cf8a');rect(x+36,y-34,b.w-79,20,b.color);rect(x+33,y-37,b.w-73,4,'#e4cf8a');
+ if(b.landmark&&!painted&&!tiers&&(!b.shape||b.shape==='tower')&&b.label!=='TOUR MONTPARNASSE'){const cx=x+(b.w-7)/2;for(let px=x+8;px<x+b.w-14;px+=34)rect(px,y+7,3,h-7,'#e4cf8a');rect(x+12,y-14,b.w-31,14,b.color);rect(x+9,y-17,b.w-25,4,'#e4cf8a');rect(x+36,y-34,b.w-79,20,b.color);rect(x+33,y-37,b.w-73,4,'#e4cf8a');
   rect(cx-3,y-80,6,44,'#d9c894');rect(cx-1,y-94,2,14,'#f2e6b8');if(Math.sin(time*4)>0)rect(cx-2,y-97,4,4,'#f58f8f');}
- if(b.landmark&&b.label==='BIBLIOTECA CENTRAL'&&!tiers&&h>110)drawMosaic(b,x,y,h);
- if(b.landmark&&!tiers&&h>70){const cx=x+(b.w-7)/2;rect(x+6,y+h-58,b.w-19,21,'#3a3524');rect(x+6,y+h-58,b.w-19,2,'#e4cf8a');text(b.label,cx,y+h-43,11,'#f1dc96','center');}
+ if(b.landmark&&!painted&&b.label==='BIBLIOTECA CENTRAL'&&!tiers&&h>110)drawMosaic(b,x,y,h);
+ if(b.landmark&&!painted&&!tiers&&h>70){const cx=x+(b.w-7)/2;rect(x+6,y+h-58,b.w-19,21,'#3a3524');rect(x+6,y+h-58,b.w-19,2,'#e4cf8a');text(b.label,cx,y+h-43,11,'#f1dc96','center');}
  // Caches look ordinary but one window flashes crystal pink now and then; damage exposes the vein.
  if(b.cache&&b.hpNow>0){if((time*1.3+b.x*.01)%3<.3)rect(x+Math.round(b.w*.45),y+Math.round(h*.45),10,13,'#f6a8d6');if(b.hpNow/b.hp<.68)poly([[x+b.w*.3,y+h*.3],[x+b.w*.45,y+h*.5],[x+b.w*.35,y+h*.7],[x+b.w*.55,y+h*.55],[x+b.w*.42,y+h*.32]],'#f39bd0');}
  if(b.hpNow/b.hp<.68&&!b.grid){poly([[fx+20,fy+13],[fx+25,fy+38],[fx+16,fy+51],[fx+31,fy+41],[fx+24,fy+11]],'#293e44');rect(fx+fw-32,fy+fh*.4,19,22,'#3e4a4c');}
@@ -5766,7 +5770,7 @@ function drawBoard(b:typeof buildings[number],x:number,y:number,h:number,lit:boo
 function facade(b:typeof buildings[number],x:number,y:number,h:number,gridLit:boolean,dark=false){
  if(looking()&&b.kind==='tiny'&&b.label==='NEWS'){const z=propSize('kiosk');paintShade(ctx,x+b.w/2,b.base,b.w);ctx.save();ctx.translate(Math.round(x+b.w/2),b.base);ctx.scale(1,Math.min(1,h/b.h));const ok=paintProp(ctx,'kiosk',0,1);ctx.restore();if(ok){paintGlow(ctx,x+b.w/2,b.base-z.h*.5,40,'lamp',.3);return;}}
  const th=CITIES[cityIndex],m=moodNow(),bw=b.w-7,base=b.base,st=th.style;
- if(looking()&&!b.landmark&&!b.role&&paintFront(ctx,b.h,x,y,bw,h))return;
+ if(looking()&&!b.landmark&&!b.role&&paintFront(ctx,lookFront(b),b.h,x,y,bw,h))return;
  const seed=(n:number)=>((n*2654435761+b.x*97)>>>0)%1000/1000,win=(xx:number,yy:number,off:string)=>(seed(xx*7+yy*13)<(dark?(block.moodRamp?m.lights*.55+(NYC2.darkWindows-m.lights*.55)*Math.min(1,m.lights):NYC2.darkWindows):m.lights*.55+(gridLit?.2:0)))?m.win:off;
  rect(x+5,y+8,b.w,h-8,'#222b31');rect(x,y,bw,h,b.color);
  if(st==='nyc'){for(let yy=y+10;yy<base;yy+=6){ctx.globalAlpha=.12;rect(x,yy,bw,1,'#000000');ctx.globalAlpha=1;}
@@ -6297,7 +6301,7 @@ function drawRain2(){if(!moodNow().rain)return;ctx.strokeStyle='#a9c4dd55';ctx.l
  for(let k=0;k<90;k++){const x=((k*97+time*260)%1000)-20,y=((k*53+time*900)%600)-40;ctx.moveTo(x,y);ctx.lineTo(x-4,y+14);}ctx.stroke();}
 // River: deep water from the surface down to the riverbed (behind everything that wades in it), with a moving sheen.
 function drawRiverBack(){const ac=block.finale?.flood?FLOOD.color:null;for(const [a,z,y] of waterSpans()){if(ac&&y>C.ground+300)continue;const x0=Math.max(-8,a-camera),x1=Math.min(viewW()+108,z-camera);if(x1<x0)continue;
- const deep=540+C.ground/zoom-Math.min(0,cameraY);rect(x0,y,x1-x0,deep-y,ac?ac.back:'#2f5d70');
+ const deep=540+C.ground/zoom-Math.min(0,cameraY);if(looking()){paintWater(ctx,x0,x1,y,deep,false,camera,time,bedAt,!!ac);continue;}rect(x0,y,x1-x0,deep-y,ac?ac.back:'#2f5d70');
  // The camera only goes under the street for a seabed kaiju (HKG card 2): then the bed and the silt under it show (elsewhere it is never in view).
  if(cameraY<0)for(let x=x0;x<x1;x+=8){const b=bedAt(x+camera)+6;rect(x,b,8,deep-b,'#3b4a3f');rect(x,b,8,3,'#55665a');}for(let x=x0;x<x1;x+=30)rect(x,y+18+((x+camera)*3%23),14,2,ac?'#2b4a0d':'#2a5263');
  for(let x=x0;x<x1;x+=22){const k=(x+camera)*.07+time*2;rect(x,y+3+Math.sin(k)*2,10,2,ac?ac.foam:'#5d93a8');}}}
@@ -6318,6 +6322,7 @@ function drawEbb(){if(!block.ebb)return;const per=EBB.streaks/viewW();for(const 
  for(let i=0;i<n;i++){const base=Math.floor(x0/gap)*gap+i*gap,wx=base+((time*EBB.streakSpeed*dir)%gap+gap)%gap,y=s+4+((base*7)%23);if(wx<a||wx>z)continue;rect(wx-camera,y,28,2,'#d8eef7');rect(wx-camera+(dir<0?-8:28),y+1,8,1,'#d8eef7');}
  ctx.globalAlpha=1;}}
 function drawRiverFront(){const ac=block.finale?.flood?FLOOD.color:null;for(const [a,z,y] of waterSpans()){if(ac&&y>C.ground+300)continue;const x0=Math.max(-8,a-camera),x1=Math.min(viewW()+108,z-camera);if(x1<x0)continue;
+ if(looking()){paintWater(ctx,x0,x1,y,0,true,camera,time,bedAt,!!ac);for(const [ga,gz] of block.lakeGreen??[]){const g0=Math.max(x0,ga-camera),g1=Math.min(x1,gz-camera);if(g1>g0)paintWater(ctx,g0,g1,y,0,true,camera,time,bedAt,true);}continue;}
  ctx.globalAlpha=ac?ac.frontAlpha:bands()?(onSeabed()?SB3.frontAlpha:W.frontAlpha):.55;ctx.fillStyle=ac?ac.front:'#3d7088';ctx.beginPath();ctx.moveTo(x0,y);for(let x=x0;x<=x1;x+=8)ctx.lineTo(x,Math.max(y,bedAt(x+camera)+6));ctx.lineTo(x1,y);ctx.closePath();ctx.fill();ctx.globalAlpha=1;
  for(let x=x0;x<x1;x+=16){const k=(x+camera)*.05+time*3;rect(x,y-1+Math.sin(k)*1.5,9,2,ac?ac.sheen:'#a8d8ee');}
  if(ac)for(let x=x0;x<x1;x+=34){const ph=(time*.7+(x+camera)*.013)%1;if(ph<.55)rect(x+((x+camera)*7%13),y+4+ph*26,3,3,ac.bubble);}
@@ -6380,7 +6385,10 @@ function drawBridge(){if(!spans.length)return;if(block.yard){drawYardDeck();retu
    if(s.fall<1){const ang=Math.min(1,s.fall*1.6)*.9,drop=s.fall*120;ctx.save();ctx.translate(a,y+drop);ctx.rotate(ang);ctx.globalAlpha=1-Math.max(0,s.fall-.6)*2.5;rect(0,0,z-a,R.deckThick,'#4d5a5c');rect(0,0,z-a,3,'#6b6f66');ctx.restore();ctx.globalAlpha=1;}}}
  ctx.lineWidth=1;}
 // ---- The painted look (src/look.ts, docs/PAINTED_LOOK.md): on only in its test scene, the classic Mexico City arena ----
-function looking(){return lookOn()&&CITIES[cityIndex].id==='mex-classic';}
+// The route's small things still drawn in code take the evening's colours: pulled toward plum and orange, acid greens left alone.
+let dusk=false;const dusked=new Map<string,string>();
+function duskColor(c:string){let o=dusked.get(c);if(o===undefined){o=c;const m=/^#([0-9a-f]{6})([0-9a-f]{2})?$/i.exec(c);if(m){const v=parseInt(m[1],16),r=v>>16,g=v>>8&255,b=v&255;if(!(g>r*1.12&&g>b*1.7)&&!(r>200&&b<90))o='#'+[r*.9+18,g*.72+10,b*.74+26].map(q=>Math.min(255,Math.round(q)).toString(16).padStart(2,'0')).join('')+(m[2]??'');}if(dusked.size>600)dusked.clear();dusked.set(c,o);}return o;}
+function looking(){const id=lookOn()&&CITIES[cityIndex].id;return id==='mex-classic'||id==='mex';}
 function drawKaiju(){const x=player.x-camera+eruptionShudder()+hurtJolt,y=player.y+(swimming?Math.sin(time*SWIM.bobSpeed)*SWIM.bob:0),go=()=>monster(x,y,player.face,player.crouched,player.pose);
  if(!looking()){go();return;}
  const w=bodyWidth(),h=bodyHeight(),cx=Math.round(x+w/2),bw=Math.round(w*3+100),bh=Math.round(h*2.2+110),mid=player.x+w/2;contactShadow(ctx,cx,groundAt(mid),w*1.5,groundAt(mid)-y-h);
@@ -6405,8 +6413,10 @@ function lookLights():Light[]{if(lightsAt===time)return lightList;lightsAt=time;
 const SOOTY=new Set(['#5a5552','#3e3a38']);// a burning building's old smoke squares: paintFire draws the smoke
 const DUSTY=new Set(['#d8cfb2','#b9b09a','#e8d8ab','#b1ac91','#c9a77c','#a88866']);// dust and grit colours: drawn as puffs
 // Opens straight on the arena (no menus, no saves); Restart comes back here.
-function startLookScene(){session='freeplay';run=null;freeChoice={kaiju:'Mogurodon',city:cityIndexOf('mex-classic'),block:4,boss:'Tlézcatl'};activeKaiju=freeChoice.kaiju;cityIndex=freeChoice.city;blockIndex=4;freeBlockStart=0;citySettled=false;score=0;combat=createCombat();loadBlock();
- setGrowth(combat,2,3);loadKaijuArt(activeKaiju,combat.stage);teleport(2450);}
+// The test scene: the classic arena (level 0), or level n of the Mexico City route (10 is the secret Xochimilco).
+let lookLevel=0;
+function startLookScene(n=lookLevel){lookLevel=n;const route=n>0;session='freeplay';run=null;freeChoice={kaiju:'Mogurodon',city:cityIndexOf(route?'mex':'mex-classic'),block:route?n-1:4,boss:route?'Belial':'Tlézcatl'};activeKaiju=freeChoice.kaiju;cityIndex=freeChoice.city;blockIndex=freeChoice.block!;freeBlockStart=0;citySettled=false;score=0;combat=createCombat();loadBlock();
+ setGrowth(combat,route?LEVELS[cityIndex][blockIndex].startStage??2:2,3);loadKaijuArt(activeKaiju,combat.stage);if(!route)teleport(2450);}
 function flipLook(){toggleLook();banner={label:lookOn()?'PAINTED LOOK':'CURRENT ART',side:0,life:1.2} as typeof banner;}
 function monster(x:number,y:number,face:number,crouched:boolean,pose:number){
  if(activeKaiju!=='Mogurodon'||hasSprite('Mogurodon',combat.stage)){const [anim,t]=currentAnim();ctx.save();ctx.translate(x+bodyWidth()/2,y+bodyHeight()+C.spriteDrop);ctx.scale(face,player.crouched&&!hasAnim(activeKaiju,'crouch',combat.stage)?.6:1);
@@ -6434,8 +6444,8 @@ function lookTop(T:boolean,hy:number){paintHeader(ctx,72+hy);paintPanel(ctx,14,8
  const d=destruction(buildings);text('DISTRICT DESTRUCTION',330,23,9,'#d9a58c');paintBar(ctx,330,33,290,12,d,d>=.75?'#ffd34d':'#ff8a3a',0,[.75]);text('75%',330+290*.75,61,9,'#ffd98a','center');text(`${Math.round(d*100)}%`,636,46,17,'#ffc46a');
  text('SCORE',746,23,9,'#d9a58c');text(hudScore(netScore()),746,48,21,'#fff3dc');text(`${CITIES[cityIndex].code} / ${String(blockIndex+1).padStart(2,'0')}`,938,28,11,HUD_INK,'right');if(!T)text('ESC Ⅱ',938,49,10,'#d9a58c','right');}
 function lookBlock(){paintPanel(ctx,20,84,260,46);text(session!=='drill'?`${String(blockIndex+1).padStart(2,'0')} ${block.name.toUpperCase()}`:`DRILL / RESPONSE TIER ${military.tier}`,30,102,11,HUD_INK);text(`HOSTILES  ${military.units.length} / ${M.caps[military.tier-1]}`,30,121,9,'#ffb27a');}
-function lookBoss(){const o=objective,k=o?o.hp/o.maxHP:rival!.hp/rival!.maxHP,label=o?(o.art==='crystal'?'STRONGHOLD CRYSTAL':o.label):`${bossName().toUpperCase()} / M4 RIVAL`,face=!o&&rival?.tlez;paintPanel(ctx,320,80,face?376:390,42);text(label,332,96,11,HUD_INK);
- paintBar(ctx,332,103,300,10,k,'#f0452f');const hp=o?.shattered?(o.art==='crystal'?'SHATTERED':'DESTROYED'):`${Math.ceil(o?.hp??rival!.hp)} HP`;text(hp,632,96,10,'#ffb27a','right');if(face)paintFace(ctx,'tlezcatl',646,79,44,true);}
+function lookBoss(){const o=objective,k=o?o.hp/o.maxHP:rival!.hp/rival!.maxHP,label=o?(o.art==='crystal'?'STRONGHOLD CRYSTAL':o.label):`${bossName().toUpperCase()} / M4 RIVAL`,face=o?'':rival?.tlez?'tlezcatl':rival?.belial?'belial':'';paintPanel(ctx,320,80,face?376:390,42);text(label,332,96,11,HUD_INK);
+ paintBar(ctx,332,103,300,10,k,'#f0452f');const hp=o?.shattered?(o.art==='crystal'?'SHATTERED':'DESTROYED'):`${Math.ceil(o?.hp??rival!.hp)} HP`;text(hp,632,96,10,'#ffb27a','right');if(face)paintFace(ctx,face,646,79,44,true);}
 function hud(){skin=looking();try{hudBody();}finally{skin=false;}}
 function hudBody(){const ink=skin?HUD_INK:CITIES[cityIndex].ink,T=touchUI(),hy=T?TOUCH_BAR:0;
  if(skin)lookTop(T,hy);else{
@@ -6688,7 +6698,12 @@ const swat=(u:object)=>!!block.police&&!guardUnits.has(u);
 const hazmat=(u:{type:string})=>!!block.hazmat&&u.type==='soldier';
 // The painted look's vehicles and troops: same places, states and light bars as the old drawings. Each returns false while the sheet loads.
 const LOOK_CARS=['car','car2','car-cream','car2-blue','car-red','car2-white'],FLASHERS=(cx:number,y:number)=>{const r=Math.sin(time*10)>0;paintGlow(ctx,cx+(r?-4:4),y,17,r?'red':'blue',.85);};
-function lookVehicle(v:Vehicle,x:number,off:number){const n=v.id??0,name=v.kind==='car'?(v.label==='TAXI'?'taxi':LOOK_CARS[n%6]):v.kind==='van'?(n%2?'van':'van-teal'):v.kind==='bus'?(n%2?'bus':'bus-red'):v.kind==='patrol'||v.kind==='apc'||v.kind==='tank'||v.kind==='artillery'?v.kind:v.kind==='lamp'&&v.pole===undefined&&v.label!=='tree'&&v.label!=='bull head'?'lamp':'';
+function lookVehicle(v:Vehicle,x:number,off:number){
+ if(v.kind==='trajinera'&&!['junk','ferry','bateau'].includes(v.variant??'')){const sunk=v.state==='wreck',burnt=!!v.charred||sunk,name=v.variant==='food'?'boat2':v.variant==='mariachi'?'boat3':'boat1';ctx.save();ctx.translate(Math.round(x+v.w/2),Math.round(v.y+v.h/2+off));ctx.rotate(v.angle);ctx.scale(v.state==='driving'?v.dir:1,1);const ok=paintPiece(ctx,name,0,v.h/2+3,v.w*1.12,burnt?'burnt':'');ctx.restore();
+  if(ok&&v.variant==='food'&&!burnt)paintSmoke(ctx,x+v.w*.6,v.y+off,7,time,v.id??0);if(ok&&v.burn&&v.burn>0)paintBurn(ctx,x+v.w*.07,v.y+off+v.h*.5,v.w*.86,Math.min(1,v.burn/2)*.6,time,(v.id??0)*3.3);return ok;}
+ if(v.kind==='stone'){ctx.save();ctx.translate(Math.round(x+v.w/2),Math.round(v.y+v.h/2+off));ctx.rotate(v.angle);const ok=paintPiece(ctx,'sunstone',0,v.w/2+1,v.w+2,'',v.w+2);ctx.restore();return ok;}
+ if(v.kind==='lamp'&&v.label==='tree'&&v.pole===undefined&&upright(v))return paintPiece(ctx,(v.id??0)%3?'tree':'treeb',x+v.w/2,v.y+v.h+off+2,v.h*.8);
+ if(v.kind==='bus'&&CITIES[cityIndex].id==='mex'&&v.state!=='flat'&&v.state!=='wreck'&&(v.id??0)%2===0){const g=groundAt(v.x+v.w/2)+off;if(v.state!=='held')paintShade(ctx,x+v.w/2,g,v.w);ctx.save();ctx.translate(Math.round(x+v.w/2),Math.round(v.y+v.h/2+off));ctx.rotate(v.angle);ctx.scale(v.state==='driving'?v.dir:1,1);const ok=paintPiece(ctx,'metrobus',0,v.h/2+1,v.w*1.1);ctx.restore();if(ok&&!(v.burn&&v.burn>0))return true;}const n=v.id??0,name=v.kind==='car'?(v.label==='TAXI'?'taxi':LOOK_CARS[n%6]):v.kind==='van'?(n%2?'van':'van-teal'):v.kind==='bus'?(n%2?'bus':'bus-red'):v.kind==='patrol'||v.kind==='apc'||v.kind==='tank'||v.kind==='artillery'?v.kind:v.kind==='lamp'&&v.pole===undefined&&v.label!=='tree'&&v.label!=='bull head'?'lamp':'';
  if(!name)return false;const w=v.w,h=v.h,cx=Math.round(x+w/2),g=groundAt(v.x+w/2)+off,state=v.state==='wreck'||v.state==='flat'?'wreck':'',a=ctx.globalAlpha;let ok=true;
  if(v.state==='flat'){paintShade(ctx,cx,g,w);ctx.globalAlpha=a;ctx.save();ctx.translate(cx,g);ctx.scale(1.1,.3);ok=paintProp(ctx,name,0,1,state);ctx.restore();return ok;}
  const lift=g-(v.y+h+off);if(v.state!=='held'&&lift<260&&!(name==='lamp'&&upright(v))){paintShade(ctx,cx,g,w*1.05,.6*a*(1-Math.max(0,lift)/260));ctx.globalAlpha=a;}
@@ -6841,6 +6856,14 @@ function drawSlab(b:typeof buildings[number]){
  if(k<.4)poly([[x+w*.6,top],[x+w*.64,top+t*.5],[x+w*.58,top+t],[x+w*.67,top+t*.6],[x+w*.66,top]],'#23292a');
  if(k<.4&&particles.length<C.particleCap&&Math.random()<.2)particles.push({x:b.x+Math.random()*b.w,y:top+t,vx:0,vy:60,life:.5,color:'#8a908c',size:2});}
 // Facade decorations for the SF levels (BuildingSpec.deco): drawn instead of the city's own facade, damage marks go on top.
+// The painted look's picture for a building: a landmark's or a set piece's own, or one of the street's fronts.
+const LOOK_MARKS:Record<string,string>={'CATEDRAL METROPOLITANA':'cathedral','PALACIO DE BELLAS ARTES':'bellas','TORRE LATINOAMERICANA':'latino','TORRE MAYOR':'mayor','TORRE REFORMA':'reforma','EL ÁNGEL':'angel','CASTILLO DE CHAPULTEPEC':'castle','BIBLIOTECA CENTRAL':'biblioteca','ESTADIO OLÍMPICO':'olimpico'};
+const LOOK_DECO:Record<string,string>={ruinwall:'templo',mercado:'mercado',fountain:'fountain',museo:'museo',choza:'choza',estacion:'estacion',zoopen:'zoopen'};
+function lookFront(b:typeof buildings[number]):string|null{if(b.role)return null;if(b.label==='BARRIER')return 'guard';if(b.landmark)return LOOK_MARKS[b.label??'']??null;const n=Math.abs(Math.floor(b.x/61));
+ if(b.deco)return b.deco==='mstall'?['stall','stallb','stallc','stalld'][n%4]:b.deco==='mfloat'?['float1','float2','float3'][n%3]:LOOK_DECO[b.deco]??null;return b.prop||b.kind==='tiny'?null:frontFor(b.h,b.w-7,b.x);}
+function lookPlace(b:typeof buildings[number],x:number,y:number,h:number){const n=lookFront(b),bw=b.w-7;if(!n)return false;
+ if(b.kind==='tiny'||!b.grid&&b.deco)paintShade(ctx,x+b.w/2,b.base,b.w);if(b.deco==='estacion')paintPiece(ctx,'tram',x+bw*.5,b.base-8*h/b.h,bw*.8);
+ if(!paintFront(ctx,n,b.h,x,y,bw,h))return false;if(b.deco==='mercado')text('LA MERCED',x+bw/2,y+h*.45,11,'#3a1e42','center');return true;}
 function drawDeco(b:typeof buildings[number],x:number,y:number,h:number){const bw=b.w-7,base=b.base,mood=moodNow();
  const win=(wx:number,wy:number,ww:number,wh:number)=>{rect(wx,wy,ww,wh,'#2a3a42');rect(wx+1,wy+1,ww-2,wh*.45,block.moodRamp&&hexOk(mood.win)?mixHex('#8fb0bd',mood.win,thr(mood.lights,.5,.4)):mood.lights>.5?mood.win:'#8fb0bd');};
  switch(b.deco){
@@ -7214,11 +7237,13 @@ function drawObjectiveArt(o:NonNullable<typeof objective>){const x=o.x-camera,gy
   if(hp<.33)for(let n=0;n<3;n++)rect(x-w*.2+n*w*.2+Math.sin(time*2+n)*4,top-8-n*10-(time*9%10),12,10,'#69736c');
   text(o.label,x,top-14,10,'#3b504a','center');return;}
  if(o.art==='command'){const w=o.w,hp=o.hp/o.maxHP;
+  if(looking()&&(paintShade(ctx,x,gy,w),paintFront(ctx,'command',o.h,x-w/2,gy-o.h,w,o.h))){}else{
   rect(x-w/2,gy-o.h,w,o.h,'#4d5a68');rect(x-w/2-4,gy-o.h-6,w+8,8,'#394552');for(let wx=x-w/2+10;wx<x+w/2-20;wx+=26)rect(wx,gy-o.h+14,16,12,Math.sin(time*2+wx)>-.8?'#8fb0bd':'#2a3a42');
   for(let k=0;k<5;k++)rect(x-w/2+8+k*(w-24)/4,gy-12,10,12,'#d9b45a');
   rect(x-1,gy-o.h-44,2,38,'#c9c9c0');poly([[x+1,gy-o.h-44],[x+24,gy-o.h-38],[x+1,gy-o.h-30]],'#3a5a8a');
   const bl=Math.sin(time*6)>0;rect(x-w/2+6,gy-o.h-12,14,6,bl?'#e8401a':'#3a5a8a');rect(x+w/2-20,gy-o.h-12,14,6,bl?'#3a5a8a':'#e8401a');
   rect(x-w*.18,gy-o.h*.55,w*.36,o.h*.55,'#2f3a40');text('SFPD',x,gy-o.h*.2,10,'#e8dfc8','center');
+  }
   if(hp<.66)poly([[x-w*.3,gy-o.h],[x-w*.24,gy-o.h*.5],[x-w*.33,gy-o.h*.3],[x-w*.18,gy-o.h*.1],[x-w*.22,gy-o.h*.6]],'#1f2a30');
   if(hp<.33)for(let n=0;n<3;n++)rect(x-w*.2+n*w*.2+Math.sin(time*2+n)*4,gy-o.h-8-n*10-(time*9%10),12,10,'#69736c');
   text(o.label,x,gy-o.h-52,10,'#3b504a','center');return;}
@@ -7336,6 +7361,7 @@ function drawObjectiveArt(o:NonNullable<typeof objective>){const x=o.x-camera,gy
   if(hp<.33)for(let n=0;n<3;n++)rect(x-w*.2+n*w*.2+Math.sin(time*2+n)*4,top-10-n*10-(time*9%10),12,10,'#69736c');
   text(o.label,x,top-94,10,'#3b504a','center');return;}
  if(o.art==='palace'){const w=o.w,hp=o.hp/o.maxHP,top=gy-o.h,stone='#b5654a',trim='#dcccaa',dark='#2f3a40';
+  if(looking()&&(paintShade(ctx,x,gy,w),paintFront(ctx,'palace',o.h,x-w/2,gy-o.h,w,o.h))){}else{
   // The Palacio Nacional: a long, low facade of red tezontle with white stone trim, three portals, two rows of windows under a parapet, a clock tower and flag over the middle portal; the police command post (a van with a light bar, cones) in the courtyard beside it.
   rect(x-w/2,top+o.h*.16,w,o.h*.84,stone);rect(x-w/2-4,top+o.h*.16-5,w+8,6,trim);for(let wx=x-w/2+10;wx<x+w/2-12;wx+=18)rect(wx,top+o.h*.16-9,8,5,trim);
   for(let wx=x-w/2+12;wx<x+w/2-14;wx+=21){for(const wy of [.3,.56]){rect(wx,top+o.h*wy,9,o.h*.16,dark);rect(wx-2,top+o.h*wy-2,13,2,trim);}}
@@ -7343,16 +7369,19 @@ function drawObjectiveArt(o:NonNullable<typeof objective>){const x=o.x-camera,gy
   rect(x-15,top-12,30,o.h*.16+12,stone);rect(x-17,top-16,34,4,trim);rect(x-10,top-34,20,18,trim);ctx.fillStyle=trim;ctx.beginPath();ctx.arc(x,top-34,10,Math.PI,0);ctx.fill();ctx.fillStyle='#2b2118';ctx.beginPath();ctx.arc(x,top-26,5,0,Math.PI*2);ctx.fill();rect(x-1,top-62,2,28,'#c9c9c0');poly([[x+1,top-62],[x+22,top-56],[x+1,top-49]],'#2f7a4a');poly([[x+1,top-56],[x+12,top-53],[x+1,top-50]],'#f1ece0');
   rect(x-w/2,gy-o.h*.08,w,o.h*.08,trim);
   const px2=x+w/2+10;rect(px2,gy-18,40,14,'#2f4f78');rect(px2+4,gy-26,22,9,'#2f4f78');rect(px2+6,gy-24,8,6,'#9cc4d6');rect(px2+16,gy-24,8,6,'#9cc4d6');const bl=Math.sin(time*6)>0;rect(px2+8,gy-30,6,4,bl?'#e8401a':'#3a5a8a');rect(px2+16,gy-30,6,4,bl?'#3a5a8a':'#e8401a');rect(px2+2,gy-6,6,6,'#1a1a1a');rect(px2+30,gy-6,6,6,'#1a1a1a');text('POLICÍA',px2+20,gy-10,6,'#e8e2d2','center');for(const cxn of [px2+46,px2+54])poly([[cxn,gy],[cxn+3,gy-9],[cxn+6,gy]],'#f08a24');
+  }
   if(hp<.66)poly([[x-w*.3,top+o.h*.16],[x-w*.24,top+o.h*.5],[x-w*.33,top+o.h*.7],[x-w*.18,gy-6],[x-w*.22,top+o.h*.4]],'#4f5a60');
   if(hp<.33)for(let n=0;n<3;n++)rect(x-w*.2+n*w*.2+Math.sin(time*2+n)*4,top-10-n*10-(time*9%10),12,10,'#69736c');
   text(o.label,x,top-70,10,'#3b504a','center');return;}
  if(o.art==='campo'){const w=o.w,hp=o.hp/o.maxHP,top=gy-o.h,conc='#cfc6b0',shade='#a99f88',dark='#2f3a40',olive='#5b6b4a',mg=MEX2.campo;
+  if(looking()&&(paintShade(ctx,x,gy,w),paintFront(ctx,'campo',o.h,x-w/2,gy-o.h,w,o.h))){}else{
   // Campo Marte, the army's parade ground turned field HQ: a long low grandstand facing the field (rows of seats under a canopy), the command post dug in beneath it, a helipad with helicopters on the ground, tents and parked armour on the field round it.
   rect(x-w/2-640,gy-3,w+1280,3,'#6f8f4a');for(let k=-5;k<=5;k++)rect(x+k*110,gy-3,3,3,'#e8e4d0');
   rect(x-w/2,top+o.h*.3,w,o.h*.7,conc);for(let k=0;k<4;k++){rect(x-w/2+6+k*4,top+o.h*.38+k*o.h*.13,w-12-k*8,3,shade);for(let sx=x-w/2+12+k*4;sx<x+w/2-14;sx+=14)rect(sx,top+o.h*.38+k*o.h*.13-4,7,4,k%2?'#5b6b4a':'#8a6f3c');}
   rect(x-w/2-8,top+o.h*.12,w+16,6,olive);for(let px=x-w/2+4;px<x+w/2;px+=w/6)rect(px,top+o.h*.12,3,o.h*.2,shade);
   rect(x-w*.13,gy-o.h*.36,w*.26,o.h*.36,dark);for(let sx=x-w*.15;sx<x+w*.15;sx+=10)rect(sx,gy-o.h*.4,9,o.h*.1,'#8a7a5a');rect(x-w*.06,gy-o.h*.3,w*.12,o.h*.12,'#4f7a96');
   rect(x-1,top-30,2,o.h*.12+30,'#c9c9c0');poly([[x+1,top-30],[x+22,top-24],[x+1,top-17]],'#2f7a4a');poly([[x+1,top-24],[x+12,top-21],[x+1,top-18]],'#f1ece0');rect(x+w*.3,top+o.h*.04,2,o.h*.1,'#9aa0a2');ctx.fillStyle='#9aa0a2';ctx.beginPath();ctx.arc(x+w*.3+1,top+o.h*.04,6,Math.PI,0);ctx.fill();
+  }
   for(const tx of [w/2+60,w/2+140]){poly([[x+tx-34,gy],[x+tx,gy-o.h*.42],[x+tx+34,gy]],olive);poly([[x+tx,gy-o.h*.42],[x+tx+34,gy],[x+tx+10,gy]],'#4a5a3b');rect(x+tx-6,gy-o.h*.22,12,o.h*.22,dark);}
   {const tx=x+w/2+230;rect(tx-26,gy-16,52,10,'#4a5a3b');rect(tx-14,gy-24,28,9,'#55663f');rect(tx+10,gy-22,28,3,'#3a4a2d');rect(tx-28,gy-7,56,7,'#26302a');}
   for(let i=0;i<mg.pads.length;i++){const px=x+mg.pads[i];rect(px-46,gy-7,92,7,'#5d6468');ctx.strokeStyle='#e8e4d0';ctx.lineWidth=2;ctx.beginPath();ctx.arc(px,gy-3,18,Math.PI,0);ctx.stroke();ctx.lineWidth=1;text('H',px,gy-9,9,'#e8e4d0','center');
@@ -7401,7 +7430,7 @@ function drawCampaignObjective(){
  if(rival&&!rival.dead){const r=rival,x=r.x-camera;const tint=CITIES[cityIndex].colors[1];
  if(looking())contactShadow(ctx,x+r.w/2,groundAt(r.x+r.w/2),r.w*1.5,groundAt(r.x+r.w/2)-r.y-r.h);
  ctx.save();if(finale?.climb?.retreat?.phase==='sink'||finale?.flood?.retreat?.phase==='sink'){const gy=groundAt((finale.climb??finale.flood)!.crackX);ctx.beginPath();ctx.rect(x-200,gy-4000,400,4000+4);ctx.clip();}ctx.globalAlpha=Math.max(0,Math.min(1,r.alpha??1));ctx.translate(Math.round(x+r.w/2+tlezShudder(r)),Math.round(r.y+r.h+C.spriteDrop));ctx.scale(r.face,1);
- if(r.belial&&hasSprite('Belial',BEL_STAGE)){if((r.under??0)<=0){const [anim,t]=belAnim(r);drawSilhouette(ctx,'Belial',0,0,BEL_SCALE,t,false,anim,BEL_STAGE);}}
+ if(r.belial&&hasSprite('Belial',BEL_STAGE)){if((r.under??0)<=0){const [anim,t]=belAnim(r),put=(c:CanvasRenderingContext2D)=>drawSilhouette(c,'Belial',0,0,BEL_SCALE,t,false,anim,BEL_STAGE);if(looking()){const cx=Math.round(x+r.w/2+tlezShudder(r)),fy=Math.round(r.y+r.h+C.spriteDrop);ctx.scale(r.face,1);ctx.translate(-cx,-fy);litSprite(ctx,'rival',c=>{c.translate(cx,fy);c.scale(r.face,1);put(c);},cx-250,fy-250,500,270,lookLights(),camera);}else put(ctx);}}
  else if(r.sarg&&hasSprite('Sargathoth',SRG_STAGE)){const [anim,t]=srgAnim(r);drawSilhouette(ctx,'Sargathoth',0,0,SRG_SCALE,t,false,anim,SRG_STAGE);}
  else if(r.atom&&hasSprite('Atomotitan',ATOM_STAGE)){const [anim,t]=atomAnim(r);drawSilhouette(ctx,'Atomotitan',0,0,ATOM_SCALE,t,false,anim,ATOM_STAGE,atomGlow(r));}
  else if(r.myrmex&&hasSprite('Myrmex',MYR_STAGE)){const [anim,t]=myrAnim(r);drawSilhouette(ctx,'Myrmex',0,0,MYR_SCALE,t,false,anim,MYR_STAGE);}
@@ -7427,8 +7456,9 @@ function drawCampaignObjective(){
 // The Empire State finale's marks: the split street (jagged, glowing, magma pools sit in it), the torn faces where a setback gave way, and the ledge he is about to go to.
 // Estadio Azteca's bowl (finale.flood levels only): seating on the stands, the pitch's stripes and centre spot, the concourse's parapet at the gate, floodlight pylons. Art only.
 function drawBowl(){const fl=finale?.flood;if(!fl)return;const A=AZTECA,P=C.ground,vw=viewW(),gate=asc(A.gate),px0=asc(A.pitch[0]),px1=asc(A.pitch[1]);
+ if(looking())paintSeats(ctx,gate-4,worldWidth+400,P,camera,vw,groundAt);
  for(let sx=-8;sx<vw+16;sx+=8){const wx=sx+camera,gy=groundAt(wx);
-  if(wx>=gate-4&&gy<P-2){rect(sx,gy,8,P-gy,'#7d776a');for(let y=gy+5;y<P-3;y+=14)rect(sx,y,8,6,['#c9a14a','#3f6f9c','#b9473b'][(Math.floor(wx/56)+Math.floor((y-gy)/14))%3]);rect(sx,gy,8,3,'#a49c8a');}
+  if(!looking()&&wx>=gate-4&&gy<P-2){rect(sx,gy,8,P-gy,'#7d776a');for(let y=gy+5;y<P-3;y+=14)rect(sx,y,8,6,['#c9a14a','#3f6f9c','#b9473b'][(Math.floor(wx/56)+Math.floor((y-gy)/14))%3]);rect(sx,gy,8,3,'#a49c8a');}
   if(wx>=px0&&wx<px1){rect(sx,P-4,8,4,Math.floor(wx/64)%2?'#3e7a35':'#4b8c3d');}
   if(wx>gate-130&&wx<gate-4&&Math.floor(wx/24)!==Math.floor((wx-8)/24))rect(sx,gy-28,3,28,'#6d6a62');}
  rect(gate-130-camera,groundAt(gate-130)-28,126,3,'#6d6a62');
@@ -7528,7 +7558,7 @@ function belAnim(r:Rival):[string,number]{const total=belialTelegraph(r.attack),
 // The kit's marks: telegraphs (landing marker, landing ring, back-leap arrow, swelling gland), the stream, puddles, the geyser and its rain, the splash ring.
 function drawBelialFx(r:Rival){const cam=camera,flick=(n:number)=>.55+.45*Math.sin(time*13+n),m={x:r.x+r.w/2+r.face*r.w*.45,y:r.y+r.h*.32};
  const ellipse=(x:number,y:number,rx:number,ry:number,fill:string,alpha:number)=>{ctx.globalAlpha=alpha;ctx.fillStyle=fill;ctx.beginPath();ctx.ellipse(x-cam,y,rx,ry,0,0,7);ctx.fill();ctx.globalAlpha=1;};
- for(const p of r.puddles??[]){const x=p.x-cam,k=Math.min(1,p.life*1.2);if(x<-80||x>viewW()+80)continue;ctx.globalAlpha=k;rect(x,p.y-5,p.w,5,'#7fb81c');rect(x+3,p.y-8,p.w-6,3,'#b8e63a');
+ for(const p of r.puddles??[]){const x=p.x-cam,k=Math.min(1,p.life*1.2);if(x<-80||x>viewW()+80)continue;if(looking()){ctx.globalAlpha=Math.min(1,k*2);paintAcid(ctx,x,p.y,p.w,k,time,p.x);ctx.globalAlpha=1;continue;}ctx.globalAlpha=k;rect(x,p.y-5,p.w,5,'#7fb81c');rect(x+3,p.y-8,p.w-6,3,'#b8e63a');
   const bx=x+((p.x*7+time*14)%Math.max(8,p.w-6));rect(bx,p.y-10-((time*9+p.x)%5),3,3,'#e6ffa0');ctx.globalAlpha=1;}
  const pulse=.25+.25*Math.abs(Math.sin(time*14));
  if(r.windup>0&&r.attack==='vomit'){const k=1-r.windup/BB.vomitTelegraph,mk=r.mark??r.x,gy=groundAt(mk);ellipse(mk,gy-3,BB.vomitSplash+6,8,'#9bd62a',pulse);
@@ -7541,7 +7571,7 @@ function drawBelialFx(r:Rival){const cam=camera,flick=(n:number)=>.55+.45*Math.s
  if(r.windup>0&&r.attack==='submerge')for(let n=0;n<3;n++){ctx.globalAlpha=.5-n*.12;ctx.strokeStyle='#b8e63a';ctx.beginPath();ctx.ellipse(r.x+r.w/2-cam,r.y+r.h-3,30+n*18+(1-r.windup/BB.diveTelegraph)*20,6+n*2,0,0,7);ctx.stroke();ctx.globalAlpha=1;}
  if((r.under??0)>0){const cx=r.x+r.w/2-cam,fy=r.y+r.h;for(let n=0;n<5;n++){const t=(time*1.6+n*.37)%1;ctx.globalAlpha=1-t;ctx.fillStyle='#d6ff7a';ctx.beginPath();ctx.arc(cx+Math.sin(n*5+time)*26,fy-t*34,2+n%3,0,7);ctx.fill();}ctx.globalAlpha=1;}
  // The stream: dark green with a bright core, a drop falling off its end.
- const sp=r.spew;if(sp&&sp.pts.length>1){for(const [w,col] of [[8,'#4f8a12'],[5,'#8fd12a'],[2,'#e6ffa0']] as [number,string][]){ctx.strokeStyle=col;ctx.lineWidth=w;ctx.beginPath();sp.pts.forEach(([x,y],i)=>i?ctx.lineTo(x-cam,y):ctx.moveTo(x-cam,y));ctx.stroke();}ctx.lineWidth=1;}
+ const sp=r.spew;if(sp&&sp.pts.length>1){for(const [w,col] of (looking()?[[19,'#1d2a1c'],[14,'#4f8a12'],[9,'#9bd62a'],[3,'#f0ffc0']]:[[8,'#4f8a12'],[5,'#8fd12a'],[2,'#e6ffa0']]) as [number,string][]){ctx.strokeStyle=col;ctx.lineWidth=w;ctx.beginPath();sp.pts.forEach(([x,y],i)=>i?ctx.lineTo(x-cam,y):ctx.moveTo(x-cam,y));ctx.stroke();}ctx.lineWidth=1;}
  // The Deluge: a geyser straight up out of the view while it spouts, then the rain.
  if(r.rain&&r.rain.t<BB.delugeSpout){const gx=r.x+r.w/2-cam,gy=r.y+r.h*.3;for(const [w,col] of [[26,'#4f8a12'],[16,'#8fd12a'],[7,'#e6ffa0']] as [number,string][]){ctx.fillStyle=col;ctx.fillRect(gx-w/2+Math.sin(time*40+w)*2,0,w,gy);}}
  for(const d of r.drops??[]){const x=d.x-cam;ctx.strokeStyle='#8fd12a';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x,d.y-d.vy*.03);ctx.lineTo(x,d.y);ctx.stroke();ctx.lineWidth=1;ctx.fillStyle='#d6ff7a';ctx.beginPath();ctx.arc(x,d.y,d.size*.6,0,7);ctx.fill();}
@@ -7844,7 +7874,7 @@ function render(){
  if(mode==='ending'){drawEnding(ctx,endingName);return;}
  if(['title','setup','selection','freeplay-select','gallery','settings','scores','confirm','progress','conquered'].includes(mode)){drawMenuBackdrop(ctx,time);if(mode==='selection')paintPreviews();return;}
  ctx.clearRect(0,0,960,540);rect(0,0,960,540,CITIES[cityIndex].sky);ctx.save();if(display.shake&&(shake>0||Math.abs(kickX)+Math.abs(kickY)>.3))ctx.translate(Math.round(Math.sin(time*63)*shake+kickX),Math.round(Math.cos(time*77)*shake*.5+kickY));
- rect(0,0,960,540,CITIES[cityIndex].sky);ctx.save();ctx.translate(0,C.ground);ctx.scale(zoom,zoom);ctx.translate(0,-C.ground+cameraY);background();drawKaiban();drawProjectSky();drawSubway();drawPits();drawFloodway();drawPitRuins();drawRock();drawSoft();drawBowl();drawSails();drawSinkholes();drawGalleries();drawCableLines();drawSubwayTrains();drawTren();drawBridge();drawCracks();cellsDrawn.clear();for(const b of buildings)drawBuilding(b);drawFallers();if(looking())drawFires();if(showHitboxes)drawHitboxes();drawMounds();if(looking())drawDust(false);drawTarps();drawBamboo();drawBurns();drawMirrors();drawVerdantWater();drawSnares();drawLine();drawDecals();drawPowerLines();drawLanterns();drawFireworks();drawNeon();drawPortal();drawEscalator();drawStray();drawFeed();drawFloats();drawBuns();drawPicados();for(const c of chunks){const cx=c.x-camera;if(cx<-20||cx>viewW()+20)continue;ctx.globalAlpha=Math.min(1,c.life/.5);if(looking()){paintLump(ctx,cx+c.s/2,c.y+c.s/2,c.s,c.color,c.x*.045,c.s*7+c.color.charCodeAt(2));ctx.globalAlpha=1;continue;}rect(cx,c.y,c.s,c.s,c.color);rect(cx,c.y+c.s-1,c.s,1,'#26343a');ctx.globalAlpha=1;}drawVehicles(0);drawPopulation();drawMilitary(0);drawSprays();drawTangles();if(looking())paintLights(ctx,lookLights(),camera,C.ground,viewW());drawCampaignObjective();
+ rect(0,0,960,540,CITIES[cityIndex].sky);ctx.save();ctx.translate(0,C.ground);ctx.scale(zoom,zoom);ctx.translate(0,-C.ground+cameraY);dusk=looking();background();drawKaiban();drawProjectSky();drawSubway();drawPits();drawFloodway();drawPitRuins();drawRock();drawSoft();drawBowl();drawSails();drawSinkholes();drawGalleries();drawCableLines();drawSubwayTrains();drawTren();drawBridge();drawCracks();cellsDrawn.clear();for(const b of buildings)drawBuilding(b);drawFallers();if(looking())drawFires();if(showHitboxes)drawHitboxes();drawMounds();if(looking())drawDust(false);drawTarps();drawBamboo();drawBurns();drawMirrors();drawVerdantWater();drawSnares();drawLine();drawDecals();drawPowerLines();drawLanterns();drawFireworks();drawNeon();drawPortal();drawEscalator();drawStray();drawFeed();drawFloats();drawBuns();drawPicados();for(const c of chunks){const cx=c.x-camera;if(cx<-20||cx>viewW()+20)continue;ctx.globalAlpha=Math.min(1,c.life/.5);if(looking()){paintLump(ctx,cx+c.s/2,c.y+c.s/2,c.s,c.color,c.x*.045,c.s*7+c.color.charCodeAt(2));ctx.globalAlpha=1;continue;}rect(cx,c.y,c.s,c.s,c.color);rect(cx,c.y+c.s-1,c.s,1,'#26343a');ctx.globalAlpha=1;}drawVehicles(0);drawPopulation();drawMilitary(0);drawSprays();drawTangles();if(looking())paintLights(ctx,lookLights(),camera,C.ground,viewW());drawCampaignObjective();
  const exitX=worldWidth-65-camera;
  rect(exitX,groundAt(worldWidth-65)-90,5,90,objectiveOpen()?'#c7ee83':'#6a7d75');
  if(objectiveOpen()){poly([[exitX-20,358],[exitX+6,358],[exitX+6,348],[exitX+27,365],[exitX+6,382],[exitX+6,372],[exitX-20,372]],'#c7ee83');text('EXIT',exitX,342,10,'#213d35','center');}
@@ -7859,7 +7889,7 @@ function render(){
    poly([[cx-ww,groundAt(p.x+p.w/2)],[cx-ww*.4,groundAt(p.x+p.w/2)-hh*.6],[cx,groundAt(p.x+p.w/2)-hh],[cx+ww*.5,groundAt(p.x+p.w/2)-hh*.55],[cx+ww,groundAt(p.x+p.w/2)]],f>.5?'#e8401a':'#a8341c');
    if(f>.3)poly([[cx-ww*.5,groundAt(p.x+p.w/2)],[cx,groundAt(p.x+p.w/2)-hh*.6],[cx+ww*.5,groundAt(p.x+p.w/2)]],'#ffb13b');}}
  // Acid puddles: a flat green slick that bubbles, shrinking toward the middle and darkening as it dries.
- for(const p of pools){if(!p.acid)continue;const f=Math.min(1,p.life/p.max*2),w=p.w*(.55+.45*f),x=p.x+(p.w-w)/2-camera;if(x>viewW()+40||x+w<-40)continue;
+ for(const p of pools){if(!p.acid)continue;if(looking()){paintAcid(ctx,p.x-camera,groundAt(p.x+p.w/2),p.w,Math.min(1,p.life/p.max*2),time,p.x);continue;}const f=Math.min(1,p.life/p.max*2),w=p.w*(.55+.45*f),x=p.x+(p.w-w)/2-camera;if(x>viewW()+40||x+w<-40)continue;
   rect(x-2,groundAt(p.x+p.w/2)-2,w+4,4,'#33410f');rect(x,groundAt(p.x+p.w/2)-3,w,3,f>.5?'#8fbf22':'#6b8c1a');rect(x+w*.2,groundAt(p.x+p.w/2)-3,w*.5,1,'#c8f03a');
   for(let k=0;k<2;k++){const bx=x+w*((k*.47+time*.13+p.x*.01)%1),ph=(time*3+k*1.7+p.x*.05)%1;if(f>.25&&ph<.6)rect(bx,groundAt(p.x+p.w/2)-4-ph*4,2,2,'#e6ff8a');}}
  for(const p of pools){if(!p.venom)continue;const f=Math.min(1,p.life/p.max*2),w=p.w*(.55+.45*f),x=p.x+(p.w-w)/2-camera;if(x>viewW()+40||x+w<-40)continue;
@@ -7907,7 +7937,7 @@ function render(){
 }}
  if(hive&&hive.t<.18)rect(0,0,960,540,`rgba(236,170,255,${((.18-hive.t)/.18*.45).toFixed(3)})`);
  // The downpour greens the whole sky while it lasts.
- if(rain.length)rect(0,0,960,540,`rgba(150,210,40,${Math.min(.14,rain.length*.004+.04*Math.sin(time*7)**2).toFixed(3)})`);drawAsh();drawRain2();drawFog();if(looking())paintFinish(ctx);hud();
+ if(rain.length)rect(0,0,960,540,`rgba(150,210,40,${Math.min(.14,rain.length*.004+.04*Math.sin(time*7)**2).toFixed(3)})`);drawAsh();drawRain2();drawFog();dusk=false;if(looking())paintFinish(ctx);hud();
 }
 // The clock starts on the first animation frame (dt 0), not at script load: load time otherwise leaked into the first step,
 // making runs nondeterministic. The clamp still guards against a timestamp going backwards.
@@ -7915,7 +7945,11 @@ let last=-1;function frame(now:number){if(last<0)last=now;const dt=Math.max(0,Ma
 // The particle cap, once a frame: most spawners check it, a few don't, and chunked buildings' dust keeps the list at the cap (card 9e); the oldest go first.
 function capParticles(){if(particles.length>C.particleCap)particles.splice(0,particles.length-C.particleCap);}
 // Touch controls show only in play; the Ultimate ring, Super and Grab/Throw follow the kaiju.
-function touchFrame(){const on=touchUI()&&mode==='playing';touchCtl.show(on);if(on)touchCtl.update({ult:combat.ultimate/B.ultimateMax,superReady:combat.superCharge>=B.superMax&&combat.superTime<=0,holding:!!held});}title();if(lookScene){loadLook();startLookScene();const flip=document.createElement('button');flip.id='flip-look';flip.textContent='COMPARE ART (V)';flip.addEventListener('click',()=>{flipLook();canvas.focus();});document.querySelector('header')?.append(flip);}requestAnimationFrame(frame);
+function touchFrame(){const on=touchUI()&&mode==='playing';touchCtl.show(on);if(on)touchCtl.update({ult:combat.ultimate/B.ultimateMax,superReady:combat.superCharge>=B.superMax&&combat.superTime<=0,holding:!!held});}title();if(lookScene){loadLook();startLookScene();const flip=document.createElement('button');flip.id='flip-look';flip.textContent='COMPARE ART (V)';flip.addEventListener('click',()=>{flipLook();canvas.focus();});const levels=document.createElement('select');levels.id='look-level';levels.setAttribute('aria-label','Level');
+ ['TEST ARENA',...LEVELS[cityIndexOf('mex')].map((l,i)=>`${l.secret?'SECRET':i+1} · ${l.name.toUpperCase()}`)].forEach((name,i)=>{const o=document.createElement('option');o.value=String(i);o.textContent=name;levels.append(o);});
+ const want=Number(new URLSearchParams(location.search).get('level')??0);if(want>0&&want<levels.options.length){levels.value=String(want);startLookScene(want);}
+ levels.addEventListener('change',()=>{startLookScene(Number(levels.value));levels.blur();canvas.focus();});const bar=document.createElement('div');bar.id='look-bar';bar.append(levels,flip);document.body.append(bar);// on a phone it shows while the game is paused, so it never covers the fight
+ const showBar=()=>{bar.classList.toggle('away',touchUI()&&mode==='playing');requestAnimationFrame(showBar);};showBar();}requestAnimationFrame(frame);
 // Read-only inspection hook for smoke tests; no gameplay mutations.
 loadPresentationArt();window.addEventListener('resize',applyDisplay);applyDisplay();
 // Test hook: tests/helpers/game-harness.ts sets window.__kaijuTest before importing the game. It jumps a running campaign to a block of the

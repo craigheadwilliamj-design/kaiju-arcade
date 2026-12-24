@@ -1,9 +1,10 @@
 # Painted look: Mexico City test scene
 
-Status: **test, waiting for the designer's call.** Off everywhere in the real game. One scene only: the classic Mexico City arena
-(`mex-classic`, block 5, Mogurodon Stage 2 against Tlézcatl).
+Status: **test, waiting for the designer's call.** Off everywhere in the real game. Covers the classic Mexico City arena
+(`mex-classic`, block 5, Mogurodon Stage 2 against Tlézcatl) and the whole Mexico City route (`mex`): nine levels plus Xochimilco.
 
-- **See it:** `npm run build`, serve `dist/`, open `/?look=mex`. It opens straight on the fight. **V** (or the COMPARE ART button)
+- **See it:** `npm run build`, serve `dist/`, open `/?look=mex`. It opens straight on the arena fight; pick a route level from the list
+  at the top (on a phone: while paused), or add `&level=1` to `10`. **V** (or the COMPARE ART button)
   flips between the painted look and the current art. The scene never reads or writes saves.
 - **Shareable page:** `node build-artifact.mjs --look` builds `dist-artifact/` as a page that opens on the scene.
 - **Drawing only.** Hitboxes, breakable cells, timing and tuning are untouched. Code: `src/look.ts`, called from `src/game.ts` behind `looking()`.
@@ -26,8 +27,28 @@ Status: **test, waiting for the designer's call.** Off everywhere in the real ga
   bar, block panel, boss bar and meters have their own drawings (`lookTop`, `lookBlock`, `lookBoss`, `paintBar`), with portraits cut from
   the kaiju's own sprites. Same information, same places, desktop and touch.
 
-Still the old art: menus and pop-up screens. Portraits exist for Mogurodon and
-Tlézcatl only; anyone else gets an empty frame. Vehicles special to other cities (trams, boats, trains) have no painted version yet.
+Still the old art: menus and pop-up screens. Portraits exist for Mogurodon,
+Tlézcatl and Belial only; anyone else gets an empty frame. Vehicles special to other cities have no painted version yet.
+
+## The Mexico City route
+
+![All ten levels](screenshots/painted-look-mex-route.png)
+
+Everything here is in one sheet, `city.png` (cells and body boxes in `CITY_CELLS`).
+
+- **Fronts**: 14 more. `STREETS` lists which fronts each area uses; `frontFor` picks by hitbox size, so the same building always gets the same picture.
+- **Landmarks**: ten, each cut row by row to its own hit shape (domes, twin towers, El Ángel's column), so what you see is what you can hit.
+- **Backdrops**: `middle-<area>.png` and `near-<area>.png` for Reforma, park, campus, colonia, stadium and canal. Sky and mountains are shared.
+  A missing file falls back to the city layers. `SMALLER` brings down ones painted at too close a range.
+- **Popocatépetl**: `volcanoSky` and `volcanoPlume` follow the level's own wake state, from quiet to erupting; `duskColor` darkens the street to match.
+- **Ground**: `paintStreet` follows hills and pits; `paintWater`, `paintStone` (ruins, lava rock, garden soil), `paintSeats`, `paintAcid`.
+- **Level select** exists only in the test scene. It starts the level directly and never touches a save.
+
+### What another city needs
+
+About 14 fronts, up to 10 landmarks, 25 small pieces and 5 or 6 backdrops: roughly 700 PixelLab generations, two thirds of it backdrops (75 each).
+The drawing code, fire, collapses, attacks and HUD carry over. The hand work is fitting landmarks to their hit shapes, and any ground or
+hazard the city has that no painted one does yet.
 
 ## Fire and effects
 
