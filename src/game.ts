@@ -2972,7 +2972,8 @@ function landBlow(){if(!blow)return;if(!attack||attack!==blow.of){blow=null;retu
  if(down){const xs=c.at.map(p=>cx+player.face*p[0]*s);addCloud(Math.min(...xs)-30*s,Math.max(...xs)+30*s,player.y+bodyHeight(),3,0);}blow=null;}
 // Tlézcatl's bite lands when its windup runs out; his slam's ring is new when it wasn't there last frame.
 function watchRival(){const r=rival;if(!r||r.dead){rivalWound=false;ringSeen=null;return;}const wound=r.attack==='melee'&&r.windup>0;
- if(rivalWound&&!wound&&r.stagger<=.01){const x=r.face===1?r.x+r.w:r.x;const b={x:r.face===1?x:x-P.bossRange,y:r.y,w:P.bossRange,h:r.h};if(overlaps(b,{x:player.x,y:player.y,w:bodyWidth(),h:bodyHeight()}))addMark(Math.max(b.x+8,Math.min(b.x+b.w-8,player.x+bodyWidth()/2)),player.y+bodyHeight()*.4,40);}
+ if(rivalWound&&!wound&&r.stagger<=.01){const x=r.face===1?r.x+r.w:r.x;const b={x:r.face===1?x:x-P.bossRange,y:r.y,w:P.bossRange,h:r.h};if(overlaps(b,{x:player.x,y:player.y,w:bodyWidth(),h:bodyHeight()})){const n=plainBoss(r),q=n?contactOf(n,PLAIN_STAGE,'heavySlam'):null;if(q){const [ax,ay]=q.at.reduce((m,p)=>p[0]>m[0]?p:m);addMark(r.x+r.w/2+r.face*ax*PLAIN_SCALE,r.y+r.h+C.spriteDrop+ay*PLAIN_SCALE,46);}
+  else addMark(Math.max(b.x+8,Math.min(b.x+b.w-8,player.x+bodyWidth()/2)),player.y+bodyHeight()*.4,40);}}
  rivalWound=wound;const g=r.tlez?r.ring??null:null;if(g&&g!==ringSeen)addCloud(g.x-90,g.x+90,g.y,9,0);ringSeen=g;}
 let dustAt=0;
 function tickCollapses(){const dt=time-dustAt;dustAt=time;if(dt<0){dusts=[];smoulders=[];marks=[];blow=null;burnt.clear();return;}for(const m of marks)m.t+=dt;marks=marks.filter(m=>m.t<m.max);landBlow();watchRival();for(const [b,z] of blazes)burnt.set(b,{heat:z.heat,t:time});for(const [b,q] of burnt)if(time-q.t>5||time<q.t)burnt.delete(b);
@@ -3226,7 +3227,7 @@ function loadBlock(drill=false){if(!drill&&CITIES[cityIndex].id==='mex')loadLook
  camera=Math.max(0,Math.min(worldWidth-viewW(),player.x+oldWidth/2-viewW()*.34));safeX=player.x;
  for(const x of [...(block.boats??[]),...(block.coastguard??[])])spawnUnit(military,'boat',x,-1);
  objective=!drill&&block.kind==='stronghold'?makeObjective():null;
- rival=!drill&&block.kind==='boss'?createRival(worldWidth,CITIES[cityIndex].difficulty,bossName()):null;if(rival?.tlez)loadBossArt('Tlézcatl',TLEZ_STAGE,TLEZ_ANIMS);if(rival?.belial)loadBossArt('Belial',BEL_STAGE,BEL_ANIMS);if(rival?.myrmex)loadBossArt('Myrmex',MYR_STAGE,MYR_ANIMS);if(rival?.sarg)loadBossArt('Sargathoth',SRG_STAGE,SRG_ANIMS);if(rival?.atom)loadBossArt('Atomotitan',ATOM_STAGE,ATOM_ANIMS);sargWet=null;vulnerability.k=1;floodStub=null;legStub=null;perchStub=null;setupFinale();
+ rival=!drill&&block.kind==='boss'?createRival(worldWidth,CITIES[cityIndex].difficulty,bossName()):null;if(rival?.tlez)loadBossArt('Tlézcatl',TLEZ_STAGE,TLEZ_ANIMS);if(rival?.belial)loadBossArt('Belial',BEL_STAGE,BEL_ANIMS);if(rival?.myrmex)loadBossArt('Myrmex',MYR_STAGE,MYR_ANIMS);if(rival?.sarg)loadBossArt('Sargathoth',SRG_STAGE,SRG_ANIMS);if(rival?.atom)loadBossArt('Atomotitan',ATOM_STAGE,ATOM_ANIMS);if(rival&&plainBoss(rival))loadBossArt(plainBoss(rival),PLAIN_STAGE,PLAIN_ANIMS);sargWet=null;vulnerability.k=1;floodStub=null;legStub=null;perchStub=null;setupFinale();
  if(objective){const garrison=block.garrison??(block.target?[['police',-460],['patrol',-330],['police',-200],['police',-80],['police',170],['patrol',300]] as const:[['tank',-390],['emplacement',-180],['emplacement',210],['artillery',510],['helicopter',-650]] as const);
   if(block.target)stations.push(...garrison.map(([type,offset])=>({type,x:objective.x+offset,side:1})));else for(const [type,offset] of garrison)spawnUnit(military,type,objective.x+offset);}
  if(!drill){for(const [type,x] of block.warships??[])spawnUnit(military,type,x,-1);for(const [type,x] of block.deckUnits??[])stations.push({type,x,side:1,perch:true});for(const [type,x,alt] of block.units??[])stations.push({type,x,side:1,alt});for(const x of block.air??[])stations.push({type:'helicopter',x,side:1});for(const x of block.swat??[])stations.push({type:'soldier',x,side:1});}
@@ -7454,14 +7455,18 @@ function drawCampaignObjective(){
  else if(r.mecha){drawSilhouette(ctx,'MechaKaiban',0,0,MK_BOSS_SCALE,time,false);}
  else if(r.tlez&&hasSprite('Tlézcatl',TLEZ_STAGE)){const [anim,t]=tlezAnim(r),put=(c:CanvasRenderingContext2D)=>drawSilhouette(c,'Tlézcatl',0,0,TLEZ_SCALE,t,false,anim,TLEZ_STAGE);if(looking()){// Lit unflipped, so the sun stays on its own side whichever way he faces.
    const cx=Math.round(x+r.w/2+tlezShudder(r)),fy=Math.round(r.y+r.h+C.spriteDrop);ctx.scale(r.face,1);ctx.translate(-cx,-fy);litSprite(ctx,'rival',c=>{c.translate(cx,fy);c.scale(r.face,1);put(c);},cx-210,fy-230,420,250,lookLights(),camera);
-   ctx.translate(cx,fy);ctx.scale(r.face*TLEZ_SCALE,TLEZ_SCALE);paintSwing(ctx,'Tlézcatl',TLEZ_STAGE,anim,spriteFrame('Tlézcatl',t,anim,TLEZ_STAGE));}else put(ctx);}else{poly([[-36,-16],[-46,-50],[-28,-42],[-32,-82],[-14,-74],[-7,-106],[12,-88],[28,-70],[38,-55],[35,-22]],tint);rect(-25,-75,50,62,'#4e5e59');rect(8,-74,35,27,tint);rect(27,-66,6,4,'#f1a8d4');rect(-26,-14,19,14,'#314b43');rect(10,-14,23,14,'#314b43');if(r.windup>0){rect(12,-48,35,12,'#f2b077');text('!',0,-123,20,'#f0a569','center');}}
+   ctx.translate(cx,fy);ctx.scale(r.face*TLEZ_SCALE,TLEZ_SCALE);paintSwing(ctx,'Tlézcatl',TLEZ_STAGE,anim,spriteFrame('Tlézcatl',t,anim,TLEZ_STAGE));}else put(ctx);}
+ else if(plainBoss(r)&&hasSprite(plainBoss(r),PLAIN_STAGE)){const n=plainBoss(r),[anim,t]=plainAnim(r,n),put=(c:CanvasRenderingContext2D)=>drawSilhouette(c,n,0,0,PLAIN_SCALE,t,false,anim,PLAIN_STAGE);if(looking()){
+   const cx=Math.round(x+r.w/2),fy=Math.round(r.y+r.h+C.spriteDrop);ctx.scale(r.face,1);ctx.translate(-cx,-fy);litSprite(ctx,'rival',c=>{c.translate(cx,fy);c.scale(r.face,1);put(c);},cx-210,fy-230,420,250,lookLights(),camera);
+   ctx.translate(cx,fy);ctx.scale(r.face*PLAIN_SCALE,PLAIN_SCALE);paintSwing(ctx,n,PLAIN_STAGE,anim,spriteFrame(n,t,anim,PLAIN_STAGE));}else put(ctx);}else{poly([[-36,-16],[-46,-50],[-28,-42],[-32,-82],[-14,-74],[-7,-106],[12,-88],[28,-70],[38,-55],[35,-22]],tint);rect(-25,-75,50,62,'#4e5e59');rect(8,-74,35,27,tint);rect(27,-66,6,4,'#f1a8d4');rect(-26,-14,19,14,'#314b43');rect(10,-14,23,14,'#314b43');if(r.windup>0){rect(12,-48,35,12,'#f2b077');text('!',0,-123,20,'#f0a569','center');}}
  ctx.restore();
- if((r.alpha??1)>=.6){skin=looking();text(bossName().toUpperCase(),x+r.w/2,r.y-(skin?34:15),skin?15:11,skin?HUD_INK:'#324c44','center');skin=false;}
- for(const shot of r.shots){const sx=shot.x-camera;poly([[sx-10,shot.y],[sx-3,shot.y-6],[sx+9,shot.y],[sx+2,shot.y+6]],'#d694bf');}
+ if((r.alpha??1)>=.6){skin=looking();text(bossName().toUpperCase(),x+r.w/2,r.y-(skin?34:15)-(plainBoss(r)?18:0),skin?15:11,skin?HUD_INK:'#324c44','center');skin=false;}
+ for(const shot of r.shots){const sx=shot.x-camera;if(looking()){paintQuill(ctx,sx,shot.y,Math.sign(shot.vx)||1,time);continue;}poly([[sx-10,shot.y],[sx-3,shot.y-6],[sx+9,shot.y],[sx+2,shot.y+6]],'#d694bf');}
  // Kaiban's Debris Shotgun chunks, and the Stampede lane the bellow lights up on the street (the length of the run, in his locked facing).
  for(const k of r.rocks??[]){if(looking()){paintSlab(ctx,k.x-camera,k.y,k.vx,k.vy,KB.rockSize*.6,time*9+k.x*.01);continue;}const sx=k.x-camera-KB.rockSize/2;rect(sx,k.y-KB.rockSize/2,KB.rockSize,KB.rockSize,'#8b7b6a');rect(sx,k.y+KB.rockSize/2-2,KB.rockSize,2,'#26343a');}
  if(r.kaiban&&r.windup>0&&r.attack==='stampede'){const x0=r.face>0?r.x+r.w:r.x-KB.stampedeReach;ctx.globalAlpha=.18+.2*Math.abs(Math.sin(time*14));rect(x0-camera,r.y+r.h-16,KB.stampedeReach,16,'#e8401a');ctx.globalAlpha=1;}
  if(r.tlez)drawTlezcatlFx(r);
+ plainLastX=r.x;
  if(r.belial)drawBelialFx(r);
  if(r.myrmex)drawMyrmexFx(r);
  if(r.atom)drawAtomFx(r);
@@ -7563,6 +7568,21 @@ function drawTlezcatlFx(r:Rival){const cam=camera,flick=(n:number)=>.55+.45*Math
  if(r.stagger>.3&&r.windup===0&&r.cooldown>0&&!r.dead)text('WINDED',r.x+r.w/2-cam,r.y-28,10,'#f0a569','center');
  tlezLastX=r.x;}
 // Belial as a boss: his own Stage 3 sprite (like Tlezcatl's Stage 2 one), and the marks of his kit.
+// Kaiban (San Francisco's boss) and Mogurodon (Free Play only): their own Stage 3 sprites, near the size of the boss body so fists and feet meet its reach.
+const PLAIN_STAGE=3,PLAIN_SCALE=1.15,PLAIN_ANIMS=['idle','walk','run','heavyRear','heavyHold','heavySlam','rangedStand','rangedCrouch','ultRoar','crouchDown','crouch'];
+let plainLastX=0,plainWalk=-9;
+function plainBoss(r:Rival){return r.kaiban?'Kaiban':bossName()==='Mogurodon'?'Mogurodon':'';}
+// Each telegraph is timed so its strike frame shows as the windup runs out; the rest of the strip plays from the cooldown the strike set.
+function plainAnim(r:Rival,n:string):[string,number]{const dur=(a:string)=>animDuration(n,a,PLAIN_STAGE),moved=Math.abs(r.x-plainLastX)>.2;if(moved)plainWalk=time;
+ if(r.charge)return ['run',time];
+ if(r.retreating||r.dormant)return time-plainWalk<.12?['walk',time]:['idle',time];// his timers stand still here
+ const melee=r.attack==='melee',throws=n==='Kaiban'?'rangedCrouch':'rangedStand',hit=melee?(contactOf(n,PLAIN_STAGE,'heavySlam')?.frame??2)/16:n==='Kaiban'?4/20:3/18,total=melee||r.attack==='ranged'?P.bossTelegraph:r.attack==='shotgun'?KB.shotgunTelegraph:KB.stampedeTelegraph,el=Math.max(0,total-r.windup);
+ if(r.windup>0){if(r.attack==='stampede')return ['ultRoar',el%dur('ultRoar')];
+  if(melee)return r.windup<hit?['heavySlam',hit-r.windup]:el<.25?['heavyRear',el]:['heavyHold',el-.25];
+  return [throws,hit*el/total];}
+ if(r.attack==='stampede'&&r.stagger>.3){const d=KB.stampedeRecover-r.stagger;return d<.22?['crouchDown',d]:['crouch',d-.22];}
+ if(r.stagger<=0&&r.attack!=='stampede'){const since=(melee?P.bossMeleeCooldown:r.attack==='shotgun'?KB.shotgunCooldown:P.bossRangedCooldown)-r.cooldown,a=melee?'heavySlam':throws;if(since>=0&&hit+since<dur(a))return [a,hit+since];}
+ return time-plainWalk<.12?['walk',time]:['idle',time];}
 const BEL_STAGE=3,BEL_SCALE=1.7,BEL_ANIMS=['idle','walk','light1','vomitStart','vomitAim','vomitEnd','crouchDown','crouch','dive','slamLand','ultCharge','ultRoar'];
 let belLastX=0;
 function belAnim(r:Rival):[string,number]{const total=belialTelegraph(r.attack),el=Math.max(0,total-r.windup);

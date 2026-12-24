@@ -6,7 +6,8 @@ Status: **on in the real game for Mexico City** (`mex`: nine levels plus Xochimi
   fails, the old art draws, never half of each. The game fetches it 3 seconds after the title appears, and again on entering a Mexico City level.
 - **To turn it off:** make `on` start as `!!lookScene` in `src/look.ts`; the test scene keeps working.
 - **Kaiju:** all eight have portraits (`faceKey`, cells in `city.png`), painted attacks and hit stars timed to their own strikes, as the player and as
-  rivals. Still old art: rivals' warning marks on the street (kept plain so they read), and the placeholder body Kaiban and Mogurodon have as Free Play rivals.
+  rivals. Still old art: rivals' warning marks on the street (kept plain so they read). Kaiban and Mogurodon as rivals use their own Stage 3 sprites in
+  every city (`plainAnim` in `src/game.ts`): each telegraph is timed so the strike frame shows as the windup runs out.
 
 The test scene still exists: the arena (`mex-classic`, block 5) and any route level, without touching saves.
 
