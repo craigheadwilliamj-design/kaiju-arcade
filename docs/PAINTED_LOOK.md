@@ -52,6 +52,20 @@ each front's windows are; **a new front needs its windows listed there or it won
 
 All of it is drawing: when buildings catch, spread and take damage is unchanged.
 
+## Attacks
+
+![Breath, rupture, claws, heavy, bite, tremor](screenshots/painted-look-mex-attacks.png)
+
+Frames are in `attacks.png`. The claw arcs and hit stars were drawn by script; the fire puffs are the dust puffs recoloured.
+
+- **Blows**: `addMark` puts a claw arc, heavy arc or hit star where `performStrike` resolves the hit, sized from the real reach. `watchRival`
+  does the same for Tlézcatl's bite and slam by watching his windup and ring.
+- **Breath**: `paintBreath` runs puffs and flames along the game's own stream. `jaws` skips from the rules' mouth point to the mouth in his art.
+- **Shockwaves**: `paintCrest`, rock for Tremor Slam, crystal for Seismic Rupture. Spikes rise as the wave passes and sink behind it.
+- **Lava, super, quill, charging up**: `paintGlob`, `paintLava`, `paintAura`, `paintQuill`, `paintGather`.
+
+Other kaiju's own effects (acid, venom, beams, water) are still the old art.
+
 ## Keeping it one style
 
 The backdrop sets the style: about 3 world px per art px, big flat shapes, few colours, heavy plum outlines, large windows. The first fronts

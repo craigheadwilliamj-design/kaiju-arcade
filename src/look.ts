@@ -15,7 +15,7 @@ const LAYERS=[// parallax speeds (share of the camera's), back to front. The vol
 const FRONTS:Record<string,{src:string,body:[number,number,number,number]}>={
  hotel:{src:'assets/look/front-hotel.png',body:[8,52,264,880]},apart:{src:'assets/look/front-apart.png',body:[12,0,260,524]},
  office:{src:'assets/look/front-office.png',body:[0,100,280,876]},low:{src:'assets/look/front-low.png',body:[16,8,192,364]}};
-const STREET='assets/look/street.png',PROPS='assets/look/props.png',FX='assets/look/fx.png';
+const STREET='assets/look/street.png',PROPS='assets/look/props.png',FX='assets/look/fx.png',ATK='assets/look/attacks.png';
 const HAZE='255,150,92';
 
 const art=new Map<string,HTMLImageElement|HTMLCanvasElement>();
@@ -29,7 +29,7 @@ function scale2x(src:HTMLCanvasElement|HTMLImageElement){const w=src.width,h=src
  q.putImageData(im,0,0);return o;}
 export function loadLook(){if(!lookScene||typeof Image==='undefined')return;mark();
  try{const f=new FontFace('Kaiju HUD',"url('assets/look/hud-font.woff2')");(document as any).fonts.add(f);f.load().catch(()=>{});}catch{}
- for(const src of [...LAYERS.map(l=>l.src),...Object.values(FRONTS).map(f=>f.src),STREET,PROPS,FX]){const im=new Image();
+ for(const src of [...LAYERS.map(l=>l.src),...Object.values(FRONTS).map(f=>f.src),STREET,PROPS,FX,ATK]){const im=new Image();
   im.onload=()=>{let v:HTMLImageElement|HTMLCanvasElement=im;if(LAYERS.some(l=>l.src===src))try{v=scale2x(scale2x(im));}catch{}art.set(src,v);};im.src=src;}}
 
 // One soft round glow, tinted once and stretched for every light.
@@ -218,3 +218,41 @@ export function paintSmoulder(ctx:C2,q:Cloud,cam:number,time:number,top:(x:numbe
   if(v>.05)flame(ctx,x,y+4,(21+14*r)*(.4+.6*v),(29+23*r)*(.4+.6*v),time,q.seed+i*3);}}
 // Grit pouring off a section as it comes down: puffs left hanging above where it was.
 export function paintTrail(ctx:C2,x:number,y:number,w:number,speed:number,time:number,seed:number){const k=Math.min(1,speed/420);if(k<.08)return;const n=Math.min(7,2+Math.round(w/45));for(let i=0;i<n;i++){const r=rnd(seed+i*3.7),t=time*(1.5+r)+r*9,p=t-Math.floor(t),z=(20+20*r)*(.6+.6*p)*(.5+.5*k);fx(ctx,'dust'+i%3,Math.min(8,1+Math.floor(p*8)),x+w*(i+.5)/n+(rnd(i+Math.floor(t))-.5)*16,y+12-p*(50+70*k),z,z);}}
+
+// ---- Attacks (assets/look/attacks.png): claw arcs, hit stars, breath, shockwaves, lava. Pictures only: every hitbox and timing is the game's. ----
+const AC:Record<string,Cell>={'claw': [0,0,144,224],'heavy': [0,224,144,224],'star': [0,448,112,112],'rock0': [0,560,92,74],'rock1': [0,634,104,94],'gem0': [0,728,112,108],'gem1': [0,836,112,102],'red': [0,938,128,128],'hot': [0,1066,128,128]};
+function atk(ctx:C2,name:string,frame:number,cx:number,cy:number,w:number,h:number,flipX=false,flipY=false){const im=art.get(ATK);if(!im)return;const c=AC[name];if(!flipX&&!flipY){ctx.drawImage(im,c[0]+c[2]*frame,c[1],c[2],c[3],cx-w/2,cy-h/2,w,h);return;}
+ ctx.save();ctx.translate(cx,cy);ctx.scale(flipX?-1:1,flipY?-1:1);ctx.drawImage(im,c[0]+c[2]*frame,c[1],c[2],c[3],-w/2,-h/2,w,h);ctx.restore();}
+// Something bursting up out of the street: only the part above ground (up, 0..1) is drawn.
+function sprout(ctx:C2,name:string,x:number,ground:number,h:number,up:number,flip:boolean){const im=art.get(ATK);if(!im||up<=.03)return;const c=AC[name],w=h*c[2]/c[3],sh=c[3]*up;ctx.save();ctx.translate(x,ground+2);if(flip)ctx.scale(-1,1);ctx.drawImage(im,c[0],c[1],c[2],sh,-w/2,-h*up,w,h*up);ctx.restore();}
+// One blow's picture. claw/heavy: x,y is the shoulder it swings from, r its reach; star: x,y is where it hit, r its size.
+export type Mark={kind:'claw'|'heavy'|'star',x:number,y:number,r:number,dir:number,up:boolean,t:number,max:number};
+export function paintMark(ctx:C2,m:Mark,cam:number){const p=m.t/m.max;if(p<0||p>=1)return;if(m.kind==='star'){const z=m.r*2.2;atk(ctx,'star',Math.floor(p*5),m.x-cam,m.y,z,z);return;}
+ const w=m.r*1.16,h=w*1.3;atk(ctx,m.kind,Math.floor(p*6),m.x-cam+m.dir*w*.5,m.y,w,h,m.dir<0,m.up);}
+// A stream of fire. at(d) is the point d along it, width(d) its half-width there; puffs run out along it, hottest near the mouth.
+export function paintBreath(ctx:C2,at:(d:number)=>[number,number],len:number,width:(d:number)=>number,range:number,time:number,jaws=0){const start=jaws;if(jaws)len=Math.max(len,jaws+34);// a stream stopped at his nose still flares at the jaws
+ // Tongues of flame licking off the upper side, under the body of it.
+ for(let i=0,n=Math.floor((len-start)/34);i<n;i++){const t=time*2.6+rnd(i*5),p=t-Math.floor(t),d=start+(i+.3+p*.7)*34,[x,y]=at(d),q=width(d)*(1.5+.8*rnd(i+Math.floor(t)));flame(ctx,x,y+width(d)*.2,q*1.15,q*1.9*(.6+.4*Math.sin(p*3.14)),time,i*3+Math.floor(t));}
+ for(const [name,k,step,speed] of [['red',1.25,24,520],['hot',.86,20,640]] as [string,number,number,number][]){const n=Math.ceil(len/step),shift=(time*speed)%step,c=Math.floor(time*speed/step);
+  for(let i=n;i>=0;i--){const d=start+i*step+shift;if(d>len)continue;const id=i-c,r=rnd(id*3.3+k),f=d/range,e=Math.min(1,(len-d)/60+.45),q=width(d)*k*(.85+.35*r)*e*(name==='hot'?1.12-.55*f:1),[x,y]=at(d),sway=(rnd(id*7.1)-.5)*width(d)*.5;
+   const crumble=f>.86||len-d<26?2:f>.6?1:0,variant=((id%3)+3)%3;atk(ctx,name,variant*4+crumble,x,y+sway-f*f*10,q*2.4,q*2.4);}}
+ // Smoke rolling up off the far end, and a flare at the jaws.
+ for(let i=0;i<4;i++){const t=time*1.3+i/4,p=t-Math.floor(t),d=len*(.6+.38*rnd(i+Math.floor(t)*5)),[x,y]=at(d),z=(16+30*p);if(len>90)fx(ctx,'boom',p<.7?5+(i%2):7,x,y-width(d)*.7-p*52+z,z*2,z*2);}
+ const [mx,my]=at(start+4),z=width(0)*(3.4+Math.sin(time*50)*.5);atk(ctx,'hot',(Math.floor(time*18)%3)*4,mx,my,z,z);}
+// Fire drawn in to a point as something charges (k 0..1).
+export function paintGather(ctx:C2,x:number,y:number,r:number,k:number,time:number){paintGlow(ctx,x,y,r*(1.1+k),'shot',.35+.5*k);for(let i=0;i<9;i++){const t=time*(1.2+k)+i/9,p=t-Math.floor(t),a=i*2.4+Math.floor(t)*1.7,d=r*(1-p)*1.25,z=(5+9*k)*(.5+p);atk(ctx,i%2?'hot':'red',(i%3)*4,x+Math.cos(a)*d,y+Math.sin(a)*d*.8,z*2,z*2);}const z=r*(.35+.6*k)*(1+.1*Math.sin(time*30));atk(ctx,'red',(Math.floor(time*12)%3)*4,x,y,z*1.5,z*1.5);atk(ctx,'hot',(Math.floor(time*15)%3)*4,x,y,z,z);}
+// A shockwave along the street: spikes shoot up as the front passes and sink back behind it. from: where it set off.
+export function paintCrest(ctx:C2,kind:'rock'|'gem',front:number,dir:number,from:number,size:number,cam:number,ground:(x:number)=>number){const S=(kind==='gem'?46:40)*size,N=kind==='gem'?6:5,H=(kind==='gem'?104:112)*size,base=Math.round(front/S)*S;
+ for(let i=N;i>=-1;i--){const X=base-dir*i*S;if(dir*(X-from)<-S*.5)continue;const age=dir*(front-X)/(S*N)+.12;if(age<=0||age>=1)continue;const up=age<.2?age/.2:1-Math.pow((age-.2)/.8,2),r=rnd(X*.37),h=H*(.72+.5*r)*(1-age*.25),g=ground(X);
+  if(kind==='gem'&&age<.35)paintGlow(ctx,X-cam,g-h*.4,h*.8,'pink',.6*(1-age*2));sprout(ctx,kind+(r>.5?1:0),X-cam,g,h,up,rnd(X*.71)>.5);}
+ const x=front-cam,g=ground(front);for(let i=0;i<4;i++){const r=rnd(i*3+Math.floor(front/26)),z=(22+16*r)*size;fx(ctx,'dust'+i%3,1+(i%3),x-dir*(i*17-4)*size,g+5,z,z);}
+ if(kind==='rock'){ctx.fillStyle='#ff9a3e';ctx.fillRect(Math.min(x,x-dir*70*size),g,70*size,2.6);ctx.fillStyle='#ffe0a0';ctx.fillRect(Math.min(x,x-dir*28*size),g,28*size,2.6);}}
+// Molten rock in the air: a hot lump with fire streaming off behind it.
+export function paintGlob(ctx:C2,x:number,y:number,vx:number,vy:number,size:number,time:number){const v=Math.hypot(vx,vy)||1,r=Math.max(9,size*1.5);for(let i=4;i>=0;i--){const z=r*2.3*(1-i*.15);atk(ctx,i>1?'red':'hot',(((i+Math.floor(time*14))%3))*4+(i>2?2:0),x-vx/v*i*r*.46,y-vy/v*i*r*.46,z,z);}}
+// A puddle of lava: dark crust, bright middle, bubbles popping; k fades it as it cools.
+export function paintLava(ctx:C2,x:number,y:number,w:number,k:number,time:number,seed:number){const q=(a:number,h:number,o:number,c:string)=>{ctx.fillStyle=c;for(let i=0;i<3;i++)ctx.fillRect(x+a+i*3,y-h+o-i*2.4,w-2*a-i*6,h-1);};q(-3,8,4,'#3a1230');q(0,6,3,k>.4?'#c8371c':'#8a2a2a');q(w*.1,4,1,k>.4?'#ff8a2a':'#c8371c');if(k>.3)q(w*.24,2.6,0,'#ffd86a');
+ for(let i=0;i<Math.max(2,w/34);i++){const t=time*(1.1+rnd(seed+i))+rnd(seed+i*3)*5,p=t-Math.floor(t),bx=x+w*(.12+.76*rnd(seed+i+Math.floor(t))),z=(5+6*rnd(i+seed))*k*Math.sin(p*3.14);if(z>1.5)atk(ctx,'hot',(i%3)*4+(p>.8?3:0),bx,y-6-p*9,z*2,z*2);}}
+// The super: light and crystal splinters streaming up round the kaiju.
+export function paintAura(ctx:C2,x:number,foot:number,w:number,h:number,time:number,front:boolean){if(!front)paintGlow(ctx,x,foot-h*.45,Math.max(w,h)*(1.25+.08*Math.sin(time*9)),'pink',.9);for(let i=0;i<14;i++){if((i%2===0)!==front)continue;const t=time*(.7+.5*rnd(i))+rnd(i*7),p=t-Math.floor(t),X=x+(rnd(i*3+Math.floor(t))-.5)*w*1.7,Y=foot-p*h*1.5,z=(5+6*rnd(i))*(1-p*.6);ctx.fillStyle='#4a1540';ctx.beginPath();ctx.moveTo(X,Y-z*2);ctx.lineTo(X+z*.85,Y);ctx.lineTo(X,Y+z*1.5);ctx.lineTo(X-z*.85,Y);ctx.fill();ctx.fillStyle=i%3?'#ffb4dc':'#ffe9f5';ctx.beginPath();ctx.moveTo(X,Y-z*1.4);ctx.lineTo(X+z*.45,Y);ctx.lineTo(X,Y+z);ctx.lineTo(X-z*.45,Y);ctx.fill();}}
+// Mogurodon's thrown quill.
+export function paintQuill(ctx:C2,x:number,y:number,d:number,time:number){const p=(c:string,q:number[][])=>{ctx.fillStyle=c;ctx.beginPath();q.forEach(([a,b],i)=>i?ctx.lineTo(x+a*d,y+b):ctx.moveTo(x+a*d,y+b));ctx.fill();};for(let i=1;i<4;i++){const z=5-i;p(i===1?'#ffe9c6':'#d88a6a',[[-16-i*13,-z/2],[-8-i*13+4,-z/2],[-8-i*13+4,z/2],[-16-i*13,z/2]]);}p('#24122c',[[27,0],[-2,-7],[-20,-5.5],[-20,5.5],[-2,7]]);p('#e8d3a8',[[23,0],[-2,-4.6],[-17,-3],[-17,3],[-2,4.6]]);p('#fff6dc',[[20,-.4],[-2,-4],[-14,-2.6],[-14,-.4]]);p('#8a2f52',[[-10,-3.8],[-18,-3.2],[-18,3.2],[-10,3.8]]);}

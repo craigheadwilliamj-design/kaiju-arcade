@@ -31,8 +31,8 @@ import type {HitPart,Part} from './hitbox.ts';
 import {loopLead,artHeight,SPRITES,moveList,hudScore,ROSTER,ENDINGS,INTRO_DURATION,INTRO_SCENES,introScene,selectable,freePlayable,rosterInfo,validFreePlay,canViewEnding,endingFor,loadPresentationArt,loadKaijuArt,loadBossArt,hasSprite,hasAnim,framePoint,holdPoint,holdBite,aimTime,spinFrom,animDuration,animImpact,drawSilhouette,drawMenuBackdrop,drawIntro,drawEnding} from './presentation.ts';
 import type {FreePlayChoice} from './presentation.ts';
 import {createTouch,touchDevice} from './touch.ts';
-import type {Cloud} from './look.ts';
-import {lookScene,lookOn,toggleLook,loadLook,paintBackdrop,paintStreet,paintFront,contactShadow,litSprite,fireSites,paintScorch,paintFire,paintGroundFire,paintBurn,paintBoom,paintLump,paintDust,paintSparks,paintSmoulder,paintTrail,paintLights,paintEmbers,paintPuff,paintFinish,propSize,paintProp,paintFace,paintShade,paintGlow,paintSmoke,paintRotor,paintTracer,skinColor,HUD_INK,HUD_FONT,paintPanel,paintBar,paintHeader} from './look.ts';
+import type {Cloud,Mark} from './look.ts';
+import {lookScene,lookOn,toggleLook,loadLook,paintBackdrop,paintStreet,paintFront,contactShadow,litSprite,fireSites,paintScorch,paintFire,paintGroundFire,paintBurn,paintBoom,paintLump,paintDust,paintSparks,paintMark,paintBreath,paintGather,paintCrest,paintGlob,paintLava,paintAura,paintQuill,paintSmoulder,paintTrail,paintLights,paintEmbers,paintPuff,paintFinish,propSize,paintProp,paintFace,paintShade,paintGlow,paintSmoke,paintRotor,paintTracer,skinColor,HUD_INK,HUD_FONT,paintPanel,paintBar,paintHeader} from './look.ts';
 import type {Light} from './look.ts';
 const canvas=document.querySelector<HTMLCanvasElement>('#game')!;
 let ctx=canvas.getContext('2d')!;ctx.imageSmoothingEnabled=false;
@@ -2956,8 +2956,15 @@ function drawBlaze(b:typeof buildings[number],x:number,h:number){const f=blazes.
 // pieces stay alight and its rubble smoulders; the rules' own fire (blazes) still ends the moment it is down.
 const burnt=new Map<object,{heat:number,t:number}>();let dusts:Cloud[]=[],smoulders:Cloud[]=[];
 function afire(b:typeof buildings[number]):number{const z=blazes.get(b);if(z)return z.heat;const q=burnt.get(b);return q&&time-q.t<5&&time>=q.t?q.heat*Math.min(1,(5-time+q.t)/3.5):0;}
+// The painted look's blows: claw arcs and hit stars, spawned where the game resolves a hit and drawn over everything on the street.
+let marks:Mark[]=[],rivalWound=false,ringSeen:object|null=null;
+function addMark(kind:Mark['kind'],x:number,y:number,r:number,dir:number,up=false,wait=0){if(!looking())return;marks.push({kind,x,y,r,dir,up,t:-wait,max:kind==='star'?.26:kind==='heavy'?.34:.27});if(marks.length>16)marks.shift();}
+// Tlézcatl's bite lands when its windup runs out; his slam's ring is new when it wasn't there last frame.
+function watchRival(){const r=rival;if(!r||r.dead){rivalWound=false;ringSeen=null;return;}const wound=r.attack==='melee'&&r.windup>0;
+ if(rivalWound&&!wound&&r.stagger<=.01){const x=r.face===1?r.x+r.w:r.x;addMark('claw',x-r.face*r.w*.16,r.y+r.h*.3,P.bossRange+r.w*.22,r.face);const b={x:r.face===1?x:x-P.bossRange,y:r.y,w:P.bossRange,h:r.h};if(overlaps(b,{x:player.x,y:player.y,w:bodyWidth(),h:bodyHeight()}))addMark('star',Math.max(b.x+8,Math.min(b.x+b.w-8,player.x+bodyWidth()/2)),player.y+bodyHeight()*.4,40,r.face);}
+ rivalWound=wound;const g=r.tlez?r.ring??null:null;if(g&&g!==ringSeen)addCloud(g.x-90,g.x+90,g.y,9,0);ringSeen=g;}
 let dustAt=0;
-function tickCollapses(){const dt=time-dustAt;dustAt=time;if(dt<0){dusts=[];smoulders=[];burnt.clear();return;}for(const [b,z] of blazes)burnt.set(b,{heat:z.heat,t:time});for(const [b,q] of burnt)if(time-q.t>5||time<q.t)burnt.delete(b);
+function tickCollapses(){const dt=time-dustAt;dustAt=time;if(dt<0){dusts=[];smoulders=[];marks=[];burnt.clear();return;}for(const m of marks)m.t+=dt;marks=marks.filter(m=>m.t<m.max);watchRival();for(const [b,z] of blazes)burnt.set(b,{heat:z.heat,t:time});for(const [b,q] of burnt)if(time-q.t>5||time<q.t)burnt.delete(b);
  for(const q of dusts)q.t+=dt;for(const q of smoulders)q.t+=dt;dusts=dusts.filter(q=>q.t<q.max);smoulders=smoulders.filter(q=>q.t<q.max);}
 function addCloud(x0:number,x1:number,y:number,n:number,hot:number){const seed=(x0*7.3+time*31)%997;dusts.push({x0,x1,y,n,t:0,max:1.5+Math.min(1.7,n/12),hot,seed});if(dusts.length>7)dusts.shift();
  if(hot>.1){smoulders.push({x0:x0+8,x1:x1-8,y,n,t:0,max:7+5*hot,hot:Math.min(1,.45+hot*.6),seed});if(smoulders.length>6)smoulders.shift();}}
@@ -4415,6 +4422,7 @@ function slamLand(){
  if(objective&&!objective.shattered&&overlaps(zone,obox()))hitObjective(damage);
  if(rival&&!rival.dead&&overlaps(zone,rival)){struck.push(rival);strikeRival(damage,kb,Math.sign(rival.x+rival.w/2-cx)||player.face);}
  // On the street the impact rolls out as a short shockwave both ways.
+ if(street&&looking()){addCloud(cx-w*.55,cx+w*.55,feet,2,0);addMark('star',cx,feet-14,70*Math.sqrt(s),1);}
  if(street){const grow=Math.sqrt(s),life=MV.diveWaveRange*grow*power/B.tremorSpeed;
   for(const dir of [-1,1])waves.push({x:cx+dir*w*.3,vx:dir*B.tremorSpeed,life,max:life,damage:damage*MV.diveWaveDamage,hits:new Set(),ult:false,size:MV.diveWaveSize*grow,knockback:B.tremorKnockback});}
  // Kaiban's Meteor Drop: the landing hurls a ring of rock chunks out both ways (Debris Shotgun rocks).
@@ -4548,7 +4556,7 @@ function performStrike(strike:Strike|null,late=false){
  if(kind==='ranged'&&isMyrmex()){if(!brew&&!spit){attack=null;brew={t:0};}return;}
  if(kind==='ranged'){if(shots.length<B.rangedMax)shots.push({x:player.x+w/2+player.face*w*.52,y,vx:player.face*C.projectileSpeed,life:1.8,damage,knockback:strike.knockback});return;}
  const lash=kind==='light'&&activeKaiju==='Sargathoth'&&!clingTo,reach=(C.meleeReach+(kind==='heavy'?20:0))*scale(combat)*(lash?(SARG.lashReachStage[combat.stage]??SARG.lashReach)[strike.combo-1]??1:1)*(undertowing?SARG.undertowReachStage[combat.stage]??SARG.undertowReach:1)+poleExtra;
- const box={x:player.face===1?player.x+w-10:player.x-reach+10,y:player.y-8,w:reach,h:h+16};swingBox={b:box,t:time};
+ const box={x:player.face===1?player.x+w-10:player.x-reach+10,y:player.y-8,w:reach,h:h+16};swingBox={b:box,t:time};if(looking()&&!late)addMark(kind==='heavy'?'heavy':'claw',player.x+w/2+player.face*w*.3,y-(reach+w*.12)*.3,reach+w*.12+(strike.combo===3?16:0),player.face,kind==='light'&&strike.combo===2);
  if(objective&&!objective.shattered&&overlaps(box,obox()))hitObjective(damage);
  popBalloonsIn(box);
  if(rival&&!rival.dead&&overlaps(box,rival)){strikeRival(kind==='ranged'?damage:damage*meleeVuln(rival),strike.knockback,player.face);if(rival.dead)return;}
@@ -4563,6 +4571,7 @@ function performStrike(strike:Strike|null,late=false){
  for(const b of buildings){const p=b.hpNow>0?partHit(b,box):null;if(p){struck=true;hit(b,damage,false,player.face,{x:player.face===1?Math.max(p.x,box.x)+10:Math.min(p.x+p.w,box.x+box.w)-10,y:y},false,kind==='heavy'?'heavy':'melee');}}
  if(kind==='heavy'&&player.grounded&&!swimming&&!onSeabed())for(const b of booms)if(!b.down&&overlaps(box,boomBox(b))){hitBoom(b);struck=true;}
  if(struck&&kind!=='ranged')gainPlate(B.plateHit);
+ if(looking()&&struck){const f=rival&&!rival.dead&&overlaps(box,rival)?Math.max(box.x+10,Math.min(box.x+box.w-10,rival.x+rival.w/2)):player.x+w/2+player.face*(w*.4+reach*.55);addMark('star',f,y+(rand()-.5)*h*.2,(kind==='heavy'?62:strike.combo===3?48:36)*Math.min(1.4,Math.sqrt(scale(combat))),player.face,false,.04);if(kind==='heavy'&&player.grounded&&!clingTo)addCloud(f-w*.4,f+w*.4,player.y+h,3,0);}
  for(const g of growths)if(g.hp>0&&overlaps(box,gbox(g)))hitGrowth(g,damage);
  strikeSyd1(box,damage);strikeSyd2(box,damage);strikeHk3(box,damage,kind==='heavy');strikeFireworks(box,damage);
  for(const p of roofs)if(!p.dead&&overlaps(box,roofBox(p)))hitRoof(p,damage);
@@ -7473,24 +7482,26 @@ function drawTlezcatlFx(r:Rival){const cam=camera,flick=(n:number)=>.55+.45*Math
  // Fire patches and lava pools, flickering until they cool (the last second fades).
  for(const p of r.pools??[]){const x=p.x-cam,k=Math.min(1,p.life*1.2),y=p.y;if(x<-120||x>viewW()+120)continue;ctx.globalAlpha=k;
   if(p.fire&&looking())paintGroundFire(ctx,x,y,p.w,k,time,p.x);else if(p.fire){for(let tx=4;tx<p.w;tx+=9){const hh=(10+8*Math.abs(Math.sin(time*9+tx*.7+p.x)))*k;poly([[x+tx-5,y],[x+tx,y-hh],[x+tx+5,y]],'#e8401a');poly([[x+tx-2.5,y],[x+tx,y-hh*.55],[x+tx+2.5,y]],'#ffb13b');}}
-  else{rect(x,y-5,p.w,5,'#d2481a');rect(x+3,y-8,p.w-6,3,'#ff9a2e');rect(x+p.w*.3,y-9,p.w*.25,2,'#ffe08a');}
+  else if(looking())paintLava(ctx,x,y,p.w,k,time,p.x);else{rect(x,y-5,p.w,5,'#d2481a');rect(x+3,y-8,p.w-6,3,'#ff9a2e');rect(x+p.w*.3,y-9,p.w*.25,2,'#ffe08a');}
   ctx.globalAlpha=1;}
  // Telegraphs. The jet: a flare at the jaws and the street the sweep will cross. The dive: the landing ring where the kaiju stood.
  if(r.windup>0&&r.attack==='jet'){const m={x:r.x+r.w/2+r.face*r.w*.45,y:r.y+r.h*.32},pulse=.2+.2*Math.abs(Math.sin(time*14));ctx.globalAlpha=pulse;
   {const up=r.perch?EMP.jetUp:TB.jetUp,dn=r.perch?EMP.jetDown:TB.jetDown;poly([[m.x-cam,m.y],[m.x+r.face*TB.jetRange*Math.cos(up*Math.PI/180)-cam,m.y-TB.jetRange*Math.sin(up*Math.PI/180)],[m.x+r.face*TB.jetRange*Math.cos(dn*Math.PI/180)-cam,m.y-TB.jetRange*Math.sin(dn*Math.PI/180)]],'#e8401a');}
-  ctx.globalAlpha=1;ctx.fillStyle='#ffb13b';ctx.beginPath();ctx.arc(m.x-cam,m.y,4+8*(1-r.windup/TB.jetTelegraph),0,7);ctx.fill();}
+  ctx.globalAlpha=1;if(looking())paintGather(ctx,m.x+r.face*76-cam,m.y-10,34,1-r.windup/TB.jetTelegraph,time);else{ctx.fillStyle='#ffb13b';ctx.beginPath();ctx.arc(m.x-cam,m.y,4+8*(1-r.windup/TB.jetTelegraph),0,7);ctx.fill();}}
  if(r.windup>0&&r.attack==='dive'){const lx=r.mark===undefined?r.x+r.w/2:Math.max(r.x+r.w/2-TB.diveRange,Math.min(r.x+r.w/2+TB.diveRange,r.mark)),gy=groundAt(lx);ctx.globalAlpha=.25+.3*Math.abs(Math.sin(time*16));
   ctx.fillStyle='#e8401a';ctx.beginPath();ctx.ellipse(lx-cam,gy-3,TB.diveRadius,10,0,0,7);ctx.fill();ctx.globalAlpha=1;ctx.strokeStyle='#ffb13b';ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(lx-cam,gy-3,TB.diveRadius*(1-r.windup/TB.diveTelegraph*.6),9,0,0,7);ctx.stroke();}
- if(r.windup>0&&r.attack==='erupt'){const k=1-r.windup/TB.eruptCharge;ctx.globalAlpha=.15+.35*k*flick(0);ctx.fillStyle='#ff7a1f';ctx.beginPath();ctx.arc(r.x+r.w/2-cam,r.y+r.h*.55,40+70*k,0,7);ctx.fill();ctx.globalAlpha=1;}
- if(r.windup>0&&r.attack==='lob'){const m={x:r.x+r.w/2+r.face*r.w*.4,y:r.y+r.h*.3};ctx.fillStyle='#ff9a2e';ctx.beginPath();ctx.arc(m.x-cam,m.y,5+9*(1-r.windup/TB.lobTelegraph),0,7);ctx.fill();}
+ if(r.windup>0&&r.attack==='erupt'){const k=1-r.windup/TB.eruptCharge;if(looking())paintGather(ctx,r.x+r.w/2-cam,r.y+r.h*.55,60+60*k,k,time);else{ctx.globalAlpha=.15+.35*k*flick(0);ctx.fillStyle='#ff7a1f';ctx.beginPath();ctx.arc(r.x+r.w/2-cam,r.y+r.h*.55,40+70*k,0,7);ctx.fill();ctx.globalAlpha=1;}}
+ if(r.windup>0&&r.attack==='lob'){const m={x:r.x+r.w/2+r.face*r.w*.4,y:r.y+r.h*.3};if(looking())paintGather(ctx,m.x+r.face*80-cam,m.y-6,30,1-r.windup/TB.lobTelegraph,time);else{ctx.fillStyle='#ff9a2e';ctx.beginPath();ctx.arc(m.x-cam,m.y,5+9*(1-r.windup/TB.lobTelegraph),0,7);ctx.fill();}}
  // The cone: octagons marched along it, dark red outside to a white-hot core (the player's jet, turned round).
  const f=r.flame;if(f&&f.len>0){const a=f.angle*Math.PI/180,dx=r.face*Math.cos(a),dy=-Math.sin(a),nx=-dy,ny=dx;
-  for(const [k,col] of [[1,'#a8281a'],[.78,'#ec5a17'],[.52,'#ffae2e'],[.26,'#fff2c0']] as [number,string][])
+  if(looking())paintBreath(ctx,d=>[f.mx+dx*d-cam,f.my+dy*d],f.len,d=>TB.jetWidth[0]+(TB.jetWidth[1]-TB.jetWidth[0])*d/TB.jetRange,TB.jetRange,time,84);// 84: from the point the rules use to the jaws in his art
+
+  else for(const [k,col] of [[1,'#a8281a'],[.78,'#ec5a17'],[.52,'#ffae2e'],[.26,'#fff2c0']] as [number,string][])
    for(let d=0;d<=f.len;d+=5){const fr=d/TB.jetRange,tip=Math.min(1,(f.len-d)/14+.35),wob=Math.sin(time*47+d*.37+k*9),full=TB.jetWidth[0]+(TB.jetWidth[1]-TB.jetWidth[0])*fr,rr=full*k*tip*(.82+.18*Math.sin(time*61+d*.23));
     if(rr<1)continue;const x=f.mx+dx*d+nx*wob*rr*.3-cam,y=f.my+dy*d+ny*wob*rr*.3,q=rr*.41;
     poly([[x-q,y-rr],[x+q,y-rr],[x+rr,y-q],[x+rr,y+q],[x+q,y+rr],[x-q,y+rr],[x-rr,y+q],[x-rr,y-q]],col);}}
  // Lava in flight, and the ring a slam throws out along the street.
- for(const g of r.globs??[]){const x=g.x-cam;ctx.fillStyle='#ff7a1f';ctx.beginPath();ctx.arc(x,g.y,g.size*.7,0,7);ctx.fill();ctx.fillStyle='#ffe08a';ctx.beginPath();ctx.arc(x,g.y,g.size*.3,0,7);ctx.fill();}
+ for(const g of r.globs??[]){const x=g.x-cam;if(looking()){paintGlob(ctx,x,g.y,g.vx,g.vy,g.size,time);continue;}ctx.fillStyle='#ff7a1f';ctx.beginPath();ctx.arc(x,g.y,g.size*.7,0,7);ctx.fill();ctx.fillStyle='#ffe08a';ctx.beginPath();ctx.arc(x,g.y,g.size*.3,0,7);ctx.fill();}
  if(r.ring){const k=r.ring.t/.6;ctx.globalAlpha=1-k;ctx.strokeStyle='#ff9a2e';ctx.lineWidth=5;ctx.beginPath();ctx.ellipse(r.ring.x-cam,r.ring.y-4,TB.diveRadius*(.3+k*.9),12*(1-k*.4),0,0,7);ctx.stroke();ctx.globalAlpha=1;ctx.lineWidth=1;}
  if(r.stagger>.3&&r.windup===0&&r.cooldown>0&&!r.dead)text('WINDED',r.x+r.w/2-cam,r.y-28,10,'#f0a569','center');
  tlezLastX=r.x;}
@@ -7694,6 +7705,7 @@ function drawMunitions(b:typeof buildings[number],x:number,h:number,y:number,w:n
  if(hurt&&b.hpNow>0&&Math.random()<.3)sparks(x+w*Math.random(),y+h*.3,1,1,'#ffcf73');}
 function drawJet(){const j=jet;if(j&&isAtomo()){drawBeam(j);return;}if(!j||j.phase!=='on'||j.len<=0||isBelial())return;
  const g=Math.sqrt(scale(combat)),[w0,w1]=B.jetWidth,R=B.jetRange*g,nx=-j.dy,ny=j.dx;
+ if(looking()){const wd=(d:number)=>(w0+(w1-w0)*Math.min(1,d/R))*g;paintBreath(ctx,d=>{const [a,b]=jetPoint(j,d,wd(d));return [a-camera,b];},j.len,wd,R,time);return;}
  for(const [k,col] of [[1,'#a8281a'],[.78,'#ec5a17'],[.52,'#ffae2e'],[.26,'#fff2c0']] as [number,string][])
   for(let d=0;d<=j.len;d+=5){const f=Math.min(1,d/R),tip=Math.min(1,(j.len-d)/(14*g)+.35),wob=Math.sin(time*47+d*.37+k*9),full=(w0+(w1-w0)*f)*g,r=full*k*tip*(.82+.18*Math.sin(time*61+d*.23));
    if(r<1)continue;const [px,py]=jetPoint(j,d,full),bent=d>=j.bend,x=px+(bent?0:nx*wob*r*.3)-camera,y=py+(bent?-Math.abs(wob)*r*.25:ny*wob*r*.3),q=r*.41;
@@ -7844,10 +7856,11 @@ function render(){
  for(const p of pools){if(!p.venom)continue;const f=Math.min(1,p.life/p.max*2),w=p.w*(.55+.45*f),x=p.x+(p.w-w)/2-camera;if(x>viewW()+40||x+w<-40)continue;
   rect(x-2,groundAt(p.x+p.w/2)-2,w+4,4,'#2c0f3a');rect(x,groundAt(p.x+p.w/2)-3,w,3,f>.5?'#a12ee0':'#7a22a8');rect(x+w*.2,groundAt(p.x+p.w/2)-3,w*.5,1,'#e08cff');
   for(let k=0;k<2;k++){const bx=x+w*((k*.47+time*.13+p.x*.01)%1),ph=(time*3+k*1.7+p.x*.05)%1;if(f>.25&&ph<.6)rect(bx,groundAt(p.x+p.w/2)-4-ph*4,2,2,'#f0b8ff');}}
- for(const p of pools){if(p.fire||p.acid||p.venom)continue;const f=Math.min(1,p.life/p.max*2.2),w=p.w*(.6+.4*f),x=p.x+(p.w-w)/2-camera,fl=Math.sin(time*18+p.x)>0;
+ for(const p of pools){if(p.fire||p.acid||p.venom)continue;if(looking()){paintLava(ctx,p.x-camera,groundAt(p.x+p.w/2),p.w,Math.min(1,p.life/p.max*2.2),time,p.x);continue;}const f=Math.min(1,p.life/p.max*2.2),w=p.w*(.6+.4*f),x=p.x+(p.w-w)/2-camera,fl=Math.sin(time*18+p.x)>0;
   rect(x-3,groundAt(p.x+p.w/2)-3,w+6,5,'#3a1a14');rect(x,groundAt(p.x+p.w/2)-4,w,4,f>.5?'#e8401a':'#a8341c');rect(x+w*.15,groundAt(p.x+p.w/2)-4,w*.7,2,fl?'#ffb13b':'#ff8a1f');
   if(f>.4)rect(x+w*.35,groundAt(p.x+p.w/2)-5,w*.3,2,'#ffe08a');}
  for(const wave of waves){const x=wave.x-camera;
+  if(looking()&&!swimming&&activeKaiju!=='Sargathoth'){if(x>-260&&x<viewW()+260)paintCrest(ctx,wave.ult?'gem':'rock',wave.x,Math.sign(wave.vx)||1,wave.x-wave.vx*(wave.max-wave.life),wave.ult?wave.size:wave.size*(.55+.45*Math.min(1,wave.life/wave.max*1.6)),camera,groundAt);continue;}
   if(wave.ult){poly([[x-26,groundAt(wave.x)],[x-17,groundAt(wave.x)-10],[x-6,groundAt(wave.x)-6],[x+2,groundAt(wave.x)-42],[x+10,groundAt(wave.x)-9],[x+23,groundAt(wave.x)]],'#ed9bc9');rect(x-16,groundAt(wave.x),38,3,'#ffe2f1');continue;}
   // Tremor: a jagged earth crest leaning the way it rolls with rock slabs jutting from it, a glowing fissure under it and a
   // cracked trail behind, shrinking as it dies out.
@@ -7858,8 +7871,8 @@ function render(){
   poly([[x-d*26*z,groundAt(wave.x)-2],[x-d*20*z,groundAt(wave.x)-(30*z-j)],[x-d*14*z,groundAt(wave.x)-4]],'#a88866');
   rect(x+d*6*z-3*z,groundAt(wave.x)-(62*z+j*2),6*z,6*z,'#c9a77c');rect(x-d*8*z-2*z,groundAt(wave.x)-(48*z-j*2),4*z,4*z,'#8d7a66');
   rect(Math.min(x,x+d*40*z),groundAt(wave.x),40*z,3,'#ffe0a8');}
- if(combat.superTime>0){const x=player.x-camera;rect(x-7,player.y-7,bodyWidth()+14,bodyHeight()+10,Math.sin(time*10)>0?'#c47cab':'#8d799e');}
- drawPar1Back();drawFloods();drawScramble();drawEruptionGlow();drawTornado(false);if(hurtFlash>0)ctx.filter=hurtRed&&hurtFlash<MF.hurtFlash*.55?HURT_RED:'brightness(0) invert(1)';if(!drowningHidden()&&!drainHidden()&&!(combat.mercy>0&&drown?.phase!=='sink'&&Math.floor(time*14)%2===0))drawKaiju();ctx.filter='none';drawBodyMarks();drawEruptionHeat();drawJet();drawSpew();drawGeyser();drawRave();drawMecha();drawEruption();drawVerdant();drawRails();drawBullets();drawSlopes();drawVehicles(1);drawMilitary(1);drawResonance();drawLock();drawPar1Front();drawFountains();drawFlySmoke();drawGeysers();drawVents();drawSeeps();drawBalloons();drawBallFall();drawRiverFront();drawEbb();drawUnderwater();drawBlackout();drawBloom();drawSyd1();drawSyd2();drawBondi();drawSyd3();drawAxolotls();drawAshWater();drawSoftFront();drawCrusts();drawTelegraphs();drawCityFx();
+ if(combat.superTime>0&&looking())paintAura(ctx,player.x-camera+bodyWidth()/2,player.y+bodyHeight(),bodyWidth(),bodyHeight(),time,false);else if(combat.superTime>0){const x=player.x-camera;rect(x-7,player.y-7,bodyWidth()+14,bodyHeight()+10,Math.sin(time*10)>0?'#c47cab':'#8d799e');}
+ drawPar1Back();drawFloods();drawScramble();drawEruptionGlow();drawTornado(false);if(hurtFlash>0)ctx.filter=hurtRed&&hurtFlash<MF.hurtFlash*.55?HURT_RED:'brightness(0) invert(1)';if(!drowningHidden()&&!drainHidden()&&!(combat.mercy>0&&drown?.phase!=='sink'&&Math.floor(time*14)%2===0))drawKaiju();ctx.filter='none';if(looking()&&combat.superTime>0)paintAura(ctx,player.x-camera+bodyWidth()/2,player.y+bodyHeight(),bodyWidth(),bodyHeight(),time,true);drawBodyMarks();drawEruptionHeat();drawJet();drawSpew();drawGeyser();drawRave();drawMecha();drawEruption();drawVerdant();drawRails();drawBullets();drawSlopes();drawVehicles(1);drawMilitary(1);drawResonance();drawLock();drawPar1Front();drawFountains();drawFlySmoke();drawGeysers();drawVents();drawSeeps();drawBalloons();drawBallFall();drawRiverFront();drawEbb();drawUnderwater();drawBlackout();drawBloom();drawSyd1();drawSyd2();drawBondi();drawSyd3();drawAxolotls();drawAshWater();drawSoftFront();drawCrusts();drawTelegraphs();drawCityFx();
  if(combat.transform>0){const x=player.x-camera+bodyWidth()/2,y=player.y+bodyHeight()/2;const radius=bodyHeight()*.75;if(looking())lookMorph(x,y,radius);else{poly([[x,y-radius],[x+radius*.6,y],[x,y+radius],[x-radius*.6,y]],'#f4b0d8');poly([[x,y-radius*.85],[x+radius*.35,y],[x,y+radius*.8],[x-radius*.35,y]],'#ffe0f1');}}
  if(combat.ultimateTime>0)text(ultimateLabel(),player.x-camera+bodyWidth()/2,player.y-24,10,'#fff1d8','center');
  // Launched tail quill: bone-white spike pointing along its flight, dark base, faint motion streak.
@@ -7872,13 +7885,13 @@ function render(){
   for(let k=0;k<7;k++){const a=k*0.9+time*.35+c.x*.01,d=r*(.25+.35*((k*37)%10)/10),pr=r*(.45+.15*Math.sin(time*1.7+k));
    ctx.globalAlpha=.16*f;ctx.fillStyle=k%2?'#9b2fd6':'#c25cf2';ctx.beginPath();ctx.arc(sx+Math.cos(a)*d,c.y+Math.sin(a)*d*.55,pr,0,Math.PI*2);ctx.fill();}
   ctx.globalAlpha=.22*f;ctx.fillStyle='#e7a6ff';ctx.beginPath();ctx.arc(sx,c.y,r*.35,0,Math.PI*2);ctx.fill();ctx.globalAlpha=1;}
- for(const g of globs){const sx=g.x-camera,z=g.size;
+ for(const g of globs){const sx=g.x-camera,z=g.size;if(looking()&&!g.venom){paintGlob(ctx,sx,g.y,g.vx,g.vy,z,time);continue;}
   if(g.venom){rect(sx-g.vx*.03-z*.5,g.y-g.vy*.03-z*.5,z,z,'#b23cf066');rect(sx-z,g.y-z,z*2,z*2,'#3a0f52');rect(sx-z*.7,g.y-z*.7,z*1.4,z*1.4,'#a12ee0');rect(sx-z*.35,g.y-z*.45,z*.7,z*.6,'#f0b8ff');continue;}
   rect(sx-g.vx*.03-z*.5,g.y-g.vy*.03-z*.5,z,z,'#ff8a1f66');rect(sx-z,g.y-z,z*2,z*2,'#5a1d12');rect(sx-z*.7,g.y-z*.7,z*1.4,z*1.4,'#ff6a1a');rect(sx-z*.35,g.y-z*.45,z*.7,z*.6,'#ffd34d');}
- for(const s of shots){const sx=s.x-camera,d=Math.sign(s.vx)||1;rect(Math.min(sx-26*d,sx-14*d),s.y-1,12,2,'#efe2ba55');poly([[sx+16*d,s.y],[sx-4*d,s.y-3],[sx-14*d,s.y-2],[sx-14*d,s.y+2],[sx-4*d,s.y+3]],'#efe2ba');poly([[sx-14*d,s.y-2],[sx-9*d,s.y-2.5],[sx-9*d,s.y+2.5],[sx-14*d,s.y+2]],'#6a2f45');}
+ for(const s of shots){const sx=s.x-camera,d=Math.sign(s.vx)||1;if(looking()&&activeKaiju==='Mogurodon'){paintQuill(ctx,sx,s.y,d,time);continue;}rect(Math.min(sx-26*d,sx-14*d),s.y-1,12,2,'#efe2ba55');poly([[sx+16*d,s.y],[sx-4*d,s.y-3],[sx-14*d,s.y-2],[sx-14*d,s.y+2],[sx-4*d,s.y+3]],'#efe2ba');poly([[sx-14*d,s.y-2],[sx-9*d,s.y-2.5],[sx-9*d,s.y+2.5],[sx-14*d,s.y+2]],'#6a2f45');}
  for(const p of particles)if(looking()&&p.size>=3){if(DUSTY.has(p.color))paintPuff(ctx,p.x-camera,p.y,p.size,p.life,p.color);else if(!SOOTY.has(p.color))paintLump(ctx,p.x-camera,p.y,p.size+1,p.color,p.life*9,p.size);}else rect(p.x-camera,p.y,p.size,p.size,p.color);
  if(looking()){paintLights(ctx,lookLights(),camera,C.ground,viewW(),true);paintEmbers(ctx,viewW(),C.ground,camera,time);}
- drawSeaLions();drawRain();if(looking())drawDust(true);drawFireballs();drawIncoming();
+ drawSeaLions();drawRain();if(looking()){drawDust(true);for(const m of marks)paintMark(ctx,m,camera);}drawFireballs();drawIncoming();
  ctx.restore();ctx.restore();if(eruption?.blasted){rect(0,0,960,540,`rgba(255,80,20,${(.16+.04*Math.sin(time*9)).toFixed(3)})`);if(eruption.flash>0)rect(0,0,960,540,`rgba(255,236,190,${(eruption.flash*1.1).toFixed(3)})`);}
  // The swarm darkens the sky with a violet cast while it's out, and the abdomen bursting flashes the screen.
  {const nu=ultWasps();if(nu){const f=Math.min(1,nu/B.swarmCount);rect(0,0,960,540,`rgba(48,6,70,${(f*(.24+.04*Math.sin(time*11))).toFixed(3)})`);
