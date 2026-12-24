@@ -3697,6 +3697,9 @@ function cutBeam(b:typeof buildings[number],line:BeamLine,strike:()=>void,faces?
  if(quakeProof(b))line.depth=Math.min(line.depth,1);
  if(faces){let f=faces.get(b);if(f===undefined){f=cutLine(b,line,0).face;if(f!==undefined)faces.set(b,f);}line.face=f;}
  strike();return cutLine(b,line,0).stop;}
+// The Fission Beam's building multiplier, except on a quake-proof tower (TYO card 3) whose dampers still hold: those fall to resonance, not raw damage.
+// 1 on a chunked building too: there the tick already lands on every cell the beam covers.
+const beamCutting=(b:typeof buildings[number])=>chunked(b)||block.resonance&&b.kind!=='tiny'&&quakeProof(b)?1:B.beamBuilding;
 // The beam: a straight line out of the jaws (mouth point from the strip). It stops at the first building or the street; everything
 // along it before that takes a damage tick every beamTick (it pierces). It leaves nothing behind.
 function fireBeam(j:Jet,c:number){const s=scale(combat),g=Math.sqrt(s),w=bodyWidth(),h=bodyHeight(),[anim,t]=currentAnim(),met=new Set<typeof buildings[number]>();
@@ -3714,15 +3717,19 @@ function fireBeam(j:Jet,c:number){const s=scale(combat),g=Math.sqrt(s),w=bodyWid
   pts.push([x,y]);if(top){for(const b of buildings)if(b!==mast&&!through.has(b)&&solid(b)&&b.hpNow>0&&circleHits(b,x,y,r))through.set(b,[x,y]);continue;}
   const o=buildings.find(b=>!met.has(b)&&solid(b)&&b.hpNow>0&&circleHits(b,x,y,r))??null;if(!o)continue;
   // A chunked building (card 5): cut through its cells, out to the charge's depth; the beam goes on past it if the cut came out the far side.
-  if(chunked(o)){met.add(o);const line:BeamLine={ox:j.ox,oy:j.oy,dx:j.dx,dy:j.dy,d0:Math.max(0,d-8),r,depth,shove},stop=cutBeam(o,line,()=>cutTick(o,()=>hit(o,dmg,false,dir,{x,y},true,'beam',{radius:r,line})),j.faces??=new Map());
+  if(chunked(o)){met.add(o);const line:BeamLine={ox:j.ox,oy:j.oy,dx:j.dx,dy:j.dy,d0:Math.max(0,d-8),r,depth,shove},stop=cutBeam(o,line,()=>cutTick(o,()=>hit(o,dmg*beamCutting(o),false,dir,{x,y},true,'beam',{radius:r,line})),j.faces??=new Map());
    if(stop!==null){len=stop;j.stop=true;break;}continue;}
   wall=o;len=d;j.stop=true;break;}
  j.len=len;
  const inBeam=(q:{x:number,y:number,w:number,h:number})=>pts.some(([x,y])=>circleRect(x,y,r+4*g,q));
  if(anyDrones())for(const [x,y] of pts)killDrones(x,y,r+4*g);
  const [ex,ey]=[j.ox+j.dx*len,j.oy+j.dy*len];
- if(wall){const b=wall;tick(b,()=>hit(b,dmg,false,dir,{x:ex,y:ey},true,'beam',{radius:r}));}
- for(const [b,[hx,hy]] of through)tick(b,()=>{hit(b,dmg,false,dir,{x:hx,y:hy},true,'beam',{radius:r});tyo3Stats.beamThrough++;});
+ if(wall){const b=wall;tick(b,()=>hit(b,dmg*beamCutting(b),false,dir,{x:ex,y:ey},true,'beam',{radius:r}));}
+ for(const [b,[hx,hy]] of through)tick(b,()=>{hit(b,dmg*beamCutting(b),false,dir,{x:hx,y:hy},true,'beam',{radius:r});tyo3Stats.beamThrough++;});
+ // The blast where it strikes: troops, cars and aircraft round the hit point get caught too.
+ if(j.stop){const br=B.beamBlast*g,bd=dmg*B.beamBlastDamage,near=(q:{x:number,y:number,w:number,h:number})=>circleRect(ex,ey,br,q);
+  for(const u of military.units)if(u.hp>0&&near(u)&&!inBeam(u))tick(u,()=>hitUnit(military,u,bd,'player',kb,dir,false,'ranged'));
+  for(const v of vehicles)if(loose(v)&&!(v.calm>0)&&near(vehicleBox(v))&&!inBeam(vehicleBox(v)))tick(v,()=>puntVehicle(v,bd*B.beamCarPush*2,dir));}
  for(const bl of balloons)if(balloonLive(bl)&&inBeam(balloonBox(bl)))popBalloon(bl);
  if(objective&&!objective.shattered&&inBeam(obox()))tick(objective,()=>hitObjective(dmg));
  if(rival&&!rival.dead&&inBeam(rival))tick(rival,()=>strikeRival(dmg,kb,dir));
@@ -4864,16 +4871,15 @@ function tickRave(dt:number,w:number,h:number){const r=rave!,el=B.ultimateDurati
  const tt=el-r.t0,R=Math.max(B.raveRange*g,offscreenReach()),dm=damageMultiplier(combat),kb=B.beamKnockback[1]*(combat.superTime>0?B.superKnockback:1);shake=Math.max(shake,4);
  r.beams=raveSet().beams.map((b,i)=>{const q=ravePoint(anim,t,b.p),a=(b.base+b.amp*Math.sin(tt*B.raveSweep*b.spd+b.ph))*Math.PI/180,rad=(b.jaw?B.raveJawWidth:B.raveWidth)*g/2;
   const ox=player.x+w/2+player.face*(q[0]+sx)*s,oy=player.y+h+C.spriteDrop+(q[1]+sy)*s,dx=player.face*Math.cos(a),dy=Math.sin(a),dir=Math.sign(dx)||player.face;
-  const full=R*Math.min(1,tt/.08),pts:number[][]=[];let len=full,wall:typeof buildings[number]|null=null,stop=false;
-  const hits=r.hits[i],tick=(o:object,f:()=>void)=>{if(time-(hits.get(o)??-9)<B.raveTick)return;hits.set(o,time);f();},dmg=B.raveDamage*dm,met=new Set<typeof buildings[number]>();
+  const full=R*Math.min(1,tt/.08),pts:number[][]=[],cut=new Map<typeof buildings[number],[number,number]>();let len=full,stop=false;
+  const hits=r.hits[i],tick=(o:object,f:()=>void)=>{if(time-(hits.get(o)??-9)<B.raveTick-1e-6)return;hits.set(o,time);f();},dmg=B.raveDamage*dm;
+  // It cuts through every building on its line (a chunked one: every cell the line crosses, as the Chest Beam Cannon does); only the street stops it.
   for(let d=0;d<=full;d+=8){const x=ox+dx*d,y=oy+dy*d;if(y>=groundAt(x)-2){len=d;stop=true;break;}
-   pts.push([x,y]);const o=buildings.find(o=>!met.has(o)&&solid(o)&&o.hpNow>0&&circleHits(o,x,y,rad))??null;if(!o)continue;
-   // Chunked (card 5): every Rave beam cuts at full-charge depth.
-   if(chunked(o)){met.add(o);const line:BeamLine={ox,oy,dx,dy,d0:Math.max(0,d-8),r:rad,depth:CHUNK.beamCut[1],shove:CHUNK.cutShove[1]},s=cutBeam(o,line,()=>{if(time-(hits.get(o)??-9)<B.raveTick-1e-6)return;hits.set(o,time);hit(o,dmg,true,dir,{x,y},true,'beam',{radius:rad,line});});
-    if(s!==null){len=s;stop=true;break;}continue;}
-   wall=o;len=d;stop=true;break;}
+   pts.push([x,y]);for(const o of buildings)if(!cut.has(o)&&solid(o)&&o.hpNow>0&&circleHits(o,x,y,rad)){cut.set(o,[x,y]);
+    const line:BeamLine={ox,oy,dx,dy,d0:Math.max(0,d-8),r:rad,depth:Infinity,pierce:true,shove:CHUNK.cutShove[1]};
+    tick(o,()=>hit(o,dmg*B.raveBuilding,true,dir,{x,y},true,'beam',{radius:rad,line}));}}
   const inBeam=(o:{x:number,y:number,w:number,h:number})=>pts.some(([x,y])=>circleRect(x,y,rad+4*g,o)),ex=ox+dx*len,ey=oy+dy*len;
-  if(wall){const o=wall;tick(o,()=>hit(o,dmg,true,dir,{x:ex,y:ey},true,'beam',{radius:rad}));}
+  if(cut.size&&particles.length<C.particleCap&&Math.random()<.6){const [[hx,hy]]=[...cut.values()];particles.push({x:hx,y:hy,vx:(Math.random()-.5)*160,vy:-(40+Math.random()*120)*g,life:.2+Math.random()*.3,color:['#ffbedf','#f291ca','#ffffff'][Math.floor(Math.random()*3)],size:2});}
   if(anyDrones())for(const [x,y] of pts)killDrones(x,y,rad+4*g);
   for(const bl of balloons)if(balloonLive(bl)&&inBeam(balloonBox(bl)))popBalloon(bl);
   if(objective&&!objective.shattered&&inBeam(obox()))tick(objective,()=>hitObjective(dmg));
@@ -4889,7 +4895,7 @@ function raveFlare(w:number,h:number){const g=Math.sqrt(scale(combat)),cx=player
  const side=(x:number)=>Math.sign(x-cx)||player.face,near=(o:{x:number,y:number,w:number,h:number})=>circleRect(cx,cy,R,o);
  raveFlash={x:cx,y:cy,r:R,t:0};shake=Math.max(shake,18);freeze(.1);burst(cx,cy,'#ffffff',16);burst(cx,cy,'#f291ca',24);
  if(anyDrones())killDrones(cx,cy,R);
- for(const b of buildings)if(solid(b)&&b.hpNow>0&&circleHits(b,cx,cy,R))hit(b,dmg,true,side(b.x+b.w/2),{x:Math.max(b.x,Math.min(cx,b.x+b.w)),y:cy},true,'blast',{radius:R});
+ for(const b of buildings)if(solid(b)&&b.hpNow>0&&circleHits(b,cx,cy,R))hit(b,B.raveFlareBuilding*damageMultiplier(combat),true,side(b.x+b.w/2),{x:Math.max(b.x,Math.min(cx,b.x+b.w)),y:cy},true,'blast',{radius:R});
  for(const bl of balloons)if(balloonLive(bl)&&near(balloonBox(bl)))popBalloon(bl);
  if(objective&&!objective.shattered&&near(obox()))hitObjective(dmg);
  if(rival&&!rival.dead&&near(rival))strikeRival(dmg,kb,side(rival.x+rival.w/2),true);
