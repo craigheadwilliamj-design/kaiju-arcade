@@ -146,7 +146,8 @@ test('real loop: Wall Street: the NYSE command post, SWAT and helicopters, the 4
   // A flank tower brought down lands on the command post.
   s=h.state();const t=s.objective,towers=s.buildings.map((b:any,i:number)=>[b,i]).filter(([b]:any)=>b.kind!=='tiny'&&b.h>=sc(850)&&b.x+b.w<t.x-t.w/2+10&&t.x-(b.x+b.w)<b.h);
   assert.ok(towers.length>=1,'a tall tower west of the target close enough to land on it');
-  h.test().teleport(towers[0][0].x-s.width-60);h.step(2);const hp0=s.objectiveHP;h.test().smash(towers[0][1]);
+  // Chunked (card 9b): the tower goes over when shoved off its base (`topple`), not when its HP runs out.
+  h.test().teleport(towers[0][0].x-s.width-60);h.step(2);const hp0=s.objectiveHP;h.test().topple(towers[0][1],1);
   for(let n=0;n<60*6;n++)h.step();assert.ok(h.state().objectiveHP<hp0,`the falling tower hurt the target (${hp0} -> ${h.state().objectiveHP})`);
   // Finish it with fists and the exit opens.
   s=h.state();h.test().teleport(s.objective.x-s.objective.w/2-s.width-10);h.step(2);smashTarget(h);
@@ -177,10 +178,12 @@ test('real loop: the Charging Bull: only a strong kaiju lifts it, it is thrown s
   // Kaiban carries it. Walk it up to a tower and throw: it lands short and hits hard.
   standWest(h,b2);h.step(2);assert.ok(grab(h,'bull'),'grabbed');s=h.state();assert.equal(s.held,'bull');
   const tower=s.buildings.map((b:any,i:number)=>[b,i]).filter(([b]:any)=>b.kind!=='tiny'&&b.x>s.x+s.width+500&&b.h>sc(600)).sort((p:any,q:any)=>p[0].x-q[0].x)[0];
-  h.test().teleport(tower[0].x-s.width-200);h.step(2);const hp0=h.state().buildings[tower[1]].hp,x0=h.state().vehicles.find((v:any)=>v.kind==='bull').x;
+  h.test().teleport(tower[0].x-s.width-200);h.step(2);const x0=h.state().vehicles.find((v:any)=>v.kind==='bull').x;
   h.tap('KeyH');let landed=false,range=0,far=0;for(let n=0;n<200&&!landed;n++){h.step();const v=h.state().vehicles.find((o:any)=>o.kind==='bull');far=Math.max(far,v.x-x0);if(n>5&&v.state==='parked'){landed=true;range=v.x-x0;}}
   assert.ok(landed,'the Bull comes to rest');assert.ok(far<VC.throwSpeed*.6,`thrown short (${Math.round(far)}px)`);
-  assert.ok(hp0-h.state().buildings[tower[1]].hp>=BL.throwDamage*.5,`thrown hard: the tower took ${hp0-h.state().buildings[tower[1]].hp}`);
+  // Chunked (card 9b): a blow takes out the cells it reaches, however hard, so "hard" is cells broken: the Bull smashes the one it hits and its
+  // splash (by mass) takes the neighbours with it. (A 19x4 tower's cells hold a few HP each: the old ">= half of throwDamage" can't happen in one blow.)
+  const gone=(h.state().chunk.buildings.find((x:any)=>x.i===tower[1]).mask.match(/\./g)??[]).length;assert.ok(gone>=2,`thrown hard: it broke ${gone} cells out of the tower`);
   b2=h.state().vehicles.find((v:any)=>v.kind==='bull');assert.equal(b2.state,'parked','it is never a wreck');assert.ok(far>0&&range!==undefined);
  }finally{h.release();h.cleanup();}
 });

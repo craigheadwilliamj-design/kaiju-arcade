@@ -1,6 +1,7 @@
-// Node simulation harness: real game module/input/update, no browser or gameplay mutations.
+// Node simulation harness: real game module/input/update, no browser or gameplay mutations. The frame clock starts at 0, not the wall clock:
+// the game's dt is a difference of two clock readings, and its last bits (which chaotic play amplifies) would otherwise depend on process uptime.
 export async function bootGame(seed=.75,saved=new Map<string,string>()){
- const callbacks=new Map<string,Function>(),events=new Map<string,Function>(),nodes=new Map<string,any>();let raf:Function=()=>{},now=performance.now(),frames=0;
+ const callbacks=new Map<string,Function>(),events=new Map<string,Function>(),nodes=new Map<string,any>();let raf:Function=()=>{},now=0,frames=0;
  const ctx=new Proxy({},{get:()=>()=>{}});
  const node=(selector:string)=>{if(!nodes.has(selector))nodes.set(selector,{style:{},value:'',innerHTML:'',focus:()=>{},getContext:()=>ctx,addEventListener:(e:string,f:Function)=>callbacks.set(selector+':'+e,f)});return nodes.get(selector);};
  const priorRandom=Math.random;Math.random=()=>seed;

@@ -9,10 +9,22 @@ export type VehicleKind='car'|'van'|'bus'|'patrol'|'apc'|'tank'|'artillery'|'sta
 export type VehicleState='parked'|'driving'|'held'|'flying'|'wreck'|'flat'|'rolling'|'cable';
 export type Vehicle={id:number,kind:VehicleKind,x:number,y:number,w:number,h:number,vx:number,vy:number,angle:number,spin:number,
  state:VehicleState,color:string,lane:0|1,dir:number,speed:number,cruise:number,panic:0|1|2,rewarded:boolean,traffic:boolean,
- damage:number,hits:Set<object>,label:string,mass?:number,burn?:number,thrown?:boolean,shield?:number,calm?:number,pole?:number,snapped?:boolean,line?:[number,number],plows?:number,glide?:number,runaway?:boolean,tossed?:boolean,hp?:number,freed?:boolean,chunk?:{shape:string,H:number,cut:number},blaze?:number,expo?:number,moored?:boolean,riders?:number,variant?:'plain'|'food'|'mariachi'|'bateau',float?:number,charred?:boolean};
+ damage:number,hits:Set<object>,label:string,mass?:number,burn?:number,thrown?:boolean,shield?:number,calm?:number,pole?:number,snapped?:boolean,line?:[number,number],plows?:number,glide?:number,runaway?:boolean,tossed?:boolean,hp?:number,freed?:boolean,chunk?:{shape:string,H:number,cut:number},cells?:FallingCells,carried?:{parent:number,mask:FallingCells['mask']},blaze?:number,expo?:number,moored?:boolean,riders?:number,variant?:'plain'|'food'|'mariachi'|'bateau',float?:number,charred?:boolean};
 // blaze: seconds a BURNS kind has left alight (src/config.ts XOCHI.burn; it stays alight while it drifts, flies or is carried); expo: exposure towards catching (1 = alight); moored: tied up at the dock until disturbed;
 // riders: the crowd aboard; variant: art only (a food boat, a mariachi boat); float: seconds a wreck or debris floats on a current before it sinks; charred: burnt out.
 // hp, freed: the Charging Bull's hit points, and whether a kaiju has pried it off its plinth (then slams and pounds hurt it).
+// cells: a free cluster of a chunked building falling under gravity (docs/CHUNKED_BUILDINGS.md card 3): the cells it carries as a mask cut
+// from the parent's grid (r0/c0 where the mask's bottom-left cell sat), drawn with the parent's facade shifted by how far it has moved since
+// it was cut; parent: the building's index; age: seconds since it came free (past CHUNK.cap the oldest breaks up).
+// tip (card 4): a chunk tipping off its stump turns about the hinge (px, py), reaching `reach` px from it (its top's height above the hinge), by tilt toward dir instead of falling straight; gen is its
+// topple generation, row the hinge row (-1: the ground) and hinge the support cell it turns on.
+// cut: a beam cut it free (card 5): resting on its own stump it slides along the cut with its shove, and tips off the edge.
+// y0 (card 7): the chunk's foot when it came free, so the fall is measured from there even if the parent's foot drops under it (a pit).
+// ult: the blow that set it falling was an Ultimate's, so what it crushes landing is Ultimate damage too (no meter, no plate).
+export type FallingCells={ult?:boolean,parent:number,mask:{r0:number,c0:number,rows:number,cols:number,hp:Float32Array,src?:Int16Array},cw:number,ch:number,age:number,cut?:boolean,y0?:number,
+ tip?:{px:number,py:number,reach:number,tilt:number,tiltV:number,dir:number,gen:number,row:number,hinge:[number,number]|null}};
+// carried (card 7): a lifted chunked building or a grabbed chunk: the cells it carries (a mask of its parent's grid, by index into
+// buildings), drawn with the parent's facade; its mass comes from its cells.
 // chunk: a sheared-off top of a shaped landmark: the shape it was cut from, that shape's full height and how far up it was cut.
 // pole: a power pole (lamp-kind prop) on that grid index; snapped once it has been knocked out of upright.
 export const VEHICLE_SPECS={

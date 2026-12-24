@@ -1,6 +1,6 @@
 # MechaKaiban — kit design
 
-Status: **player kit built on a placeholder silhouette, Free Play only** (`tests/mechakaiban.test.ts`; numbers in `MECHA`, `src/config.ts`, provisional — tune in play). Munitions depots exist as building key `D` but no level places one yet. Still to come: art, a drawn swim wake, his boss kit (`MECHAKAIBAN_BOSS`, this kit turned on the kaiju; as a rival he uses the shared moveset for now), and his Tokyo finale. He's Tokyo's final boss (on the route since the Tokyo scaffold, `docs/TYO_REWORK.md` card 1: the shared moveset at Tokyo Tower, and beating him unlocks nobody while he's outside the roster) (`docs/TYO_REWORK.md`) and will be playable eventually.
+Status: **player kit built on a placeholder silhouette, Free Play only** (`tests/mechakaiban.test.ts`; numbers in `MECHA`, `src/config.ts`, provisional — tune in play). Munitions depots exist as building key `D` but no level places one yet. Mark I art is in the game: idle, walk, the light combo, the Thruster Stampede, the minigun burst, the missile lock, the rocket boots, the Chest Beam Cannon, the jump, the run, the rocket dive, the boots-down pound, grab/carry/throw, the crouch, the fist-jam climb and the plank swim (see "Mark I art"): every move in his kit has art. Still to come: Mark II and III art, a drawn swim wake, his boss kit (`MECHAKAIBAN_BOSS`, this kit turned on the kaiju; as a rival he uses the shared moveset for now, and the rival draw shows only his idle; the designer is rigging the boss sprites later), and his Tokyo finale. He's Tokyo's final boss (on the route since the Tokyo scaffold, `docs/TYO_REWORK.md` card 1: the shared moveset at Tokyo Tower, and beating him unlocks nobody while he's outside the roster) (`docs/TYO_REWORK.md`) and will be playable eventually.
 
 ## Identity (from the designer)
 
@@ -50,7 +50,7 @@ Status: **player kit built on a placeholder silhouette, Free Play only** (`tests
 ## Water (settled)
 
 - **He swims.** Roster `water:'swim'` with the other swimmers (`SWIM.speeds` gets an entry; proposed on the fast side, near Atomotitan's .62, since he's driven by thrusters).
-- **Barely an animation.** Proposed: the swim stand-in every swimmer already uses (the idle or walk strip sunk to the shoulders with a bob), plus a thruster wake drawn by the game behind him: a churn of white water and bubbles. No new strip needed.
+- **Barely an animation.** (Settled: the plank `swim` strip, see "Mark I art".) Proposed: the swim stand-in every swimmer already uses (the idle or walk strip sunk to the shoulders with a bob), plus a thruster wake drawn by the game behind him: a churn of white water and bubbles. No new strip needed.
 - **The boots and water.** Open: can he fly up out of the water on the boots (a lift-off instead of a breach), and does fuel refill while he's swimming?
 
 ## Ammunition and the HUD (settled direction)
@@ -82,3 +82,129 @@ The boss kit is this kit turned on the kaiju (`docs/TYO_REWORK.md` level 9):
 - **Missile locks:** a visible reticle settles on the kaiju (the telegraph), then the missile comes. The boss has the same 4-missile payload, reloaded at each break. Atomotitan's Fission Beam can shoot a missile down.
 - **Rocket boots:** he takes off to reposition and fire from the air, the way Myrmex holds a post, until his fuel runs out and he has to land. Landed with an empty tank is the opening.
 - **The chest cannon:** fired at each break. Atomotitan's Fission Beam can meet it head-on and lock it in a button-mash beam struggle: win and the cannon blows back into MechaKaiban, lose and it hits Atomotitan for a large share of his health. See `BEAMLOCK` under level 9 in `docs/TYO_REWORK.md`.
+
+## Mark I art (started)
+
+- **Workflow rule (designer):** as for every kaiju, preview GIFs of every strip and approval *before* anything is registered in
+  `SPRITES` or rigged into the game.
+- **Look:** the prototype. A riveted lilac-steel war machine in Kaiban's gorilla build: hunched, huge segmented forearms and fists
+  hanging low, olive-drab military plating with a white star on the shoulder and `MK-1` stencilled on the chest, a boar-like snout
+  with white tusks, a red eye and open jaws, a row of back fins striped red, and the purple reactor hex in the middle of the chest
+  (the cannon's source). No guns or missile pod showing at rest: they come out of the forearms and shoulders when used.
+- **Base:** the designer's render (`tools/mechakaiban-s1-render.png`, with alpha) keyed with `tools/key_render.py`, no flags
+  (grid 8.060 x 7.965). A 130x181 sprite at x=63, feet on row 191 of a 256x192 frame (`public/assets/mechakaiban-s1.png`),
+  ratio 0.718 against the art's 0.727: `MK1_NATIVE={scale:130/256,anchor:63+128*130/256}` once strips land. He's tall and fills
+  most of the frame's height, so PixelLab strips have little headroom: jumps, the boots and the overhead smash may need a taller
+  frame or a smaller resample (`--width`). The `MK-1` stencil is only a few pixels at native size and reads `MK-L`: touch it up by
+  hand if it matters.
+- **Form:** `SPRITES.MechaKaiban` in `src/presentation.ts`, `MK1_NATIVE` (light combo and guns `MK1_LEFT`, heavy and missiles `MK1_MID`), 60 units wide (about 84 tall, level with Kaiban's Stage 1).
+  Marks II and III show Mark I until they're drawn. As Tokyo's boss he's drawn at `MK_BOSS_SCALE` 2.4 (`src/game.ts`), about 200 tall,
+  level with the Stage 3 Atomotitan he fights (the old 1.6 sized the placeholder): `docs/screenshots/mechakaiban-s1-tyo-boss.png`.
+- **Idle (approved, in the game):** the first PixelLab roll (seed 0) breathed and flexed like an animal; the designer's note: he's a
+  machine. A rigged idle and two combos followed (`drafts/mechakaiban-s1/`), and the designer picked combo A: a PixelLab re-roll
+  prompted as a rigid robot (seed 1, 8 frames) looped twice, with lights added by `tools/mechakaiban_s1_idle_rig.py --motion`: the red
+  fin stripes flare in turn from tail to head like status lights, the reactor pulses, the eye flickers once. 16 frames at 8 fps,
+  `public/assets/mechakaiban-s1-idle.png`.
+- **Walk (approved, in the game):** a 24-frame PixelLab two-step cycle at 20 fps (seed 4, `--frames 24 --last` the base so it loops).
+  `public/assets/mechakaiban-s1-walk.png`.
+- **Light combo (approved, in the game):** PixelLab, 8 frames each from the base shifted to x=20 (`MK1_LEFT`, 106 px in front),
+  `--last` the shifted base so each ends in stance, at the shared combo timing (24 / 21 / 20 fps; light hits land on the press, so
+  the strips are cosmetic). Light 1 a straight piston jab (seed 3), light 2 an overhand with the rear fist (seed 3; it ends with the
+  arm out and pops to idle), light 3 both fists overhead and slammed down in front (seed 0); thruster flames fire on each impact, as
+  the kit asks. `public/assets/mechakaiban-s1-light{1,2,3}.png`, in game: `docs/screenshots/mechakaiban-s1-light-combo.png`. "Hammer
+  punch" in a prompt makes PixelLab draw a sledgehammer: say bare fists, no weapons. Alternates in `drafts/mechakaiban-s1/`.
+- **Thruster Stampede (approved, in the game):** a lowered-shoulder football tackle. Text prompts never got a shoulder ram (he
+  leaned in or shoved), so it's skeleton-posed: `tools/mechakaiban_s1_heavy_poses.py` scripts the joints over the /estimate-skeleton
+  of the base at x=40 (`tools/mechakaiban-s1-skeleton.json`, padded to 256x256) and `tools/pixellab_skeleton.py` draws them (seed 0).
+  The designer's first look was too low with the head tucked; the approved pass has every lean at 0.6x (peak 34 degrees), the head up
+  and the lead forearm driving out ahead. One 13-frame generation is cut into `heavyRear` (5 at 20 fps: he sinks into the charging
+  stance) and `heavySlam` (8 at 16: drives forward forearm-first, then straightens); `heavyHold` is a 4-frame PixelLab loop from the
+  stance (seed 1: the back thrusters build). `MK1_MID={scale:130/256,anchor:40+128*130/256}`. The slide forward is the game's (`mkCheck`):
+  about 170 px at full thrust, in game: `docs/screenshots/mechakaiban-s1-thruster-stampede.png`.
+- **Twin miniguns (approved, in the game):** Mark I has no visible guns, so a rotary barrel slides out of each forearm (designer: both
+  arms fire). Both arms come up level, one above the other, six frames of both guns firing, then the barrels retract as the arms drop
+  (PixelLab seed 0 plus a lowering ending, seed 1; 11 frames at 20 fps, `rangedStand` on `MK1_LEFT`). A burst on the ground plays it
+  (`mkRelease`, draw only: he can still walk); in the air there's no strip yet. While it plays `mkGun` starts each round at a drawn
+  muzzle, alternating upper (the strip's `mouth`, 194,77) and lower (`MK_GUN2`, 180,112):
+  `docs/screenshots/mechakaiban-s1-minigun.png`. Later Marks can bolt the guns on for good.
+- **Missile lock (approved, in the game):** no pod showing on Mark I, so naval box launchers open on both shoulders (designer: "naval
+  style missile batteries on each shoulder"; a first try with one big pod was too large, `drafts/mechakaiban-s1/missile-v1/`). The
+  designer picked I and J of `missile-v2/`: one rise (PixelLab prompt 2, seed 1) and two salvos off its last frame (seeds 0 and 1).
+  `missileRise` (4 frames at 16 fps, holds its last frame) plays while L is held past the tap with missiles in the pod; on the launch
+  `missileFire` / `missileFire2` alternate (11 and 10 frames at 16: the salvo, then the rise backwards as the boxes fold away), all
+  on `MK1_MID`, grounded only, draw only. The game's missile starts at the front battery's cells (`MK_CELLS` 152,40 in
+  `src/game.ts`, through `mkPod`). The salvos' own drawn missiles are erased (designer: no conflicting missiles on screen), so only
+  the flash and smoke stay at the batteries (`tools/mechakaiban_strip_missiles.py`, then `tools/mechakaiban_clean_trails.py`):
+  `docs/screenshots/mechakaiban-s1-missile-lock.png`. The pod pips are still HUD-only.
+- **Rocket boots (approved, in the game):** the designer picked K of `drafts/mechakaiban-s1/boots-v1/`. Jets light in both soles, his
+  legs straighten and his arms swing out for balance (`bootsIgnite`, 4 frames at 16 fps), then a 4-frame hover loop with the flames
+  flickering (`bootsFly`, 12 fps; PixelLab closed loop off the ignite's last frame). Played while `mkFlying` (`mkFlyT` counts the
+  burn), on `MK1_NATIVE`. The frames are 256x256 so the jets hang below his soles: the strips carry `feet:196` (a new `Strip`
+  field: the frame row the feet stand on; drawSprite, holdPoint, framePoint and artHeight use it in place of the bottom row). The
+  game's foot sparks (`mkThrusterFx`) still fire under them: `docs/screenshots/mechakaiban-s1-boots.png`.
+- **Chest Beam Cannon (approved, in the game):** the designer picked P of `drafts/mechakaiban-s1/cannon-v1/`. The chest plates open
+  and the core charges crystal magenta while he plants wide (`cannonCharge`, 8 frames at 12 fps: the 0.7 s `MECHA.cannonCharge`),
+  a white starburst as the beam fires (`cannonBlast`, 3 at 14), the core pulsing while it runs (`cannonFire`, a 4-frame loop at 10),
+  and the plates closing over the Ultimate's last quarter second (`cannonClose`: the charge backwards). All on `MK1_NATIVE`; the
+  core keeps PixelLab's pink-magenta on purpose (it's the beam's colour). The beam is level with the drawn reactor (`cannonFire`'s
+  `mouth`, 147,99) and its damage starts there; with the art it's drawn from his front edge, with no glow ball or end cap over the
+  chest, and a thin bright core joins the reactor to it: `docs/screenshots/mechakaiban-s1-cannon.png`.
+- **Jump and fall (approved, in the game):** the designer picked U of `drafts/mechakaiban-s1/jump-v1/`. He kicks off, the legs trail
+  and tuck and the arms come forward and out (`jumpRise`, 8 frames at 24 fps), a fall loop with the arms swaying (`jumpAir`, 4 at 8),
+  and the touchdown settling into his stance (`jumpLand`, 5 at 20). All on `MK1_NATIVE`. `jumpAir` is also what he falls in when the
+  boots cut out: `docs/screenshots/mechakaiban-s1-jump.png`.
+- **Run (approved, in the game):** the designer picked "Run 1" of `drafts/mechakaiban-s1/run-v1/` (a forward-leaning stomping
+  sprint, fists pumping) over the knuckle-gallops (v1 stuttered; the looping v2 cycles in `run-v2/` changed his body too much).
+  PixelLab 16 frames from the base, closed on it; the source repeats on an 8-frame stride (frames 5 and 13 match), so `run` is its
+  frames 1-12 with `loop:[4,11]`: four lean-in frames once, then one stride on repeat, 20 fps on `MK1_NATIVE`. Shift + A/D; the
+  double-tap dash falls back to it too: `docs/screenshots/mechakaiban-s1-run.png`.
+- **Rocket dive (approved, in the game):** the designer picked "Dive 2" of `drafts/mechakaiban-s1/dive-v1/` (the upside-down missile
+  dives, 3-4, were funny but awkward on the landing). He tips into a steep dive-bomb, fists leading, the boots blasting flames up and
+  back (`dive`, 4 frames at 24, held on its last), then slams fists-first into the street in a burst of dust, crunches down and
+  pushes back up (`slamLand`, 8 at 16). 256x256 frames with the feet on the bottom row (the headroom holds the flames), on
+  `MK1_NATIVE`. The slam landing no longer borrows the tackle (`heavySlam`); the pound and throws still do:
+  `docs/screenshots/mechakaiban-s1-dive.png`.
+- **Boots-down pound (approved, in the game):** the designer picked "Pound 3" of `drafts/mechakaiban-s1/pound-v1/`. Flame under the
+  boots hops him up and holds him with both fists clasped overhead, then he crashes down fists-first into a rolling dust cloud and
+  straightens up (`pound`, 11 frames at 16, `impact:6`: the frame the fists meet the street, so the shockwave goes off 0.375 s in).
+  256x256 frames with the feet on the bottom row, on `MK1_NATIVE`. The pound no longer borrows the tackle; only the throw still does:
+  `docs/screenshots/mechakaiban-s1-pound.png`.
+- **Grab, carry and throw (approved, in the game):** the designer picked set 1 of `drafts/mechakaiban-s1/carry-v1/`. He stoops,
+  grips low in front, and presses the load up over his head in both fists (`grab`, 8 at 22), holds it with a slight strain (`carry`,
+  4 at 6), stomps along with the arms locked up (`carryWalk`, 8 at 10), and hurls it forward overhead, settling back into his hunch
+  (`throw`, 8 at 18). 256x256 frames with the feet on the bottom row, on `MK1_NATIVE`. `hold` (the load's bottom-centre) sits low in
+  front of his hands while he grips, then on top of his fists. Overhead he stands straighter and slimmer than his hunch: PixelLab
+  can't raise the arms that high and keep it (its first tries turned him face-on). No move borrows the tackle any more:
+  `docs/screenshots/mechakaiban-s1-carry.png`.
+- **Crouch (approved, in the game):** the designer picked "Crouch 4" of `drafts/mechakaiban-s1/crouch-v1/`: he sinks into a squat
+  behind his fists, keeping his hunch (`crouchDown`, 8 at 22), holds with the head scanning (`crouch`, a 4-frame loop at 6), and rises
+  back (`crouchUp`: the crouch-down backwards). About 79% of his standing height, so the art stands a little above the crouched
+  hitbox (38 of 69); the lower take-cover crouches (1-3, 61-69%) are in the drafts. With the strip he's no longer squashed to 60%:
+  `docs/screenshots/mechakaiban-s1-crouch.png`.
+- **Climb (approved, in the game):** designer: "what if he just jams his fists into the wall to pull himself up" (after v1/v2
+  were "very gallop-y"; he "needs to go hand over hand"). Pick: seed 4 of `drafts/mechakaiban-s1/climb-v3/`. The `climb` loop
+  (8 at 13) is rigged with `tools/mechakaiban_s1_climb_poses.py` (`fist.json`) and run through PixelLab skeleton-v3 from the base at
+  x=40. The torso stays upright and still. Each fist punches in high, stays buried while he hauls up on it, rips out and punches
+  in higher; one fist is always in the wall and the legs step up. `climbPunch` (8 at 24, impact 4) uses the same rig
+  (`punch.json`, seed 5): he winds the free fist back and drives it in at chest height with rubble. `climbGrab` (5 at 20): he
+  leaps and punches a fist in high. `climbMantle` (9 at 20): from clinging to his standing pose. All use `MK1_MID`. His wall face
+  is frame x 183; anchor 183 - 24 x 130/60 = 131. The grab eases from 105 to 131 and the mantle back. PixelLab drew wall and
+  ledge lines; `tools/mechakaiban_erase_wall.py` and `tools/mechakaiban_erase_lines.py` removed them.
+  `docs/screenshots/mechakaiban-s1-climb.png`.
+- **Swim (approved, in the game):** designer: "he of all characters do not need a 'swim'. arms to the sides, level like a plank
+  body, thrusters from the feet, subtle bob for effect". Pick: Plank 1 of `drafts/mechakaiban-s1/swim-v1/`. `swim` is 7 frames at
+  8 fps, `MK1_MID`, anchor 135. The skeleton is rigged in `tools/mechakaiban_s1_swim_poses.py` (`plank.json`): the standing pose
+  turned level, arms flat at his sides, legs straight back, a +-2px bob and a slight pitch. PixelLab drew the boot flame. Whenever
+  he floats in deep water, moving or not, the game plays `swim`; it's the first form with its own swim strip, and the others still
+  sink their idle or walk to the shoulders. `feet: 262` puts the water surface on his back at frame row 148 (see the comment in
+  `src/presentation.ts`). His attacks in the water (light combo, minigun, missiles) stand him upright; that's by design (designer: "Standing to attack in water is fine").
+  `docs/screenshots/mechakaiban-s1-swim.png`.
+- **Crouched minigun (approved, in the game):** designer: "the chunkier one with the big flashes" (A of
+  `drafts/mechakaiban-s1/crouch-guns-v1/`). A Ranged tap while crouched now plays `rangedCrouch` (12 frames at 20 fps, `MK1_LEFT`)
+  rather than standing him up into `rangedStand`. From the crouch hold, both arms come up and the gatlings slide out and fire,
+  then fold away back into the crouch; he rises only about 10px to aim. The rounds alternate between the drawn muzzles: `mouth`
+  (200,94) and `MK_CGUN2` (150,130) in `src/game.ts`. `docs/screenshots/mechakaiban-s1-crouch-guns.png`.
+- **Reactor colour:** PixelLab drifts the chest reactor from the base's purple (~278°) to pink (~320°) on every generated frame.
+  `tools/mechakaiban_reactor.py` finds the reactor blob per frame (nearest the base reactor, 144,95 standing or `--at 101,95` on
+  the shifted attack base) and sets its hue back.
+  `tools/snap_palette.py` doesn't help here: the base isn't palette-reduced (6408 colours) and snapping turned the reactor red.

@@ -89,7 +89,7 @@ test('the last break brings the lattice down; another kaiju breaks him with a he
  let h=await fight();
  try{h.test().cannonSet({i:1});toBreak(h,1);fire(h);for(let n=0;n<60*BK.maxTime&&cn(h).phase==='lock';n++){if(n%3===0)h.tap('KeyL');h.step();}
   assert.equal(cn(h).i,2,JSON.stringify(cn(h)));assert.ok(cn(h).fallen);for(let n=0;n<240;n++)h.step();const tw=h.state().buildings.find((b:any)=>b.landmark&&b.h>600&&b.x>TT.finale!.wake);
-  assert.ok(!tw||tw.hp<=0||tw.topple>0,'the tower is down');assert.equal(h.state().rivalState.hpFloor??0,0);
+  assert.ok(!tw||tw.hp<=0,'the tower is down');assert.equal(h.state().rivalState.hpFloor??0,0);
  }finally{h.release();h.cleanup();}
  h=await fight();
  try{h.test().setKaiju('Kaiban');toBreak(h,0);assert.equal(h.state().banner,'HIT THE REACTOR');

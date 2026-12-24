@@ -56,6 +56,8 @@ test('Sydney landmark shapes: the Opera House sails and Sydney Tower have sound 
 // nothing else about either city moved).
 test('every other city is unchanged by Sydney (pinned data hashes); Hong Kong and Tokyo changed only boss and arena name',()=>{
  const hash=(c:unknown,l:unknown)=>createHash('sha256').update(JSON.stringify([c,l])).digest('hex').slice(0,16);
+ // The chunked cutover (docs/CHUNKED_BUILDINGS.md card 9) set `chunked:true` on every level of a city as it switched, and card 9h
+ // took the flag out again (every level is chunked): each city's pin is the one it had before its switch.
  const pins:Record<string,string>={sfo:'446c99c059a28154',nyc:'0104bfe600b5f113',mex:'374a15b3fd9cf538',par:'98a6f1c4f315393f',hkg:'53f92b13ea96db4b',tyo:'7b13fb97c6e06b6a','nyc-classic':'5f48ba99179897a7',syd:'ca5cfb61b889d6c6'};
  for(const [id,pin] of Object.entries(pins)){const i=cityIndexOf(id);assert.equal(hash(CITIES[i],LEVELS[i]),pin,id);}
  // The Tokyo rework's cards add opt-in level fields (`mecha`, `launch`, `resonance`, `response`) and rebuild levels act by act (card 4: Odaiba, Shimbashi, Akihabara; card 5: Shibuya, Shinjuku, the Shinkansen line; card 7: Asakusa, Ichigaya; card 8: Tokyo Tower; card 9: the Sumida River Fireworks). Each card checked here that the levels it hadn't rebuilt,

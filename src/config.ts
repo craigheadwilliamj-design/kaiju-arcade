@@ -64,6 +64,8 @@ export const COMBAT = {
  // It's a cutting beam: a building it's on takes beamBuilding x the tick, and once that building falls the beam runs on to the next one, so
  // a full beam swept along the block burns through one or two of them. Where it strikes (a wall or the street) it blasts beamBlast px
  // round the hit point for beamBlastDamage x the tick (troops, cars, aircraft caught near it).
+ // On a chunked building the plain tick already lands on every cell the beam covers, which adds up to about the same damage to a block, so
+ // beamBuilding is only for one-piece buildings (beamCutting, game.ts).
  beamBuilding:2.5,beamBlast:30,beamBlastDamage:.5,
  beamChargeTime:1.4,beamFire:[.35,1.9],beamDamage:[5,13],beamTick:.1,beamWidth:[6,16],beamRange:520,beamUp:45,beamDown:35,beamTurn:80,
  beamKnockback:[20,70],beamAirMult:1.3,beamCarPush:.3,beamSlow:.15,beamCooldown:.5,
@@ -269,7 +271,8 @@ export const FEEL = {
  // Stage 3 can rip up whole buildings (no landmarks) up to this height/width, i.e. every 's'/'m' preset (the 112x240 mid-rise) but not
  // the 'h' 130x330 tower or taller; thrown with mass = area/liftMassArea clamped.
  liftHeightStage3:240*CITY_SCALE,liftWidthStage3:115*CITY_SCALE,liftMassArea:2500*CITY_SCALE**2,liftMassRange:[3,6] as [number,number],
- toppleMinHeight:200*CITY_SCALE,toppleKick:.35,toppleAccel:5.5,toppleUnitFactor:.6,
+ // A tipping chunk (card 4) turns over at toppleAccel x sin(tilt) rad/s²; its crush hits ground units for toppleUnitFactor of a building's.
+ toppleAccel:5.5,toppleUnitFactor:.6,
  // Crush damage: height × toppleDamage for the first building hit; each further building in the path takes toppleFalloff of the last,
  // and a building toppled by another falls at toppleChain^generation strength, so chains die out. Kaiju stage does not scale it.
  toppleDamage:.5/CITY_SCALE,toppleFalloff:.35,toppleChain:.35,
@@ -370,24 +373,82 @@ export const CITY = {
  // Power poles (lamp-kind props): one knocked down on a powered grid drops a live wire across the street between its neighbours
  // for wireSeconds, shocking (and stunning) ground units every wireTick.
  poleH:Math.round(110*CITY_SCALE),wireSeconds:9,wireTick:.35,wireDamage:9,wireStun:.9,
- // Delayed collapse: a destroyed tower creaks this long (direct hit / chain) before it starts to fall.
- creakSeconds:.6,creakChain:.3,
  // Debris that hits: slabs from collapses deal this to ground units they land on (cars get punted).
  slabDamage:22,slabCount:5,
 };
 
-// Floor stacks (src/rules.ts floor helpers, effects in src/game.ts). Every ordinary building is a stack of floors about floorHeight
-// tall. Each hit also wears down the floor it lands on; a floor's integrity is integrity x its share of the building's HP, so a
-// floor only gives out if blows keep landing on it. A failed floor below others pancakes (everything above drops one floor, crushing
-// what is at the foot of the building); a failed top floor is knocked off. HP and destruction are unchanged: the building still
-// goes down (and towers still topple) when its HP runs out, just shorter if floors have already failed.
-export const FLOORS = {
- floorHeight:Math.round(40*CITY_SCALE),integrity:2.4,minFloors:2,
- pancakeDamage:24,pancakeKnockback:180,pancakePoints:150,pancakeHeat:6,topPoints:100,topHeat:4,
- // Shearing: a single blow of at least shearDamage landing on a middle floor (not the bottom one or the top two) of a building with
- // shearMinFloors or more breaks it there. That floor is crushed and everything above comes off as one flying chunk (a building prop)
- // thrown the way the blow went, spinning, that smashes what it hits and breaks up where it lands. The stump keeps the floors below.
- shearDamage:140,shearMinFloors:4,shearSpeed:150,shearLift:140,shearSpin:1.4,shearImpact:16,shearPoints:.5,shearHeat:12,
+// A building's floors: every chunked building's grid rows are floorHeight tall (docs/CHUNKED_BUILDINGS.md).
+export const FLOORS = {floorHeight:Math.round(40*CITY_SCALE)};
+
+// Chunked buildings (docs/CHUNKED_BUILDINGS.md): every ordinary building is a grid of cells, rows are floors (FLOORS.floorHeight
+// tall) and columns split each floor side to side. Damage goes to cells; what loses its support drops, tips or crushes.
+export const CHUNK = {
+ // Cell size: columns = clamp(round(w / colWidth), 1, maxCols), so cells come out roughly square. A slim tower is 1-2 columns, a wide block 3-4.
+ colWidth:FLOORS.floorHeight,maxCols:4,
+ // A cell's integrity is integrity x its share of the building's HP (b.hp / cell count): removing every cell costs about the old HP pool.
+ integrity:1,
+ // Melee splash: this share of a hit's damage reaches the struck cell's four neighbours. Slams and stomps damage the bottom slamRows rows.
+ splash:.3,slamRows:2,
+ // Slams lose this share per column away from the blow and per row up. A thrown object's splash is splash x its mass (a car is 1), up
+ // to thrownMassMax. A blast with no radius of its own reaches blastCells cells, falling off to nothing at the edge.
+ slamFalloff:.6,thrownMassMax:3,blastCells:1.5,
+ // Sideways speed (px/s) a freed cluster leaves with: freeShove x the blow's direction, cutShove along a beam that cut it free. freeShove
+ // is low enough that a top dropped two floors drifts under half a column and lands back on its own footprint (card 3 tuning; was 60).
+ // cutShove is [tap, full charge] for the Fission Beam (by its charge); Atom Rave, the Chest Beam Cannon and the boss beam shove at full.
+ freeShove:30,cutShove:[80,260] as [number,number],
+ // A beam-cut top resting on its own stump slides along the cut, losing cutFriction px/s each second, until it is down to slideMin (then
+ // it lands and settles as usual) or its centre of mass is tipMargin cells past the stump's edge (then it tips off that edge, card 4).
+ // A level full-charge cut through a 4-wide drills tower slides its top off every time; a tap's shove lets a short top stay put.
+ cutFriction:200,slideMin:10,
+ // Landing energy (cells x fall distance in px x impactK) and the per-cell price of crushing a row on landing. Rows lost come to about
+ // chunk rows x fall px x impactK / rowCost: a 9-floor top dropped two floors (~107px) loses two, dropped one loses one.
+ impactK:.1,rowCost:40,
+ // Stress (card 3): a row carries load/support (cells above per supporting cell, in its anchored component) up to
+ // max(stressRatio, its intact load per cell x stressMargin), so an intact building is never over and a tall one holds a bite or two.
+ // Over the limit, each supporting cell loses stressDamage x a fresh cell's integrity per second per unit over: a 4-wide tower chewed to
+ // one cell under ten floors (25 over) fails in about 1.5s; a 4-floor block on one of two cells (just at the limit) holds.
+ // quakeStress: Tokyo's quake-proof towers multiply the limit by this.
+ stressRatio:6,stressMargin:1.5,stressDamage:.025,quakeStress:1.6,
+ // A creaking (overloaded) building shudders for at least this long after the overload starts (it keeps creaking while it stays over).
+ creakSeconds:.5,
+ // Tipping (card 4): a piece of building standing at least tipMinRows rows above a row tips when its centre of mass is more than tipMargin
+ // cells past the edge of the cells holding it up there. Half a floor gone puts it about on the edge: it holds (leans, and stress creaks
+ // it), so one combo's notch never tips a tower; three quarters of a tower's base gone tips it that way. It turns about
+ // that edge, starting at tipKick rad/s and speeding up as it goes over (FEEL.toppleAccel); the hinge cell it turns on loses
+ // hingeDamage x a fresh cell's integrity per radian turned. Short pieces (2 rows) never tip: they crumble from the bottom.
+ tipMargin:.1,tipMinRows:3,
+ // A column hanging over a gap at most settleRows floors deep still bears (it would sag onto what is under the gap, not tip): one
+ // combo's slot through a floor never tips the top over it. Tipping takes a void two floors deep on that side.
+ settleRows:1,tipKick:.2,hingeDamage:1.2,
+ // A tipped chunk landing on a chunked building shoves its centre of mass crushPush cells along the fall (the first building it lands on;
+ // further ones and later generations fall off like the crush, toppleFalloff / toppleChain). An intact building two or more cells wide
+ // shrugs it off; one already undermined at a corner goes over too, and so does a one-cell-wide tower: dominoes.
+ crushPush:.75,
+ // While it turns, a cell within tipCrunch x the chunk's reach of the hinge (the overhang over a knocked-out base) that meets the street or
+ // the stump crunches off (paid) and the turn goes on; anything farther out meeting them is the landing.
+ tipCrunch:.5,
+ // Lean drawn for an off-centre load that still holds: degrees per cell of offset between the centre of mass and the middle of its
+ // support span, up to leanMax degrees (card 6 draws it). A tower missing one bottom corner leans about 2 degrees. (Was .4 per px.)
+ leanPerOffset:4,leanMax:6,
+ // Landing crush damage = mass x fall speed x crushK; the most free chunks alive at once; the down latch: under downFrac of a building's
+ // cells still standing on its footprint, it counts as destroyed.
+ // (mass in cells, speed in px/s: a 36-cell top hitting a roof at 400px/s deals ~290). The kaiju caught under one takes crushKaiju of that.
+ crushK:.02,crushKaiju:.3,cap:24,downFrac:.25,
+ // Fission Beam cut depth in cells per building, tap to full charge.
+ beamCut:[1,4] as [number,number],
+ // The Atomotitan boss's beam (ATOMOTITAN_BOSS.beamBuilding) cuts this many cells deep (his Atom Rave beams too).
+ bossBeamCut:3,
+ // Grabbing a falling chunk (card 7, open question 1): one of smallChunk cells or fewer can be grabbed at any stage; a bigger one only at
+ // Stage 3 and under the lift limits (FEEL.liftHeightStage3 / liftWidthStage3), like lifting a building.
+ smallChunk:4,
+ // Soft ground (Mexico City, BlockDef.sinking) on a chunked building: each sink step adds LEAN.sinkStep degrees toward the slam; nothing is
+ // destroyed by the lean itself: the lean (up to sinkLeanMax degrees) moves the centre of mass (balance, card 4)
+ // until it is past the edge of the base and the building tips: a narrow tower sooner, the drills' 11-floor 4-wide tower at about 21.
+ sinkLeanMax:24,
+ // Landmarks (card 8): the grid covers the footprint (street to b.h) and a cell exists only where the authored solid parts cover at least
+ // landmarkCover of it; the rest start destroyed and are never drawn. Landmarks are allowed up to landmarkMaxCols columns (colWidth still sets
+ // the target width) so twin towers, arches and tapering spires keep their shape in cells.
+ landmarkCover:.5,landmarkMaxCols:8,
 };
 
 // Depth bands (blocks with `bands`, src/water.ts): the water's depth at x (surface to bed) against the kaiju's standing height.
@@ -931,11 +992,10 @@ export const MEX1 = {
  pit:{x0:150,x1:800,depth:60,wall:30,slabX:560,slabH:112,ramp:240,short:36,exit:220},   // x0..x1 pit edges; depth px below the street; wall = run of the steep west wall; the stone platform (the Templo Mayor's base) stands from slabX to the east rim, slabH tall above the floor; ramp = length of the rubble ramp up to its foot, which stops `short` px under the platform's top (a hop or a climb finishes it); exit = run of the gentle slope from the east rim back up to the street
  palaceW:Math.round(330*CITY_SCALE),palaceH:Math.round(95*CITY_SCALE),   // the Palacio Nacional (target art `palace`): a long, low facade
 };
-// LEAN (the opt-in building field `lean`, degrees, + leans east): a building draws tilted about its base corner on the side it leans. A destroyed leaning building
-// topples the way it leans (never the way it was hit). On a level with `sinking` each sink step adds `sinkStep` degrees of lean (toward the slam: the ground gives
-// way under the stomp and the building tips into the hollow), and a building past `topple` degrees gives way and topples the way it leans. Outside a
-// `sinking` level `lean` is only a starting tilt that decides which way a building falls.
-export const LEAN = {topple:7,sinkStep:1.1,max:12,drawMax:14,landmarkTilt:3.2};
+// LEAN (the opt-in building field `lean`, degrees, + leans east): a building draws tilted about its base corner on the side it leans, and the lean moves
+// its centre of mass that way, so it tips that way once it loses support (docs/CHUNKED_BUILDINGS.md card 7). On a level with `sinking` each sink step adds
+// `sinkStep` degrees of lean toward the slam (the ground gives way under the stomp and the building tips into the hollow), up to CHUNK.sinkLeanMax.
+export const LEAN = {sinkStep:1.1,drawMax:14,landmarkTilt:3.2};
 // FLAG (the Zócalo's flagpole, a level's `pole` x): a heavy grabbable prop of vehicle kind `pole`, never reported as loose (nothing on the street punts or
 // wrecks it). Stood on its plinth it is `len` px tall; any stage lifts it (it is the plaza's answer to having no cover). Held it is laid flat and carried
 // like a lamppost: J or K swings it (`reach` px of extra melee reach, `damage` x the blow, one swing per `cooldown` s, `knock` the knockback) and H throws it

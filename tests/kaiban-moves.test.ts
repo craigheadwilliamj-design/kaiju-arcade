@@ -57,7 +57,9 @@ test('Kaiban Meteor Drop flings a ring of rocks both ways and never rolls; Gore 
   // Wait for the ram itself: parked cars punted on the way can hit the wall first.
   h.down('ShiftLeft');h.down('KeyD');const b0=h.state().barges;let hp=0;
   for(let n=0;n<600&&h.state().barges===b0;n++){hp=h.state().buildings[i].hp;h.step();}h.up('KeyD');h.up('ShiftLeft');
-  assert.ok(hp-h.state().buildings[i].hp>=MV.bargeDamage*MV.goreMult*.95,`gore hit ${hp-h.state().buildings[i].hp}`);
+  // A chunked wall takes a blow into the cells round where it lands, each only up to what it has left, so the building's HP can drop by
+  // less than the gore's whole damage; it still takes more than a plain barge's.
+  assert.ok(hp-h.state().buildings[i].hp>MV.bargeDamage,`gore hit ${hp-h.state().buildings[i].hp}`);
  }finally{h.cleanup();}
 });
 
@@ -69,9 +71,13 @@ test('Gore Charge needs a running start: holding run against a wall hits once, b
   const hp0=h.state().buildings[i].hp,b0=h.state().barges;h.down('ShiftLeft');h.down('KeyD');
   for(let n=0;n<600&&h.state().barges===b0;n++)h.step();
   assert.equal(h.state().barges,b0+1,'first ram lands');assert.ok(h.state().buildings[i].hp<hp0);
-  h.step(180);assert.equal(h.state().barges,b0+1,'faceplanting into the wall does nothing more');h.up('KeyD');
-  const hp1=h.state().buildings[i].hp;
-  h.down('KeyA');h.step(40);h.up('KeyA');h.down('KeyD');for(let n=0;n<300&&h.state().barges===b0+1;n++)h.step();h.up('KeyD');h.up('ShiftLeft');
-  assert.equal(h.state().barges,b0+2,'a fresh run-up rams again');assert.ok(h.state().buildings[i].hp<hp1);
+  // Held against the wall it rams again only if the wall gave way and it got a fresh run-up through the gap (a chunked wall can: the ram
+  // takes out the cells at its height and the rest drops), never standing still.
+  {const {MOVE:MV}=await import('../src/config.ts');let x=h.state().x,n0=h.state().barges;
+   for(let n=0;n<180;n++){h.step();const t=h.state();if(t.barges!==n0){assert.ok(Math.abs(t.x-x)>=MV.bargeRunUp*.9,`a ram after a run-up of ${Math.abs(t.x-x).toFixed(0)}px`);n0=t.barges;x=t.x;}}}
+  h.up('KeyD');
+  const b1=h.state().barges;
+  h.down('KeyA');h.step(40);h.up('KeyA');h.down('KeyD');for(let n=0;n<300&&h.state().barges===b1;n++)h.step();h.up('KeyD');h.up('ShiftLeft');
+  assert.equal(h.state().barges,b1+1,'a fresh run-up rams again');
  }finally{h.cleanup();}
 });

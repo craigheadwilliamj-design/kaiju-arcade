@@ -29,16 +29,18 @@ test('Tangled troop: pinned for tangleSeconds, then free to move again',async()=
   h.step(Math.round(1.5*60));assert.notEqual(h.state().militaryUnits[i]?.x,x0,'free again');
  }finally{h.cleanup();}
 });
+// Each blow lands on a fresh boot: a chunked building's cells pay only what they have left, so a second blow on the same spot is smaller
+// whatever the snare does, and a light blow, so no cell breaks and caps it.
 test('Tangled building: wrapped for tangleBuildingSeconds, taking tangleBuildingVuln more from everything',async()=>{
- const h=await boot();try{
+ const run=async(mode:'plain'|'wrapped'|'expired')=>{const h=await boot();try{
   const t=h.test(),hp=(i:number)=>h.state().buildingHP[i];
   const i=h.state().buildings.findIndex((b:any)=>b.hp>400&&b.hp<1e6&&b.kind!=='tiny');assert.ok(i>=0);
-  let a=hp(i);t.hitBuilding(i,20);const plain=a-hp(i);
-  t.tangle('building',i);assert.equal(h.state().tangledBuildings,1);a=hp(i);t.hitBuilding(i,20);const wrapped=a-hp(i);
-  assert.ok(Math.abs(wrapped/plain-(1+SARG.tangleBuildingVuln))<.01,`${wrapped}/${plain}`);
-  h.step(Math.ceil((SARG.tangleBuildingSeconds+.2)*60));assert.equal(h.state().tangledBuildings,0);
-  a=hp(i);t.hitBuilding(i,20);assert.ok(Math.abs(a-hp(i)-plain)<.01,'back to normal');
- }finally{h.cleanup();}
+  if(mode!=='plain'){t.tangle('building',i);assert.equal(h.state().tangledBuildings,1);}
+  if(mode==='expired'){h.step(Math.ceil((SARG.tangleBuildingSeconds+.2)*60));assert.equal(h.state().tangledBuildings,0);}
+  const a=hp(i);t.hitBuilding(i,6);return a-hp(i);}finally{h.cleanup();}};
+ const plain=await run('plain'),wrapped=await run('wrapped'),expired=await run('expired');
+ assert.ok(plain>0);assert.ok(Math.abs(wrapped/plain-(1+SARG.tangleBuildingVuln))<.01,`${wrapped}/${plain}`);
+ assert.ok(Math.abs(expired-plain)<.01,`back to normal (${expired} vs ${plain})`);
 });
 test('Tangled troop takes tangleMeleeVuln more from his melee',async()=>{
  const run=async(tangled:boolean)=>{const h=await boot();try{

@@ -3,13 +3,19 @@ import {bootGame,bootCampaign} from './helpers/game-harness.ts';import {MILITARY
 import {CHECKPOINT_KEY,PERMANENT_KEY,CAMPAIGN,campaignCityIndex,routeLevels} from '../src/campaign.ts';import {cityIndexOf,LEVELS,CITIES} from '../src/levels.ts';import {NAVAL_UNITS} from '../src/military.ts';
 // QA_CITY=<campaign id> plays just that city's route from a checkpoint (the run's kaiju Mogurodon, as in the full run) and writes nothing: a quick check
 // while a city is being built. Without it the bot plays the whole campaign from a new game and writes qa/playthrough.json.
+// QA_SHIELD=PAR9,TYO7 (city code and level number, comma-separated): the kaiju can't be hurt on those levels (`kaijuTest.shield`), and their rows say `shielded`.
+// For carrying a full run past a level the bot loses by chance, to check what comes after it with the state the run brings; never for the committed run's verdict on that level.
+const shielded=new Set((process.env.QA_SHIELD??'').split(',').filter(Boolean));
 const only=process.env.QA_CITY,from=+(process.env.QA_FROM??0),to=process.env.QA_TO===undefined?Infinity:+process.env.QA_TO;// QA_TO=k: stop after the k-th level// QA_FROM=k (with QA_CITY): start at the k-th level of the route, on full health (for tuning one level)
 const h=only?await bootCampaign(.75,from>0?{city:only,kaiju:CITIES[cityIndexOf(only)].kaiju}:{city:only}):await bootGame(.75),rows:any[]=[],peaks:Record<string,number>={};let beamReady=0,polls=0,landingProbe=false,cityStart=0,peakStage=1,evolutions:Record<string,number>={};
 const check=(s:any)=>{assert.ok(Number.isFinite(s.x)&&Number.isFinite(s.y)&&Number.isFinite(s.hp)&&Number.isFinite(s.score));assert.ok(s.x>=-.001&&s.x+s.width<=s.worldWidth+.001);assert.ok(s.hp>=0&&s.hp<=100);for(const [k,v] of Object.entries(s.entityCounts))peaks[k]=Math.max(peaks[k]||0,Number(v));// Police boats are stationed on the water and sit outside the squad cap (src/military.ts fielded()); everything else is under it.
  // Naval units (police boats, Bay Bridge's warships) are outside the cap, as in the game (NAVAL_UNITS in src/military.ts).
  {const n=s.entityCounts.units-s.military.filter((u:any)=>NAVAL_UNITS.has(u.type)).length,cap=M.caps[s.militaryTier-1];if(n>cap)assert.fail(`military cap: ${s.cityCode} block ${s.blockIndex+1}, tier ${s.militaryTier}, ${n} units over ${cap}: ${JSON.stringify(s.military.reduce((o:any,u:any)=>(o[u.type+(u.hp>0?'':'(dead)')]=(o[u.type+(u.hp>0?'':'(dead)')]||0)+1,o),{}))} swarm ${s.swarmState}`);}assert.ok(s.entityCounts.enemyShots<=M.projectileCap);assert.ok(s.entityCounts.wrecks<=M.wreckCap);assert.ok(s.shards<=B.shardCap);assert.ok(s.particleCount<=C.particleCap);};
 function fightBlock(){
+ const s0=h.state(),shield=shielded.has(`${s0.cityCode}${s0.blockIndex+1}`);if(shield)h.test().shield(1e9);
  const startFrames=h.frames();let lastX=-1,stuck=0;
+ // Buildings (by index) the bot gave up on this level, and the one it is working: its HP when it last dropped and the polls since (see below).
+ const spent=new Set<number>(),undercut=new Set<number>();let work=-1,workHP=0,workT=0;
  for(let n=0;n<4000;n++){
   const s=h.state();check(s);polls++;if(s.mode!=='playing')break;
   if(s.stage>peakStage){peakStage=s.stage;evolutions[`stage${s.stage}`]=Math.round((h.frames()-cityStart)/60);}
@@ -29,6 +35,13 @@ function fightBlock(){
   const overhead=(s.syd1?.crystalY?.[0]??Infinity)<s.ground(s.formationX??0)-200;
   const formation=!overhead&&s.formationHP>0&&s.formationX!==null&&!s.exitOpen?{x:s.formationX-66,y:285,w:132,h:150,hp:s.formationHP}:null;
   let target:any=null,goal=s.worldWidth-s.width;
+  // A chunked building (card 9c) is aimed at by what is left of it within reach of the street: the box round its solid parts that come down to
+  // within the kaiju's height (and 30 px) of its base when it is a quake-proof Tokyo tower the kaiju couldn't get to the base of (`undercut`, below) and they overhang the base on the kaiju's side, else the box round its parts within 60 px of the street (a building broken down
+  // to a stump at one end is worked at that end). Card 9g: the base box alone aimed at an undercut Tokyo tower behind its own overhang, where the kaiju
+  // can't stand (only those: taking it everywhere changed San Francisco's run, which then lost Fisherman's Wharf). Old-model buildings keep their whole box.
+  const B=s.buildings.map((b:any,i:number)=>{if(!b.chunked)return {...b,i};const sp=(lo:number)=>{const p=b.parts.filter((q:any)=>q.solid&&q.y+q.h>b.base-lo);
+   return p.length?{x0:Math.min(...p.map((q:any)=>q.x)),x1:Math.max(...p.map((q:any)=>q.x+q.w))}:null;};const base=sp(60),reach=sp(Math.max(60,s.height+30));if(!base)return {...b,i};
+   const r=b.quake&&undercut.has(i)&&reach&&(b.x+b.w/2>=px?reach.x0<base.x0:reach.x1>base.x1)?reach:base;return {...b,i,x:r.x0,w:r.x1-r.x0};});
   // A level with two exits (Fisherman's Wharf, Central Park): the route leaves by the side whose level is not a secret one
   // (west to The Fault / Hudson Yards; east is the secret Alcatraz / Coney Island).
   const lv=LEVELS[s.cityIndex]?.[s.blockIndex],route=lv?.exits&&(['west','east'] as const).find(side=>{const to=LEVELS[s.cityIndex].find(b=>b.name===lv.exits![side]);return to&&!to.secret;});
@@ -40,10 +53,20 @@ function fightBlock(){
   // A crystal formation comes before a stronghold's objective: the Wharf's cutter sits past deep water that only the Stage 3 lift opens.
   else if(formation){target=formation;goal=target.x-s.width-25;}
   else if(s.objectiveHP>0){const o=s.objective;target={x:o.x-o.w/2,y:435-o.h,w:o.w,h:o.h,hp:s.objectiveHP};goal=target.x-s.width-25;}
-  else if(!s.exitOpen){target=s.buildings.filter((b:any)=>b.hp>0).sort((a:any,b:any)=>Math.abs(a.x-px)-Math.abs(b.x-px))[0];if(target)goal=target.x>=px?target.x-s.width-25:target.x+target.w+25;}
+  else if(!s.exitOpen){if(spent.size&&!B.some((b:any)=>b.hp>0&&!spent.has(b.i)))spent.clear();target=B.filter((b:any)=>b.hp>0&&!spent.has(b.i)).sort((a:any,b:any)=>Math.abs(a.x-px)-Math.abs(b.x-px))[0];if(target)goal=target.x>=px?target.x-s.width-25:target.x+target.w+25;}
   // Clear solid obstructions en route, independent of quota/objective targets.
-  const blocker=s.buildings.filter((b:any)=>b.hp>0&&b.kind==='large'&&(goal>=s.x?b.x>=s.x+s.width-4&&b.x<goal+s.width:b.x+b.w<=s.x+4&&b.x+b.w>goal)).sort((a:any,b:any)=>goal>=s.x?a.x-b.x:b.x-a.x)[0];
+  const blocker=B.filter((b:any)=>b.hp>0&&b.kind==='large'&&!spent.has(b.i)&&(goal>=s.x?b.x>=s.x+s.width-4&&b.x<goal+s.width:b.x+b.w<=s.x+4&&b.x+b.w>goal)).sort((a:any,b:any)=>goal>=s.x?a.x-b.x:b.x-a.x)[0];
   if(blocker){target=blocker;goal=blocker.x>=px?blocker.x-s.width-25:blocker.x+blocker.w+25;}
+  // A quake-proof Tokyo tower whose base spot the kaiju can't get to (stuck well short of it: its floors overhang the gap it broke) is aimed at by
+  // what is in reach from then on (card 9g). Only then: aimed at that way from the start, the kaiju climbed onto a tower's dropped top at Shibuya
+  // and swung at the stump under its own feet while a helicopter shot it down.
+  if(target?.chunked&&target.quake&&!undercut.has(target.i)&&Math.abs(s.x-goal)>30&&stuck>15)undercut.add(target.i);
+  // A building the bot has worked for about 20 seconds (troops aside) without its HP dropping is out of its reach where it stands: on chunked
+  // buildings (card 9c), Templo Mayor's ruin slab, broken down to a stump below the rubble ramp the bot climbs it from. It no longer blocks
+  // anything, so the bot passes it over for the rest of the level (and only comes back if nothing else is left). Only chunked buildings:
+  // cities still on the old model play exactly as before.
+  if(target?.chunked){if(target.i!==work){work=target.i;workHP=target.hp;workT=0;}else if(target.hp<workHP-.01){workHP=target.hp;workT=0;}
+   else if(!s.military.some((u:any)=>u.hp>0&&u.y>370&&Math.abs(u.x+u.w/2-px)<110)&&++workT>200){spent.add(work);work=-1;}}
   const short=s.buildings.find((b:any)=>b.hp>0&&b.kind==='large'&&b.h<70);
   if(!landingProbe&&s.cityIndex===cityIndexOf('nyc')&&s.blockIndex===0&&short&&s.grounded&&s.canAct&&short.x-s.x-s.width<100&&short.x-s.x-s.width>45){
    h.release();h.down('KeyD');h.tap('Space');let penetrated=false;
@@ -55,7 +78,10 @@ function fightBlock(){
   // mid-bay would shrink the kaiju below the stage it needs to stay afloat.
   const ahead=goal>s.x?1:-1,edge=ahead>0?s.x+s.width:s.x,gap=(u:any)=>(u.x-edge)*ahead;
   // Not from the seabed (Sargathoth walks the bottom under the boats: standing there is standing under the depth charges, so he walks on).
-  const shore=s.inWater&&!s.seabed?s.military.filter((u:any)=>u.hp>0&&u.y>370&&['tank','apc','artillery','soldier'].includes(u.type)&&gap(u)>0&&gap(u)<620):[];
+  // Not Kaiban (forced in New York): his ranged doesn't out-range a firing line, and held in Central Park's lake under the helicopters he shrinks to
+  // Stage 1 and goes down there (the chunked cutover, card 9b, tipped the run into that). He swims on through. Nor Myrmex (forced in Sydney): his spit is
+  // short, and at Garden Island (card 9e) he stood off the tanks parked at the exit spitting at the water for 40 seconds. Every other city's run is unchanged.
+  const shore=s.inWater&&!s.seabed&&s.activeKaiju!=='Kaiban'&&s.activeKaiju!=='Myrmex'?s.military.filter((u:any)=>u.hp>0&&u.y>370&&['tank','apc','artillery','soldier'].includes(u.type)&&gap(u)>0&&gap(u)<620):[];
   if(shore.length&&Math.min(...shore.map(gap))>380){
    h.up('KeyA');h.up('KeyD');if(s.face!==ahead){h.down(ahead>0?'KeyD':'KeyA');h.step();h.up('KeyA');h.up('KeyD');}
    if(s.canAct&&s.rangedCooldown<=0&&s.cooldown<=0)h.tap('KeyL');h.step(6);continue;}
@@ -65,8 +91,18 @@ function fightBlock(){
   if(s.objectiveHP>0&&deck?.alive&&feet<deck.y-20&&s.grounded&&Math.abs(px-s.objective.x)<s.objective.w){
    const hull=s.objective,over=hull.x-s.width/2;
    if(Math.abs(s.x-over)>hull.w/4){goal=over;}
-   else{h.up('KeyA');h.up('KeyD');h.down('KeyS');h.step();if(s.canAct&&s.cooldown<=0)h.tap('KeyJ');h.step(6);h.up('KeyS');continue;}
+   // Let go and settle first: S the frame after a run is Run + S, which curls Mogurodon into a roll and carries him off the spot (card 9h: with
+   // no toppled tower to sink the carrier for it, the bot rolled back and forth along the span until the gunfire wore it down).
+   else{h.up('KeyA');h.up('KeyD');h.step(8);h.down('KeyS');h.step();if(s.canAct&&s.cooldown<=0)h.tap('KeyJ');h.step(6);h.up('KeyS');continue;}
   }
+  // On the flight deck: finish the hull from there (Pound, standing still). Card 9h: until then the Ultimate's waves had always sunk the carrier
+  // before the bot got down here, and the plain objective rule walked it back off the deck to the hull's west end.
+  if(s.objectiveHP>0&&deck?.alive&&Math.abs(feet-deck.y)<12&&s.grounded&&px>deck.x0&&px<deck.x1){
+   h.up('KeyA');h.up('KeyD');h.down('KeyS');h.step();if(s.canAct&&s.cooldown<=0)h.tap('KeyJ');h.step(6);h.up('KeyS');continue;}
+  // At the objective but standing above its top (on a chunked stump beside it: card 9h, New York 2, where Kaiban stood on a tower's stump over
+  // the target punching the air under helicopter fire): Pound down through what is underfoot.
+  if(s.objectiveHP>0&&!deck&&target&&s.grounded&&feet<target.y-4&&Math.abs(s.x-goal)<40){
+   h.up('KeyA');h.up('KeyD');h.step(8);h.down('KeyS');h.step();if(s.canAct&&s.cooldown<=0)h.tap('KeyJ');h.step(6);h.up('KeyS');continue;}
   // Tour Eiffel (Paris card 7, `finale.legs`): a break needs the current tower section corroded through as well as the rival's health, so while it stands the bot works
   // it: up the ramp (once the first leg has gone) and along the first platform, up the core's wall for the hive mounting, to the section's west face, then Acid Vomit
   // into it (Belial) or Heavies (anyone else). Every other level is unchanged.
@@ -129,7 +165,7 @@ function fightBlock(){
   // Swimming against a quay wall or a hull (HKG card 2): breach up onto it straight away.
   else if(after.swimming&&stuck>4&&after.canAct){h.tap('Space');stuck=0;}
  }
- h.release();const s=h.state();rows.push({city:s.cityIndex+1,code:s.cityCode,block:s.blockIndex+1,kind:s.blockKind,stage:s.stage,...(s.blockKind==='boss'?{evolutionSeconds:evolutions,...(s.cannon?{cannon:s.cannon.stats}:{})}:{}),seconds:Math.round((h.frames()-startFrames)/60),mode:s.mode,hp:Math.round(s.hp),damage:Math.round(s.damageTaken),destruction:Math.round(s.destruction*100),score:s.score,x:Math.round(s.x),objectiveHP:s.objectiveHP,bossHP:s.bossHP});console.log(JSON.stringify(rows.at(-1)));
+ h.release();if(shield)h.test().shield(0);const s=h.state();rows.push({city:s.cityIndex+1,code:s.cityCode,block:s.blockIndex+1,...(shield?{shielded:true}:{}),kind:s.blockKind,stage:s.stage,...(s.blockKind==='boss'?{evolutionSeconds:evolutions,...(s.cannon?{cannon:s.cannon.stats}:{})}:{}),seconds:Math.round((h.frames()-startFrames)/60),mode:s.mode,hp:Math.round(s.hp),damage:Math.round(s.damageTaken),destruction:Math.round(s.destruction*100),score:s.score,x:Math.round(s.x),objectiveHP:s.objectiveHP,bossHP:s.bossHP});console.log(JSON.stringify(rows.at(-1)));
  assert.ok(['results','conquered'].includes(s.mode),`City ${s.cityIndex+1} block ${s.blockIndex+1}: ${s.mode} x=${s.x} quota=${s.destruction} hp=${s.hp}`);
 }
 if(only){try{const city=CAMPAIGN.indexOf(only),route=routeLevels(campaignCityIndex(city));cityStart=h.frames();
@@ -149,5 +185,5 @@ try{
   if(city<CAMPAIGN.length-1){const cp=JSON.parse(h.saved.get(CHECKPOINT_KEY)!);assert.equal(cp.city,city+1);assert.equal(Math.round(cp.banked),h.state().score);h.click('#city-next');}
  }
  assert.equal(h.saved.has(CHECKPOINT_KEY),false);const permanent=JSON.parse(h.saved.get(PERMANENT_KEY)!);assert.deepEqual(permanent.conquered,CAMPAIGN);assert.equal(permanent.unlocked.length,7);assert.equal(permanent.scores.length,1);assert.equal(permanent.scores[0].completed,true);assert.ok(permanent.gallery.includes('Mogurodon'));h.click('#city-next');assert.equal(h.state().mode,'ending');
- await writeFile('qa/playthrough.json',JSON.stringify({scope:'Shared combat; no cheats; deterministic keyboard bot; not browser performance',seed:.75,rows,peaks,polls},null,2)+'\n');console.log(`PASS: all ${rows.length} gameplay levels, campaign completion, checkpoint cleanup and ending.`);
-}catch(error){await writeFile('qa/playthrough.json',JSON.stringify({scope:'Shared combat keyboard bot',seed:.75,rows,peaks,error:String(error)},null,2)+'\n');throw error;}finally{h.cleanup();}
+ await writeFile('qa/playthrough.json',JSON.stringify({scope:'Shared combat; no cheats; deterministic keyboard bot; not browser performance',seed:.75,...(shielded.size?{shielded:[...shielded]}:{}),rows,peaks,polls},null,2)+'\n');console.log(`PASS: all ${rows.length} gameplay levels, campaign completion, checkpoint cleanup and ending.`);
+}catch(error){await writeFile('qa/playthrough.json',JSON.stringify({scope:'Shared combat keyboard bot',seed:.75,...(shielded.size?{shielded:[...shielded]}:{}),rows,peaks,error:String(error)},null,2)+'\n');throw error;}finally{h.cleanup();}

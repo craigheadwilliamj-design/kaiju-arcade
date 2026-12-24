@@ -18,6 +18,8 @@ test('M6 real UI: intro/selection locks, independent Free Play city/retry, galle
  // Play a Free Play district using actual keys; advance preserves meters.
  // Block 1 is an open layout (mid-map start, exits both ends): sweep east, then west.
  for(const [f,bk,lim] of [['KeyD','KeyA',120],['KeyA','KeyD',200]] as const)for(let n=0;n<lim&&state().mode==='playing';n++){if(state().ultimate>=100&&state().transform===0){key('KeyU');key('KeyU','keyup');}hold(f,8);key('KeyK');key('KeyK','keyup');step(40);hold(bk,1);key('KeyK');key('KeyK','keyup');step(40);hold(f,3);}
+ // Templo Mayor's one exit is at its east end: on chunked buildings (card 9c) the quota can fall during the west pass, so walk out east.
+ for(let n=0;n<400&&state().mode==='playing';n++)hold('KeyD',8);
  assert.equal(state().mode,'results');const hp=state().hp;click('#advance');assert.equal(state().blockIndex,1);assert.equal(state().hp,hp);assert.equal(data.get(CHECKPOINT_KEY),campaignJSON);assert.equal(data.get(PERMANENT_KEY),permanentJSON);
  key('Escape');click('#restart');click('#yes');assert.equal(state().blockIndex,0);assert.equal(state().hp,B.startHP);assert.equal(state().score,0);key('Escape');click('#menu');click('#yes');assert.equal(state().mode,'title');
  click('#gallery');assert.equal(state().mode,'gallery');click('#ending-3');assert.equal(state().mode,'gallery');click('#ending-0');assert.equal(state().mode,'ending');assert.ok(node('#overlay').innerHTML.includes('The Earth Belongs to Him'));assert.ok(node('#overlay').innerHTML.includes('Original epilogue not yet supplied.'));click('#ending-back');click('#back');

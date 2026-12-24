@@ -3,7 +3,7 @@
 // classic script; sprites ship as sheets beside it (default) or embedded as data URIs (--inline). No dependencies:
 // each module runs in its own function scope (no name collisions) and returns the names other modules import.
 // The page body has no <html>/<head>/<body>: the Artifact tool adds that skeleton when it publishes.
-import {mkdir,readFile,writeFile,copyFile,rm} from 'node:fs/promises';
+import {mkdir,readdir,readFile,writeFile,copyFile,rm} from 'node:fs/promises';
 import {execFileSync} from 'node:child_process';
 import {pathToFileURL} from 'node:url';
 import {stripTypeScriptTypes} from 'node:module';
@@ -86,6 +86,10 @@ if(inline){
  const files={};
  for(const f of sheets)files[f]=`${outDir}/${f}`;
  for(const path of loose){await copyFile(`public/${path}`,`${outDir}/${path}`);files[path]=`${outDir}/${path}`;}
+ // --look: the painted-look test scene as its own page (docs/PAINTED_LOOK.md): opens on it, and ships only the art its two kaiju need.
+ if(process.argv.includes('--look')){js=`window.__lookTest='mex';\n${js}`;for(const f of Object.keys(files))if(!/mogurodon|tlezcatl|belial/.test(f))delete files[f];}
+  // The painted look's art (src/look.ts), which the game asks for by name.
+  await mkdir(`${outDir}/assets/look`,{recursive:true});for(const f of await readdir('public/assets/look')){const p=`assets/look/${f}`;await copyFile(`public/${p}`,`${outDir}/${p}`);files[p]=`${outDir}/${p}`;}
  for(const [path,file] of Object.entries(files))if((await readFile(file)).length>15e6)throw Error(`${path} is over the 15MB per-file limit`);
  await writeFile(`${outDir}/files.json`,JSON.stringify(files,null,1));
  assetBytes=await bytesOf(Object.values(files));

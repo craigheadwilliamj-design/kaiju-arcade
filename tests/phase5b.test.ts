@@ -47,18 +47,19 @@ test('real loop: walking into a hydrant bursts the main into a geyser',async()=>
  }finally{h.release();h.cleanup();}
 });
 
+// Chunked (card 9h): smashing a way down the street leaves stumps and rubble that a running kaiju hops over, and every hop resets its
+// run-up, so this reloads the drill without the short building between the start and the first tall one and grows the kaiju to Stage 3
+// outright (evolution is tested on its own).
 test('real loop: at Stage 3 a shoulder barge bursts a walk-through tunnel (Combat Drills)',async()=>{
  const h=await bootGame(.75);
  try{h.click('#drills');h.click('#start');
-  for(let n=0;n<500&&h.state().mode==='playing'&&h.state().stage<3;n++){if(h.state().ultimate>=100&&h.state().transform===0)h.tap('KeyU');hold(h,'KeyD',8);h.tap('KeyK');h.step(40);hold(h,'KeyA',1);h.tap('KeyK');h.step(40);hold(h,'KeyD',3);}
-  assert.equal(h.state().stage,3);for(let n=0;n<60;n++)h.step();
+  assert.ok(h.test().patchDrill({buildings:DRILL_BLOCK.buildings.slice(1)}));h.test().grow(3);h.step(60);
+  assert.equal(h.state().stage,3);
   // The next tall building ahead.
   let s=h.state();const t=s.buildings.map((b:any,i:number)=>i).filter((i:number)=>{const b=s.buildings[i];return b.hp>300&&b.kind!=='tiny'&&b.h>=TN.minHeight*s.height&&b.x>s.x;}).sort((a:number,b:number)=>s.buildings[a].x-s.buildings[b].x)[0];
-  assert.ok(t!==undefined,'a tall building ahead');const tb=s.buildings[t];
-  for(let n=0;n<900&&h.state().x+h.state().width<tb.x-2;n++){h.down('KeyD');h.step(1);if(n%50===49){h.up('KeyD');h.tap('KeyK');h.step(30);}}h.up('KeyD');
-  // Back off for a run-up, then charge into it.
-  h.down('KeyA');h.step(130);h.up('KeyA');h.step(5);h.down('ShiftLeft');h.down('KeyD');for(let n=0;n<120&&h.state().tunnels===0;n++)h.step();h.up('KeyD');h.up('ShiftLeft');h.step(10);s=h.state();
-  if(s.buildings[t].hp>0){assert.ok(s.tunnels>=1,'burst through');const x0=s.x;h.down('KeyD');h.step(60);h.up('KeyD');assert.ok(h.state().x>x0+40,'and walks into it');}
+  assert.ok(t!==undefined,'a tall building ahead');
+  h.down('ShiftLeft');h.down('KeyD');for(let n=0;n<300&&h.state().tunnels===0;n++)h.step();h.up('KeyD');h.up('ShiftLeft');h.step(10);s=h.state();
+  assert.ok(s.buildings[t].hp>0);assert.ok(s.tunnels>=1,'burst through');const x0=s.x;h.down('KeyD');h.step(60);h.up('KeyD');assert.ok(h.state().x>x0+40,'and walks into it');
  }finally{h.release();h.cleanup();}
 });
 
