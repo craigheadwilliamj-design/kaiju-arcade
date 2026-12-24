@@ -33,7 +33,7 @@ let scenery:Scenery='city',street='classic',ash=0;
 export function setLookLevel(n:number,volcano:number){const [s,st]=LEVELS_LOOK[n]??LEVELS_LOOK[0];ash=volcano;if(s!==scenery||st!==street){scenery=s;street=st;bakes.clear();cells2x.clear();}
  for(const l of LAYERED)for(const k of ['middle','near']){const src=`assets/look/${k}-${l}.png`;if(l===s)fetchArt(src,true);else art.delete(src);}}
 // Sceneries painted at a closer range than the street's own buildings, brought down to their size: [middle, near].
-const SMALLER:Partial<Record<Scenery,number[]>>={colonia:[1,.6],campus:[.72,.56],park:[.66,.5],stands:[.72,.8]};
+const SMALLER:Partial<Record<Scenery,number[]>>={colonia:[1,.6],campus:[.72,.56],park:[.66,.5],stands:[.72,.8],canal:[.72,.5]};
 const layerSrc=(i:number)=>i>1&&scenery!=='city'?LAYERS[i].src.replace('.png',`-${scenery}.png`):LAYERS[i].src;
 
 const art=new Map<string,HTMLImageElement|HTMLCanvasElement>();
