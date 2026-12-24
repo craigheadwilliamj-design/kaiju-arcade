@@ -35,7 +35,7 @@ The test scene still exists: the arena (`mex-classic`, block 5) and any route le
   bar, block panel, boss bar and meters have their own drawings (`lookTop`, `lookBlock`, `lookBoss`, `paintBar`), with portraits cut from
   the kaiju's own sprites. Same information, same places, desktop and touch.
 
-Still the old art: the intro and the endings. Vehicles special to other cities have no painted version yet.
+Vehicles special to other cities have no painted version yet.
 
 ## The Mexico City route
 
@@ -152,3 +152,15 @@ and the stage the kaiju won at. The panels are `body.in-menu` in `public/style.c
 
 It loads on the title screen and needs only the shared backdrop, street and effect sheets (`MENU` in `src/look.ts`, about 260 KB). Until they arrive, or if
 one fails, the old menu shows whole. The kaiju choice then fetches the rest for the portraits.
+
+## The intro and the endings
+
+![The four intro scenes](screenshots/painted-look-intro.png)
+![The seven endings](screenshots/painted-look-endings.png)
+
+`src/look-story.ts`. One 512x288 Pixen painting per scene (1 generation each), with fire, light and the real sprites drawn over it: the asteroid flies, the
+impact shakes (only with screen shake on), the crystals light up, and Mogurodon passes through his three stages (`EVOLVE`). Each ending illustrates its title
+only, with the kaiju at Stage 3; the epilogues are still to be written (`ENDINGS` in `src/presentation.ts`).
+
+The twelve files are about 290 KB. Enlarged they are big, so `loadStory` keeps only the ones needed next: the intro's from the title screen, an ending's when
+its screen opens or the last city falls. If one is missing the old scene shows whole.

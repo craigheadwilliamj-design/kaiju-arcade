@@ -58,8 +58,13 @@ export function loadLook(srcs=CORE){if(typeof Image==='undefined')return;
  if(!fonted)try{fonted=true;const f=new FontFace('Kaiju HUD',"url('assets/look/hud-font.woff2')");(document as any).fonts.add(f);f.load().catch(()=>{});}catch{}
  for(const src of srcs)fetchArt(src,LAYERS.some(l=>l.src===src));}
 const asked=new Set<string>();
+// The story pictures (src/look-story.ts), by name. They are big once enlarged, so only the ones last asked for are kept.
+const TALE='assets/look/story-';let tales=new Set<string>();
+export function loadStory(names:string[]){if(!on)return;tales=new Set(names.map(n=>`${TALE}${n}.png`));for(const src of [...art.keys()])if(src.startsWith(TALE)&&!tales.has(src))art.delete(src);for(const src of tales)fetchArt(src,true);}
+export function storyOn(names:string[]){return menuOn()&&names.every(n=>art.has(`${TALE}${n}.png`));}
+export function paintStill(ctx:C2,name:string,x:number,y:number,w:number,h:number){const im=art.get(`${TALE}${name}.png`);if(!im)return;const o=ctx.imageSmoothingEnabled;ctx.imageSmoothingEnabled=true;ctx.drawImage(im,x,y,w,h);ctx.imageSmoothingEnabled=o;}
 function fetchArt(src:string,smooth:boolean){if(art.has(src)||asked.has(src)||typeof Image==='undefined')return;asked.add(src);const im=new Image();
- im.onload=()=>{asked.delete(src);let v:HTMLImageElement|HTMLCanvasElement=im;if(smooth)try{v=scale2x(scale2x(im));}catch{}art.set(src,v);};im.onerror=()=>asked.delete(src);im.src=src;}
+ im.onload=()=>{asked.delete(src);if(src.startsWith(TALE)&&!tales.has(src))return;let v:HTMLImageElement|HTMLCanvasElement=im;if(smooth)try{v=scale2x(scale2x(im));}catch{}art.set(src,v);};im.onerror=()=>asked.delete(src);im.src=src;}
 
 // One soft round glow, tinted once and stretched for every light.
 const glows=new Map<string,HTMLCanvasElement>();
