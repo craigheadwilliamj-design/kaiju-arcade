@@ -54,5 +54,18 @@ body.painted .t-ult{background:conic-gradient(#c9ef83 var(--fill,0deg),rgba(194,
 body.painted .t-super{border-color:#f4a1d0!important;background:radial-gradient(circle at 50% 28%,rgba(244,139,191,.7),rgba(110,34,88,.75) 75%)!important}
 body.painted .t-stick{background:rgba(28,16,38,.55);border-color:#c26a45;box-shadow:0 0 0 2px #120818}body.painted .t-stick span{color:#ffb27a}
 body.painted .t-knob{background:radial-gradient(circle at 42% 30%,#ffd98a,#f0803a 70%);border-color:#ffe08a;box-shadow:0 0 0 2px #120818,0 0 calc(var(--u)*3) rgba(255,140,60,.45)}
+/* The painted look's pop-up panels: paused, moves, block cleared, game over. */
+body.painted #overlay{background:rgba(28,12,36,.62)}
+body.painted #overlay:not(:empty){display:flex;padding:8px}body.painted #overlay>.panel{min-height:0;margin:auto;background:linear-gradient(#3e2047,#1f1029);border:3px solid #c26a45;outline:3px solid #120818;box-shadow:inset 0 3px 0 rgba(255,205,140,.45),0 10px 0 rgba(18,8,24,.55);padding:20px 26px}
+body.painted #overlay .eyebrow{font:16px 'Kaiju HUD',monospace;letter-spacing:2px;color:#ff9a52}
+body.painted #overlay h1{font-family:'Kaiju HUD',monospace;font-weight:400;font-size:clamp(28px,4.6vw,54px);line-height:1;color:#ffe9c6;text-shadow:0 4px #120818}body.painted #overlay h1 span{color:#ff9a2e}
+body.painted #overlay>.panel-wide{padding:12px 20px}body.painted #overlay .panel-wide h1{font-size:30px;margin:4px 0 8px}body.painted #overlay .panel-wide .primary{padding:10px 24px;margin:0}body.painted .move-list{max-height:min(48vh,300px)}body.painted #overlay p{color:#e8c9ac}body.painted #overlay .note{color:#d9a58c}
+body.painted #overlay button{font:15px 'Kaiju HUD',monospace;letter-spacing:1px;background:#4a2a52;color:#ffe9c6;border:2px solid #120818;box-shadow:inset 0 0 0 2px #8a4a52,inset 0 5px 0 rgba(255,205,140,.18)}
+body.painted #overlay button:hover{background:#6a3a5e;box-shadow:inset 0 0 0 2px #ff9a52}body.painted #overlay button:focus-visible{outline-color:#ffd98a}
+body.painted #overlay .primary{background:#f0852e;color:#2a1230;box-shadow:inset 0 0 0 2px #ffd98a,inset 0 -6px 0 rgba(160,50,40,.45)}body.painted #overlay .primary:hover{background:#ffa648}
+body.painted .moves-tabs .active{background:#7a3a4e!important;color:#ffd98a!important}
+body.painted .move-list{background:rgba(24,12,34,.9);border:2px solid #120818}body.painted .move-list h2{font:17px 'Kaiju HUD',monospace;text-transform:uppercase;color:#ff9a52;border-color:#6a3a5e}body.painted .move{border-color:#4a2a52}body.painted .move b{color:#ffe9c6}body.painted .move span{color:#dcb8a8}body.painted .move-keys i{color:#d9a58c}
+body.painted #overlay kbd{background:#4a2a52;border-color:#c26a45;color:#ffe9c6;box-shadow:0 2px #120818}
+@media(max-height:480px){body.painted #overlay>.panel{padding:6px 14px}body.painted #overlay h1,body.painted #overlay .panel-wide h1{font-size:22px;margin:3px 0 5px}body.painted .move-list{max-height:38vh;margin-bottom:4px}body.painted #overlay button{padding:7px 12px}body.painted #overlay .eyebrow{font-size:12px}body.painted #overlay button{font-size:12px}}
 /* The painted-look test scene's own controls: which level, and painted against current art. */
 #look-bar{position:fixed;z-index:60;top:10px;left:50%;transform:translateX(-50%);display:flex;gap:8px}#look-bar.away{display:none}#look-bar select,#look-bar button{font:600 12px 'IBM Plex Mono',monospace;height:36px;padding:0 12px;color:#ffe9c6;background:#2a1732;border:1px solid #ff9a52;border-radius:2px;max-width:46vw}

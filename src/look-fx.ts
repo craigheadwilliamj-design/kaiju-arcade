@@ -3,9 +3,9 @@
 import {ATK,artOf,atk,fx,rnd,paintGlow} from './look.ts';
 type C2=CanvasRenderingContext2D;
 export type Hue='fire'|'gem'|'acid'|'venom'|'kelp'|'foam'|'steel';
-const INK='#24122c';
+export const INK='#24122c';
 // Dark rim to pale core. The first is the outline.
-const RAMP:Record<Hue,string[]>={fire:['#4a1230','#a8281f','#e2521c','#ff9a2e','#ffd45a','#fff4c8'],gem:['#4a1540','#8e2f6e','#cf4f97','#f287c4','#ffc4e2','#fff4fb'],
+export const RAMP:Record<Hue,string[]>={fire:['#4a1230','#a8281f','#e2521c','#ff9a2e','#ffd45a','#fff4c8'],gem:['#4a1540','#8e2f6e','#cf4f97','#f287c4','#ffc4e2','#fff4fb'],
  acid:['#1d2a1c','#3f6a1a','#6fa01e','#9bd62a','#d8f25a','#f8ffd4'],venom:['#2a1038','#5a1f7a','#8a2fc0','#b94ff0','#e49aff','#fff0ff'],
  kelp:['#1a2418','#34501f','#567a24','#8fa82e','#c9cc4a','#f4f0a8'],foam:['#1c2a4a','#2a5f92','#4a9fd0','#8fd6f0','#d4f4ff','#ffffff'],steel:['#1f1c34','#45587c','#7391b4','#a9c6e0','#dcebf6','#ffffff']};
 const rgb=(c:string)=>[1,3,5].map(i=>parseInt(c.slice(i,i+2),16));

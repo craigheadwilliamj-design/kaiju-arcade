@@ -6,7 +6,7 @@ Status: **on in the real game for Mexico City** (`mex`: nine levels plus Xochimi
   fails, the old art draws, never half of each. The game fetches it 3 seconds after the title appears, and again on entering a Mexico City level.
 - **To turn it off:** make `on` start as `!!lookScene` in `src/look.ts`; the test scene keeps working.
 - **Kaiju:** all eight have portraits (`faceKey`, cells in `city.png`), painted attacks and hit stars timed to their own strikes, as the player and as
-  rivals. Still old art: rivals' warning marks on the street (kept plain so they read). Kaiban and Mogurodon as rivals use their own Stage 3 sprites in
+  rivals. Rivals' and the army's warning marks are painted too (`src/look-street.ts`). Kaiban and Mogurodon as rivals use their own Stage 3 sprites in
   every city (`plainAnim` in `src/game.ts`): each telegraph is timed so the strike frame shows as the windup runs out.
 
 The test scene still exists: the arena (`mex-classic`, block 5) and any route level, without touching saves.
@@ -35,7 +35,7 @@ The test scene still exists: the arena (`mex-classic`, block 5) and any route le
   bar, block panel, boss bar and meters have their own drawings (`lookTop`, `lookBlock`, `lookBoss`, `paintBar`), with portraits cut from
   the kaiju's own sprites. Same information, same places, desktop and touch.
 
-Still the old art: menus and pop-up screens. Vehicles special to other cities have no painted version yet.
+Still the old art: the main menus and the City Conquered screen. Vehicles special to other cities have no painted version yet.
 
 ## The Mexico City route
 
@@ -125,3 +125,19 @@ PixelLab. Fronts: `/create-image-pixen` (1 generation each, `no_background`). Ba
 Props: Pixen at about twice the drawn size, then `/remove-background`; run cycles from `/animate-with-text-v3` (8 frames, first and last frame
 the same). 1 generation each. Car, van and bus colours are recoloured copies. HUD font: Jersey 15 (SIL Open Font License,
 `hud-font-LICENSE.txt`); Pixelify Sans was tried first, but its 5 reads as an 8.
+
+## The street: hazards, dressing, warning marks and pop-ups
+
+![Acid burst, water main, bunting, awnings, crystal formation, rocket lock, warning marks](screenshots/painted-look-mex-street.png)
+
+`src/look-street.ts` paints what is left of a Mexico City street, each from the size the game gives it: `paintSpout` (acid seeps, water and gas mains,
+steam vents), `paintGrate`, `paintFault` and `paintHole` (sinkholes), `paintDrain` and `paintRaft` (Estadio Azteca), `paintFlag`/`paintCord` (papel
+picado), `paintAwning` (market tarps), `paintBanner3`/`paintPole`/`paintSteps` (the Zócalo's flag), `paintCluster` (crystal formations),
+`paintAxolotl`, `paintExit`.
+
+Warning marks share four shapes with a dark rim, in the attack's own colour: `paintZone` (a ring where something lands, a second one closing on it),
+`paintLane` (the stretch of street an attack covers, chevrons running its way), `paintSight` (an aim line) and `paintFan` (a sweep). Their centres and reach
+are the numbers the old marks used. MechaKaiban's lock-on draws over the kaiju instead of behind it.
+
+The paused, moves, block cleared and game over panels are styled in `public/style.css` under `body.painted`, which `touchFrame` sets only while the
+painted level is on screen.
