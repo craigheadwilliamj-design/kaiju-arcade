@@ -29,10 +29,17 @@ Status: **test, waiting for the designer's call.** Off everywhere in the real ga
 Still the old art: debris chunks, the stage-change crystal, menus and pop-up screens, the touch buttons. Portraits exist for Mogurodon and
 Tlézcatl only; anyone else gets an empty frame. Vehicles special to other cities (trams, boats, trains) have no painted version yet.
 
+## Keeping it one style
+
+The backdrop sets the style: about 3 world px per art px, big flat shapes, few colours, heavy plum outlines, large windows. The first fronts
+and vehicles were about 1 world px per art px with thin lines, and looked like another game. Rule for new art: draw buildings at 60-75 art px
+wide (Pixen, `detail: low detail`, `outline: single color outline`, "strict flat front elevation, few LARGE windows, 3 tones per colour"),
+cut to 20 colours, then Scale2x twice like the backdrop. Vehicles and people: the detailed drawings cut to a half or a third of their
+size, 8-9 flat colours (16 for the kiosk), a plum outline, Scale2x once. The kaiju keep their finer detail on purpose: they are the stars.
+
 ## Assets (`public/assets/look/`)
 
-PixelLab. Fronts: `/create-image-pixen` (1 generation each) at up to 768 px tall, on a "plain flat pure magenta background", then
-flood-filled out from the border. Backdrop: one 512x288 Pixen painting split by `/create-parallax-background` with `image` (75 generations;
+PixelLab. Fronts: `/create-image-pixen` (1 generation each, `no_background`). Backdrop: one 512x288 Pixen painting split by `/create-parallax-background` with `image` (75 generations;
 90 from a description). Its layers download from `backblaze.pixellab.ai`, which the environment's network must allow.
 
 Props: Pixen at about twice the drawn size, then `/remove-background`; run cycles from `/animate-with-text-v3` (8 frames, first and last frame

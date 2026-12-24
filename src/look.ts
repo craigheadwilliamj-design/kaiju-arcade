@@ -12,8 +12,8 @@ const LAYERS=[// parallax speeds (share of the camera's), back to front. The vol
  {src:'assets/look/sky.png',speed:.04},{src:'assets/look/far.png',speed:.04},{src:'assets/look/middle.png',speed:.13},{src:'assets/look/near.png',speed:.3}];
 // `body` is the part of the picture that covers the building's box (its hitbox); crowns, cornices and flags may overhang it.
 const FRONTS:Record<string,{src:string,body:[number,number,number,number]}>={
- hotel:{src:'assets/look/front-hotel.png',body:[8,158,206,720]},apart:{src:'assets/look/front-apart.png',body:[8,43,286,691]},
- office:{src:'assets/look/front-office.png',body:[8,23,263,767]},low:{src:'assets/look/front-low.png',body:[8,60,190,384]}};
+ hotel:{src:'assets/look/front-hotel.png',body:[8,52,264,880]},apart:{src:'assets/look/front-apart.png',body:[12,0,260,524]},
+ office:{src:'assets/look/front-office.png',body:[0,4,240,828]},low:{src:'assets/look/front-low.png',body:[16,8,192,364]}};
 const STREET='assets/look/street.png',PROPS='assets/look/props.png';
 const HAZE='255,150,92';
 
@@ -117,10 +117,9 @@ export function paintFinish(ctx:C2){const s=scaleOf(ctx),c=bake('vignette',960,5
 
 // ---- Vehicles, troops, people and street furniture: one sheet (assets/look/props.png), every picture facing right ----
 type Cell=[number,number,number,number];
-const CELLS:Record<string,Cell>={'lamp':[0,0,64,217],'kiosk':[66,0,91,97],'artillery':[159,0,165,91],'emplacement':[326,0,128,91],'civ2':[456,0,23,79],'apc':[481,0,152,78],'police-run':[0,219,456,77],'tank':[458,219,166,76],'civ1-run':[0,298,456,76],'police':[458,298,50,75],'civ0':[510,298,21,75],'civ0-run':[533,298,488,75],'civ2-run':[0,376,472,75],'soldier':[474,376,63,74],'civ1':[539,376,34,74],'soldier-run':[0,453,504,74],'bomber':[506,453,187,70],'bus':[695,453,197,69],'bus-red':[0,529,197,69],'heli':[199,529,178,65],'face-mogurodon':[379,529,64,64],'face-tlezcatl':[445,529,64,64],'van':[511,529,120,62],'van-teal':[633,529,120,62],'patrol':[755,529,132,55],'jet':[0,600,155,52],'car':[157,600,113,44],'car-cream':[272,600,113,44],'car-red':[387,600,113,44],'taxi':[502,600,85,42],'car2':[589,600,126,41],'car2-blue':[717,600,126,41],'car2-white':[845,600,126,41]};
+const CELLS:Record<string,Cell>={'lamp':[0, 0, 58, 188],'kiosk':[60, 0, 82, 86],'artillery':[144, 0, 118, 66],'emplacement':[264, 0, 92, 66],'civ2':[358, 0, 24, 72],'apc':[384, 0, 108, 58],'police-run':[494, 0, 416, 70],'tank':[912, 0, 118, 56],'civ1-run':[1032, 0, 416, 68],'police':[1450, 0, 46, 68],'civ0':[1498, 0, 22, 68],'civ0-run':[1522, 0, 448, 68],'civ2-run':[0, 190, 432, 68],'soldier':[434, 190, 58, 66],'civ1':[494, 190, 32, 66],'soldier-run':[528, 190, 464, 66],'bomber':[994, 190, 132, 52],'bus':[1128, 190, 140, 52],'bus-red':[1270, 190, 140, 52],'heli':[1412, 190, 126, 48],'face-mogurodon':[1540, 190, 64, 64],'face-tlezcatl':[1606, 190, 64, 64],'van':[1672, 190, 86, 46],'van-teal':[1760, 190, 86, 46],'patrol':[1848, 190, 96, 42],'jet':[0, 260, 110, 40],'car':[112, 260, 82, 32],'car-cream':[196, 260, 82, 32],'car-red':[280, 260, 82, 32],'taxi':[364, 260, 62, 32],'car2':[428, 260, 90, 30],'car2-blue':[520, 260, 90, 30],'car2-white':[612, 260, 90, 30]};
 // World px per art px. People share one scale; vehicles are sized to sit on their hitboxes, a touch longer than the box.
-const PERSON=.41,SIZE:Record<string,number>={car:.47,'car-cream':.47,'car-red':.47,car2:.45,'car2-blue':.45,'car2-white':.45,taxi:.56,van:.55,'van-teal':.55,bus:.52,'bus-red':.52,patrol:.42,apc:.4,tank:.44,artillery:.4,emplacement:.36,
- heli:.42,jet:.45,bomber:.46,lamp:.42,kiosk:.66};
+const PERSON=.482,SIZE:Record<string,number>={car:0.681,'car-cream':0.681,'car-red':0.681,car2:0.652,'car2-blue':0.652,'car2-white':0.652,taxi:0.812,van:0.797,'van-teal':0.797,bus:0.754,'bus-red':0.754,patrol:0.609,apc:0.58,tank:0.638,artillery:0.58,emplacement:0.522, heli:0.609,jet:0.652,bomber:0.667,lamp:0.493,kiosk:0.776};
 const RUN=8;
 const propArt=new Map<string,HTMLCanvasElement>();
 function box(name:string){const c=CELLS[name],run=name.endsWith('-run'),k=SIZE[name]??PERSON;return {c,run,cw:run?c[2]/RUN:c[2],k,w:Math.max(2,Math.round((run?c[2]/RUN:c[2])*k/2)*2),h:Math.round(c[3]*k)};}
