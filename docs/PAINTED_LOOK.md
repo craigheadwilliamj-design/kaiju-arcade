@@ -42,6 +42,8 @@ Everything here is in one sheet, `city.png` (cells and body boxes in `CITY_CELLS
   A missing file falls back to the city layers. `SMALLER` brings down ones painted at too close a range.
 - **Popocatépetl**: `volcanoSky` and `volcanoPlume` follow the level's own wake state, from quiet to erupting; `duskColor` darkens the street to match.
 - **Ground**: `paintStreet` follows hills and pits; `paintWater`, `paintStone` (ruins, lava rock, garden soil), `paintSeats`, `paintAcid`.
+- **Raised roads**: `paintDeck` (freeway spans, falling spans and ramps), `paintPier`, `paintJam` (stopped cars), `paintRim` (stadium walkway, shut or
+  open) and `paintMast` (floodlights) are drawn in code on a 3 px grid, so they fit any length. Walking surfaces are where they were.
 - **Level select** exists only in the test scene. It starts the level directly and never touches a save.
 
 ### What another city needs

@@ -339,3 +339,43 @@ export function paintSeats(ctx:C2,a:number,z:number,foot:number,camera:number,W:
 export function paintAura(ctx:C2,x:number,foot:number,w:number,h:number,time:number,front:boolean){if(!front)paintGlow(ctx,x,foot-h*.45,Math.max(w,h)*(1.25+.08*Math.sin(time*9)),'pink',.9);for(let i=0;i<14;i++){if((i%2===0)!==front)continue;const t=time*(.7+.5*rnd(i))+rnd(i*7),p=t-Math.floor(t),X=x+(rnd(i*3+Math.floor(t))-.5)*w*1.7,Y=foot-p*h*1.5,z=(5+6*rnd(i))*(1-p*.6);ctx.fillStyle='#4a1540';ctx.beginPath();ctx.moveTo(X,Y-z*2);ctx.lineTo(X+z*.85,Y);ctx.lineTo(X,Y+z*1.5);ctx.lineTo(X-z*.85,Y);ctx.fill();ctx.fillStyle=i%3?'#ffb4dc':'#ffe9f5';ctx.beginPath();ctx.moveTo(X,Y-z*1.4);ctx.lineTo(X+z*.45,Y);ctx.lineTo(X,Y+z);ctx.lineTo(X-z*.45,Y);ctx.fill();}}
 // Mogurodon's thrown quill.
 export function paintQuill(ctx:C2,x:number,y:number,d:number,time:number){const p=(c:string,q:number[][])=>{ctx.fillStyle=c;ctx.beginPath();q.forEach(([a,b],i)=>i?ctx.lineTo(x+a*d,y+b):ctx.moveTo(x+a*d,y+b));ctx.fill();};for(let i=1;i<4;i++){const z=5-i;p(i===1?'#ffe9c6':'#d88a6a',[[-16-i*13,-z/2],[-8-i*13+4,-z/2],[-8-i*13+4,z/2],[-16-i*13,z/2]]);}p('#24122c',[[27,0],[-2,-7],[-20,-5.5],[-20,5.5],[-2,7]]);p('#e8d3a8',[[23,0],[-2,-4.6],[-17,-3],[-17,3],[-2,4.6]]);p('#fff6dc',[[20,-.4],[-2,-4],[-14,-2.6],[-14,-.4]]);p('#8a2f52',[[-10,-3.8],[-18,-3.2],[-18,3.2],[-10,3.8]]);}
+
+// ---- Raised roads and walkways: the university freeway, its ramps and the stadium's rim ----
+// Everything steps in 3 world px, the size of one of the backdrop's own pixels.
+const INK='#24122c',fillAt=(g:C2,c:string,x:number,y:number,w:number,h:number)=>{g.fillStyle=c;g.fillRect(x,y,w,h);};
+// A length of concrete deck from x to x+w with its surface at y; `slope` is its rise per px, `from` the world x it starts at (so the pattern
+// stays put). The parapet stands 9 px above the surface, as the old one's 6 did.
+export function paintDeck(ctx:C2,x:number,y:number,w:number,th:number,from:number,upper:boolean,hurt=false,slope=0){const W=252,up=12,H=th+up+9,s=scaleOf(ctx);
+ const c=bake(`deck|${th}|${upper}|${hurt}`,W,H,s,g=>{const m=upper?'#a87f80':'#93697a',d=upper?'#83606c':'#6f4d64',l=upper?'#e6b08e':'#cf9683';
+  fillAt(g,INK,0,0,W,H-6);fillAt(g,m,0,3,W,9);fillAt(g,'#ffc48a',0,3,W,3);// parapet
+  for(let i=0;i<W;i+=42){fillAt(g,INK,i,3,3,9);fillAt(g,d,i+3,6,3,6);}
+  fillAt(g,INK,0,up,W,3);fillAt(g,l,0,up+3,W,3);fillAt(g,m,0,up+6,W,th-12);fillAt(g,d,0,up+th-6,W,3);// the slab's edge
+  for(let i=0;i<W;i+=84){fillAt(g,INK,i+60,up+3,3,th-6);fillAt(g,l,i+63,up+6,3,th-12);}
+  for(const [i,q] of [[18,6],[102,9],[150,6],[213,9]])fillAt(g,d,i,up+6,3,q);// stains
+  for(let i=6;i<W;i+=42){fillAt(g,INK,i,up+th-3,24,9);fillAt(g,'#4a2f4c',i+3,up+th-3,18,6);}// girder ends underneath
+  if(hurt)for(const i of [30,120,198])for(const [a,b,q,r] of [[0,0,6,6],[3,6,6,6],[9,9,3,6],[-3,12,6,3]])fillAt(g,INK,i+a,up+b,q,Math.min(r,th-b));});
+ ctx.save();ctx.transform(1,slope,0,1,x,y);const o=((from%W)+W)%W;for(let q=-o;q<w;q+=W){const a=Math.max(0,-q),b=Math.min(W,w-q);if(b>a)ctx.drawImage(c,a/W*c.width,0,(b-a)/W*c.width,c.height,q+a,-up,b-a,H);}
+ ctx.restore();}
+// A column from `top` down to the street: outlined concrete, lit down one side, with a stepped head when it carries a wide deck.
+export function paintPier(ctx:C2,cx:number,top:number,foot:number,w:number,head=0){const h=foot-top;if(h<=0)return;const x=cx-w/2;
+ fillAt(ctx,INK,x-3,top,w+6,h);fillAt(ctx,'#7d586b',x,top,w,h);fillAt(ctx,'#d99a80',x,top,3,h);fillAt(ctx,'#5a3d56',x+w-w/3,top,w/3,h);
+ for(let y=foot-42;y>top+18;y-=42){fillAt(ctx,INK,x,y,w,3);fillAt(ctx,'#a87a7c',x,y+3,w,3);}
+ if(h>24){fillAt(ctx,INK,x-6,foot-12,w+12,12);fillAt(ctx,'#8d6675',x-3,foot-9,w+6,9);fillAt(ctx,'#ffb882',x-3,foot-9,w+6,3);}
+ if(head&&h>12){for(const [k,y] of [[head,0],[head*.6,9]]){fillAt(ctx,INK,cx-k-3,top+y,k*2+6,12);fillAt(ctx,'#8d6675',cx-k,top+y,k*2,9);fillAt(ctx,'#5a3d56',cx,top+y,k,9);}}}
+// Stopped traffic along a deck. `seed` keeps each car the same car.
+const JAM=['car','car-cream','taxi','car-red','car2','van-teal','car2-blue','car2-white'];
+export function paintJam(ctx:C2,x:number,y:number,seed:number){return paintProp(ctx,JAM[Math.floor(rnd(seed)*JAM.length)],x,y);}
+// The stadium's rim walkway from a to z (screen x): a steel truss with a handrail. Shut: dark, with hazard boards along it.
+export function paintRim(ctx:C2,a:number,z:number,y:number,camera:number,open:boolean){const W=180,H=54,s=scaleOf(ctx);
+ const c=bake('rim|'+open,W,H,s,g=>{const m=open?'#a77a86':'#5d4260',l=open?'#ffc48a':'#8d6675',d=open?'#6f4d64':'#402a48';
+  for(let i=0;i<W;i+=60){fillAt(g,INK,i,3,9,24);fillAt(g,m,i+3,6,3,21);}
+  fillAt(g,INK,0,0,W,9);fillAt(g,l,0,3,W,3);fillAt(g,INK,0,15,W,3);
+  fillAt(g,INK,0,24,W,15);fillAt(g,l,0,27,W,3);fillAt(g,m,0,30,W,6);
+  fillAt(g,INK,0,45,W,9);fillAt(g,d,0,48,W,3);
+  for(let i=0;i<W;i+=30)for(let k=0;k<5;k++){fillAt(g,INK,i+(k*3),36+k*3,6,3);fillAt(g,INK,i+27-k*3,36+k*3,6,3);}
+  if(!open)for(let i=12;i<W;i+=60){fillAt(g,INK,i,9,42,15);for(let q=0;q<36;q+=3)for(let r=0;r<9;r+=3)fillAt(g,Math.floor((q+r)/6)%2?'#3a2040':'#f0a83c',i+3+q,12+r,3,3);}});
+ ctx.save();ctx.beginPath();ctx.rect(a,y-30,z-a,H+6);ctx.clip();for(let i=Math.floor((a+camera)/W);i*W<z+camera;i++)ctx.drawImage(c,i*W-camera,y-27,W,H);ctx.restore();}
+// A stadium floodlight mast: foot at the ground, lamps on top.
+export function paintMast(ctx:C2,x:number,foot:number,h:number){paintPier(ctx,x,foot-h,foot,9);const y=foot-h-30;fillAt(ctx,INK,x-36,y,72,33);fillAt(ctx,'#5a3d56',x-33,y+3,66,27);
+ for(let k=0;k<5;k++)for(let r=0;r<2;r++){fillAt(ctx,INK,x-31.5+k*12.6,y+3+r*13,12,12);fillAt(ctx,'#ffd98a',x-30+k*12.6,y+4.5+r*13,9,9);fillAt(ctx,'#fff6dc',x-30+k*12.6,y+4.5+r*13,6,4.5);}
+ paintGlow(ctx,x,y+15,95,'lamp',.45);}

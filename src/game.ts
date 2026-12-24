@@ -32,7 +32,7 @@ import {loopLead,artHeight,SPRITES,moveList,hudScore,ROSTER,ENDINGS,INTRO_DURATI
 import type {FreePlayChoice} from './presentation.ts';
 import {createTouch,touchDevice} from './touch.ts';
 import type {Cloud,Mark} from './look.ts';
-import {lookScene,lookOn,toggleLook,loadLook,paintBackdrop,paintStreet,paintFront,frontFor,paintAcid,paintWater,paintStone,paintSeats,paintPiece,setLookLevel,contactShadow,litSprite,fireSites,paintScorch,paintFire,paintGroundFire,paintBurn,paintBoom,paintLump,paintDust,paintSparks,paintMark,paintSwing,contactOf,paintBreath,paintGather,paintCrest,paintGlob,paintLava,paintAura,paintQuill,paintSmoulder,paintTrail,paintLights,paintEmbers,paintPuff,paintFinish,propSize,paintProp,paintFace,paintShade,paintGlow,paintSmoke,paintRotor,paintTracer,skinColor,HUD_INK,HUD_FONT,paintPanel,paintBar,paintHeader} from './look.ts';
+import {lookScene,lookOn,toggleLook,loadLook,paintBackdrop,paintStreet,paintFront,frontFor,paintAcid,paintWater,paintStone,paintSeats,paintDeck,paintPier,paintJam,paintRim,paintMast,paintPiece,setLookLevel,contactShadow,litSprite,fireSites,paintScorch,paintFire,paintGroundFire,paintBurn,paintBoom,paintLump,paintDust,paintSparks,paintMark,paintSwing,contactOf,paintBreath,paintGather,paintCrest,paintGlob,paintLava,paintAura,paintQuill,paintSmoulder,paintTrail,paintLights,paintEmbers,paintPuff,paintFinish,propSize,paintProp,paintFace,paintShade,paintGlow,paintSmoke,paintRotor,paintTracer,skinColor,HUD_INK,HUD_FONT,paintPanel,paintBar,paintHeader} from './look.ts';
 import type {Light} from './look.ts';
 const canvas=document.querySelector<HTMLCanvasElement>('#game')!;
 let ctx=canvas.getContext('2d')!;ctx.imageSmoothingEnabled=false;
@@ -1999,19 +1999,21 @@ function drawParkSpan(r:Rail,a:number,z:number){rect(a,r.y,z-a,EL.thick,'#8e9490
  for(let x=a+62;x<z-10;x+=120){rect(x,r.y-12,16,3,'#7a6a52');rect(x+1,r.y-9,2,4,'#5a4a3a');rect(x+13,r.y-9,2,4,'#5a4a3a');}
  if(r.hp<r.max*.5)for(let x=a+20;x<z-20;x+=46)poly([[x,r.y],[x+6,r.y+EL.thick],[x+2,r.y+EL.thick],[x-3,r.y+2]],'#3e464d');}
 // The freeway: a concrete deck with a barrier either side, lane lines and a stream of stopped traffic; the upper deck is a lighter slab.
-function drawFreewaySpan(r:Rail,a:number,z:number){const up=(r.deck??0)>0;rect(a,r.y,z-a,EL.thick,up?'#a9aeb0':'#8f9598');rect(a,r.y+EL.thick-3,z-a,3,'#5f666a');rect(a,r.y-6,z-a,6,'#c3c7c6');rect(a,r.y-1,z-a,1,'#6a7074');
+function drawFreewaySpan(r:Rail,a:number,z:number){const up=(r.deck??0)>0;
+ if(looking()){for(let x=a+31,i=0;x<z-20;x+=62,i++){const n=Math.round((r.x0+x-a)/62)+(r.deck??0);if(n%3)paintJam(ctx,x,r.y-3,n*7+(up?50:0));}paintDeck(ctx,a,r.y,z-a,EL.thick,r.x0,up,r.hp<r.max*.5);return;}
+ rect(a,r.y,z-a,EL.thick,up?'#a9aeb0':'#8f9598');rect(a,r.y+EL.thick-3,z-a,3,'#5f666a');rect(a,r.y-6,z-a,6,'#c3c7c6');rect(a,r.y-1,z-a,1,'#6a7074');
  for(let x=a+10;x<z-10;x+=26)rect(x,r.y+4,12,2,'#e8e3c9');
  const cols=['#b9473b','#3c4a5c','#d8d0b8','#4b5d4f','#8e9aa3'];for(let x=a+14,i=0;x<z-40;x+=62,i++)if((Math.round((r.x0+x-a)/62)+(r.deck??0))%3){rect(x,r.y-16,34,10,cols[(i+(r.deck??0))%cols.length]);rect(x+7,r.y-21,18,6,'#2c3a46');}
  if(r.hp<r.max*.5)for(let x=a+20;x<z-20;x+=46)poly([[x,r.y],[x+6,r.y+EL.thick],[x+2,r.y+EL.thick],[x-3,r.y+2]],'#3e464d');}
 function drawRails(){if(!rails.length)return;const top=rails[0].y;
  for(const r of rails){const a=r.x0-camera,z=r.x1-camera;if(z<-40||a>viewW()+40)continue;
   // Pillars at each end of a span (shared), T-headed, down to the street.
-  for(const px of [r.x0]){const sx=px-camera;rect(sx-7,r.y+EL.thick,14,groundAt(px)-r.y-EL.thick,'#8c959e');rect(sx-18,r.y+EL.thick,36,8,'#7d868f');}
+  for(const px of [r.x0]){const sx=px-camera;if(looking()){paintPier(ctx,sx,r.y+EL.thick,Math.min(groundAt(px),(r.deck??0)>0?r.y+CK.deckGap:1e9),15,21);continue;}rect(sx-7,r.y+EL.thick,14,groundAt(px)-r.y-EL.thick,'#8c959e');rect(sx-18,r.y+EL.thick,36,8,'#7d868f');}
   if(r.alive&&block.elevatedLook==='park')drawParkSpan(r,a,z);
   else if(r.alive&&block.elevatedLook==='freeway')drawFreewaySpan(r,a,z);
   else if(r.alive){rect(a,r.y,z-a,EL.thick,'#a7b0b8');rect(a,r.y,z-a,3,'#c9d0d6');rect(a,r.y-4,z-a,2,'#5d666e');for(let x=a;x<z;x+=10)rect(x,r.y-6,1,6,'#5d666e');if(r.hp<r.max*.5)for(let x=a+20;x<z-20;x+=46)poly([[x,r.y],[x+6,r.y+EL.thick],[x+2,r.y+EL.thick],[x-3,r.y+2]],'#3e464d');}
-  else if(r.fall<1){ctx.save();ctx.translate(a,r.y+r.fall*80);ctx.rotate(Math.min(1,r.fall*1.5)*.7);ctx.globalAlpha=1-Math.max(0,r.fall-.6)*2.5;rect(0,0,z-a,EL.thick,'#a7b0b8');ctx.restore();ctx.globalAlpha=1;}}
- {const last=rails[rails.length-1];const sx=last.x1-camera;rect(sx-7,last.y+EL.thick,14,groundAt(last.x1)-last.y-EL.thick,'#8c959e');}
+  else if(r.fall<1){ctx.save();ctx.translate(a,r.y+r.fall*80);ctx.rotate(Math.min(1,r.fall*1.5)*.7);ctx.globalAlpha=1-Math.max(0,r.fall-.6)*2.5;if(looking())paintDeck(ctx,0,0,z-a,EL.thick,r.x0,(r.deck??0)>0,true);else rect(0,0,z-a,EL.thick,'#a7b0b8');ctx.restore();ctx.globalAlpha=1;}}
+ {const last=rails[rails.length-1];const sx=last.x1-camera;if(looking())paintPier(ctx,sx,last.y+EL.thick,groundAt(last.x1),15,21);else rect(sx-7,last.y+EL.thick,14,groundAt(last.x1)-last.y-EL.thick,'#8c959e');}
  for(const t of railTrains){const x0=t.x-camera;if(x0+EL.trainLength<-20||x0>viewW()+20)continue;const r=railAt(t.x+EL.trainLength/2),y=(r?r.y:top)-32,car=EL.trainLength/3;
   for(let k=0;k<3;k++){const cx=x0+k*car;rect(cx+2,y,car-4,30,'#e8ece8');rect(cx+2,y+18,car-4,4,'#3f9a4f');for(let wx=cx+8;wx<cx+car-12;wx+=16)rect(wx,y+6,10,8,'#2c3a46');}
   const nose=t.dir>0?x0+EL.trainLength:x0;rect(nose-(t.dir>0?4:0),y+20,4,5,'#fff4c0');}}
@@ -2041,9 +2043,9 @@ function drawSlopes(){for(const s of slopes){const a=s.x0-camera,z=s.x1-camera;i
   if(s.look==='arch'){const d=26;ctx.strokeStyle='#6f787b';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(a,s.y0);ctx.lineTo(z,s.y1);ctx.moveTo(a,s.y0+d);ctx.lineTo(z,s.y1+d);ctx.stroke();ctx.lineWidth=1.5;ctx.strokeStyle='#5a6366';ctx.beginPath();for(let xx=a;xx<z;xx+=18){const t=(xx-a)/Math.max(1,z-a),yy=s.y0+(s.y1-s.y0)*t;ctx.moveTo(xx,yy);ctx.lineTo(Math.min(z,xx+18),yy+d);}ctx.stroke();ctx.lineWidth=1;continue;}if(!s.alive&&s.fall>=1)continue;const th=EL.thick,up=s.lift>0;
   const col=s.look==='girder'?'#6d4f36':s.look==='park'?'#8e9490':s.look==='bridge'?'#7d8588':up?'#a9aeb0':'#8f9598';
   // Pillars first (under the deck), shorter toward the foot of the ramp; a broken section drops away.
-  if(s.alive){const sx=s.x1-camera,top=s.y1+th;rect(sx-5,top,10,groundAt(s.x1)-top,'#8c959e');}
+  if(s.alive){const sx=s.x1-camera,top=s.y1+th;if(looking())paintPier(ctx,sx,top,groundAt(s.x1),12);else rect(sx-5,top,10,groundAt(s.x1)-top,'#8c959e');}
   ctx.save();if(!s.alive){ctx.translate(a,s.y0+s.fall*80);ctx.rotate(Math.min(1,s.fall*1.5)*.7);ctx.translate(-a,-s.y0);ctx.globalAlpha=1-Math.max(0,s.fall-.6)*2.5;}
-  const y0=s.y0,y1=s.y1;poly([[a,y0],[z,y1],[z,y1+th],[a,y0+th]],col);
+  const y0=s.y0,y1=s.y1;if(looking()&&s.look==='freeway'){paintDeck(ctx,a,y0,z-a,th,s.x0,up,s.hp<s.max*.5,(y1-y0)/Math.max(1,z-a));ctx.restore();continue;}poly([[a,y0],[z,y1],[z,y1+th],[a,y0+th]],col);
   if(s.look==='girder'){const g=groundAt((s.x0+s.x1)/2);for(let xx=a;xx<z;xx+=22){const yy=y0+(y1-y0)*(xx-a)/Math.max(1,z-a);if(g-yy>8){ctx.strokeStyle='#4a3524';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(xx,yy+th);ctx.lineTo(xx+11,g);ctx.moveTo(xx+22,yy+th);ctx.lineTo(xx+11,g);ctx.stroke();}}}
   ctx.strokeStyle=s.look==='girder'?'#9a7550':s.look==='park'?'#5f8f4a':'#c3c7c6';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(a,y0-2);ctx.lineTo(z,y1-2);ctx.stroke();ctx.lineWidth=1;
   if(s.look!=='park'&&s.look!=='girder'){ctx.strokeStyle='#e8e3c9';ctx.lineWidth=2;ctx.setLineDash([12,14]);ctx.beginPath();ctx.moveTo(a,y0+4);ctx.lineTo(z,y1+4);ctx.stroke();ctx.setLineDash([]);ctx.lineWidth=1;}
@@ -7463,7 +7465,7 @@ function drawBowl(){const fl=finale?.flood;if(!fl)return;const A=AZTECA,P=C.grou
   if(wx>gate-130&&wx<gate-4&&Math.floor(wx/24)!==Math.floor((wx-8)/24))rect(sx,gy-28,3,28,'#6d6a62');}
  rect(gate-130-camera,groundAt(gate-130)-28,126,3,'#6d6a62');
  const cx=fl.crackX-camera;rect(cx-2,P-5,4,5,'#e8efe0');rect(px0-camera,P-5,3,5,'#e8efe0');rect(px1-3-camera,P-5,3,5,'#e8efe0');
- for(const wx of [asc(A.lowerTier[0])+30,asc(A.eastLower[1])-30]){const x=wx-camera,y0=groundAt(wx);if(x<-60||x>vw+60)continue;
+ for(const wx of [asc(A.lowerTier[0])+30,asc(A.eastLower[1])-30]){const x=wx-camera,y0=groundAt(wx);if(x<-60||x>vw+60)continue;if(looking()){paintMast(ctx,x,y0,380);continue;}
   rect(x-5,y0-380,10,380,'#59595c');rect(x-30,y0-410,60,26,'#6e6e72');for(let k=0;k<5;k++)rect(x-26+k*12,y0-405,8,16,'#f4efc9');rect(x-1,y0-380,2,380,'#7f7f84');}}
 // The flood's marks: the split pitch and its drain, the bubbling warning, the crusts, and the rim walkway.
 function drawFloodMarks(){const fl=finale?.flood;if(!fl)return;const F=FLOOD,A=AZTECA,vw=viewW(),P=C.ground;
@@ -7477,11 +7479,12 @@ function drawFloodMarks(){const fl=finale?.flood;if(!fl)return;const F=FLOOD,A=A
   for(let sx=-8;sx<vw+16;sx+=14){const wx=sx+camera;if(wx<asc(A.gate)||groundAt(wx)<=to)continue;const by=floodWet()?fl.surface:groundAt(wx),ph=(time*1.6+wx*.021)%1;
    ctx.globalAlpha=.35+.4*lead;rect(sx,by-2,14,3,'#8fbf22');ctx.globalAlpha=1;if(ph<.7)rect(sx+((wx*5)%9),by-3-ph*(8+16*lead),3+((wx*3)%2),3,F.color.bubble);}}
  // The rim walkway: the stadium's roof ring, a steel deck across the bowl on pillars. Barricaded (dark, hazard-striped) until it opens.
- const rm=fl.rim,rx0=rm.x0-camera,rx1=rm.x1-camera;if(rx1>-40&&rx0<vw+40){const a=Math.max(-8,rx0),z=Math.min(vw+8,rx1),open=rm.open;
+ const rm=fl.rim,rx0=rm.x0-camera,rx1=rm.x1-camera;if(rx1>-40&&rx0<vw+40){const a=Math.max(-8,rx0),z=Math.min(vw+8,rx1),open=rm.open,L=looking();
+  if(L){for(let wx=Math.ceil((a+camera-30)/420)*420;wx<z+camera+30;wx+=420)if(wx>=rm.x0&&wx<=rm.x1)paintPier(ctx,wx-camera,rm.y+24,groundAt(wx),12,15);paintRim(ctx,a,z,rm.y,camera,open);}else{
   rect(a,rm.y,z-a,9,open?'#8a9096':'#4a4d52');rect(a,rm.y,z-a,2,open?'#d9dee2':'#6a6e74');rect(a,rm.y+9,z-a,3,'#2f3236');
   for(let wx=Math.ceil((a+camera)/60)*60;wx<z+camera;wx+=60)rect(wx-camera,rm.y-22,3,22,open?'#b9c0c6':'#6a6e74');rect(a,rm.y-22,z-a,2,open?'#b9c0c6':'#6a6e74');
   for(let wx=Math.ceil((a+camera)/420)*420;wx<z+camera;wx+=420){const px=wx-camera,gy=groundAt(wx);rect(px-6,rm.y+12,12,Math.max(0,gy-rm.y-12),'#5e6166');rect(px-1,rm.y+12,2,Math.max(0,gy-rm.y-12),'#7f8388');}
-  if(!open)for(let wx=Math.ceil((a+camera)/48)*48;wx<z+camera;wx+=48)poly([[wx-camera,rm.y+9],[wx-camera+14,rm.y],[wx-camera+24,rm.y],[wx-camera+10,rm.y+9]],'#c9a22f');
+  if(!open)for(let wx=Math.ceil((a+camera)/48)*48;wx<z+camera;wx+=48)poly([[wx-camera,rm.y+9],[wx-camera+14,rm.y],[wx-camera+24,rm.y],[wx-camera+10,rm.y+9]],'#c9a22f');}
   for(const [ex,label] of [[rx0,'ANILLO'],[rx1,'ANILLO']] as const)if(ex>-60&&ex<vw+60)text(open?label:'CERRADO',ex+(ex===rx0?40:-40),rm.y-30,9,open?'#e8f0f5':'#c9a22f','center');}}
 // The crusts: cooled lava slabs on the surface of the flood, drawn over the acid (a crust rides on it, it is not under it).
 function drawCrusts(){const fl=finale?.flood;if(!fl)return;const F=FLOOD,vw=viewW();
