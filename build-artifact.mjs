@@ -8,7 +8,7 @@ import {execFileSync} from 'node:child_process';
 import {pathToFileURL} from 'node:url';
 import {stripTypeScriptTypes} from 'node:module';
 
-const IMPORT=/import\s*\{([^}]*)\}\s*from\s*['"]\.\/(\w+)\.(?:ts|js)['"]\s*;?/g;
+const IMPORT=/import\s*\{([^}]*)\}\s*from\s*['"]\.\/([\w-]+)\.(?:ts|js)['"]\s*;?/g;
 const modules=new Map(),wanted=new Map(),order=[];
 
 async function load(name){
@@ -27,13 +27,16 @@ async function load(name){
 }
 await load('game');
 
+const scope=name=>`__${name.replaceAll('-','_')}`; // look-fx -> __look_fx
 const scoped=order.map(name=>{
  let body=modules.get(name)
-  .replace(IMPORT,(_,list,from)=>`const {${list.split(',').map(s=>s.trim()).filter(Boolean).map(s=>s.replace(/\s+as\s+/,':')).join(',')}}=__${from};`)
+  .replace(IMPORT,(_,list,from)=>`const {${list.split(',').map(s=>s.trim()).filter(Boolean).map(s=>s.replace(/\s+as\s+/,':')).join(',')}}=${scope(from)};`)
+  .replace(/^export\s*\{[\w\s,]*\}\s*;?/gm,'') // re-exported names are in scope already
   .replace(/(^|[;{}\n])(\s*)export\s+(?=(?:const|let|var|function|class|async)\b)/g,'$1$2');
  if(/\bexport\b\s*[{*d]/.test(body))throw Error(`${name}.ts uses an export form build-artifact.mjs does not handle`);
+ if(/^\s*import\b(?!\s*\()/m.test(body))throw Error(`${name}.ts uses an import form build-artifact.mjs does not handle`);
  const names=[...(wanted.get(name)??[])];
- return name==='game'?`(()=>{${body}\n})();`:`const __${name}=(()=>{${body}\nreturn {${names.join(',')}};})();`;
+ return name==='game'?`(()=>{${body}\n})();`:`const ${scope(name)}=(()=>{${body}\nreturn {${names.join(',')}};})();`;
 }).join('\n');
 
 let js=scoped;
