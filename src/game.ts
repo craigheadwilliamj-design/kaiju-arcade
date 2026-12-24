@@ -32,7 +32,7 @@ import {loopLead,artHeight,SPRITES,moveList,hudScore,ROSTER,ENDINGS,INTRO_DURATI
 import type {FreePlayChoice} from './presentation.ts';
 import {createTouch,touchDevice} from './touch.ts';
 import type {Cloud,Mark} from './look.ts';
-import {lookScene,lookOn,toggleLook,loadLook,paintBackdrop,paintStreet,paintFront,frontFor,paintAcid,paintWater,paintStone,paintSeats,paintDeck,paintPier,paintJam,paintRim,paintMast,paintPiece,setLookLevel,contactShadow,litSprite,fireSites,paintScorch,paintFire,paintGroundFire,paintBurn,paintBoom,paintLump,paintDust,paintSparks,paintMark,paintSwing,contactOf,paintBreath,paintGather,paintCrest,paintGlob,paintLava,paintAura,paintQuill,paintSmoulder,paintTrail,paintLights,paintEmbers,paintPuff,paintFinish,propSize,paintProp,paintFace,paintShade,paintGlow,paintSmoke,paintRotor,paintTracer,skinColor,HUD_INK,HUD_FONT,paintPanel,paintBar,paintHeader} from './look.ts';
+import {lookScene,lookOn,toggleLook,loadLook,markLook,faceKey,paintBackdrop,paintStreet,paintFront,frontFor,paintAcid,paintWater,paintStone,paintSeats,paintDeck,paintPier,paintJam,paintRim,paintMast,paintPiece,setLookLevel,contactShadow,litSprite,fireSites,paintScorch,paintFire,paintGroundFire,paintBurn,paintBoom,paintLump,paintDust,paintSparks,paintMark,paintSwing,contactOf,paintBreath,paintGather,paintCrest,paintGlob,paintLava,paintAura,paintQuill,paintSmoulder,paintTrail,paintLights,paintEmbers,paintPuff,paintFinish,propSize,paintProp,paintFace,paintShade,paintGlow,paintSmoke,paintRotor,paintTracer,skinColor,HUD_INK,HUD_FONT,paintPanel,paintBar,paintHeader} from './look.ts';
 import type {Light} from './look.ts';
 const canvas=document.querySelector<HTMLCanvasElement>('#game')!;
 let ctx=canvas.getContext('2d')!;ctx.imageSmoothingEnabled=false;
@@ -2964,7 +2964,8 @@ let marks:Mark[]=[],rivalWound=false,ringSeen:object|null=null;
 function addMark(x:number,y:number,r:number){if(!looking())return;marks.push({kind:'star',x,y,r,t:0,max:.26});if(marks.length>16)marks.shift();}
 // Mogurodon's own blow: the game settles the hit on the key press, but the picture waits for the frame his paws or jaws come through.
 let blow:{of:object,hit:boolean,heavy:boolean,size:number}|null=null;
-function landBlow(){if(!blow)return;if(!attack||attack!==blow.of){blow=null;return;}const c=contactOf(activeKaiju,combat.stage,attack.anim);if(!c){blow=null;return;}if(spriteFrame(activeKaiju,attack.t,attack.anim,combat.stage)<c.frame)return;
+function landBlow(){if(!blow)return;if(!attack||attack!==blow.of){blow=null;return;}const c=contactOf(activeKaiju,combat.stage,attack.anim);if(!c){// a kaiju whose blows aren't timed to the art yet: the star shows at once, where the reach meets the rival
+  if(blow.hit&&rival&&swingBox){const b=swingBox.b;addMark(player.face>0?Math.min(b.x+b.w,rival.x+18):Math.max(b.x,rival.x+rival.w-18),Math.max(player.y+bodyHeight()*.4,rival.y+rival.h*.25),blow.size);}blow=null;return;}if(spriteFrame(activeKaiju,attack.t,attack.anim,combat.stage)<c.frame)return;
  const s=scale(combat),cx=player.x+bodyWidth()/2,feet=player.y+bodyHeight()+C.spriteDrop,down=blow.heavy&&player.grounded&&!clingTo;
  for(const [x,y] of c.at){const X=cx+player.face*x*s;if(blow.hit||down)addMark(X,feet+y*s,(blow.hit?blow.size:34)*Math.min(1.4,Math.sqrt(s)));}
  if(down){const xs=c.at.map(p=>cx+player.face*p[0]*s);addCloud(Math.min(...xs)-30*s,Math.max(...xs)+30*s,player.y+bodyHeight(),3,0);}blow=null;}
@@ -3211,7 +3212,7 @@ function mex2Debug(){const d=domeOf(),st=vehicles.find(o=>o.kind==='stone');
  return {picado:{list:picados.map(q=>({x0:q.x0,x1:q.x1,h:q.h,state:q.state,t:q.t,from:q.from,ends:q.ends.map(e=>e?buildings.indexOf(e):-1)})),burned:picadoBurned,crossed:picadoCrossed},
   dome:{dropped:domeDropped,sink:d?.sink??0,lean:d?.lean??0,base:d?.base??0},campo:{woke:campoWoke,t:campoT,launched:campoLaunched},
   stone:st?{x:st.x,y:st.y,w:st.w,vx:st.vx,state:st.state,angle:st.angle}:null,stoneStats:{thrown:stoneThrown,rolled:stoneRolled}};}
-function loadBlock(drill=false){
+function loadBlock(drill=false){if(!drill&&CITIES[cityIndex].id==='mex')loadLook();
  block=drill?(drillMap==='water'?WATER_DRILL:{...DRILL_BLOCK,...drillPatch}):LEVELS[cityIndex][blockIndex];if(!drill){drillPatch={};styleOverride=null;}grabbedChunks=0;drown=null;swimming=false;wetWings=false;charges=[];bubbles=[];depthWarned=false;deepStats.absorbed=deepStats.dropped=deepStats.hits=deepStats.dragged=0;booms=(block.booms??[]).map(([x,kind])=>({x,kind,hits:0,down:false,t:0}));boomStats.hits=boomStats.broken=boomStats.blocked=0;sinkers=[];combat.mercy=0;spans=makeSpans(block);carrierDeck=makeCarrierDeck();setTerrain(block.ground??null,(block.water??[]).map(v=>[...v] as [number,number,number]),carrierDeck?[...spans,carrierDeck]:spans);setNavyUnderDecks(!drill&&!!block.warships);trains=[];wrecked=0;tunnels=new Set();rails=makeRails(block);railTrains=[];railTimer=EL.trainEvery*.4;blazes=new Map();mounded=new Set();exposure=new Map();alert=0;bombQueue=[];bombTimer=0;reinforced=new Set();geysers=[];trainTimer=R.trainEvery*.5;pitted=new WeakSet();worldWidth=levelWidth(block);time=0;actionTime=0;military=createMilitary(drill?selectedTier:block.tier??blockIndex+1,CITIES[cityIndex].difficulty);resetMilitaryFeel();population=createPopulation(Math.random,block.street,block.cars);buildings=createBuildings(block.buildings);cellTicks=0;chunkLatched=[];for(const b of buildings)if(chunked(b)){refitCells(b);b.grid!.dirty=true;}tips=[];rubbleDue=[];camera=0;cameraY=0;cleared=false;particles=[];chunks=[];hitstop=0;echo=false;lastFreeze=-9;setVehicleLook(CITIES[cityIndex].cars,CITIES[cityIndex].taxi);fallers=[];vehicles=[...createParked(block.cars),...createLamps(worldWidth,500).filter(l=>!(block.poles??[]).some(x=>Math.abs(x-l.x)<70)&&!stationBoxes().some(([p,q])=>l.x+l.w>p-70&&l.x<q+70))];
   if(!drill)setupPocket();else pocketRoof=null;
   stations=[];garageDrops=[];rampage=createRampage();rampFlash=0;wires=[];splashes=[];fired=new Set();ultKill=new Set();
@@ -6386,11 +6387,11 @@ function drawBridge(){if(!spans.length)return;if(block.yard){drawYardDeck();retu
    ctx.beginPath();ctx.moveTo(a,ta);ctx.lineTo(a+18,ta+90);ctx.moveTo(z,tz);ctx.lineTo(z-18,tz+90);ctx.stroke();
    if(s.fall<1){const ang=Math.min(1,s.fall*1.6)*.9,drop=s.fall*120;ctx.save();ctx.translate(a,y+drop);ctx.rotate(ang);ctx.globalAlpha=1-Math.max(0,s.fall-.6)*2.5;rect(0,0,z-a,R.deckThick,'#4d5a5c');rect(0,0,z-a,3,'#6b6f66');ctx.restore();ctx.globalAlpha=1;}}}
  ctx.lineWidth=1;}
-// ---- The painted look (src/look.ts, docs/PAINTED_LOOK.md): on only in its test scene, the classic Mexico City arena ----
+// ---- The painted look (src/look.ts, docs/PAINTED_LOOK.md): the Mexico City route, once its art has loaded ----
 // The route's small things still drawn in code take the evening's colours: pulled toward plum and orange, acid greens left alone.
 let dusk=false;const dusked=new Map<string,string>();
 function duskColor(c:string){let o=dusked.get(c);if(o===undefined){o=c;const m=/^#([0-9a-f]{6})([0-9a-f]{2})?$/i.exec(c);if(m){const v=parseInt(m[1],16),r=v>>16,g=v>>8&255,b=v&255;if(!(g>r*1.12&&g>b*1.7)&&!(r>200&&b<90))o='#'+[r*.9+18,g*.72+10,b*.74+26].map(q=>Math.min(255,Math.round(q)).toString(16).padStart(2,'0')).join('')+(m[2]??'');}if(dusked.size>600)dusked.clear();dusked.set(c,o);}return o;}
-function looking(){const id=lookOn()&&CITIES[cityIndex].id;return id==='mex-classic'||id==='mex';}
+function looking(){const id=session!=='drill'&&CITIES[cityIndex].id;return (id==='mex'||!!lookScene&&id==='mex-classic')&&lookOn();}
 function drawKaiju(){const x=player.x-camera+eruptionShudder()+hurtJolt,y=player.y+(swimming?Math.sin(time*SWIM.bobSpeed)*SWIM.bob:0),go=()=>monster(x,y,player.face,player.crouched,player.pose);
  if(!looking()){go();return;}
  const w=bodyWidth(),h=bodyHeight(),cx=Math.round(x+w/2),bw=Math.round(w*3+100),bh=Math.round(h*2.2+110),mid=player.x+w/2;contactShadow(ctx,cx,groundAt(mid),w*1.5,groundAt(mid)-y-h);
@@ -6441,12 +6442,12 @@ function monster(x:number,y:number,face:number,crouched:boolean,pose:number){
 // panels under it move down with it.
 const TOUCH_BAR=28;
 // The painted look's top bar, block panel and boss bar (same information and places as the old HUD's).
-function lookTop(T:boolean,hy:number){paintHeader(ctx,72+hy);paintPanel(ctx,14,8,56,56);const faced=paintFace(ctx,activeKaiju==='Mogurodon'?'mogurodon':activeKaiju==='Tlézcatl'?'tlezcatl':'',16,10,52),nx=faced?80:20;
+function lookTop(T:boolean,hy:number){paintHeader(ctx,72+hy);paintPanel(ctx,14,8,56,56);const faced=paintFace(ctx,faceKey(activeKaiju),16,10,52),nx=faced?80:20;
  text(activeKaiju.toUpperCase(),nx,32,17,HUD_INK);text(`${stageHud()}${combat.superTime>0?' / SUPER':''}`,nx,51,10,'#ffb27a');
  const d=destruction(buildings);text('DISTRICT DESTRUCTION',330,23,9,'#d9a58c');paintBar(ctx,330,33,290,12,d,d>=.75?'#ffd34d':'#ff8a3a',0,[.75]);text('75%',330+290*.75,61,9,'#ffd98a','center');text(`${Math.round(d*100)}%`,636,46,17,'#ffc46a');
  text('SCORE',746,23,9,'#d9a58c');text(hudScore(netScore()),746,48,21,'#fff3dc');text(`${CITIES[cityIndex].code} / ${String(blockIndex+1).padStart(2,'0')}`,938,28,11,HUD_INK,'right');if(!T)text('ESC Ⅱ',938,49,10,'#d9a58c','right');}
 function lookBlock(){paintPanel(ctx,20,84,260,46);text(session!=='drill'?`${String(blockIndex+1).padStart(2,'0')} ${block.name.toUpperCase()}`:`DRILL / RESPONSE TIER ${military.tier}`,30,102,11,HUD_INK);text(`HOSTILES  ${military.units.length} / ${M.caps[military.tier-1]}`,30,121,9,'#ffb27a');}
-function lookBoss(){const o=objective,k=o?o.hp/o.maxHP:rival!.hp/rival!.maxHP,label=o?(o.art==='crystal'?'STRONGHOLD CRYSTAL':o.label):`${bossName().toUpperCase()} / M4 RIVAL`,face=o?'':rival?.tlez?'tlezcatl':rival?.belial?'belial':'';paintPanel(ctx,320,80,face?376:390,42);text(label,332,96,11,HUD_INK);
+function lookBoss(){const o=objective,k=o?o.hp/o.maxHP:rival!.hp/rival!.maxHP,label=o?(o.art==='crystal'?'STRONGHOLD CRYSTAL':o.label):`${bossName().toUpperCase()} / M4 RIVAL`,face=o?'':faceKey(bossName());paintPanel(ctx,320,80,face?376:390,42);text(label,332,96,11,HUD_INK);
  paintBar(ctx,332,103,300,10,k,'#f0452f');const hp=o?.shattered?(o.art==='crystal'?'SHATTERED':'DESTROYED'):`${Math.ceil(o?.hp??rival!.hp)} HP`;text(hp,632,96,10,'#ffb27a','right');if(face)paintFace(ctx,face,646,79,44,true);}
 function hud(){skin=looking();try{hudBody();}finally{skin=false;}}
 function hudBody(){const ink=skin?HUD_INK:CITIES[cityIndex].ink,T=touchUI(),hy=T?TOUCH_BAR:0;
@@ -7948,11 +7949,12 @@ let last=-1;function frame(now:number){if(last<0)last=now;const dt=Math.max(0,Ma
 // The particle cap, once a frame: most spawners check it, a few don't, and chunked buildings' dust keeps the list at the cap (card 9e); the oldest go first.
 function capParticles(){if(particles.length>C.particleCap)particles.splice(0,particles.length-C.particleCap);}
 // Touch controls show only in play; the Ultimate ring, Super and Grab/Throw follow the kaiju.
-function touchFrame(){const on=touchUI()&&mode==='playing';touchCtl.show(on);if(on)touchCtl.update({ult:combat.ultimate/B.ultimateMax,superReady:combat.superCharge>=B.superMax&&combat.superTime<=0,holding:!!held});}title();if(lookScene){loadLook();startLookScene();const flip=document.createElement('button');flip.id='flip-look';flip.textContent='COMPARE ART (V)';flip.addEventListener('click',()=>{flipLook();canvas.focus();});const levels=document.createElement('select');levels.id='look-level';levels.setAttribute('aria-label','Level');
+function touchFrame(){markLook(looking()&&(mode==='playing'||mode==='paused'));const on=touchUI()&&mode==='playing';touchCtl.show(on);if(on)touchCtl.update({ult:combat.ultimate/B.ultimateMax,superReady:combat.superCharge>=B.superMax&&combat.superTime<=0,holding:!!held});}title();if(lookScene){loadLook();startLookScene();const flip=document.createElement('button');flip.id='flip-look';flip.textContent='COMPARE ART (V)';flip.addEventListener('click',()=>{flipLook();canvas.focus();});const levels=document.createElement('select');levels.id='look-level';levels.setAttribute('aria-label','Level');
  ['TEST ARENA',...LEVELS[cityIndexOf('mex')].map((l,i)=>`${l.secret?'SECRET':i+1} · ${l.name.toUpperCase()}`)].forEach((name,i)=>{const o=document.createElement('option');o.value=String(i);o.textContent=name;levels.append(o);});
  const want=Number(new URLSearchParams(location.search).get('level')??0);if(want>0&&want<levels.options.length){levels.value=String(want);startLookScene(want);}
  levels.addEventListener('change',()=>{startLookScene(Number(levels.value));levels.blur();canvas.focus();});const bar=document.createElement('div');bar.id='look-bar';bar.append(levels,flip);document.body.append(bar);// on a phone it shows while the game is paused, so it never covers the fight
- const showBar=()=>{bar.classList.toggle('away',touchUI()&&mode==='playing');requestAnimationFrame(showBar);};showBar();}requestAnimationFrame(frame);
+ const showBar=()=>{bar.classList.toggle('away',touchUI()&&mode==='playing');requestAnimationFrame(showBar);};showBar();}else if(typeof Image!=='undefined')setTimeout(loadLook,3000);// so Mexico City is ready before anyone gets there
+requestAnimationFrame(frame);
 // Read-only inspection hook for smoke tests; no gameplay mutations.
 loadPresentationArt();window.addEventListener('resize',applyDisplay);applyDisplay();
 // Test hook: tests/helpers/game-harness.ts sets window.__kaijuTest before importing the game. It jumps a running campaign to a block of the

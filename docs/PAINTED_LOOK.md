@@ -1,7 +1,14 @@
-# Painted look: Mexico City test scene
+# Painted look: Mexico City
 
-Status: **test, waiting for the designer's call.** Off everywhere in the real game. Covers the classic Mexico City arena
-(`mex-classic`, block 5, Mogurodon Stage 2 against Tlézcatl) and the whole Mexico City route (`mex`): nine levels plus Xochimilco.
+Status: **on in the real game for Mexico City** (`mex`: nine levels plus Xochimilco), campaign and Free Play. Every other city keeps the old art, and so do drills.
+
+- **When it shows:** `looking()` in `src/game.ts`. All the shared art (`CORE` in `src/look.ts`) must have loaded first; until then, or if a file
+  fails, the old art draws, never half of each. The game fetches it 3 seconds after the title appears, and again on entering a Mexico City level.
+- **To turn it off:** make `on` start as `!!lookScene` in `src/look.ts`; the test scene keeps working.
+- **Other kaiju:** all eight have portraits (`faceKey`, cells in `city.png`). Only Mogurodon's attacks are painted; Tlézcatl's and Belial's are partly
+  covered as rivals. The rest keep their old effects, and their hit stars show at once instead of waiting for a `CONTACT` frame.
+
+The test scene still exists: the arena (`mex-classic`, block 5) and any route level, without touching saves.
 
 - **See it:** `npm run build`, serve `dist/`, open `/?look=mex`. It opens straight on the arena fight; pick a route level from the list
   at the top (on a phone: while paused), or add `&level=1` to `10`. **V** (or the COMPARE ART button)
@@ -27,8 +34,7 @@ Status: **test, waiting for the designer's call.** Off everywhere in the real ga
   bar, block panel, boss bar and meters have their own drawings (`lookTop`, `lookBlock`, `lookBoss`, `paintBar`), with portraits cut from
   the kaiju's own sprites. Same information, same places, desktop and touch.
 
-Still the old art: menus and pop-up screens. Portraits exist for Mogurodon,
-Tlézcatl and Belial only; anyone else gets an empty frame. Vehicles special to other cities have no painted version yet.
+Still the old art: menus and pop-up screens. Vehicles special to other cities have no painted version yet.
 
 ## The Mexico City route
 
