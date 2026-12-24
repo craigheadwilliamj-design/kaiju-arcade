@@ -5,10 +5,12 @@ import {HITS} from './look-hits.ts';
 export const lookScene:string|null=(()=>{try{return (window as any).__lookTest??new URLSearchParams(location.search).get('look');}catch{return null;}})();
 // In the real game the look is on for Mexico City, but only once all its shared art has arrived: until then (or if a file fails) the old
 // art draws, never half of each. The test scene shows it straight away and can flip it.
-let on=true,ready=false,marked=false;
+let on=true,ready=false,marked=false,menued=false,inMenu=false;
 export function lookOn(){return on&&(!!lookScene||(ready||=CORE.every(src=>art.has(src))));}
 export function toggleLook(){if(lookScene)on=!on;return on;}
-export function markLook(v:boolean){if(v!==marked)try{document.body.classList.toggle('painted',marked=v);}catch{}}// the touch buttons' colours (public/style.css)
+// The menus' picture needs only a few of those files (paintMenu, src/look-menu.ts).
+export function menuOn(){return on&&(menued||=MENU.every(src=>art.has(src)));}
+export function markLook(v:boolean,menu=false){if(v!==marked)try{document.body.classList.toggle('painted',marked=v);}catch{}if(menu!==inMenu)try{document.body.classList.toggle('in-menu',inMenu=menu);}catch{}}// the touch buttons' colours (public/style.css)
 type C2=CanvasRenderingContext2D;
 type Cell=[number,number,number,number];
 export type Light={x:number,y:number,r:number,a:number,c?:'fire'|'acid'|'gem'|'venom'};// world px, radius, strength 0..1
@@ -26,7 +28,7 @@ const HAZE='255,150,92';
 const CITY_CELLS:Record<string,[Cell,Cell]>={latino:[[0,0,112,412],[6,66,106,412]],glassn:[[113,0,53,363],[4,14,49,363]],angel:[[167,0,48,360],[0,8,48,360]],cathedral:[[216,0,96,304],[0,45,96,304]],mayor:[[313,0,96,298],[4,42,92,298]],olimpico:[[410,0,112,274],[1,-29,111,274]],glassx:[[523,0,52,268],[2,33,50,268]],reforma:[[576,0,112,257],[22,60,95,257]],bellas:[[689,0,112,253],[3,-31,108,253]],biblioteca:[[802,0,112,236],[14,0,99,236]],brutal:[[915,0,69,230],[3,12,66,230]],glassu:[[0,413,84,213],[6,4,78,213]],castle:[[85,413,128,188],[10,13,118,188]],hotelb:[[214,413,60,166],[3,13,57,166]],hotelc:[[275,413,64,160],[0,0,64,160]],apartb:[[340,413,60,124],[3,0,58,124]],apartd:[[401,413,59,122],[3,12,55,122]],apartc:[[461,413,48,121],[0,6,48,121]],midb:[[510,413,48,84],[2,3,45,84]],midd:[[559,413,48,84],[2,1,46,84]],midc:[[608,413,48,83],[3,0,45,83]],mercado:[[657,413,176,76],[0,0,176,76]],museo:[[0,627,222,75],[0,0,222,75]],lowb:[[223,627,52,71],[3,7,49,71]],lowc:[[276,627,50,65],[2,3,48,65]],templo:[[327,627,124,60],[0,0,124,60]],seats:[[452,627,182,60],[0,0,182,60]],campo:[[635,627,153,59],[0,16,153,59]],ahuejote:[[789,627,31,58],[0,0,31,58]],belial:[[821,627,56,56],[0,0,56,56]],kaiban:[[878,627,56,56],[0,0,56,56]],sargathoth:[[935,627,56,56],[0,0,56,56]],mechakaiban:[[0,703,56,56],[0,0,56,56]],float1:[[57,703,56,47],[0,0,56,47]],palace:[[114,703,152,45],[0,16,152,45]],atomotitan:[[267,703,44,44],[0,0,44,44]],treeb:[[312,703,40,43],[0,0,40,43]],sunstone:[[353,703,40,43],[0,0,40,43]],float2:[[394,703,48,42],[0,0,48,42]],float3:[[443,703,55,42],[0,0,55,42]],tree:[[499,703,40,42],[0,0,40,42]],myrmex:[[540,703,42,42],[0,0,42,42]],command:[[583,703,64,38],[0,0,64,38]],guard:[[648,703,37,35],[0,0,37,35]],estacion:[[686,703,104,33],[0,0,104,33]],tram:[[791,703,72,31],[0,11,72,31]],fountain:[[864,703,48,30],[0,0,48,30]],zoopen:[[913,703,63,29],[0,0,63,29]],stall:[[977,703,37,29],[0,0,37,29]],boat1:[[0,760,64,29],[0,0,64,29]],boat3:[[65,760,60,29],[0,0,60,29]],stallb:[[126,760,37,29],[0,0,37,29]],stallc:[[164,760,37,29],[0,0,37,29]],stalld:[[202,760,37,29],[0,0,37,29]],boat2:[[240,760,62,28],[0,0,62,28]],patrolboat:[[303,760,50,28],[0,0,50,28]],metrobus:[[354,760,80,25],[0,0,80,25]],choza:[[435,760,38,24],[0,0,38,24]],rowboats:[[474,760,65,23],[0,0,65,23]]};
 // The route's own scenery: which middle and near layers stand behind a level (none = the classic city), and which fronts line its street.
 type Scenery='city'|'reforma'|'park'|'campus'|'colonia'|'stands'|'canal';
-const CITY='assets/look/city.png',CORE=[...LAYERS.map(l=>l.src),...Object.values(FRONTS).map(f=>f.src),STREET,PROPS,FX,ATK,SWING,'assets/look/city.png'],LAYERED:Scenery[]=['reforma','park','campus','colonia','stands','canal'];
+const CITY='assets/look/city.png',CORE=[...LAYERS.map(l=>l.src),...Object.values(FRONTS).map(f=>f.src),STREET,PROPS,FX,ATK,SWING,'assets/look/city.png'],MENU=[...LAYERS.map(l=>l.src),STREET,FX,ATK],LAYERED:Scenery[]=['reforma','park','campus','colonia','stands','canal'];
 const STREETS:Record<string,string[]>={classic:['office','hotel','apart','low'],centro:['hotel','hotelc','apart','apartb','apartd','low','midb','midc','midd','lowc','apartc'],
  alameda:['office','brutal','hotel','hotelb','hotelc','apart','apartb','apartc','midb','midc','low','glassn'],reforma:['glassx','glassu','glassn','brutal','office','hotelb','apartc','midb','lowc'],
  park:['glassu','brutal','office','hotelb','hotel','apartc','apartb','midb','lowc','glassn','glassx'],campus:['brutal','office','hotelb','apartc','lowc','midd','lowb'],
@@ -49,11 +51,12 @@ function scale2x(src:HTMLCanvasElement|HTMLImageElement){const w=src.width,h=src
  for(let y=0;y<h;y++)for(let x=0;x<w;x++){const e=s[y*w+x],b=s[Math.max(0,y-1)*w+x],k=s[Math.min(h-1,y+1)*w+x],l=s[y*w+(x+w-1)%w],r=s[y*w+(x+1)%w],i=y*2*w*2+x*2,j=i+w*2;
   const f=b!==k&&l!==r;d[i]=f&&l===b?l:e;d[i+1]=f&&b===r?r:e;d[j]=f&&l===k?l:e;d[j+1]=f&&k===r?r:e;}
  q.putImageData(im,0,0);return o;}
+export function loadMenuLook(){loadLook(MENU);}
 let fonted=false;
 // Fetches the shared art; safe to call again (it only asks for what is missing).
-export function loadLook(){if(typeof Image==='undefined')return;
+export function loadLook(srcs=CORE){if(typeof Image==='undefined')return;
  if(!fonted)try{fonted=true;const f=new FontFace('Kaiju HUD',"url('assets/look/hud-font.woff2')");(document as any).fonts.add(f);f.load().catch(()=>{});}catch{}
- for(const src of CORE)fetchArt(src,LAYERS.some(l=>l.src===src));}
+ for(const src of srcs)fetchArt(src,LAYERS.some(l=>l.src===src));}
 const asked=new Set<string>();
 function fetchArt(src:string,smooth:boolean){if(art.has(src)||asked.has(src)||typeof Image==='undefined')return;asked.add(src);const im=new Image();
  im.onload=()=>{asked.delete(src);let v:HTMLImageElement|HTMLCanvasElement=im;if(smooth)try{v=scale2x(scale2x(im));}catch{}art.set(src,v);};im.onerror=()=>asked.delete(src);im.src=src;}

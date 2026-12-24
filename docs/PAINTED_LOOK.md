@@ -35,7 +35,7 @@ The test scene still exists: the arena (`mex-classic`, block 5) and any route le
   bar, block panel, boss bar and meters have their own drawings (`lookTop`, `lookBlock`, `lookBoss`, `paintBar`), with portraits cut from
   the kaiju's own sprites. Same information, same places, desktop and touch.
 
-Still the old art: the main menus and the City Conquered screen. Vehicles special to other cities have no painted version yet.
+Still the old art: the intro and the endings. Vehicles special to other cities have no painted version yet.
 
 ## The Mexico City route
 
@@ -141,3 +141,14 @@ are the numbers the old marks used. MechaKaiban's lock-on draws over the kaiju i
 
 The paused, moves, block cleared and game over panels are styled in `public/style.css` under `body.painted`, which `touchFrame` sets only while the
 painted level is on screen.
+
+## The menus
+
+![Title, City Conquered, kaiju choice, Free Play](screenshots/painted-look-menus.png)
+
+`src/look-menu.ts` paints one picture behind the main menus and the City Conquered screen, for every city: the sunset skyline burning, and the kaiju being
+chosen or played standing on a heap of rubble (`MENU_STANCE` in `src/game.ts` fits the heap to wide stances). City Conquered has a taller heap, more fires
+and the stage the kaiju won at. The panels are `body.in-menu` in `public/style.css`.
+
+It loads on the title screen and needs only the shared backdrop, street and effect sheets (`MENU` in `src/look.ts`, about 260 KB). Until they arrive, or if
+one fails, the old menu shows whole. The kaiju choice then fetches the rest for the portraits.
