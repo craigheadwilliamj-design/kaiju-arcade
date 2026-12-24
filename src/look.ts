@@ -15,7 +15,7 @@ const LAYERS=[// parallax speeds (share of the camera's), back to front. The vol
 const FRONTS:Record<string,{src:string,body:[number,number,number,number]}>={
  hotel:{src:'assets/look/front-hotel.png',body:[8,52,264,880]},apart:{src:'assets/look/front-apart.png',body:[12,0,260,524]},
  office:{src:'assets/look/front-office.png',body:[0,100,280,876]},low:{src:'assets/look/front-low.png',body:[16,8,192,364]}};
-const STREET='assets/look/street.png',PROPS='assets/look/props.png',FX='assets/look/fx.png',ATK='assets/look/attacks.png';
+const STREET='assets/look/street.png',PROPS='assets/look/props.png',FX='assets/look/fx.png',ATK='assets/look/attacks.png',SWING='assets/look/swings.png';
 const HAZE='255,150,92';
 
 const art=new Map<string,HTMLImageElement|HTMLCanvasElement>();
@@ -29,7 +29,7 @@ function scale2x(src:HTMLCanvasElement|HTMLImageElement){const w=src.width,h=src
  q.putImageData(im,0,0);return o;}
 export function loadLook(){if(!lookScene||typeof Image==='undefined')return;mark();
  try{const f=new FontFace('Kaiju HUD',"url('assets/look/hud-font.woff2')");(document as any).fonts.add(f);f.load().catch(()=>{});}catch{}
- for(const src of [...LAYERS.map(l=>l.src),...Object.values(FRONTS).map(f=>f.src),STREET,PROPS,FX,ATK]){const im=new Image();
+ for(const src of [...LAYERS.map(l=>l.src),...Object.values(FRONTS).map(f=>f.src),STREET,PROPS,FX,ATK,SWING]){const im=new Image();
   im.onload=()=>{let v:HTMLImageElement|HTMLCanvasElement=im;if(LAYERS.some(l=>l.src===src))try{v=scale2x(scale2x(im));}catch{}art.set(src,v);};im.src=src;}}
 
 // One soft round glow, tinted once and stretched for every light.
@@ -220,15 +220,27 @@ export function paintSmoulder(ctx:C2,q:Cloud,cam:number,time:number,top:(x:numbe
 export function paintTrail(ctx:C2,x:number,y:number,w:number,speed:number,time:number,seed:number){const k=Math.min(1,speed/420);if(k<.08)return;const n=Math.min(7,2+Math.round(w/45));for(let i=0;i<n;i++){const r=rnd(seed+i*3.7),t=time*(1.5+r)+r*9,p=t-Math.floor(t),z=(20+20*r)*(.6+.6*p)*(.5+.5*k);fx(ctx,'dust'+i%3,Math.min(8,1+Math.floor(p*8)),x+w*(i+.5)/n+(rnd(i+Math.floor(t))-.5)*16,y+12-p*(50+70*k),z,z);}}
 
 // ---- Attacks (assets/look/attacks.png): claw arcs, hit stars, breath, shockwaves, lava. Pictures only: every hitbox and timing is the game's. ----
-const AC:Record<string,Cell>={'claw': [0,0,144,224],'heavy': [0,224,144,224],'star': [0,448,112,112],'rock0': [0,560,92,74],'rock1': [0,634,104,94],'gem0': [0,728,112,108],'gem1': [0,836,112,102],'red': [0,938,128,128],'hot': [0,1066,128,128]};
+const AC:Record<string,Cell>={'star': [0,448,112,112],'rock0': [0,560,92,74],'rock1': [0,634,104,94],'gem0': [0,728,112,108],'gem1': [0,836,112,102],'red': [0,938,128,128],'hot': [0,1066,128,128]};
 function atk(ctx:C2,name:string,frame:number,cx:number,cy:number,w:number,h:number,flipX=false,flipY=false){const im=art.get(ATK);if(!im)return;const c=AC[name];if(!flipX&&!flipY){ctx.drawImage(im,c[0]+c[2]*frame,c[1],c[2],c[3],cx-w/2,cy-h/2,w,h);return;}
  ctx.save();ctx.translate(cx,cy);ctx.scale(flipX?-1:1,flipY?-1:1);ctx.drawImage(im,c[0]+c[2]*frame,c[1],c[2],c[3],-w/2,-h/2,w,h);ctx.restore();}
 // Something bursting up out of the street: only the part above ground (up, 0..1) is drawn.
 function sprout(ctx:C2,name:string,x:number,ground:number,h:number,up:number,flip:boolean){const im=art.get(ATK);if(!im||up<=.03)return;const c=AC[name],w=h*c[2]/c[3],sh=c[3]*up;ctx.save();ctx.translate(x,ground+2);if(flip)ctx.scale(-1,1);ctx.drawImage(im,c[0],c[1],c[2],sh,-w/2,-h*up,w,h*up);ctx.restore();}
-// One blow's picture. claw/heavy: x,y is the shoulder it swings from, r its reach; star: x,y is where it hit, r its size.
-export type Mark={kind:'claw'|'heavy'|'star',x:number,y:number,r:number,dir:number,up:boolean,t:number,max:number};
-export function paintMark(ctx:C2,m:Mark,cam:number){const p=m.t/m.max;if(p<0||p>=1)return;if(m.kind==='star'){const z=m.r*2.2;atk(ctx,'star',Math.floor(p*5),m.x-cam,m.y,z,z);return;}
- const w=m.r*1.16,h=w*1.3;atk(ctx,m.kind,Math.floor(p*6),m.x-cam+m.dir*w*.5,m.y,w,h,m.dir<0,m.up);}
+// Claw trails (assets/look/swings.png): one 256x192 cell per animation frame, registered to that strip, so a trail is always on the paw.
+const SWINGS=['Mogurodon/2/light1/5','Mogurodon/2/light1/6','Mogurodon/2/light2/4','Mogurodon/2/light2/5','Mogurodon/2/light2/6','Mogurodon/1/light1/3','Mogurodon/1/light1/4','Mogurodon/1/light2/5','Mogurodon/1/light2/6','Mogurodon/3/light1/3','Mogurodon/3/light1/4',
+ 'Mogurodon/3/light2/3','Mogurodon/3/light2/4','Mogurodon/3/light2/5','Mogurodon/2/heavySlam/2','Mogurodon/2/heavySlam/3','Mogurodon/1/heavySlam/1','Mogurodon/1/heavySlam/2','Mogurodon/3/heavySlam/1','Mogurodon/3/heavySlam/2','Tlézcatl/2/light1/4','Tlézcatl/2/light1/5'];
+// [draw scale, feet x in the frame] of each form's strips, the same numbers as presentation.ts's *_NATIVE.
+const CUT:Record<string,[number,number]>={'Mogurodon/1':[151,52+128*151/256],'Mogurodon/2':[194,31+128*194/256],'Mogurodon/3':[173,41+128*173/256],'Tlézcatl/2':[157,49+128*157/256]};
+// Drawn in the kaiju's own space: feet at 0,0, facing right.
+export function paintSwing(ctx:C2,name:string,stage:number,anim:string,frame:number){const im=art.get(SWING),i=SWINGS.indexOf(`${name}/${stage}/${anim}/${frame}`);if(!im||i<0)return;const [s,ax]=CUT[`${name}/${stage}`],k=120/s;ctx.save();ctx.imageSmoothingEnabled=false;ctx.drawImage(im,i%5*256,Math.floor(i/5)*192,256,192,-ax*k,-192*k,256*k,192*k);ctx.restore();}
+// The frame each blow lands on, and where on it: [frame, [x in the frame, height above the feet], ...]. Read off the art.
+const CONTACT:Record<string,[number,...[number,number][]]>={'Mogurodon/2/light1':[5,[232,38]],'Mogurodon/2/light2':[5,[236,40]],'Mogurodon/2/light3':[3,[226,46]],'Mogurodon/2/heavySlam':[2,[214,10],[152,10]],'Mogurodon/2/climbPunch':[4,[206,172]],
+ 'Mogurodon/1/light1':[3,[212,16]],'Mogurodon/1/light2':[5,[218,30]],'Mogurodon/1/light3':[3,[208,40]],'Mogurodon/1/heavySlam':[1,[200,10],[142,10]],'Mogurodon/1/climbPunch':[4,[194,172]],
+ 'Mogurodon/3/light1':[3,[244,36]],'Mogurodon/3/light2':[4,[242,56]],'Mogurodon/3/light3':[3,[226,62]],'Mogurodon/3/heavySlam':[1,[208,10],[146,10]],'Mogurodon/3/climbPunch':[5,[196,192]],'Tlézcatl/2/light1':[4,[200,30]]};
+// Where a blow lands, from the feet (x forward, y up is negative) at draw size 1; null for a move with no entry.
+export function contactOf(name:string,stage:number,anim:string):{frame:number,at:[number,number][]}|null{const c=CONTACT[`${name}/${stage}/${anim}`];if(!c)return null;const [s,ax]=CUT[`${name}/${stage}`],k=120/s;return {frame:c[0],at:(c.slice(1) as [number,number][]).map(([x,y])=>[(x-ax)*k,-y*k])};}
+// A hit star: x,y is where it hit, r its size.
+export type Mark={kind:'star',x:number,y:number,r:number,t:number,max:number};
+export function paintMark(ctx:C2,m:Mark,cam:number){const p=m.t/m.max;if(p<0||p>=1)return;const z=m.r*2.2;atk(ctx,'star',Math.floor(p*5),m.x-cam,m.y,z,z);}
 // A stream of fire. at(d) is the point d along it, width(d) its half-width there; puffs run out along it, hottest near the mouth.
 export function paintBreath(ctx:C2,at:(d:number)=>[number,number],len:number,width:(d:number)=>number,range:number,time:number,jaws=0){const start=jaws;if(jaws)len=Math.max(len,jaws+34);// a stream stopped at his nose still flares at the jaws
  // Tongues of flame licking off the upper side, under the body of it.

@@ -54,12 +54,13 @@ All of it is drawing: when buildings catch, spread and take damage is unchanged.
 
 ## Attacks
 
-![Breath, rupture, claws, heavy, bite, tremor](screenshots/painted-look-mex-attacks.png)
+![Breath, rupture, claws, heavy, Stage 3 claws, tremor](screenshots/painted-look-mex-attacks.png)
 
-Frames are in `attacks.png`. The claw arcs and hit stars were drawn by script; the fire puffs are the dust puffs recoloured.
+Frames are in `attacks.png` and `swings.png`. The hit stars were drawn by script; the fire puffs are the dust puffs recoloured.
 
-- **Blows**: `addMark` puts a claw arc, heavy arc or hit star where `performStrike` resolves the hit, sized from the real reach. `watchRival`
-  does the same for Tlézcatl's bite and slam by watching his windup and ring.
+- **Swings**: one trail per animation frame in `swings.png`, registered to the kaiju's own strip and drawn in his own space (`paintSwing`), so a trail
+  is always on the paw. Most are cut from the trail already in his art and recoloured as three claws. If a strip is redrawn, redraw its cells.
+- **Hits**: the game settles a hit on the key press, but `landBlow` holds the star and dust until the frame in `CONTACT`, at the paws or jaws.
 - **Breath**: `paintBreath` runs puffs and flames along the game's own stream. `jaws` skips from the rules' mouth point to the mouth in his art.
 - **Shockwaves**: `paintCrest`, rock for Tremor Slam, crystal for Seismic Rupture. Spikes rise as the wave passes and sink behind it.
 - **Lava, super, quill, charging up**: `paintGlob`, `paintLava`, `paintAura`, `paintQuill`, `paintGather`.

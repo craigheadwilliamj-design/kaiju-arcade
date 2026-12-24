@@ -28,11 +28,11 @@ import {createRival,hitRival,tickRival,surfaceBelow,lavaPool,beginBelial,belialT
 import type {Rival} from './rival.ts';
 import {hitParts,solidParts,partHit,hitsBox,partAt,circleHits,topAt,roofUnder,nearestPart,clipParts,shapeParts,resetParts} from './hitbox.ts';
 import type {HitPart,Part} from './hitbox.ts';
-import {loopLead,artHeight,SPRITES,moveList,hudScore,ROSTER,ENDINGS,INTRO_DURATION,INTRO_SCENES,introScene,selectable,freePlayable,rosterInfo,validFreePlay,canViewEnding,endingFor,loadPresentationArt,loadKaijuArt,loadBossArt,hasSprite,hasAnim,framePoint,holdPoint,holdBite,aimTime,spinFrom,animDuration,animImpact,drawSilhouette,drawMenuBackdrop,drawIntro,drawEnding} from './presentation.ts';
+import {loopLead,artHeight,SPRITES,moveList,hudScore,ROSTER,ENDINGS,INTRO_DURATION,INTRO_SCENES,introScene,selectable,freePlayable,rosterInfo,validFreePlay,canViewEnding,endingFor,loadPresentationArt,loadKaijuArt,loadBossArt,hasSprite,hasAnim,framePoint,holdPoint,holdBite,aimTime,spinFrom,animDuration,spriteFrame,animImpact,drawSilhouette,drawMenuBackdrop,drawIntro,drawEnding} from './presentation.ts';
 import type {FreePlayChoice} from './presentation.ts';
 import {createTouch,touchDevice} from './touch.ts';
 import type {Cloud,Mark} from './look.ts';
-import {lookScene,lookOn,toggleLook,loadLook,paintBackdrop,paintStreet,paintFront,contactShadow,litSprite,fireSites,paintScorch,paintFire,paintGroundFire,paintBurn,paintBoom,paintLump,paintDust,paintSparks,paintMark,paintBreath,paintGather,paintCrest,paintGlob,paintLava,paintAura,paintQuill,paintSmoulder,paintTrail,paintLights,paintEmbers,paintPuff,paintFinish,propSize,paintProp,paintFace,paintShade,paintGlow,paintSmoke,paintRotor,paintTracer,skinColor,HUD_INK,HUD_FONT,paintPanel,paintBar,paintHeader} from './look.ts';
+import {lookScene,lookOn,toggleLook,loadLook,paintBackdrop,paintStreet,paintFront,contactShadow,litSprite,fireSites,paintScorch,paintFire,paintGroundFire,paintBurn,paintBoom,paintLump,paintDust,paintSparks,paintMark,paintSwing,contactOf,paintBreath,paintGather,paintCrest,paintGlob,paintLava,paintAura,paintQuill,paintSmoulder,paintTrail,paintLights,paintEmbers,paintPuff,paintFinish,propSize,paintProp,paintFace,paintShade,paintGlow,paintSmoke,paintRotor,paintTracer,skinColor,HUD_INK,HUD_FONT,paintPanel,paintBar,paintHeader} from './look.ts';
 import type {Light} from './look.ts';
 const canvas=document.querySelector<HTMLCanvasElement>('#game')!;
 let ctx=canvas.getContext('2d')!;ctx.imageSmoothingEnabled=false;
@@ -2958,13 +2958,19 @@ const burnt=new Map<object,{heat:number,t:number}>();let dusts:Cloud[]=[],smould
 function afire(b:typeof buildings[number]):number{const z=blazes.get(b);if(z)return z.heat;const q=burnt.get(b);return q&&time-q.t<5&&time>=q.t?q.heat*Math.min(1,(5-time+q.t)/3.5):0;}
 // The painted look's blows: claw arcs and hit stars, spawned where the game resolves a hit and drawn over everything on the street.
 let marks:Mark[]=[],rivalWound=false,ringSeen:object|null=null;
-function addMark(kind:Mark['kind'],x:number,y:number,r:number,dir:number,up=false,wait=0){if(!looking())return;marks.push({kind,x,y,r,dir,up,t:-wait,max:kind==='star'?.26:kind==='heavy'?.34:.27});if(marks.length>16)marks.shift();}
+function addMark(x:number,y:number,r:number){if(!looking())return;marks.push({kind:'star',x,y,r,t:0,max:.26});if(marks.length>16)marks.shift();}
+// Mogurodon's own blow: the game settles the hit on the key press, but the picture waits for the frame his paws or jaws come through.
+let blow:{of:object,hit:boolean,heavy:boolean,size:number}|null=null;
+function landBlow(){if(!blow)return;if(!attack||attack!==blow.of){blow=null;return;}const c=contactOf(activeKaiju,combat.stage,attack.anim);if(!c){blow=null;return;}if(spriteFrame(activeKaiju,attack.t,attack.anim,combat.stage)<c.frame)return;
+ const s=scale(combat),cx=player.x+bodyWidth()/2,feet=player.y+bodyHeight()+C.spriteDrop,down=blow.heavy&&player.grounded&&!clingTo;
+ for(const [x,y] of c.at){const X=cx+player.face*x*s;if(blow.hit||down)addMark(X,feet+y*s,(blow.hit?blow.size:34)*Math.min(1.4,Math.sqrt(s)));}
+ if(down){const xs=c.at.map(p=>cx+player.face*p[0]*s);addCloud(Math.min(...xs)-30*s,Math.max(...xs)+30*s,player.y+bodyHeight(),3,0);}blow=null;}
 // Tlézcatl's bite lands when its windup runs out; his slam's ring is new when it wasn't there last frame.
 function watchRival(){const r=rival;if(!r||r.dead){rivalWound=false;ringSeen=null;return;}const wound=r.attack==='melee'&&r.windup>0;
- if(rivalWound&&!wound&&r.stagger<=.01){const x=r.face===1?r.x+r.w:r.x;addMark('claw',x-r.face*r.w*.16,r.y+r.h*.3,P.bossRange+r.w*.22,r.face);const b={x:r.face===1?x:x-P.bossRange,y:r.y,w:P.bossRange,h:r.h};if(overlaps(b,{x:player.x,y:player.y,w:bodyWidth(),h:bodyHeight()}))addMark('star',Math.max(b.x+8,Math.min(b.x+b.w-8,player.x+bodyWidth()/2)),player.y+bodyHeight()*.4,40,r.face);}
+ if(rivalWound&&!wound&&r.stagger<=.01){const x=r.face===1?r.x+r.w:r.x;const b={x:r.face===1?x:x-P.bossRange,y:r.y,w:P.bossRange,h:r.h};if(overlaps(b,{x:player.x,y:player.y,w:bodyWidth(),h:bodyHeight()}))addMark(Math.max(b.x+8,Math.min(b.x+b.w-8,player.x+bodyWidth()/2)),player.y+bodyHeight()*.4,40);}
  rivalWound=wound;const g=r.tlez?r.ring??null:null;if(g&&g!==ringSeen)addCloud(g.x-90,g.x+90,g.y,9,0);ringSeen=g;}
 let dustAt=0;
-function tickCollapses(){const dt=time-dustAt;dustAt=time;if(dt<0){dusts=[];smoulders=[];marks=[];burnt.clear();return;}for(const m of marks)m.t+=dt;marks=marks.filter(m=>m.t<m.max);watchRival();for(const [b,z] of blazes)burnt.set(b,{heat:z.heat,t:time});for(const [b,q] of burnt)if(time-q.t>5||time<q.t)burnt.delete(b);
+function tickCollapses(){const dt=time-dustAt;dustAt=time;if(dt<0){dusts=[];smoulders=[];marks=[];blow=null;burnt.clear();return;}for(const m of marks)m.t+=dt;marks=marks.filter(m=>m.t<m.max);landBlow();watchRival();for(const [b,z] of blazes)burnt.set(b,{heat:z.heat,t:time});for(const [b,q] of burnt)if(time-q.t>5||time<q.t)burnt.delete(b);
  for(const q of dusts)q.t+=dt;for(const q of smoulders)q.t+=dt;dusts=dusts.filter(q=>q.t<q.max);smoulders=smoulders.filter(q=>q.t<q.max);}
 function addCloud(x0:number,x1:number,y:number,n:number,hot:number){const seed=(x0*7.3+time*31)%997;dusts.push({x0,x1,y,n,t:0,max:1.5+Math.min(1.7,n/12),hot,seed});if(dusts.length>7)dusts.shift();
  if(hot>.1){smoulders.push({x0:x0+8,x1:x1-8,y,n,t:0,max:7+5*hot,hot:Math.min(1,.45+hot*.6),seed});if(smoulders.length>6)smoulders.shift();}}
@@ -4422,7 +4428,7 @@ function slamLand(){
  if(objective&&!objective.shattered&&overlaps(zone,obox()))hitObjective(damage);
  if(rival&&!rival.dead&&overlaps(zone,rival)){struck.push(rival);strikeRival(damage,kb,Math.sign(rival.x+rival.w/2-cx)||player.face);}
  // On the street the impact rolls out as a short shockwave both ways.
- if(street&&looking()){addCloud(cx-w*.55,cx+w*.55,feet,2,0);addMark('star',cx,feet-14,70*Math.sqrt(s),1);}
+ if(street&&looking()){addCloud(cx-w*.55,cx+w*.55,feet,2,0);addMark(cx,feet-14,70*Math.sqrt(s));}
  if(street){const grow=Math.sqrt(s),life=MV.diveWaveRange*grow*power/B.tremorSpeed;
   for(const dir of [-1,1])waves.push({x:cx+dir*w*.3,vx:dir*B.tremorSpeed,life,max:life,damage:damage*MV.diveWaveDamage,hits:new Set(),ult:false,size:MV.diveWaveSize*grow,knockback:B.tremorKnockback});}
  // Kaiban's Meteor Drop: the landing hurls a ring of rock chunks out both ways (Debris Shotgun rocks).
@@ -4556,7 +4562,7 @@ function performStrike(strike:Strike|null,late=false){
  if(kind==='ranged'&&isMyrmex()){if(!brew&&!spit){attack=null;brew={t:0};}return;}
  if(kind==='ranged'){if(shots.length<B.rangedMax)shots.push({x:player.x+w/2+player.face*w*.52,y,vx:player.face*C.projectileSpeed,life:1.8,damage,knockback:strike.knockback});return;}
  const lash=kind==='light'&&activeKaiju==='Sargathoth'&&!clingTo,reach=(C.meleeReach+(kind==='heavy'?20:0))*scale(combat)*(lash?(SARG.lashReachStage[combat.stage]??SARG.lashReach)[strike.combo-1]??1:1)*(undertowing?SARG.undertowReachStage[combat.stage]??SARG.undertowReach:1)+poleExtra;
- const box={x:player.face===1?player.x+w-10:player.x-reach+10,y:player.y-8,w:reach,h:h+16};swingBox={b:box,t:time};if(looking()&&!late)addMark(kind==='heavy'?'heavy':'claw',player.x+w/2+player.face*w*.3,y-(reach+w*.12)*.3,reach+w*.12+(strike.combo===3?16:0),player.face,kind==='light'&&strike.combo===2);
+ const box={x:player.face===1?player.x+w-10:player.x-reach+10,y:player.y-8,w:reach,h:h+16};swingBox={b:box,t:time};if(looking()&&!late&&attack)blow={of:attack,hit:!!(rival&&!rival.dead&&overlaps(box,rival)),heavy:kind==='heavy',size:kind==='heavy'?52:strike.combo===3?46:36};
  if(objective&&!objective.shattered&&overlaps(box,obox()))hitObjective(damage);
  popBalloonsIn(box);
  if(rival&&!rival.dead&&overlaps(box,rival)){strikeRival(kind==='ranged'?damage:damage*meleeVuln(rival),strike.knockback,player.face);if(rival.dead)return;}
@@ -4571,7 +4577,7 @@ function performStrike(strike:Strike|null,late=false){
  for(const b of buildings){const p=b.hpNow>0?partHit(b,box):null;if(p){struck=true;hit(b,damage,false,player.face,{x:player.face===1?Math.max(p.x,box.x)+10:Math.min(p.x+p.w,box.x+box.w)-10,y:y},false,kind==='heavy'?'heavy':'melee');}}
  if(kind==='heavy'&&player.grounded&&!swimming&&!onSeabed())for(const b of booms)if(!b.down&&overlaps(box,boomBox(b))){hitBoom(b);struck=true;}
  if(struck&&kind!=='ranged')gainPlate(B.plateHit);
- if(looking()&&struck){const f=rival&&!rival.dead&&overlaps(box,rival)?Math.max(box.x+10,Math.min(box.x+box.w-10,rival.x+rival.w/2)):player.x+w/2+player.face*(w*.4+reach*.55);addMark('star',f,y+(rand()-.5)*h*.2,(kind==='heavy'?62:strike.combo===3?48:36)*Math.min(1.4,Math.sqrt(scale(combat))),player.face,false,.04);if(kind==='heavy'&&player.grounded&&!clingTo)addCloud(f-w*.4,f+w*.4,player.y+h,3,0);}
+ if(struck&&blow)blow.hit=true;
  for(const g of growths)if(g.hp>0&&overlaps(box,gbox(g)))hitGrowth(g,damage);
  strikeSyd1(box,damage);strikeSyd2(box,damage);strikeHk3(box,damage,kind==='heavy');strikeFireworks(box,damage);
  for(const p of roofs)if(!p.dead&&overlaps(box,roofBox(p)))hitRoof(p,damage);
@@ -6378,7 +6384,9 @@ function looking(){return lookOn()&&CITIES[cityIndex].id==='mex-classic';}
 function drawKaiju(){const x=player.x-camera+eruptionShudder()+hurtJolt,y=player.y+(swimming?Math.sin(time*SWIM.bobSpeed)*SWIM.bob:0),go=()=>monster(x,y,player.face,player.crouched,player.pose);
  if(!looking()){go();return;}
  const w=bodyWidth(),h=bodyHeight(),cx=Math.round(x+w/2),bw=Math.round(w*3+100),bh=Math.round(h*2.2+110),mid=player.x+w/2;contactShadow(ctx,cx,groundAt(mid),w*1.5,groundAt(mid)-y-h);
- litSprite(ctx,'kaiju',c=>{const main=ctx;ctx=c;try{go();}finally{ctx=main;}},cx-Math.round(bw/2),Math.round(y+h-bh*.72),bw,bh,lookLights(),camera);}
+ litSprite(ctx,'kaiju',c=>{const main=ctx;ctx=c;try{go();}finally{ctx=main;}},cx-Math.round(bw/2),Math.round(y+h-bh*.72),bw,bh,lookLights(),camera);
+ // His claw trails glow, so they go on after the scene's light.
+ if(attack){const s=scale(combat);ctx.save();ctx.translate(cx,Math.round(y+h+C.spriteDrop));ctx.scale(player.face*s,s);paintSwing(ctx,activeKaiju,combat.stage,attack.anim,spriteFrame(activeKaiju,attack.t,attack.anim,combat.stage));ctx.restore();}}
 // Everything on screen that gives off light this frame, gathered once per frame.
 let lightsAt=-1,lightList:Light[]=[];
 function lookLights():Light[]{if(lightsAt===time)return lightList;lightsAt=time;const L:Light[]=lightList=[],fl=.9+.1*Math.sin(time*31)+.06*Math.sin(time*53);
@@ -7399,7 +7407,8 @@ function drawCampaignObjective(){
  else if(r.myrmex&&hasSprite('Myrmex',MYR_STAGE)){const [anim,t]=myrAnim(r);drawSilhouette(ctx,'Myrmex',0,0,MYR_SCALE,t,false,anim,MYR_STAGE);}
  else if(r.mecha){drawSilhouette(ctx,'MechaKaiban',0,0,MK_BOSS_SCALE,time,false);}
  else if(r.tlez&&hasSprite('Tlézcatl',TLEZ_STAGE)){const [anim,t]=tlezAnim(r),put=(c:CanvasRenderingContext2D)=>drawSilhouette(c,'Tlézcatl',0,0,TLEZ_SCALE,t,false,anim,TLEZ_STAGE);if(looking()){// Lit unflipped, so the sun stays on its own side whichever way he faces.
-   const cx=Math.round(x+r.w/2+tlezShudder(r)),fy=Math.round(r.y+r.h+C.spriteDrop);ctx.scale(r.face,1);ctx.translate(-cx,-fy);litSprite(ctx,'rival',c=>{c.translate(cx,fy);c.scale(r.face,1);put(c);},cx-210,fy-230,420,250,lookLights(),camera);}else put(ctx);}else{poly([[-36,-16],[-46,-50],[-28,-42],[-32,-82],[-14,-74],[-7,-106],[12,-88],[28,-70],[38,-55],[35,-22]],tint);rect(-25,-75,50,62,'#4e5e59');rect(8,-74,35,27,tint);rect(27,-66,6,4,'#f1a8d4');rect(-26,-14,19,14,'#314b43');rect(10,-14,23,14,'#314b43');if(r.windup>0){rect(12,-48,35,12,'#f2b077');text('!',0,-123,20,'#f0a569','center');}}
+   const cx=Math.round(x+r.w/2+tlezShudder(r)),fy=Math.round(r.y+r.h+C.spriteDrop);ctx.scale(r.face,1);ctx.translate(-cx,-fy);litSprite(ctx,'rival',c=>{c.translate(cx,fy);c.scale(r.face,1);put(c);},cx-210,fy-230,420,250,lookLights(),camera);
+   ctx.translate(cx,fy);ctx.scale(r.face*TLEZ_SCALE,TLEZ_SCALE);paintSwing(ctx,'Tlézcatl',TLEZ_STAGE,anim,spriteFrame('Tlézcatl',t,anim,TLEZ_STAGE));}else put(ctx);}else{poly([[-36,-16],[-46,-50],[-28,-42],[-32,-82],[-14,-74],[-7,-106],[12,-88],[28,-70],[38,-55],[35,-22]],tint);rect(-25,-75,50,62,'#4e5e59');rect(8,-74,35,27,tint);rect(27,-66,6,4,'#f1a8d4');rect(-26,-14,19,14,'#314b43');rect(10,-14,23,14,'#314b43');if(r.windup>0){rect(12,-48,35,12,'#f2b077');text('!',0,-123,20,'#f0a569','center');}}
  ctx.restore();
  if((r.alpha??1)>=.6){skin=looking();text(bossName().toUpperCase(),x+r.w/2,r.y-(skin?34:15),skin?15:11,skin?HUD_INK:'#324c44','center');skin=false;}
  for(const shot of r.shots){const sx=shot.x-camera;poly([[sx-10,shot.y],[sx-3,shot.y-6],[sx+9,shot.y],[sx+2,shot.y+6]],'#d694bf');}
