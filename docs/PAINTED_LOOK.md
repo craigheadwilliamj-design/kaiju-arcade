@@ -26,8 +26,24 @@ Status: **test, waiting for the designer's call.** Off everywhere in the real ga
   bar, block panel, boss bar and meters have their own drawings (`lookTop`, `lookBlock`, `lookBoss`, `paintBar`), with portraits cut from
   the kaiju's own sprites. Same information, same places, desktop and touch.
 
-Still the old art: debris chunks, the stage-change crystal, menus and pop-up screens, the touch buttons. Portraits exist for Mogurodon and
+Still the old art: menus and pop-up screens. Portraits exist for Mogurodon and
 Tlézcatl only; anyone else gets an empty frame. Vehicles special to other cities (trams, boats, trains) have no painted version yet.
+
+## Fire and effects
+
+![Buildings on fire](screenshots/painted-look-mex-fire.png)
+
+Frames are in `fx.png` (three flames, a strip of street fire, an explosion that ends in smoke), placed by `src/look.ts`. `WINDOWS` lists where
+each front's windows are; **a new front needs its windows listed there or it won't show flames.**
+
+- **Buildings**: `fireSites` picks which windows burn from the game's own heat (0..1). It starts in one room, climbs, works down last, and
+  breaks out of the roof past .6. `paintScorch` draws the burning rooms and soot on the wall, so they break with it; `drawFires` in `game.ts`
+  draws flames, smoke and sparks in front, following each room as its cells drop, lean or go.
+- **Street and vehicles**: `paintGroundFire` for fire pools, `paintBurn` for burning vehicles and wrecks.
+- **Explosions, debris, stage change**: `paintBoom`, `paintLump`, `lookMorph`.
+- **Touch buttons**: `body.painted` rules at the end of `public/style.css`; the class is only set while the painted look is on.
+
+All of it is drawing: when buildings catch, spread and take damage is unchanged.
 
 ## Keeping it one style
 

@@ -31,7 +31,7 @@ import type {HitPart,Part} from './hitbox.ts';
 import {loopLead,artHeight,SPRITES,moveList,hudScore,ROSTER,ENDINGS,INTRO_DURATION,INTRO_SCENES,introScene,selectable,freePlayable,rosterInfo,validFreePlay,canViewEnding,endingFor,loadPresentationArt,loadKaijuArt,loadBossArt,hasSprite,hasAnim,framePoint,holdPoint,holdBite,aimTime,spinFrom,animDuration,animImpact,drawSilhouette,drawMenuBackdrop,drawIntro,drawEnding} from './presentation.ts';
 import type {FreePlayChoice} from './presentation.ts';
 import {createTouch,touchDevice} from './touch.ts';
-import {lookScene,lookOn,toggleLook,loadLook,paintBackdrop,paintStreet,paintFront,contactShadow,litSprite,paintBlaze,paintLights,paintEmbers,paintPuff,paintFinish,propSize,paintProp,paintFace,paintShade,paintGlow,paintSmoke,paintRotor,paintTracer,skinColor,HUD_INK,HUD_FONT,paintPanel,paintBar,paintHeader} from './look.ts';
+import {lookScene,lookOn,toggleLook,loadLook,paintBackdrop,paintStreet,paintFront,contactShadow,litSprite,fireSites,paintScorch,paintFire,paintGroundFire,paintBurn,paintBoom,paintLump,paintLights,paintEmbers,paintPuff,paintFinish,propSize,paintProp,paintFace,paintShade,paintGlow,paintSmoke,paintRotor,paintTracer,skinColor,HUD_INK,HUD_FONT,paintPanel,paintBar,paintHeader} from './look.ts';
 import type {Light} from './look.ts';
 const canvas=document.querySelector<HTMLCanvasElement>('#game')!;
 let ctx=canvas.getContext('2d')!;ctx.imageSmoothingEnabled=false;
@@ -2947,10 +2947,18 @@ function tickFire(dt:number){const rain=!!moodNow().rain,wd=windDir();
  // Fuel and flame pools against a wall can set it alight.
  for(const p of pools){if(!p.fire)continue;for(const b of buildings)if(b.hpNow>0&&b.kind!=='tiny'&&p.x<b.x+b.w+FI.poolReach&&p.x+p.w>b.x-FI.poolReach){expose(b,FI.poolChance*dt);break;}}}
 // A burning building's flames: tongues in its upper floors, more of it alight as the heat climbs; a glow at night.
-function drawBlaze(b:typeof buildings[number],x:number,h:number){const f=blazes.get(b);if(!f)return;if(looking()){paintBlaze(ctx,x,b.base-h,b.w-7,h,f.heat,time,b.x);return;}const y=b.base-h,bw=b.w-7,rows=Math.max(1,Math.ceil(f.heat*Math.min(6,h/40)));
+function drawBlaze(b:typeof buildings[number],x:number,h:number){const f=blazes.get(b);if(!f)return;if(looking()){paintScorch(ctx,x,b.base-h,b.w-7,h,f.heat,time,b.x);return;}const y=b.base-h,bw=b.w-7,rows=Math.max(1,Math.ceil(f.heat*Math.min(6,h/40)));
  {const gl=thr(moodNow().lights,.7,.6);if(gl>0){ctx.globalAlpha=.18*f.heat*gl;rect(x-10,y-20,bw+20,h*.6,'#ff8a1f');ctx.globalAlpha=1;}}
  for(let r=0;r<rows;r++){const yy=y+14+r*30;for(let xx=8;xx<bw-8;xx+=22){const hh=10+8*Math.abs(Math.sin(time*10+xx*.3+r*1.7));poly([[x+xx-6,yy+12],[x+xx-1,yy+12-hh],[x+xx+3,yy+12-hh*.6],[x+xx+7,yy+12]],r%2?'#ffb13b':'#e8401a');}}
  const lean=windDir()*TW.flameLean;for(let k=0;k<3;k++){const cx=x+bw*(.25+k*.25),hh=(14+10*Math.abs(Math.sin(time*8+k)))*f.heat;poly([[cx-8,y+2],[cx+lean*hh/12,y-hh],[cx+8,y+2]],'#ff8a1f');}}
+// The painted look's building fires, over the facades: each burning window's flames follow its room, so they drop, lean and go out with the cells.
+function drawFires(){for(const [o,f] of blazes){const b=o as typeof buildings[number];if(!standing(b)||b.kind==='tiny')continue;const x=b.x-camera+(b.jolt>0?b.joltDir*F.joltPixels*b.jolt/F.joltSeconds:0);if(x>viewW()+260||x+b.w<-260)continue;
+ const g=b.grid,top=b.base-b.h,sites:ReturnType<typeof fireSites>=[],roofs:[number,number][]=[];
+ if(g){const at=new Map<number,number>(),peak=new Map<number,number>();for(let i=0;i<g.hp.length;i++)if(g.hp[i]>0){at.set(g.src[i],i);peak.set(i%g.cols,Math.max(peak.get(i%g.cols)??0,Math.floor(i/g.cols)+1));}
+  for(const s of fireSites(b.h,b.w-7,f.heat,b.x)){const c=Math.min(g.cols-1,Math.floor(s.x/g.cw)),r=Math.max(0,Math.min(g.rows-1,Math.floor((b.h-s.y+s.h*.5)/g.ch))),i=at.get(r*g.cols+c);if(i===undefined)continue;sites.push({...s,x:x+s.x+(i%g.cols-c)*g.cw,y:top+s.y-(Math.floor(i/g.cols)-r)*g.ch});}
+  for(const [c,r] of peak)roofs.push([x+Math.min(b.w-16,(c+.5)*g.cw),b.base-r*g.ch]);}
+ else{for(const s of fireSites(b.h,b.w-7,f.heat,b.x))sites.push({...s,x:x+s.x,y:top+s.y});roofs.push([x+b.w*.3,top],[x+b.w*.7,top]);}
+ const a=(g?g.lean*Math.PI/180:0)+(b.sway>0?Math.sin(b.sway*18)*.012*b.sway:0),cx=x+b.w/2;ctx.save();if(a){ctx.translate(cx,b.base);ctx.rotate(a);ctx.translate(-cx,-b.base);}paintFire(ctx,sites,roofs,f.heat,time,b.x,windDir()||1);ctx.restore();}}
 // Rubble: a collapsed building heaps over its footprint; a toppled tower leaves a ridge where it fell.
 function heapRubble(b:typeof buildings[number]){if(mounded.has(b)||b.kind==='tiny'||b.role||b.lifted||b.upperDeck||b.deco==='concourse')return;mounded.add(b);
  addMound(b.x-6,b.x+b.w+4,Math.max(RB.min,Math.min(RB.max,b.h*RB.heightK)),RB.side);}
@@ -6356,6 +6364,7 @@ function lookLights():Light[]{if(lightsAt===time)return lightList;lightsAt=time;
  for(const e of fireballs)L.push({x:e.x,y:e.y,r:e.r*4.2,a:.95*Math.max(0,e.life/e.max)});
  for(const [b,z] of blazes)L.push({x:b.x+b.w/2,y:b.base-b.h*.78,r:b.w*1.5*fl,a:.6*z.heat});
  return L.length>26?L.slice(0,26):L;}
+const SOOTY=new Set(['#5a5552','#3e3a38']);// a burning building's old smoke squares: paintFire draws the smoke
 const DUSTY=new Set(['#d8cfb2','#b9b09a','#e8d8ab','#b1ac91','#c9a77c','#a88866']);// dust and grit colours: drawn as puffs
 // Opens straight on the arena (no menus, no saves); Restart comes back here.
 function startLookScene(){session='freeplay';run=null;freeChoice={kaiju:'Mogurodon',city:cityIndexOf('mex-classic'),block:4,boss:'Tlézcatl'};activeKaiju=freeChoice.kaiju;cityIndex=freeChoice.city;blockIndex=4;freeBlockStart=0;citySettled=false;score=0;combat=createCombat();loadBlock();
@@ -6604,7 +6613,7 @@ function circle(x:number,y:number,r:number,color:string){ctx.fillStyle=color;ctx
 function drawDecals(){for(const d of decals){const x=d.x-camera;if(x>viewW()+40||x+d.w<-40)continue;ctx.globalAlpha=Math.min(1,d.life/2)*(d.kind==='scorch'?.55:.8);
  if(d.kind==='scorch'){ctx.fillStyle='#1d1714';ctx.beginPath();ctx.ellipse(x+d.w/2,groundAt(d.x+d.w/2)+1,d.w/2,4,0,0,Math.PI*2);ctx.fill();}else{rect(x,groundAt(d.x+d.w/2)-1,d.w,2,'#7a2a2a');rect(x+d.w*.3,groundAt(d.x+d.w/2)-2,d.w*.3,1,'#9b3b3b');}ctx.globalAlpha=1;}}
 // Fireballs: a white-hot core, an orange ball that swells and fades, then a grey smoke puff rising off it.
-function drawFireballs(){for(const f of fireballs){const t=1-f.life/f.max,x=f.x-camera,r=f.r*(.45+.75*Math.sqrt(t));
+function drawFireballs(){for(const f of fireballs){const t=1-f.life/f.max,x=f.x-camera,r=f.r*(.45+.75*Math.sqrt(t));if(looking()){paintBoom(ctx,x,f.y,f.r,t,f.big);continue;}
  if(t>.35){ctx.globalAlpha=Math.max(0,.55*(1-t));circle(x,f.y-t*28,r*1.05,'#4f5552');}
  ctx.globalAlpha=Math.max(0,1-t*1.15);circle(x,f.y,r,f.big?'#ff6a1a':'#ff8a2a');
  for(let k=0;k<5;k++){const a=f.x*.37+k*1.26,rr=r*(.42+.12*(k%3));circle(x+Math.cos(a)*r*.62,f.y+Math.sin(a)*r*.5-t*10,rr,k%2?'#ff7a22':'#e8401a');}
@@ -6649,7 +6658,7 @@ function lookVehicle(v:Vehicle,x:number,off:number){const n=v.id??0,name=v.kind=
  if(name==='lamp'){if(!upright(v)){ctx.translate(-w/2,0);ctx.rotate(Math.PI/2);ok=paintProp(ctx,name,0,0,state);}else{ok=paintProp(ctx,name,0,h/2+1,state);if(!state)for(const s of [-10,10])paintGlow(ctx,s,-h/2+9,30,'lamp',.5);}}
  else{ok=paintProp(ctx,name,0,h/2+1,state);if(!state&&v.state==='driving')paintGlow(ctx,w*.52,h*.18,15,'lamp',.6);if(!state&&name==='patrol'&&v.state==='driving')FLASHERS(0,-h/2);}
  ctx.restore();ctx.globalAlpha=a;if(!ok)return false;
- if(v.burn&&v.burn>0&&v.state!=='held')paintBlaze(ctx,x,v.y+off+h*(v.state==='flying'?.3:.45),w,h*.4,.45*Math.min(1,v.burn/2),time,v.x+n,.6);
+ if(v.burn&&v.burn>0&&v.state!=='held')paintBurn(ctx,x+w*.07,v.y+off+h*.5,w*.86,Math.min(1,v.burn/2)*.6,time,n*3.3);
  else if(v.state==='wreck'&&v.rewarded&&name!=='lamp')paintSmoke(ctx,cx,v.y+off+h*.3,11,time,n);ctx.globalAlpha=a;return true;}
 const LOOK_AIR:Record<string,string>={helicopter:'heli',jet:'jet',bomber:'bomber'};
 const lastX=new WeakMap<object,{x:number,t:number,go:number}>();// who is on the move, for the run cycle
@@ -6666,10 +6675,17 @@ function lookUnit(u:Unit,x:number,y:number){const cx=Math.round(x+u.w/2),st=u.fl
  ctx.restore();return ok;}
 // A street crystal: faceted, lit from inside.
 function lookCrystal(x:number,g:number){paintGlow(ctx,x,g-26,58,'pink',.6+.15*Math.sin(time*2.4+x*.01));paintShade(ctx,x,g,52);for(const [dx,w,h,lean] of [[-13,9,38,-6],[12,9,42,6],[0,13,64,1]]){const t=x+dx+lean,b=x+dx;poly([[b-w,g],[b-w-1+lean*.5,g-h*.7],[t,g-h],[b+w+lean*.5,g-h*.66],[b+w,g]],'#6d2058');poly([[b-w+1.5,g],[b-w+1+lean*.5,g-h*.69],[t,g-h+2],[b+lean*.3,g-h*.55],[b-1,g]],'#ffb0dc');poly([[b-1,g],[b+lean*.3,g-h*.55],[t,g-h+2],[b+w-1+lean*.5,g-h*.65],[b+w-1.5,g]],'#d1569f');poly([[b-w+2.5,g-h*.3],[b-w+2.5+lean*.4,g-h*.66],[t-1,g-h+4],[b-w*.35+lean*.4,g-h*.6]],'#ffe6f4');}}
+// Changing stage: a great faceted crystal closes round the kaiju, light turning over its faces and splinters circling it.
+function lookMorph(x:number,y:number,r:number){r=Math.max(r,bodyWidth()*1.3);y=player.y+bodyHeight()+C.spriteDrop-r*.98;const w=Math.max(r*.62,bodyWidth()*1.16),turn=time*2.6,pulse=1+.03*Math.sin(time*22);paintGlow(ctx,x,y,r*2.3*pulse,'pink',.85);const shard=(k:number)=>{const a=turn+k*1.257,X=x+Math.cos(a)*r*.95,Y=y+Math.sin(a*1.3+k)*r*.45,z=5+4*(Math.sin(a)+1);poly([[X,Y-z*1.7],[X+z*.7,Y],[X,Y+z*1.7],[X-z*.7,Y]],'#5a1a4c');poly([[X,Y-z*1.3],[X+z*.4,Y],[X,Y+z*1.2],[X-z*.4,Y]],'#ffc4e4');};
+ for(let k=0;k<5;k++)if(Math.sin(turn+k*1.257)<0)shard(k);
+ const R=r*pulse,edge=[[x,y-R],[x+w,y-R*.3],[x+w*.86,y+R*.42],[x,y+R],[x-w*.86,y+R*.42],[x-w,y-R*.3]],o=edge.map(([a,b])=>[x+(a-x)*1.05,y+(b-y)*1.04]);poly(o,'#4a1540');
+ const mid=[-.5,0,.5].map(k=>x+w*Math.sin(k*1.4+Math.sin(turn)*.35)),tone=['#ffe9f5','#ffb4dc','#f07ab8','#c04e94','#8d2f74'];const top=[x,y-R],bot=[x,y+R],xs=[x-w,mid[0],mid[1],mid[2],x+w],yt=[y-R*.3,y-R*.22,y-R*.18,y-R*.22,y-R*.3],yb=[y+R*.42,y+R*.5,y+R*.54,y+R*.5,y+R*.42],lo=(i:number)=>i===0?x-w*.86:i===4?x+w*.86:xs[i];
+ for(let i=0;i<4;i++){const s=Math.floor(turn*1.6)%4,c=(n:number)=>tone[Math.max(0,Math.min(4,n+(i===s?-1:0)))];poly([top,[xs[i],yt[i]],[xs[i+1],yt[i+1]]],c(i));poly([[xs[i],yt[i]],[xs[i+1],yt[i+1]],[lo(i+1),yb[i+1]],[lo(i),yb[i]]],c(i+1));poly([bot,[lo(i),yb[i]],[lo(i+1),yb[i+1]]],c(i+2));}
+ for(let k=0;k<5;k++)if(Math.sin(turn+k*1.257)>=0)shard(k);}
 function lookWreck(w:typeof military.wrecks[number],x:number){const name=LOOK_AIR[w.type]??(['patrol','apc','tank','artillery','emplacement'].includes(w.type)?w.type:'');if(!name)return false;const cx=x+w.w/2,z=propSize(name),off=w.lane===null?0:VC.laneOffset[w.lane],g=groundAt(w.x+w.w/2)+off;let ok=true;
  if(!w.falling)paintShade(ctx,cx,g,w.w*1.1);ctx.save();
  if(w.air){ctx.translate(cx,w.y+w.h/2);ctx.rotate(w.angle);ok=paintProp(ctx,name,0,z.h/2,'wreck');}else{ctx.translate(cx,w.y+w.h+off);ctx.scale(1,.8);ok=paintProp(ctx,name,0,1,'wreck');}ctx.restore();if(!ok)return false;
- if(w.air)paintBlaze(ctx,x+w.w*.15,w.y+w.h*.3,w.w*.7,w.h*.4,w.falling?.5:.42,time,w.falling?0:w.x,.6);paintSmoke(ctx,cx,w.y+off,w.falling?16:13,time,Math.round(w.w));return true;}
+ if(w.air)paintBurn(ctx,x+w.w*.15,w.y+w.h*.7,w.w*.7,w.falling?1:.7,time,w.w*1.7);else paintSmoke(ctx,cx,w.y+off,w.falling?16:13,time,Math.round(w.w));return true;}
 function lookShot(p:typeof military.projectiles[number],x:number){const y=p.y,v=Math.hypot(p.vx,p.vy)||1,big=p.weapon!=='bullet';if(p.fist)return false;
  if(p.age<.07)paintGlow(ctx,p.startX-camera,p.startY,big?46:20,'shot',.95);
  if(p.weapon==='bullet'){paintTracer(ctx,x,y,p.vx,p.vy,16,1.6);return true;}
@@ -7435,7 +7451,7 @@ function tlezAnim(r:Rival):[string,number]{const total=r.attack==='melee'?P.boss
 function drawTlezcatlFx(r:Rival){const cam=camera,flick=(n:number)=>.55+.45*Math.sin(time*13+n);
  // Fire patches and lava pools, flickering until they cool (the last second fades).
  for(const p of r.pools??[]){const x=p.x-cam,k=Math.min(1,p.life*1.2),y=p.y;if(x<-120||x>viewW()+120)continue;ctx.globalAlpha=k;
-  if(p.fire&&looking())paintBlaze(ctx,x,y-10,p.w,0,.55*k,time,p.x);else if(p.fire){for(let tx=4;tx<p.w;tx+=9){const hh=(10+8*Math.abs(Math.sin(time*9+tx*.7+p.x)))*k;poly([[x+tx-5,y],[x+tx,y-hh],[x+tx+5,y]],'#e8401a');poly([[x+tx-2.5,y],[x+tx,y-hh*.55],[x+tx+2.5,y]],'#ffb13b');}}
+  if(p.fire&&looking())paintGroundFire(ctx,x,y,p.w,k,time,p.x);else if(p.fire){for(let tx=4;tx<p.w;tx+=9){const hh=(10+8*Math.abs(Math.sin(time*9+tx*.7+p.x)))*k;poly([[x+tx-5,y],[x+tx,y-hh],[x+tx+5,y]],'#e8401a');poly([[x+tx-2.5,y],[x+tx,y-hh*.55],[x+tx+2.5,y]],'#ffb13b');}}
   else{rect(x,y-5,p.w,5,'#d2481a');rect(x+3,y-8,p.w-6,3,'#ff9a2e');rect(x+p.w*.3,y-9,p.w*.25,2,'#ffe08a');}
   ctx.globalAlpha=1;}
  // Telegraphs. The jet: a flare at the jaws and the street the sweep will cross. The dive: the landing ring where the kaiju stood.
@@ -7786,7 +7802,7 @@ function render(){
  if(mode==='ending'){drawEnding(ctx,endingName);return;}
  if(['title','setup','selection','freeplay-select','gallery','settings','scores','confirm','progress','conquered'].includes(mode)){drawMenuBackdrop(ctx,time);if(mode==='selection')paintPreviews();return;}
  ctx.clearRect(0,0,960,540);rect(0,0,960,540,CITIES[cityIndex].sky);ctx.save();if(display.shake&&(shake>0||Math.abs(kickX)+Math.abs(kickY)>.3))ctx.translate(Math.round(Math.sin(time*63)*shake+kickX),Math.round(Math.cos(time*77)*shake*.5+kickY));
- rect(0,0,960,540,CITIES[cityIndex].sky);ctx.save();ctx.translate(0,C.ground);ctx.scale(zoom,zoom);ctx.translate(0,-C.ground+cameraY);background();drawKaiban();drawProjectSky();drawSubway();drawPits();drawFloodway();drawPitRuins();drawRock();drawSoft();drawBowl();drawSails();drawSinkholes();drawGalleries();drawCableLines();drawSubwayTrains();drawTren();drawBridge();drawCracks();cellsDrawn.clear();for(const b of buildings)drawBuilding(b);drawFallers();if(showHitboxes)drawHitboxes();drawMounds();drawTarps();drawBamboo();drawBurns();drawMirrors();drawVerdantWater();drawSnares();drawLine();drawDecals();drawPowerLines();drawLanterns();drawFireworks();drawNeon();drawPortal();drawEscalator();drawStray();drawFeed();drawFloats();drawBuns();drawPicados();for(const c of chunks){const cx=c.x-camera;if(cx<-20||cx>viewW()+20)continue;ctx.globalAlpha=Math.min(1,c.life/.5);rect(cx,c.y,c.s,c.s,c.color);rect(cx,c.y+c.s-1,c.s,1,'#26343a');ctx.globalAlpha=1;}drawVehicles(0);drawPopulation();drawMilitary(0);drawSprays();drawTangles();if(looking())paintLights(ctx,lookLights(),camera,C.ground,viewW());drawCampaignObjective();
+ rect(0,0,960,540,CITIES[cityIndex].sky);ctx.save();ctx.translate(0,C.ground);ctx.scale(zoom,zoom);ctx.translate(0,-C.ground+cameraY);background();drawKaiban();drawProjectSky();drawSubway();drawPits();drawFloodway();drawPitRuins();drawRock();drawSoft();drawBowl();drawSails();drawSinkholes();drawGalleries();drawCableLines();drawSubwayTrains();drawTren();drawBridge();drawCracks();cellsDrawn.clear();for(const b of buildings)drawBuilding(b);drawFallers();if(looking())drawFires();if(showHitboxes)drawHitboxes();drawMounds();drawTarps();drawBamboo();drawBurns();drawMirrors();drawVerdantWater();drawSnares();drawLine();drawDecals();drawPowerLines();drawLanterns();drawFireworks();drawNeon();drawPortal();drawEscalator();drawStray();drawFeed();drawFloats();drawBuns();drawPicados();for(const c of chunks){const cx=c.x-camera;if(cx<-20||cx>viewW()+20)continue;ctx.globalAlpha=Math.min(1,c.life/.5);if(looking()){paintLump(ctx,cx+c.s/2,c.y+c.s/2,c.s,c.color,c.x*.045,c.s*7+c.color.charCodeAt(2));ctx.globalAlpha=1;continue;}rect(cx,c.y,c.s,c.s,c.color);rect(cx,c.y+c.s-1,c.s,1,'#26343a');ctx.globalAlpha=1;}drawVehicles(0);drawPopulation();drawMilitary(0);drawSprays();drawTangles();if(looking())paintLights(ctx,lookLights(),camera,C.ground,viewW());drawCampaignObjective();
  const exitX=worldWidth-65-camera;
  rect(exitX,groundAt(worldWidth-65)-90,5,90,objectiveOpen()?'#c7ee83':'#6a7d75');
  if(objectiveOpen()){poly([[exitX-20,358],[exitX+6,358],[exitX+6,348],[exitX+27,365],[exitX+6,382],[exitX+6,372],[exitX-20,372]],'#c7ee83');text('EXIT',exitX,342,10,'#213d35','center');}
@@ -7795,7 +7811,7 @@ function render(){
  for(const shard of shards){const x=shard.x-camera,y=shard.y+Math.sin(time*3+shard.x)*2;if(looking())paintGlow(ctx,x,y,20,'pink',.75);poly([[x,y-8],[x+5,y],[x,y+6],[x-5,y]],'#ffc1e3');rect(x-1,y-5,2,6,'#fff1f6');}
  // Lava pools: a glowing puddle on the street, flickering and shrinking toward the middle as it cools.
  // Flame Jet fires: ragged tongues of flame along the street that shrink and redden as they die down.
- for(const p of pools){if(!p.fire)continue;const f=Math.min(1,p.life/p.max*1.6),x=p.x-camera,z=p.size??1;if(x>viewW()+40||x+p.w<-40)continue;
+ for(const p of pools){if(!p.fire)continue;const f=Math.min(1,p.life/p.max*1.6),x=p.x-camera,z=p.size??1;if(x>viewW()+40||x+p.w<-40)continue;if(looking()){paintGroundFire(ctx,x,groundAt(p.x+p.w/2),p.w,f,time,p.x);continue;}
   rect(x,groundAt(p.x+p.w/2)-2,p.w,3,'#3a1a14');
   for(let k=0;k<3;k++){const cx=x+p.w*(k+.5)/3,hh=(10+8*Math.abs(Math.sin(time*11+p.x*.37+k*2.1)))*f*z,ww=p.w/6;
    poly([[cx-ww,groundAt(p.x+p.w/2)],[cx-ww*.4,groundAt(p.x+p.w/2)-hh*.6],[cx,groundAt(p.x+p.w/2)-hh],[cx+ww*.5,groundAt(p.x+p.w/2)-hh*.55],[cx+ww,groundAt(p.x+p.w/2)]],f>.5?'#e8401a':'#a8341c');
@@ -7823,7 +7839,7 @@ function render(){
   rect(Math.min(x,x+d*40*z),groundAt(wave.x),40*z,3,'#ffe0a8');}
  if(combat.superTime>0){const x=player.x-camera;rect(x-7,player.y-7,bodyWidth()+14,bodyHeight()+10,Math.sin(time*10)>0?'#c47cab':'#8d799e');}
  drawPar1Back();drawFloods();drawScramble();drawEruptionGlow();drawTornado(false);if(hurtFlash>0)ctx.filter=hurtRed&&hurtFlash<MF.hurtFlash*.55?HURT_RED:'brightness(0) invert(1)';if(!drowningHidden()&&!drainHidden()&&!(combat.mercy>0&&drown?.phase!=='sink'&&Math.floor(time*14)%2===0))drawKaiju();ctx.filter='none';drawBodyMarks();drawEruptionHeat();drawJet();drawSpew();drawGeyser();drawRave();drawMecha();drawEruption();drawVerdant();drawRails();drawBullets();drawSlopes();drawVehicles(1);drawMilitary(1);drawResonance();drawLock();drawPar1Front();drawFountains();drawFlySmoke();drawGeysers();drawVents();drawSeeps();drawBalloons();drawBallFall();drawRiverFront();drawEbb();drawUnderwater();drawBlackout();drawBloom();drawSyd1();drawSyd2();drawBondi();drawSyd3();drawAxolotls();drawAshWater();drawSoftFront();drawCrusts();drawTelegraphs();drawCityFx();
- if(combat.transform>0){const x=player.x-camera+bodyWidth()/2,y=player.y+bodyHeight()/2;const radius=bodyHeight()*.75;poly([[x,y-radius],[x+radius*.6,y],[x,y+radius],[x-radius*.6,y]],'#f4b0d8');poly([[x,y-radius*.85],[x+radius*.35,y],[x,y+radius*.8],[x-radius*.35,y]],'#ffe0f1');}
+ if(combat.transform>0){const x=player.x-camera+bodyWidth()/2,y=player.y+bodyHeight()/2;const radius=bodyHeight()*.75;if(looking())lookMorph(x,y,radius);else{poly([[x,y-radius],[x+radius*.6,y],[x,y+radius],[x-radius*.6,y]],'#f4b0d8');poly([[x,y-radius*.85],[x+radius*.35,y],[x,y+radius*.8],[x-radius*.35,y]],'#ffe0f1');}}
  if(combat.ultimateTime>0)text(ultimateLabel(),player.x-camera+bodyWidth()/2,player.y-24,10,'#fff1d8','center');
  // Launched tail quill: bone-white spike pointing along its flight, dark base, faint motion streak.
  // Debris Shotgun rocks: tumbling slabs of street with a dark rim.
@@ -7839,7 +7855,7 @@ function render(){
   if(g.venom){rect(sx-g.vx*.03-z*.5,g.y-g.vy*.03-z*.5,z,z,'#b23cf066');rect(sx-z,g.y-z,z*2,z*2,'#3a0f52');rect(sx-z*.7,g.y-z*.7,z*1.4,z*1.4,'#a12ee0');rect(sx-z*.35,g.y-z*.45,z*.7,z*.6,'#f0b8ff');continue;}
   rect(sx-g.vx*.03-z*.5,g.y-g.vy*.03-z*.5,z,z,'#ff8a1f66');rect(sx-z,g.y-z,z*2,z*2,'#5a1d12');rect(sx-z*.7,g.y-z*.7,z*1.4,z*1.4,'#ff6a1a');rect(sx-z*.35,g.y-z*.45,z*.7,z*.6,'#ffd34d');}
  for(const s of shots){const sx=s.x-camera,d=Math.sign(s.vx)||1;rect(Math.min(sx-26*d,sx-14*d),s.y-1,12,2,'#efe2ba55');poly([[sx+16*d,s.y],[sx-4*d,s.y-3],[sx-14*d,s.y-2],[sx-14*d,s.y+2],[sx-4*d,s.y+3]],'#efe2ba');poly([[sx-14*d,s.y-2],[sx-9*d,s.y-2.5],[sx-9*d,s.y+2.5],[sx-14*d,s.y+2]],'#6a2f45');}
- for(const p of particles)if(looking()&&p.size>=3&&DUSTY.has(p.color))paintPuff(ctx,p.x-camera,p.y,p.size,p.life,p.color);else rect(p.x-camera,p.y,p.size,p.size,p.color);
+ for(const p of particles)if(looking()&&p.size>=3){if(DUSTY.has(p.color))paintPuff(ctx,p.x-camera,p.y,p.size,p.life,p.color);else if(!SOOTY.has(p.color))paintLump(ctx,p.x-camera,p.y,p.size+1,p.color,p.life*9,p.size);}else rect(p.x-camera,p.y,p.size,p.size,p.color);
  if(looking()){paintLights(ctx,lookLights(),camera,C.ground,viewW(),true);paintEmbers(ctx,viewW(),C.ground,camera,time);}
  drawSeaLions();drawRain();drawFireballs();drawIncoming();
  ctx.restore();ctx.restore();if(eruption?.blasted){rect(0,0,960,540,`rgba(255,80,20,${(.16+.04*Math.sin(time*9)).toFixed(3)})`);if(eruption.flash>0)rect(0,0,960,540,`rgba(255,236,190,${(eruption.flash*1.1).toFixed(3)})`);}

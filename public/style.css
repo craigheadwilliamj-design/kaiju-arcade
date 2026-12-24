@@ -45,3 +45,12 @@ body.touch #game{width:min(100vw,177.78vh);height:min(100vh,56.25vw);width:min(1
 .t-stick span{position:absolute;font:600 calc(var(--u)*1.9) 'IBM Plex Mono',monospace;color:#b6c2ba}
 .t-up{top:calc(var(--u)*1.6);left:50%;transform:translateX(-50%)}.t-down{bottom:calc(var(--u)*1.6);left:50%;transform:translateX(-50%)}.t-left{left:calc(var(--u)*2);top:50%;transform:translateY(-50%)}.t-right{right:calc(var(--u)*2);top:50%;transform:translateY(-50%)}
 .t-knob{position:absolute;left:50%;top:50%;width:calc(var(--u)*13);height:calc(var(--u)*13);margin:calc(var(--u)*-6.5) 0 0 calc(var(--u)*-6.5);border-radius:50%;background:rgba(200,239,120,.82);border:2px solid #e0ff9f;box-shadow:0 0 calc(var(--u)*3) rgba(200,239,120,.4)}
+/* The painted look's touch buttons (src/look.ts sets body.painted, only in its test scene). */
+body.painted #touch button,body.painted #touch button:hover{background:radial-gradient(circle at 50% 28%,rgba(92,48,98,.78),rgba(28,16,38,.78) 72%);border-color:#c26a45;color:#ffe9c6;box-shadow:0 0 0 2px #120818,inset 0 2px 0 rgba(255,205,140,.45);text-shadow:0 2px 0 #120818}
+body.painted #touch button.on{background:radial-gradient(circle at 50% 35%,#ffc46a,#e0622f 75%);border-color:#ffe08a;color:#2a1230;text-shadow:none}
+body.painted #touch button small{color:#ffb27a}
+body.painted .t-jump{border-color:#ffb35c!important;background:radial-gradient(circle at 50% 28%,rgba(255,160,84,.72),rgba(150,56,52,.72) 75%)!important}
+body.painted .t-ult{background:conic-gradient(#c9ef83 var(--fill,0deg),rgba(194,106,69,.55) 0)!important}body.painted .t-ult::before{background:radial-gradient(circle at 50% 28%,rgba(92,48,98,.96),rgba(28,16,38,.96) 72%)}
+body.painted .t-super{border-color:#f4a1d0!important;background:radial-gradient(circle at 50% 28%,rgba(244,139,191,.7),rgba(110,34,88,.75) 75%)!important}
+body.painted .t-stick{background:rgba(28,16,38,.55);border-color:#c26a45;box-shadow:0 0 0 2px #120818}body.painted .t-stick span{color:#ffb27a}
+body.painted .t-knob{background:radial-gradient(circle at 42% 30%,#ffd98a,#f0803a 70%);border-color:#ffe08a;box-shadow:0 0 0 2px #120818,0 0 calc(var(--u)*3) rgba(255,140,60,.45)}

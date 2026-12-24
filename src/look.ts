@@ -3,8 +3,9 @@
 // the current art. Drawing only: nothing here touches hitboxes, timing or saves. docs/PAINTED_LOOK.md has the how and the asset list.
 export const lookScene:string|null=(()=>{try{return (window as any).__lookTest??new URLSearchParams(location.search).get('look');}catch{return null;}})();
 let on=!!lookScene;
+const mark=()=>{try{document.body.classList.toggle('painted',on);}catch{}};// the touch buttons' colours (public/style.css)
 export function lookOn(){return on;}
-export function toggleLook(){if(lookScene)on=!on;return on;}
+export function toggleLook(){if(lookScene)on=!on;mark();return on;}
 type C2=CanvasRenderingContext2D;
 export type Light={x:number,y:number,r:number,a:number,c?:'fire'|'acid'};// world px, radius, strength 0..1
 
@@ -13,8 +14,8 @@ const LAYERS=[// parallax speeds (share of the camera's), back to front. The vol
 // `body` is the part of the picture that covers the building's box (its hitbox); crowns, cornices and flags may overhang it.
 const FRONTS:Record<string,{src:string,body:[number,number,number,number]}>={
  hotel:{src:'assets/look/front-hotel.png',body:[8,52,264,880]},apart:{src:'assets/look/front-apart.png',body:[12,0,260,524]},
- office:{src:'assets/look/front-office.png',body:[0,4,240,828]},low:{src:'assets/look/front-low.png',body:[16,8,192,364]}};
-const STREET='assets/look/street.png',PROPS='assets/look/props.png';
+ office:{src:'assets/look/front-office.png',body:[0,100,280,876]},low:{src:'assets/look/front-low.png',body:[16,8,192,364]}};
+const STREET='assets/look/street.png',PROPS='assets/look/props.png',FX='assets/look/fx.png';
 const HAZE='255,150,92';
 
 const art=new Map<string,HTMLImageElement|HTMLCanvasElement>();
@@ -26,9 +27,9 @@ function scale2x(src:HTMLCanvasElement|HTMLImageElement){const w=src.width,h=src
  for(let y=0;y<h;y++)for(let x=0;x<w;x++){const e=s[y*w+x],b=s[Math.max(0,y-1)*w+x],k=s[Math.min(h-1,y+1)*w+x],l=s[y*w+(x+w-1)%w],r=s[y*w+(x+1)%w],i=y*2*w*2+x*2,j=i+w*2;
   const f=b!==k&&l!==r;d[i]=f&&l===b?l:e;d[i+1]=f&&b===r?r:e;d[j]=f&&l===k?l:e;d[j+1]=f&&k===r?r:e;}
  q.putImageData(im,0,0);return o;}
-export function loadLook(){if(!lookScene||typeof Image==='undefined')return;
+export function loadLook(){if(!lookScene||typeof Image==='undefined')return;mark();
  try{const f=new FontFace('Kaiju HUD',"url('assets/look/hud-font.woff2')");(document as any).fonts.add(f);f.load().catch(()=>{});}catch{}
- for(const src of [...LAYERS.map(l=>l.src),...Object.values(FRONTS).map(f=>f.src),STREET,PROPS]){const im=new Image();
+ for(const src of [...LAYERS.map(l=>l.src),...Object.values(FRONTS).map(f=>f.src),STREET,PROPS,FX]){const im=new Image();
   im.onload=()=>{let v:HTMLImageElement|HTMLCanvasElement=im;if(LAYERS.some(l=>l.src===src))try{v=scale2x(scale2x(im));}catch{}art.set(src,v);};im.src=src;}}
 
 // One soft round glow, tinted once and stretched for every light.
@@ -73,14 +74,6 @@ export function paintFront(ctx:C2,full:number,x:number,y:number,w:number,h:numbe
   const q=g.createLinearGradient(0,ih-full*.6,0,ih);q.addColorStop(0,'rgba(46,22,52,0)');q.addColorStop(1,'rgba(46,22,52,.42)');g.fillStyle=q;g.fillRect(0,0,iw,ih);g.fillStyle='rgba(255,192,120,.5)';g.fillRect(bx*sx,by*sy,2,full);
   const e=g.createLinearGradient(bx1*sx-w*.3,0,bx1*sx,0);e.addColorStop(0,'rgba(46,22,52,0)');e.addColorStop(1,'rgba(46,22,52,.4)');g.fillStyle=e;g.fillRect(0,0,iw,ih);});
  const o=ctx.imageSmoothingEnabled,K=h/full;ctx.imageSmoothingEnabled=false;ctx.drawImage(c,x-bx*sx,y-by*sy*K,iw,ih*K);ctx.imageSmoothingEnabled=o;return true;}
-
-// A burning building: tongues that swell, climb, redden and go up as smoke. Same place and time, same flame: nothing is stored.
-const FLAME=['#fff0b0','#ffc84a','#ff9526','#f0581c','#a8301e','#4a2c3a'];
-export function paintBlaze(ctx:C2,x:number,y:number,w:number,h:number,heat:number,time:number,seed=0,size=1){const n=Math.round((16+w/4)/size);
- for(let pass=0;pass<2;pass++)for(let i=0;i<n;i++){const a=(i*.618034)%1,b=(i*.754877+seed*.0137)%1,p=(time*(.75+b*.5)+a*7+seed*.031)%1,smoke=p>.72;if(smoke!==(pass===0))continue;
-  const row=(i%5)/5,cx=x+w*(.08+.84*b)+Math.sin(time*5+i*2.3)*5*p,cy=y+h*.5*row*heat+8*size-p*(46+40*a)*heat-(smoke?(p-.72)*150*size:0),r=(size<1?size*1.35:1)*(smoke?9+(p-.72)*50:(1-p)*8+3)*(.7+.6*a)*Math.sqrt(heat);
-  ctx.globalAlpha=smoke?.5*(1-p)/.28:.92;ctx.fillStyle=FLAME[Math.min(5,Math.floor(p*7))];ctx.beginPath();ctx.ellipse(cx,cy,r*.72,r*(smoke?.8:1.35),0,0,7);ctx.fill();}
- ctx.globalAlpha=1;}
 
 export function contactShadow(ctx:C2,cx:number,ground:number,w:number,lift:number){const k=Math.max(0,1-lift/420);if(k<=0)return;ctx.save();ctx.globalAlpha=.62*k;ctx.translate(cx,ground+5);ctx.scale(1,.11);
  const r=w*(.62+.25*(1-k)),g=ctx.createRadialGradient(0,0,r*.15,0,0,r);g.addColorStop(0,'rgba(18,8,24,1)');g.addColorStop(.6,'rgba(18,8,24,.75)');g.addColorStop(1,'rgba(18,8,24,0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(0,0,r,0,7);ctx.fill();ctx.restore();}
@@ -160,3 +153,43 @@ export function paintBar(ctx:C2,x:number,y:number,w:number,h:number,k:number,col
  ctx.fillStyle=color;ctx.fillRect(x,y,w*k,h);ctx.fillStyle='rgba(255,255,255,.38)';ctx.fillRect(x,y,w*k,Math.max(1,h*.28));ctx.fillStyle='rgba(30,8,36,.32)';ctx.fillRect(x,y+h*.68,w*k,h*.32);
  for(const m of marks){ctx.fillStyle='#fff0df';ctx.fillRect(x+w*m-.5,y-3,1.5,h+6);}}
 export function paintHeader(ctx:C2,h:number){const g=ctx.createLinearGradient(0,0,0,h);g.addColorStop(0,'#3a1e42');g.addColorStop(1,'#1c1026');ctx.fillStyle=g;ctx.fillRect(0,0,960,h);ctx.fillStyle='#120818';ctx.fillRect(0,h,960,3);ctx.fillStyle='#ff9a52';ctx.fillRect(0,h-1,960,1.5);ctx.fillStyle='rgba(255,170,100,.25)';ctx.fillRect(0,h-3,960,2);}
+
+// ---- Fire, smoke and explosions: hand-animated frames (assets/look/fx.png), placed by code. Same place and time, same flame: nothing is stored. ----
+const FXC:Record<string,Cell>={'fa': [0, 0, 52, 76], 'fb': [0, 76, 60, 80], 'fc': [0, 156, 72, 84], 'ground': [0, 240, 148, 64], 'boom': [0, 304, 164, 164]},FLAMES=['fa','fb','fc'];// one frame's cell; frames run to the right
+// Windows of each front as shares of its body: centre x, sill y (from the top), width, height. Fires burn out of these.
+const WINDOWS:Record<string,Cell[]>={'hotel': [[0.5,0.25,0.12,0.04],[0.5,0.314,0.12,0.04],[0.5,0.378,0.12,0.04],[0.5,0.441,0.12,0.04],[0.5,0.505,0.12,0.04],[0.5,0.569,0.12,0.04],[0.5,0.633,0.12,0.04],[0.5,0.697,0.12,0.04]],'office': [[0.35,0.062,0.1,0.031],[0.387,0.108,0.186,0.031],[0.599,0.108,0.186,0.031],[0.387,0.211,0.186,0.067],[0.599,0.211,0.186,0.067],[0.857,0.175,0.057,0.026],[0.387,0.314,0.186,0.067],[0.599,0.314,0.186,0.067],[0.857,0.273,0.057,0.026],[0.387,0.418,0.186,0.072],[0.599,0.418,0.186,0.072],[0.857,0.371,0.057,0.026],[0.387,0.521,0.186,0.072],[0.599,0.521,0.186,0.072],[0.857,0.474,0.057,0.026],[0.387,0.619,0.186,0.072],[0.599,0.619,0.186,0.072],[0.857,0.572,0.057,0.026],[0.387,0.722,0.186,0.072],[0.599,0.722,0.186,0.072],[0.857,0.675,0.057,0.026],[0.857,0.778,0.057,0.026]],'apart': [[0.218,0.282,0.145,0.1],[0.5,0.206,0.065,0.046],[0.782,0.282,0.145,0.1],[0.218,0.496,0.145,0.1],[0.782,0.496,0.145,0.1],[0.218,0.71,0.145,0.1],[0.782,0.71,0.145,0.1],[0.508,0.985,0.145,0.1],[0.79,0.931,0.258,0.084]],'low': [[0.261,0.472,0.205,0.135],[0.716,0.472,0.25,0.135]]};
+const rnd=(n:number)=>{const v=Math.sin(n*127.1+31.7)*43758.5453;return v-Math.floor(v);};
+function fx(ctx:C2,name:string,frame:number,cx:number,foot:number,w:number,h:number,flip=false){const im=art.get(FX);if(!im)return;const c=FXC[name];if(flip){ctx.save();ctx.translate(cx,0);ctx.scale(-1,1);ctx.drawImage(im,c[0]+c[2]*frame,c[1],c[2],c[3],-w/2,foot-h,w,h);ctx.restore();}else ctx.drawImage(im,c[0]+c[2]*frame,c[1],c[2],c[3],cx-w/2,foot-h,w,h);}
+function flame(ctx:C2,cx:number,foot:number,w:number,h:number,time:number,seed:number){fx(ctx,FLAMES[Math.floor(rnd(seed)*3)],Math.floor(time*(10+rnd(seed+1)*3)+rnd(seed+2)*8)%8,cx,foot+h*.05,w,h,rnd(seed+3)>.5);}
+export type FireSite={x:number,y:number,w:number,h:number,k:number};// a window alight: its centre x and sill y inside the front, its size, and how far its fire has got (0..1)
+// Which windows burn at this heat. It takes hold in one window and climbs: rooms above the seat of the fire go first, the ones below last.
+export function fireSites(full:number,w:number,heat:number,seed:number):FireSite[]{const kind=pick(full),W=kind&&WINDOWS[kind];if(!W)return [];const seat=.45+.35*rnd(seed),n=W.length;
+ return W.map((q,i)=>({q,o:(q[1]<=seat+.03?(seat-q[1]):(q[1]-seat)*2.2+.3)+Math.abs(q[0]-.5)*.12+rnd(seed+i*7)*.3})).sort((a,b)=>a.o-b.o).map(({q},i)=>({x:q[0]*w,y:q[1]*full,w:q[2]*w,h:q[3]*full,k:Math.max(0,Math.min(1,(heat-.18-i/n*.6)/.2))})).filter(s=>s.k>0);}
+// On the wall itself (moves and breaks with it): burning rooms behind the glass, and soot licking up from every lit window.
+export function paintScorch(ctx:C2,x:number,y:number,w:number,full:number,heat:number,time:number,seed:number){for(const s of fireSites(full,w,heat,seed)){const cx=x+s.x,fy=y+s.y,up=(26+34*s.k)*(.8+.4*rnd(seed+s.y));
+  ctx.fillStyle='#1d0f20';for(const [k,a] of [[1,.22],[.72,.26],[.4,.3]]){ctx.globalAlpha=a*Math.min(1,s.k*2);ctx.beginPath();ctx.moveTo(cx-s.w*.62,fy-s.h);ctx.quadraticCurveTo(cx-s.w*.7*k-4,fy-s.h-up*k*.6,cx-s.w*.16,fy-s.h-up*k);ctx.lineTo(cx+s.w*.2,fy-s.h-up*k*.9);ctx.quadraticCurveTo(cx+s.w*.7*k+4,fy-s.h-up*k*.5,cx+s.w*.62,fy-s.h);ctx.closePath();ctx.fill();}
+  const f=.75+.25*Math.sin(time*17+s.y);ctx.globalAlpha=.85*s.k;ctx.fillStyle='#ff7a24';ctx.fillRect(cx-s.w/2,fy-s.h,s.w,s.h);ctx.globalAlpha=.9*s.k*f;ctx.fillStyle='#ffd45e';ctx.fillRect(cx-s.w*.36,fy-s.h*.62,s.w*.72,s.h*.62);}
+ ctx.globalAlpha=1;}
+// In front of the wall: smoke going up, then the flames. `sites` are already moved to wherever their room is now; `roofs` are points along the top.
+export function paintFire(ctx:C2,sites:FireSite[],roofs:[number,number][],heat:number,time:number,seed:number,wind=1){if(!sites.length)return;const src=[...sites.map(s=>[s.x,s.y-s.h,s.k] as const),...(heat>.6?roofs.map(r=>[r[0],r[1],(heat-.6)*2.5] as const):[])],N=Math.round(9+17*heat);
+ for(let i=0;i<N;i++){const t=time*(.17+.05*rnd(i+seed))+i/N,c=Math.floor(t),p=t-c,h=rnd(i*3.7+c*11.3+seed),[ox,oy,k]=src[Math.floor(h*src.length)],z=(24+46*p+26*rnd(c+i*5))*(.55+.45*Math.min(1,k))*Math.min(1,p*7+.25);
+  const f=p<.1?4:p<.72?5+(i%2):p<.87?7:8;ctx.globalAlpha=p<.8?1:1-(p-.8)*3;fx(ctx,'boom',f,ox+(rnd(c*3+i)-.5)*26+wind*(p*p*95+p*18)+Math.sin(time*.9+i)*5*p,oy-p*(190+130*heat)+z,z*2,z*2,i%3===0);}
+ ctx.globalAlpha=1;
+ for(const s of sites){const n=Math.max(1,Math.round(s.w/36)),v=.35+.65*s.k;for(let i=0;i<n;i++){const q=seed+s.x*3.1+s.y*7.7+i*13,g=.62+.75*rnd(q+6),w=Math.max(26,s.w/n*1.35)*v*(.75+.35*g);flame(ctx,s.x+(i+.5-n/2)*s.w/n+(rnd(q+8)-.5)*8,s.y+1,w,(44+s.h*.5)*g*v,time,q);}}
+ if(heat>.6)for(let i=0;i<roofs.length;i++){const v=Math.min(1,(heat-.6)*3)*(.7+.4*rnd(seed+i*9)),[x,y]=roofs[i];flame(ctx,x,y+5,44*v,62*v,time,seed+i*17+3);}
+ // Sparks torn off the top of it.
+ for(let i=0;i<8*heat;i++){const t=time*(.5+.3*rnd(i))+rnd(i*3),c=Math.floor(t),p=t-c,s=sites[Math.floor(rnd(c+i*9)*sites.length)];ctx.globalAlpha=1-p;ctx.fillStyle=i%2?'#ffe08a':'#ff8a3a';ctx.fillRect(s.x+Math.sin(p*9+i)*14+wind*p*46,s.y-20-p*150,2.4,2.4);}ctx.globalAlpha=1;}
+// Fire along the street: overlapping strips of flame, dying down as k falls.
+export function paintGroundFire(ctx:C2,x:number,y:number,w:number,k:number,time:number,seed:number){if(k<=0)return;const n=Math.max(1,Math.round(w/88)),tw=w/n;for(let i=0;i<n;i++){const q=seed+i*7.3,h=(.45+.55*k)*(40+12*rnd(q));fx(ctx,'ground',Math.floor(time*11+rnd(q+1)*8)%8,x+tw*(i+.5),y+4,tw*1.16,h,rnd(q+2)>.5);}
+ for(let i=0;i<Math.round(w/70);i++){const q=seed+i*19;flame(ctx,x+w*rnd(q),y+3,(22+12*rnd(q+4))*(.4+.6*k),(34+22*rnd(q+5))*(.4+.6*k),time,q);}}
+// A burning vehicle or wreck.
+export function paintBurn(ctx:C2,x:number,y:number,w:number,k:number,time:number,seed:number){if(k<=0)return;for(let i=0;i<5;i++){const t=time*.5+i/5+rnd(seed),c=Math.floor(t),p=t-c,z=(9+17*p)*(.6+.4*k);ctx.globalAlpha=.8*(1-p*.7);fx(ctx,'boom',p<.75?5+(i%2):7,x+w*(.35+.3*rnd(c+i+seed))+p*p*22,y-8-p*74+z,z*2,z*2);}ctx.globalAlpha=1;
+ const n=Math.max(1,Math.round(w/24));for(let i=0;i<n;i++){const q=seed+i*5.3;flame(ctx,x+w*(i+.5)/n,y,(20+7*rnd(q))*(.5+.5*k),(26+15*rnd(q+1))*(.5+.5*k),time,q);}}
+// One explosion, t 0..1: flash, fireball, then smoke that crumbles. Big ones throw a second, smaller burst.
+export function paintBoom(ctx:C2,x:number,y:number,r:number,t:number,big:boolean){const f=Math.min(8,Math.floor(Math.pow(t,.8)*9)),z=r*3.1*(.8+.3*t),turn=rnd(Math.round(x))>.5;if(big&&t>.18){const u=(t-.18)/.82;fx(ctx,'boom',Math.min(8,Math.floor(u*9)),x+(turn?.8:-.8)*r,y-r*.45+z*.3,z*.6,z*.6,!turn);}fx(ctx,'boom',f,x,y+z/2-t*r*.35,z,z,turn);
+ if(t<.3){const k=1-t/.3;ctx.globalAlpha=k*.8;ctx.strokeStyle='#ffe9b8';ctx.lineWidth=1+3*k;ctx.beginPath();ctx.ellipse(x,y,r*(1+t*5),r*(1+t*5)*.8,0,0,7);ctx.stroke();ctx.globalAlpha=1;}}
+// A flying lump of masonry: an uneven block, sunlit on top, plum in the shade, turning as it goes.
+const TINT=new Map<string,string>();
+function dusk(c:string){let t=TINT.get(c);if(!t){const n=parseInt(c.slice(1),16),mix=(v:number,p:number)=>Math.round(v*.62+p*.38);t=c.length===7?`rgb(${mix(n>>16,120)},${mix(n>>8&255,62)},${mix(n&255,78)})`:c;TINT.set(c,t);}return t;}
+export function paintLump(ctx:C2,x:number,y:number,s:number,color:string,turn:number,seed:number){ctx.save();ctx.translate(x,y);ctx.rotate(turn);const z=s*.62,p=[[-1,-.7],[.2+rnd(seed)*.4,-1],[1,-.3],[.75,.8],[-.3,1],[-.9,.45]].map(([a,b])=>[a*z,b*z]);const path=(k:number)=>{ctx.beginPath();p.forEach(([a,b],i)=>i?ctx.lineTo(a*k,b*k):ctx.moveTo(a*k,b*k));ctx.closePath();};
+ if(s>5){ctx.fillStyle='#24122c';path(1+1.6/z);ctx.fill();}ctx.fillStyle=dusk(color);path(1);ctx.fill();if(s>4){ctx.fillStyle='rgba(36,18,44,.4)';ctx.beginPath();ctx.moveTo(p[2][0],p[2][1]);ctx.lineTo(p[3][0],p[3][1]);ctx.lineTo(p[4][0],p[4][1]);ctx.lineTo(0,0);ctx.closePath();ctx.fill();ctx.fillStyle='rgba(255,205,140,.6)';ctx.beginPath();ctx.moveTo(p[0][0],p[0][1]);ctx.lineTo(p[1][0],p[1][1]);ctx.lineTo(p[1][0]*.6,p[1][1]*.5);ctx.lineTo(p[0][0]*.7,p[0][1]*.45);ctx.closePath();ctx.fill();}ctx.restore();}
