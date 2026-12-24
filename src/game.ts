@@ -32,6 +32,7 @@ import {loopLead,artHeight,SPRITES,moveList,hudScore,ROSTER,ENDINGS,INTRO_DURATI
 import type {FreePlayChoice} from './presentation.ts';
 import {createTouch,touchDevice} from './touch.ts';
 import type {Cloud,Mark} from './look.ts';
+import {puff,paintStar,paintRay,paintBlast,paintDraw,paintRing,paintStream,blob,paintEaten,paintPuddle,paintSpit,paintGas,paintBug,paintWhirl,paintKelp,paintRope,paintSurge,paintMissile,paintLockOn,paintSlab} from './look-fx.ts';
 import {lookScene,lookOn,toggleLook,loadLook,markLook,faceKey,paintBackdrop,paintStreet,paintFront,frontFor,paintAcid,paintWater,paintStone,paintSeats,paintDeck,paintPier,paintJam,paintRim,paintMast,paintPiece,setLookLevel,contactShadow,litSprite,fireSites,paintScorch,paintFire,paintGroundFire,paintBurn,paintBoom,paintLump,paintDust,paintSparks,paintMark,paintSwing,contactOf,paintBreath,paintGather,paintCrest,paintGlob,paintLava,paintAura,paintQuill,paintSmoulder,paintTrail,paintLights,paintEmbers,paintPuff,paintFinish,propSize,paintProp,paintFace,paintShade,paintGlow,paintSmoke,paintRotor,paintTracer,skinColor,HUD_INK,HUD_FONT,paintPanel,paintBar,paintHeader} from './look.ts';
 import type {Light} from './look.ts';
 const canvas=document.querySelector<HTMLCanvasElement>('#game')!;
@@ -884,7 +885,7 @@ function tickCheck(dt:number,w:number,h:number){const c=mkCheck!;if(!canAct(comb
  for(const b of buildings)if(b.hpNow>0&&hitsBox(b,box)){if(first(b))hit(b,c.dmg*MK.checkBuilding,false,c.dir,{x:c.dir>0?Math.max(b.x+4,box.x+box.w-4):Math.min(b.x+b.w-4,box.x+4),y:player.y+h*.5},false,'heavy');
   if(solid(b)&&!walkThrough(b)&&b.hpNow>0&&solidParts(b).some(p=>overlaps({x:nx,y:player.y,w,h},p)))wall=true;}
  if(objective&&!objective.shattered&&overlaps(box,obox())&&first(objective))hitObjective(c.dmg);
- if(rival&&!rival.dead&&overlaps(box,rival)&&first(rival)){strikeRival(c.dmg,c.kb,c.dir);wall=true;}
+ if(rival&&!rival.dead&&overlaps(box,rival)&&first(rival)){strikeRival(c.dmg,c.kb,c.dir);wall=true;if(looking())addMark(c.dir>0?Math.min(box.x+box.w,rival.x+18):Math.max(box.x,rival.x+rival.w-18),player.y+h*.45,52);}
  for(const g of growths)if(g.hp>0&&overlaps(box,gbox(g))&&first(g))hitGrowth(g,c.dmg);
  for(const u of military.units)if(u.hp>0&&overlaps(box,u)&&first(u))hitUnit(military,u,c.dmg,'player',c.kb,c.dir,false,'melee');
  for(const v of vehicles)if(loose(v)&&overlaps(box,vehicleBox(v))&&first(v))puntVehicle(v,c.dmg*.6,c.dir,false,1.4);
@@ -2966,7 +2967,7 @@ function addMark(x:number,y:number,r:number){if(!looking())return;marks.push({ki
 let blow:{of:object,hit:boolean,heavy:boolean,size:number}|null=null;
 function landBlow(){if(!blow)return;if(!attack||attack!==blow.of){blow=null;return;}const c=contactOf(activeKaiju,combat.stage,attack.anim);if(!c){// a kaiju whose blows aren't timed to the art yet: the star shows at once, where the reach meets the rival
   if(blow.hit&&rival&&swingBox){const b=swingBox.b;addMark(player.face>0?Math.min(b.x+b.w,rival.x+18):Math.max(b.x,rival.x+rival.w-18),Math.max(player.y+bodyHeight()*.4,rival.y+rival.h*.25),blow.size);}blow=null;return;}if(spriteFrame(activeKaiju,attack.t,attack.anim,combat.stage)<c.frame)return;
- const s=scale(combat),cx=player.x+bodyWidth()/2,feet=player.y+bodyHeight()+C.spriteDrop,down=blow.heavy&&player.grounded&&!clingTo;
+ const s=scale(combat),cx=player.x+bodyWidth()/2,feet=player.y+bodyHeight()+C.spriteDrop,down=blow.heavy&&player.grounded&&!clingTo&&c.at.some(p=>p[1]>-22);// a tusk toss or a jab doesn't shake the street
  for(const [x,y] of c.at){const X=cx+player.face*x*s;if(blow.hit||down)addMark(X,feet+y*s,(blow.hit?blow.size:34)*Math.min(1.4,Math.sqrt(s)));}
  if(down){const xs=c.at.map(p=>cx+player.face*p[0]*s);addCloud(Math.min(...xs)-30*s,Math.max(...xs)+30*s,player.y+bodyHeight(),3,0);}blow=null;}
 // Tlézcatl's bite lands when its windup runs out; his slam's ring is new when it wasn't there last frame.
@@ -4232,11 +4233,11 @@ function tickBladders(dt:number){
   if(tick&&rival&&!rival.dead&&circleRect(c.x,c.y,r,rival))strikeRival(SARG.bladderDamage*dm,0,1);}
  blooms=blooms.filter(c=>c.life>0);}
 function drawBladders(){
- for(const c of blooms){const sx=c.x-camera,f=Math.min(1,c.life/c.max*2.5),r=c.r*(1+.15*(1-c.life/c.max));if(sx+r<-20||sx-r>viewW()+20)continue;
+ for(const c of blooms){const sx=c.x-camera,f=Math.min(1,c.life/c.max*2.5),r=c.r*(1+.15*(1-c.life/c.max));if(sx+r<-20||sx-r>viewW()+20)continue;if(looking()){paintGas(ctx,'kelp',sx,c.y,r,f,time,c.x*.01);continue;}
   for(let k=0;k<7;k++){const a=k*0.9+time*.35+c.x*.01,d=r*(.25+.35*((k*37)%10)/10),pr=r*(.45+.15*Math.sin(time*1.7+k));
    ctx.globalAlpha=.17*f;ctx.fillStyle=k%2?'#8fb04a':'#cfc83c';ctx.beginPath();ctx.arc(sx+Math.cos(a)*d,c.y+Math.sin(a)*d*.55,pr,0,Math.PI*2);ctx.fill();}
   ctx.globalAlpha=.22*f;ctx.fillStyle='#e8e27a';ctx.beginPath();ctx.arc(sx,c.y,r*.35,0,Math.PI*2);ctx.fill();ctx.globalAlpha=1;}
- for(const b of bladders){const sx=b.x-camera,z=7*Math.sqrt(scale(combat));rect(sx-b.vx*.02-z*.5,b.y-b.vy*.02-z*.5,z,z,'#cfc83c55');
+ for(const b of bladders){const sx=b.x-camera,z=7*Math.sqrt(scale(combat));if(looking()){blob(ctx,'kelp',sx-b.vx*.03,b.y-b.vy*.03,z*.5);blob(ctx,'kelp',sx,b.y,z*1.1);continue;}rect(sx-b.vx*.02-z*.5,b.y-b.vy*.02-z*.5,z,z,'#cfc83c55');
   ctx.fillStyle='#4f5b12';ctx.beginPath();ctx.arc(sx,b.y,z+1.5,0,Math.PI*2);ctx.fill();ctx.fillStyle='#bcb523';ctx.beginPath();ctx.arc(sx,b.y,z,0,Math.PI*2);ctx.fill();ctx.fillStyle='#f4f0a0';ctx.beginPath();ctx.arc(sx-z*.3,b.y-z*.3,z*.3,0,Math.PI*2);ctx.fill();}}
 const lineBox=(t:LineTarget)=>t.kind==='sign'?signBox(t.o as Sign):t.kind==='hull'?((t.o as any).hp!==undefined?t.o as {x:number,y:number,w:number,h:number}:vehicleBox(t.o as Vehicle)):t.kind==='building'?{x:(t.o as any).x,y:(t.o as any).base-(t.o as any).h,w:(t.o as any).w,h:(t.o as any).h}:t.kind==='vehicle'?vehicleBox(t.o as Vehicle):t.o as {x:number,y:number,w:number,h:number};
 const lineAlive=(t:LineTarget)=>t.kind==='sign'?(t.o as Sign).state==='up':t.kind==='hull'?((t.o as any).hp!==undefined?(t.o as {hp:number}).hp>0:vehicles.includes(t.o as Vehicle)&&!(t.o as any).sunk):t.kind==='troop'?(t.o as {hp:number}).hp>0&&isTroop(t.o):t.kind==='vehicle'?vehicles.includes(t.o as Vehicle)&&(t.o as Vehicle).state!=='held':t.kind==='building'?(t.o as any).hpNow>0:!!rival&&rival===t.o&&!rival.dead;
@@ -4307,14 +4308,15 @@ function tickLine(dt:number){const l=kline;if(!l)return;
    if(gap-stop<=.5){l.phase='back';shake=Math.max(shake,3);burst(front+l.face*stop,o.y,'#c9a77c',6);}}}
  if(l.phase==='back'){l.len-=SARG.lineSpeed*1.5*dt;if(l.len<=0){kline=null;if(attack&&attack.anim.startsWith('line'))attack=null;return;}
   if(!attack||!attack.anim.startsWith('line'))attack={anim:'lineReel',t:animDuration(activeKaiju,'lineReel',combat.stage)*.5};}}
-function drawLine(){const l=kline;if(!l||l.len<=0)return;const o=lineOrigin(),x0=o.x-camera,len=l.len,f=l.face,seg=10,c=lineClaw(),s=scale(combat);
+function drawLine(){const l=kline;if(!l||l.len<=0)return;const o=lineOrigin(),x0=o.x-camera,len=l.len,f=l.face,seg=10,c=lineClaw(),s=scale(combat),L=looking();
  // Up to a hull from the bed: a straight strand from the claw to the keel.
- if((l.tgt?.kind==='hull'||l.tgt?.kind==='sign')&&lineAlive(l.tgt)){const b=lineBox(l.tgt),tx=(f>0?b.x+6:b.x+b.w-6)-camera,ty=b.y+b.h-2,n=Math.max(2,Math.ceil(Math.hypot(tx-x0,ty-o.y)/seg));
+ if((l.tgt?.kind==='hull'||l.tgt?.kind==='sign')&&lineAlive(l.tgt)){const b=lineBox(l.tgt),tx=(f>0?b.x+6:b.x+b.w-6)-camera,ty=b.y+b.h-2,n=Math.max(2,Math.ceil(Math.hypot(tx-x0,ty-o.y)/seg));if(L){paintRope(ctx,x0,o.y,tx,ty,7,0,time,true);return;}
   for(let k=0;k<n;k++){const u=k/n,x=x0+(tx-x0)*u+Math.sin(time*16+k)*1.5,y=o.y+(ty-o.y)*u;rect(x-3,y-3,6,6,k%2?'#6b8f2a':'#8aa832');}
   rect(tx-5,ty-6,10,10,'#3f6b2a');rect(tx-4,ty-5,8,2,'#8fd05a');return;}
  // Stage 2 throws it from the claw: over the first `drop` px the strand slopes from claw height down to the street, under the strip's own rope (the sprite is
  // drawn over it), so it comes out from under the art at the frame edge where the drawn rope meets the street.
  const drop=c?Math.max(1,(SARG.lineDropStage[combat.stage]-c[0])*s):0,lift=c?o.y-(player.y+bodyHeight()+C.spriteDrop-c[1]*s):0;
+ if(L){const hook=l.phase==='latched',end=x0+f*len,k=Math.min(1,drop/Math.max(1,len)),mid=x0+f*Math.min(drop,len);if(drop>0&&lift<0)paintRope(ctx,x0,o.y-lift,mid,o.y-lift*Math.max(0,1-len/drop),7,0,time,false);if(k<1)paintRope(ctx,mid,o.y,end,o.y,7,hook?1.5:5,time,true);return;}
  // A thick kelp rope with a little sag and shiver, net and fronds at the tip, and a knot where it holds.
  for(let a=0;a<len;a+=seg){const u=a/len,sag=Math.sin(u*Math.PI)*(l.phase==='latched'?1.5:5)+Math.sin(time*18+a*.05)*(l.phase==='latched'?1:2)-(a<drop?lift*(1-a/drop):0),x=f>0?x0+a:x0-a-seg;
   rect(x,o.y-3+sag,seg,6,(a/seg)%2?'#6b8f2a':'#8aa832');rect(x,o.y-3+sag,seg,2,'#b4cc4a');if((a/seg)%3===0)rect(x+3,o.y+3+sag,3,3,'#3f6b2a');}
@@ -4323,12 +4325,15 @@ function drawLine(){const l=kline;if(!l||l.len<=0)return;const o=lineOrigin(),x0
 function lineDebug(){return kline?{phase:kline.phase,len:kline.len,range:kline.range,win:kline.win,target:kline.tgt?.kind??null,tx:kline.tgt?lineBox(kline.tgt).x:null,ox:lineOrigin().x}:null;}
 function drawSnares(){for(const q of snares){const x=q.x-camera,gy=groundAt(q.x+q.w/2);if(x>viewW()+40||x+q.w<-40)continue;
  const f=q.state==='spent'?Math.min(1,q.life/SARG.snareSpentSeconds):1,w=q.w;ctx.globalAlpha=q.state==='spent'?.35+.4*f:1;
+ if(looking()){const up=q.state==='wrap'?Math.min(1,q.t/SARG.snareWrapSeconds):0;paintRope(ctx,x,gy-4,x+w,gy-4,q.state==='spent'?4:7,0,time,false);if(q.state!=='spent')for(let k=0;k<4;k++)paintKelp(ctx,x+w*(k+.5)/4,gy-3,(k%2?16:24)+up*26,k,.6,time,false);ctx.globalAlpha=1;continue;}
  if(q.state==='spent'){rect(x+w*.1,gy-3,w*.8,3,'#3c4a2a');rect(x+w*.3,gy-4,w*.15,2,'#55663a');rect(x+w*.62,gy-4,w*.2,2,'#55663a');}
  else{const up=q.state==='wrap'?Math.min(1,q.t/SARG.snareWrapSeconds):0,h=7+up*20;
   rect(x,gy-5,w,5,'#27361c');rect(x+2,gy-8,w-4,4,'#3f6b2a');rect(x+w*.2,gy-h,w*.12,h-4,'#4f8a35');rect(x+w*.55,gy-h*.8,w*.1,h*.8-4,'#2f5a22');rect(x+w*.4,gy-h*.9,w*.1,h*.9-4,'#6aa545');
   if(up>0){rect(x,gy-h*.6,w,2,'#8a7a4a');rect(x+w*.1,gy-h*.3,w*.8,1,'#c9b97a');}else{rect(x+4,gy-8,w-8,1,'#b9a96a');if(Math.sin(time*3+q.x)>.6)rect(x+w*.5,gy-10,3,2,'#8fd05a');}}
  ctx.globalAlpha=1;}}
 function drawTangles(){const wrap=(r:{x:number,y:number,w:number,h:number},b=false)=>{const x=r.x-camera;if(x>viewW()+40||x+r.w<-40)return;
+  // Painted: a few thick strands of weed slung round it, more on something tall.
+  if(looking()){const q=Math.max(3,Math.min(8,r.w*.06)),n=Math.max(2,Math.min(6,Math.round(r.h/70)));for(let k=0;k<n;k++){const y=r.y+r.h*(k+.5)/n,l=r.h/n*.22*(k%2?1:-1);paintRope(ctx,x-3,y-l,x+r.w+3,y+l,q,q*1.6,0,false);}return;}
   ctx.globalAlpha=.85;for(let k=0;k<4;k++){const y=r.y+r.h*(k+.5)/4;rect(x,y,r.w,2,k%2?'#2f5a22':'#4f8a35');}rect(x+r.w*.15,r.y,3,r.h,'#3f6b2a');rect(x+r.w*.7,r.y,3,r.h,'#3f6b2a');if(b)rect(x,r.y-3,r.w,3,'#4f8a35');ctx.globalAlpha=1;};
  for(const u of military.units)if(u.hp>0&&(u.tangle??0)>0)wrap(u);
  for(const v of vehicles)if(tangled.has(v)&&v.state==='driving')wrap(vehicleBox(v));
@@ -4575,7 +4580,7 @@ function performStrike(strike:Strike|null,late=false){
  if(kind==='ranged'&&isMyrmex()){if(!brew&&!spit){attack=null;brew={t:0};}return;}
  if(kind==='ranged'){if(shots.length<B.rangedMax)shots.push({x:player.x+w/2+player.face*w*.52,y,vx:player.face*C.projectileSpeed,life:1.8,damage,knockback:strike.knockback});return;}
  const lash=kind==='light'&&activeKaiju==='Sargathoth'&&!clingTo,reach=(C.meleeReach+(kind==='heavy'?20:0))*scale(combat)*(lash?(SARG.lashReachStage[combat.stage]??SARG.lashReach)[strike.combo-1]??1:1)*(undertowing?SARG.undertowReachStage[combat.stage]??SARG.undertowReach:1)+poleExtra;
- const box={x:player.face===1?player.x+w-10:player.x-reach+10,y:player.y-8,w:reach,h:h+16};swingBox={b:box,t:time};if(looking()&&!late&&attack)blow={of:attack,hit:!!(rival&&!rival.dead&&overlaps(box,rival)),heavy:kind==='heavy',size:kind==='heavy'?52:strike.combo===3?46:36};
+ const box={x:player.face===1?player.x+w-10:player.x-reach+10,y:player.y-8,w:reach,h:h+16};swingBox={b:box,t:time};if(looking()&&attack&&(!late||kind==='heavy'&&attack.anim==='heavySlam'))blow={of:attack,hit:!!(rival&&!rival.dead&&overlaps(box,rival)),heavy:kind==='heavy',size:kind==='heavy'?52:strike.combo===3?46:36};
  if(objective&&!objective.shattered&&overlaps(box,obox()))hitObjective(damage);
  popBalloonsIn(box);
  if(rival&&!rival.dead&&overlaps(box,rival)){strikeRival(kind==='ranged'?damage:damage*meleeVuln(rival),strike.knockback,player.face);if(rival.dead)return;}
@@ -5106,7 +5111,7 @@ function drawVerdant(){const v=verdant;if(!v?.erupted||combat.ultimateTime<=0)re
   fall=v.settle?Math.max(0,combat.ultimateTime/SARG.vErupSettle):1;
  for(const dir of [-1,1])for(let d=gap*.5;d<=v.reach;d+=gap){const x=v.cx+dir*d,sx=x-camera;if(sx<-30||sx>viewW()+30)continue;
   const grow=Math.min(1,(v.reach-d)/(200*g)),H=(60+tall*grow)*fall*(.75+.25*Math.sin(d*.37)),gy=groundAt(x),sw=Math.sin(time*3+d*.02)*6*grow,k=Math.round(d/gap),wd=Math.max(3,5*g);
-  if(H<4)continue;rect(sx-wd/2,gy-H,wd,H,k%2?'#2f5a22':'#3f6b2a');rect(sx-wd/2,gy-H,1.5,H,'#6aa545');
+  if(H<4)continue;if(looking()){paintKelp(ctx,sx,gy,H*(.8+.3*((k*37)%10)/10),k*2+(dir>0?1:0),(k%2?.36:.52)*Math.max(1,g),time,d>v.reach-gap*1.5&&!v.settle);continue;}rect(sx-wd/2,gy-H,wd,H,k%2?'#2f5a22':'#3f6b2a');rect(sx-wd/2,gy-H,1.5,H,'#6aa545');
   for(let y=gy-H+20;y<gy-12;y+=34*g){const fx=sx+(((k+Math.round(y))%2)?1:-1)*(wd/2+3)+sw*(1-(gy-y)/H);rect(fx-5,y,10,5,k%3?'#4f8a35':'#79ad91');if((Math.round(y)+k)%5===0){ctx.fillStyle='#c9a24a';ctx.beginPath();ctx.arc(fx,y+8,2.5*g,0,Math.PI*2);ctx.fill();}}
   if(d>v.reach-gap*1.5&&!v.settle){rect(sx-wd,gy-H-6,wd*2,8,'#a6d8b0');}}
  if(v.flash>0){ctx.globalAlpha=v.flash*1.2;rect(0,-2000,viewW()+40,4000,'#cfeedd');ctx.globalAlpha=1;}}
@@ -6411,8 +6416,11 @@ function lookLights():Light[]{if(lightsAt===time)return lightList;lightsAt=time;
  if(rival?.tlez&&rival.windup>0&&rival.attack!=='melee')L.push({x:rival.x+rival.w/2+rival.face*rival.w*.4,y:rival.y+rival.h*.35,r:170*fl,a:.55});
  for(const g of rival?.globs??[])L.push({x:g.x,y:g.y,r:110*fl,a:.6});
  for(const p of rival?.pools??[])L.push({x:p.x+p.w/2,y:p.y-6,r:70+p.w*.9,a:.55*Math.min(1,p.life)*fl});
- const j=jet;if(j&&j.phase==='on'&&j.len>0)for(const k of [.15,.55,.95]){const [px,py]=jetPoint(j,j.len*k,20);L.push({x:px,y:py,r:220*fl,a:.7,c:isBelial()?'acid':'fire'});}
- for(const p of pools)if(!p.venom)L.push({x:p.x+p.w/2,y:groundAt(p.x+p.w/2)-6,r:60+p.w*.9,a:.5*Math.min(1,p.life/p.max*2)*fl,c:p.acid?'acid':'fire'});
+ const j=jet;if(j&&j.phase==='on'&&j.len>0)for(const k of [.15,.55,.95]){const [px,py]=jetPoint(j,j.len*k,20);L.push({x:px,y:py,r:220*fl,a:.7,c:isBelial()?'acid':isAtomo()?'gem':'fire'});}
+ for(const b of rave?.beams??[])for(const k of [.05,.6])L.push({x:b.ox+b.dx*b.len*k,y:b.oy+b.dy*b.len*k,r:190*fl,a:.45,c:'gem'});
+ if(mkCannon?.fired)for(const k of [.1,.5,.9])L.push({x:mkCannon.ox+mkCannon.dir*mkCannon.len*k,y:mkCannon.oy,r:260*fl,a:.6,c:'gem'});
+ if(eruption?.blasted)L.push({x:player.x+bodyWidth()/2,y:player.y+bodyHeight()/2,r:900*fl,a:.8});
+ for(const p of pools)L.push({x:p.x+p.w/2,y:groundAt(p.x+p.w/2)-6,r:60+p.w*.9,a:.5*Math.min(1,p.life/p.max*2)*fl,c:p.acid?'acid':p.venom?'venom':'fire'});
  for(const g of globs)if(!g.venom)L.push({x:g.x,y:g.y,r:100*fl,a:.55});
  for(const e of fireballs)L.push({x:e.x,y:e.y,r:e.r*4.2,a:.95*Math.max(0,e.life/e.max)});
  for(const [b,z] of blazes)L.push({x:b.x+b.w/2,y:b.base-b.h*.78,r:b.w*1.5*fl,a:.6*z.heat});
@@ -7451,7 +7459,7 @@ function drawCampaignObjective(){
  if((r.alpha??1)>=.6){skin=looking();text(bossName().toUpperCase(),x+r.w/2,r.y-(skin?34:15),skin?15:11,skin?HUD_INK:'#324c44','center');skin=false;}
  for(const shot of r.shots){const sx=shot.x-camera;poly([[sx-10,shot.y],[sx-3,shot.y-6],[sx+9,shot.y],[sx+2,shot.y+6]],'#d694bf');}
  // Kaiban's Debris Shotgun chunks, and the Stampede lane the bellow lights up on the street (the length of the run, in his locked facing).
- for(const k of r.rocks??[]){const sx=k.x-camera-KB.rockSize/2;rect(sx,k.y-KB.rockSize/2,KB.rockSize,KB.rockSize,'#8b7b6a');rect(sx,k.y+KB.rockSize/2-2,KB.rockSize,2,'#26343a');}
+ for(const k of r.rocks??[]){if(looking()){paintSlab(ctx,k.x-camera,k.y,k.vx,k.vy,KB.rockSize*.6,time*9+k.x*.01);continue;}const sx=k.x-camera-KB.rockSize/2;rect(sx,k.y-KB.rockSize/2,KB.rockSize,KB.rockSize,'#8b7b6a');rect(sx,k.y+KB.rockSize/2-2,KB.rockSize,2,'#26343a');}
  if(r.kaiban&&r.windup>0&&r.attack==='stampede'){const x0=r.face>0?r.x+r.w:r.x-KB.stampedeReach;ctx.globalAlpha=.18+.2*Math.abs(Math.sin(time*14));rect(x0-camera,r.y+r.h-16,KB.stampedeReach,16,'#e8401a');ctx.globalAlpha=1;}
  if(r.tlez)drawTlezcatlFx(r);
  if(r.belial)drawBelialFx(r);
@@ -7581,10 +7589,10 @@ function drawBelialFx(r:Rival){const cam=camera,flick=(n:number)=>.55+.45*Math.s
  if(r.windup>0&&r.attack==='submerge')for(let n=0;n<3;n++){ctx.globalAlpha=.5-n*.12;ctx.strokeStyle='#b8e63a';ctx.beginPath();ctx.ellipse(r.x+r.w/2-cam,r.y+r.h-3,30+n*18+(1-r.windup/BB.diveTelegraph)*20,6+n*2,0,0,7);ctx.stroke();ctx.globalAlpha=1;}
  if((r.under??0)>0){const cx=r.x+r.w/2-cam,fy=r.y+r.h;for(let n=0;n<5;n++){const t=(time*1.6+n*.37)%1;ctx.globalAlpha=1-t;ctx.fillStyle='#d6ff7a';ctx.beginPath();ctx.arc(cx+Math.sin(n*5+time)*26,fy-t*34,2+n%3,0,7);ctx.fill();}ctx.globalAlpha=1;}
  // The stream: dark green with a bright core, a drop falling off its end.
- const sp=r.spew;if(sp&&sp.pts.length>1){for(const [w,col] of (looking()?[[19,'#1d2a1c'],[14,'#4f8a12'],[9,'#9bd62a'],[3,'#f0ffc0']]:[[8,'#4f8a12'],[5,'#8fd12a'],[2,'#e6ffa0']]) as [number,string][]){ctx.strokeStyle=col;ctx.lineWidth=w;ctx.beginPath();sp.pts.forEach(([x,y],i)=>i?ctx.lineTo(x-cam,y):ctx.moveTo(x-cam,y));ctx.stroke();}ctx.lineWidth=1;}
+ const sp=r.spew;if(sp&&sp.pts.length>1){if(looking())paintStream(ctx,'acid',sp.pts.map(([x,y])=>[x-cam,y] as [number,number]),7,time);else for(const [w,col] of [[8,'#4f8a12'],[5,'#8fd12a'],[2,'#e6ffa0']] as [number,string][]){ctx.strokeStyle=col;ctx.lineWidth=w;ctx.beginPath();sp.pts.forEach(([x,y],i)=>i?ctx.lineTo(x-cam,y):ctx.moveTo(x-cam,y));ctx.stroke();}ctx.lineWidth=1;}
  // The Deluge: a geyser straight up out of the view while it spouts, then the rain.
- if(r.rain&&r.rain.t<BB.delugeSpout){const gx=r.x+r.w/2-cam,gy=r.y+r.h*.3;for(const [w,col] of [[26,'#4f8a12'],[16,'#8fd12a'],[7,'#e6ffa0']] as [number,string][]){ctx.fillStyle=col;ctx.fillRect(gx-w/2+Math.sin(time*40+w)*2,0,w,gy);}}
- for(const d of r.drops??[]){const x=d.x-cam;ctx.strokeStyle='#8fd12a';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x,d.y-d.vy*.03);ctx.lineTo(x,d.y);ctx.stroke();ctx.lineWidth=1;ctx.fillStyle='#d6ff7a';ctx.beginPath();ctx.arc(x,d.y,d.size*.6,0,7);ctx.fill();}
+ if(r.rain&&r.rain.t<BB.delugeSpout){const gx=r.x+r.w/2-cam,gy=r.y+r.h*.3;if(looking())paintRay(ctx,'acid',gx,gy,0,-1,gy+600,13,time*.6,false);else for(const [w,col] of [[26,'#4f8a12'],[16,'#8fd12a'],[7,'#e6ffa0']] as [number,string][]){ctx.fillStyle=col;ctx.fillRect(gx-w/2+Math.sin(time*40+w)*2,0,w,gy);}}
+ for(const d of r.drops??[]){const x=d.x-cam;if(looking()){ctx.fillStyle='#4f8a1c';ctx.fillRect(x-d.size*.35,d.y-d.vy*.03,d.size*.7,d.vy*.03);blob(ctx,'acid',x,d.y,d.size*.9,1.5);continue;}ctx.strokeStyle='#8fd12a';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x,d.y-d.vy*.03);ctx.lineTo(x,d.y);ctx.stroke();ctx.lineWidth=1;ctx.fillStyle='#d6ff7a';ctx.beginPath();ctx.arc(x,d.y,d.size*.6,0,7);ctx.fill();}
  if(r.ring){const k=r.ring.t/.6;ctx.globalAlpha=1-k;ctx.strokeStyle='#b8e63a';ctx.lineWidth=5;ctx.beginPath();ctx.ellipse(r.ring.x-cam,r.ring.y-4,BB.pounceRadius*(.3+k*.9),12*(1-k*.4),0,0,7);ctx.stroke();ctx.globalAlpha=1;ctx.lineWidth=1;}
  if(r.stagger>.3&&r.windup===0&&r.cooldown>0&&!r.dead&&(r.under??0)<=0)text('WINDED',r.x+r.w/2-cam,r.y-28,10,'#c8ed82','center');
  belLastX=r.x;}
@@ -7605,9 +7613,9 @@ function atomArtPoints(r:Rival){const k=ATOM_SCALE,d=C.spriteDrop,m=holdPoint('A
  r.mouthAt=m?[m[0]*k,m[1]*k+d]:undefined;r.raveAt=q?[q[0]*k,q[1]*k+d]:undefined;}
 // His plates: the charge he holds, lit all the way while a beam or the Rave charges or fires.
 function atomGlow(r:Rival){return r.abeam||r.rave||(r.windup>0&&(r.attack==='beam'||r.attack==='rave'))?1:Math.max(r.plate??0,r.fed?.6+.4*Math.abs(Math.sin(time*9)):0);}
-function drawAtomFx(r:Rival){const cam=camera;
- const b=r.abeam;if(b){const w=AB.beamWidth*(b.full?AB.fullWidth:1);for(const [wd,col] of [[w+8,'#d46fae'],[w,'#f291ca'],[w*.35,'#ffffff']] as [number,string][]){ctx.strokeStyle=col;ctx.lineWidth=wd;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(b.ox-cam,b.oy);ctx.lineTo(b.ox+b.dx*b.len-cam,b.oy+b.dy*b.len);ctx.stroke();}ctx.lineCap='butt';ctx.lineWidth=1;}
- for(const q of r.rave?.beams??[])for(const [wd,col] of [[AB.raveWidth+6,'#d46fae'],[AB.raveWidth*.4,'#ffe6f4']] as [number,string][]){ctx.strokeStyle=col;ctx.lineWidth=wd;ctx.beginPath();ctx.moveTo(q.ox-cam,q.oy);ctx.lineTo(q.ox+q.dx*q.len-cam,q.oy+q.dy*q.len);ctx.stroke();ctx.lineWidth=1;}
+function drawAtomFx(r:Rival){const cam=camera,L=looking();if(L){const b=r.abeam;if(b)paintRay(ctx,'gem',b.ox-cam,b.oy,b.dx,b.dy,b.len,AB.beamWidth*(b.full?AB.fullWidth:1)/2,time,true);for(const q of r.rave?.beams??[])paintRay(ctx,'gem',q.ox-cam,q.oy,q.dx,q.dy,q.len,AB.raveWidth/2,time+q.ox*.01,true);}
+ const b=r.abeam;if(b&&!L){const w=AB.beamWidth*(b.full?AB.fullWidth:1);for(const [wd,col] of [[w+8,'#d46fae'],[w,'#f291ca'],[w*.35,'#ffffff']] as [number,string][]){ctx.strokeStyle=col;ctx.lineWidth=wd;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(b.ox-cam,b.oy);ctx.lineTo(b.ox+b.dx*b.len-cam,b.oy+b.dy*b.len);ctx.stroke();}ctx.lineCap='butt';ctx.lineWidth=1;}
+ if(!L)for(const q of r.rave?.beams??[])for(const [wd,col] of [[AB.raveWidth+6,'#d46fae'],[AB.raveWidth*.4,'#ffe6f4']] as [number,string][]){ctx.strokeStyle=col;ctx.lineWidth=wd;ctx.beginPath();ctx.moveTo(q.ox-cam,q.oy);ctx.lineTo(q.ox+q.dx*q.len-cam,q.oy+q.dy*q.len);ctx.stroke();ctx.lineWidth=1;}
  if(r.wave){const k=r.wave.t/.5,R=(r.attack==='butt'?AB.buttRadius:AB.stompReach)*(.3+k*.8);ctx.globalAlpha=1-k;ctx.strokeStyle='#ffb3d6';ctx.lineWidth=5;ctx.beginPath();ctx.ellipse(r.wave.x-cam,r.wave.y-4,R,12*(1-k*.4),0,0,7);ctx.stroke();ctx.globalAlpha=1;ctx.lineWidth=1;}
  // Telegraphs: the stomp's reach on the street, the hop's landing mark, a sightline while the beam charges.
  if(r.windup>0&&r.attack==='stomp'){ctx.globalAlpha=.15+.2*Math.abs(Math.sin(time*14));rect(r.x+r.w/2-AB.stompReach-cam,r.y+r.h-10,AB.stompReach*2,10,'#ff5fa8');ctx.globalAlpha=1;}
@@ -7641,10 +7649,10 @@ function drawSargFx(r:Rival){const cx=r.x+r.w/2-camera,fy=r.y+r.h,pulse=.25+.25*
  if(r.windup>0&&r.attack==='verdant'){const k=1-r.windup/SB.eruptCharge;ctx.globalAlpha=.15+k*.25+pulse*.3;rect(cx-SB.eruptReach,fy-10,SB.eruptReach*2,10,'#2fae6a');ctx.globalAlpha=1;
   for(let n=0;n<12;n++){const a=n/12*Math.PI,rr=40+k*80;ctx.strokeStyle='#3f8a5a';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(cx,fy-r.h*.3);ctx.lineTo(cx+Math.cos(a)*rr+Math.sin(time*9+n)*4,fy-r.h*.3-Math.sin(a)*rr);ctx.stroke();}ctx.lineWidth=1;
   text('VERDANT ERUPTION',cx,r.y-50,11,'#e0ffe9','center');}
- const l=r.sline;if(l){const tx=l.x+l.dx*l.len-camera,ty=l.y+l.dy*l.len;ctx.strokeStyle='#2f6e4a';ctx.lineWidth=6;ctx.beginPath();ctx.moveTo(l.x-camera,l.y);
+ const l=r.sline;if(l&&looking())paintRope(ctx,l.x-camera,l.y,l.x+l.dx*l.len-camera,l.y+l.dy*l.len,8,5,time,true);else if(l){const tx=l.x+l.dx*l.len-camera,ty=l.y+l.dy*l.len;ctx.strokeStyle='#2f6e4a';ctx.lineWidth=6;ctx.beginPath();ctx.moveTo(l.x-camera,l.y);
   for(let k=1;k<=8;k++){const f=k/8;ctx.lineTo(l.x-camera+l.dx*l.len*f-l.dy*Math.sin(f*9+time*20)*5,l.y+l.dy*l.len*f+l.dx*Math.sin(f*9+time*20)*5);}ctx.stroke();ctx.strokeStyle='#7fd09a';ctx.lineWidth=2;ctx.stroke();ctx.lineWidth=1;
   ctx.fillStyle='#2f6e4a';ctx.beginPath();ctx.arc(tx,ty,9,0,Math.PI*2);ctx.fill();}
- const b=r.bloom;if(b){const k=b.t/.9,R=(r.attack==='verdant'?SB.eruptReach:90)*(.3+.7*k);ctx.globalAlpha=1-k;for(let n=-6;n<=6;n++){const x=b.x+n/6*R-camera,h=(1-Math.abs(n)/7)*(r.attack==='verdant'?140:60)*(1-k*.4);rect(x-4,b.y-h,8,h,'#3f9a5e');rect(x-8,b.y-h,16,5,'#7fd09a');}ctx.globalAlpha=1;}}
+ const b=r.bloom;if(b){const k=b.t/.9,R=(r.attack==='verdant'?SB.eruptReach:90)*(.3+.7*k);ctx.globalAlpha=1-k;for(let n=-6;n<=6;n++){const x=b.x+n/6*R-camera,h=(1-Math.abs(n)/7)*(r.attack==='verdant'?140:60)*(1-k*.4);if(looking()){paintKelp(ctx,x,b.y,h,n+6,.8,time,false);continue;}rect(x-4,b.y-h,8,h,'#3f9a5e');rect(x-8,b.y-h,16,5,'#7fd09a');}ctx.globalAlpha=1;}}
 function myrAnim(r:Rival):[string,number]{const total=myrmexTelegraph(r.attack),el=Math.max(0,total-r.windup),f=r.flight;
  if(f)return f.kind==='sting'?['dive',f.t]:f.t<.2?['jumpRise',f.t]:['jumpAir',time];
  if(r.windup>0){if(r.attack==='bomb')return el<.5?['spitBrew',el]:['spitHold',el-.5];if(r.attack==='swarm')return ['ultCharge',el];return ['jumpFlap',(el*2.2)%.25];}
@@ -7655,7 +7663,7 @@ function myrAnim(r:Rival):[string,number]{const total=myrmexTelegraph(r.attack),
 function drawMyrmexFx(r:Rival){const cam=camera,vw=viewW(),cx=r.x+r.w/2,sting={x:cx-r.face*r.w*.2,y:r.y+r.h*.2},pulse=.25+.25*Math.abs(Math.sin(time*14));
  const ellipse=(x:number,y:number,rx:number,ry:number,fill:string,alpha:number)=>{ctx.globalAlpha=alpha;ctx.fillStyle=fill;ctx.beginPath();ctx.ellipse(x-cam,y,rx,ry,0,0,7);ctx.fill();ctx.globalAlpha=1;};
  // Poison clouds: a lumpy violet haze, fading over its last second.
- for(const c of r.clouds??[]){const x=c.x-cam;if(x<-c.r-40||x>vw+c.r+40)continue;const k=Math.min(1,c.life);
+ for(const c of r.clouds??[]){const x=c.x-cam;if(x<-c.r-40||x>vw+c.r+40)continue;const k=Math.min(1,c.life);if(looking()){paintGas(ctx,'venom',x,c.y,c.r,k,time,c.x*.01);continue;}
   for(let n=0;n<6;n++){const a=n*1.05+time*.4,rr=c.r*(.45+.12*Math.sin(time*1.7+n));ctx.globalAlpha=.16*k;ctx.fillStyle=n%2?'#9b3fd6':'#c97aff';ctx.beginPath();ctx.arc(x+Math.cos(a)*c.r*.4,c.y+Math.sin(a)*c.r*.25,rr,0,7);ctx.fill();}
   ctx.globalAlpha=1;}
  // Telegraphs.
@@ -7670,14 +7678,14 @@ function drawMyrmexFx(r:Rival){const cam=camera,vw=viewW(),cx=r.x+r.w/2,sting={x
  // In the air: a blur of wings.
  if(r.perch?.air||r.flight&&r.flight.kind!=='sting'){ctx.globalAlpha=.12+.1*Math.abs(Math.sin(time*50));ctx.fillStyle='#fff2c8';for(const d of [-1,1]){ctx.beginPath();ctx.ellipse(cx+d*r.w*.3-cam,r.y+r.h*.22,r.w*.4,r.h*.12,d*.4,0,7);ctx.fill();}ctx.globalAlpha=1;}
  // Bombs in flight: a glossy magenta bubble.
- for(const b of r.bombs??[]){const x=b.x-cam;ctx.fillStyle='#b02fd6';ctx.beginPath();ctx.arc(x,b.y,MB.bombSize*.7,0,7);ctx.fill();ctx.fillStyle='#ffc8ff';ctx.beginPath();ctx.arc(x-2,b.y-2,MB.bombSize*.25,0,7);ctx.fill();}
+ for(const b of r.bombs??[]){const x=b.x-cam;if(looking()){puff(ctx,'venom','red',Math.floor(time*12),0,x,b.y,MB.bombSize*2);puff(ctx,'venom','hot',Math.floor(time*14),0,x,b.y,MB.bombSize*1.3);continue;}ctx.fillStyle='#b02fd6';ctx.beginPath();ctx.arc(x,b.y,MB.bombSize*.7,0,7);ctx.fill();ctx.fillStyle='#ffc8ff';ctx.beginPath();ctx.arc(x-2,b.y-2,MB.bombSize*.25,0,7);ctx.fill();}
  // His drones: dark bodies, a shimmer of wings, a short violet trail.
- for(const d of r.drones??[]){const x=d.x-cam;if(x<-20||x>vw+20)continue;ctx.globalAlpha=.35;rect(x-d.vx*.03-1,d.y-d.vy*.03,2,2,'#c04bff');ctx.globalAlpha=1;rect(x-3,d.y-2,6,4,'#2a1630');rect(x+1,d.y-1,2,2,'#ff4f9a');
+ for(const d of r.drones??[]){const x=d.x-cam;if(x<-20||x>vw+20)continue;if(looking()){paintBug(ctx,x,d.y,1.3,d.vx>=0?1:-1,Math.sin(time*60+d.seed)>0);continue;}ctx.globalAlpha=.35;rect(x-d.vx*.03-1,d.y-d.vy*.03,2,2,'#c04bff');ctx.globalAlpha=1;rect(x-3,d.y-2,6,4,'#2a1630');rect(x+1,d.y-1,2,2,'#ff4f9a');
   ctx.globalAlpha=.5;ctx.fillStyle='#f4e8ff';ctx.fillRect(x-4,d.y-4-Math.abs(Math.sin(time*60+d.seed))*2,3,2);ctx.fillRect(x+1,d.y-4-Math.abs(Math.cos(time*60+d.seed))*2,3,2);ctx.globalAlpha=1;}
  if(r.ring){const k=r.ring.t/.6;ctx.globalAlpha=1-k;ctx.strokeStyle='#ff4fd8';ctx.lineWidth=4;ctx.beginPath();ctx.ellipse(r.ring.x-cam,r.ring.y-4,MB.stingRadius*(.3+k*.9),10*(1-k*.4),0,0,7);ctx.stroke();ctx.globalAlpha=1;ctx.lineWidth=1;}
  if(r.stagger>.3&&r.windup===0&&r.cooldown>0&&!r.dead&&!r.flight)text('WINDED',cx-cam,r.y-28,10,'#f0a8ff','center');}
 // Afterburn: a cluster of flickering flame tongues licking up the wall where the jet hit, dying down over its last second.
-function drawBurns(){for(const f of burns){const z=f.size,x=f.x-camera+f.side*5*z,y=f.b.base-f.y,k=Math.min(1,f.t);if(x<-40||x>viewW()+40)continue;
+function drawBurns(){for(const f of burns){const z=f.size,x=f.x-camera+f.side*5*z,y=f.b.base-f.y,k=Math.min(1,f.t);if(x<-40||x>viewW()+40)continue;if(looking()){paintBurn(ctx,x-11*z,y+6,22*z,k*.8,time,f.y);continue;}
  for(let n=0;n<2;n++){const cx=x+f.side*n*7*z,hh=(12+9*Math.abs(Math.sin(time*9+n*1.7+f.y*.3)))*k*z,ww=(5+n*2)*z;
   poly([[cx-ww,y+6],[cx-ww*.3,y-hh*.5],[cx,y-hh],[cx+ww*.4,y-hh*.45],[cx+ww,y+6]],'#e8401a');
   poly([[cx-ww*.5,y+6],[cx,y-hh*.55],[cx+ww*.5,y+6]],'#ffb13b');}}}
@@ -7686,16 +7694,18 @@ function drawBurns(){for(const f of burns){const z=f.size,x=f.x-camera+f.side*5*
 // flare at the jaws and a burst where it hits.
 function drawBeam(j:Jet){if(j.phase!=='on'||j.len<=0)return;const g=Math.sqrt(scale(combat)),c=j.charge??0,full=(B.beamWidth[0]+(B.beamWidth[1]-B.beamWidth[0])*c)*g/2*Math.min(1,j.on/.06),nx=-j.dy,ny=j.dx;
  const fade=Math.min(1,((j.burst??0)-j.on)/.12+.25),ox=j.ox-camera,oy=j.oy,ex=ox+j.dx*j.len,ey=oy+j.dy*j.len;
+ if(looking()){paintRay(ctx,'gem',ox,oy,j.dx,j.dy,j.len,full*fade,time,j.stop);return;}
  for(const [k,col] of [[1.35,'#b25f9c'],[1,'#d46fae'],[.7,'#f291ca'],[.35,'#ffbedf']] as [number,string][]){
   const r=Math.max(.8,full*k*fade*(.88+.12*Math.sin(time*57+k*7)));
   poly([[ox+nx*r,oy+ny*r],[ex+nx*r,ey+ny*r],[ex-nx*r,ey-ny*r],[ox-nx*r,oy-ny*r]],col);
   disc(ox,oy,r*1.25,col,12);if(j.stop)disc(ex,ey,r*1.6,col,12);}}
 // Atom Rave beams: Fission Beam layers (dark rim to pale core) on every live beam, flickering; then the flare, a crystal disc that
 // swells out to the blast range in an instant and fades.
-function drawRave(){const r=rave;if(r)for(const b of r.beams){if(b.len<=0)continue;const ox=b.ox-camera,oy=b.oy,ex=ox+b.dx*b.len,ey=oy+b.dy*b.len,nx=-b.dy,ny=b.dx;
+function drawRave(){const r=rave;if(r)for(const b of r.beams){if(b.len<=0)continue;const ox=b.ox-camera,oy=b.oy,ex=ox+b.dx*b.len,ey=oy+b.dy*b.len,nx=-b.dy,ny=b.dx;if(looking()){paintRay(ctx,'gem',ox,oy,b.dx,b.dy,b.len,b.r,time+b.ox*.01,b.stop);continue;}
   for(const [k,col] of [[1.35,'#b25f9c'],[1,'#d46fae'],[.7,'#f291ca'],[.35,'#ffbedf']] as [number,string][]){const q=Math.max(.8,b.r*k*(.88+.12*Math.sin(time*57+k*7+b.ox)));
    poly([[ox+nx*q,oy+ny*q],[ex+nx*q,ey+ny*q],[ex-nx*q,ey-ny*q],[ox-nx*q,oy-ny*q]],col);disc(ox,oy,q*1.25,col,12);if(b.stop)disc(ex,ey,q*1.6,col,12);}}
  const f=raveFlash;if(!f)return;const p=Math.min(1,f.t/.12),fade=f.t<.12?1:1-(f.t-.12)/.33;if(fade<=0)return;
+ if(looking()){paintBlast(ctx,'gem',f.x-camera,f.y,f.r,p,1-fade,time);return;}
  ctx.save();ctx.globalAlpha=fade*.75;disc(f.x-camera,f.y,f.r*p,'#f291ca',32);ctx.globalAlpha=fade;disc(f.x-camera,f.y,f.r*p*.6,'#ffbedf',28);disc(f.x-camera,f.y,f.r*p*.3,'#ffffff',24);ctx.restore();}
 // MechaKaiban as the boss (TYO card 6): his effects. The thrusters (building for the check, lifting him on the boots, a vent of steam when he lands dry),
 // the minigun tracers, the lock reticle settling on the kaiju, his missiles and their smoke, the blasts, the chest glow and the cannon.
@@ -7706,37 +7716,39 @@ function drawMechaBossFx(r:Rival){const k=r.mk!,cx=r.x+r.w/2-camera,feetY=r.y+r.
  if(k.vent>0){ctx.globalAlpha=.5;for(let n=0;n<4;n++)rect(cx-20+n*12+Math.sin(time*7+n)*3,r.y-10-((time*40+n*9)%30),10,8,'#d9dee2');ctx.globalAlpha=1;
   if(Math.sin(time*10)>0)text('VENTING',cx,r.y-24,9,'#e8401a','center');}
  if(r.attack==='stampede'&&r.windup>0){const x0=r.face>0?r.x+r.w:r.x-MKB.checkReach;ctx.globalAlpha=.18+.2*Math.abs(Math.sin(time*14));rect(x0-camera,feetY-16,MKB.checkReach,16,'#e8401a');ctx.globalAlpha=1;}
- for(const t of k.tracers){const x=t.x-camera;ctx.strokeStyle='#ffe9a6';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x,t.y);ctx.lineTo(x-t.vx*.02,t.y-t.vy*.02);ctx.stroke();}ctx.lineWidth=1;
+ for(const t of k.tracers){const x=t.x-camera;if(looking()){paintTracer(ctx,x,t.y,t.vx,t.vy,30,4);continue;}ctx.strokeStyle='#ffe9a6';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x,t.y);ctx.lineTo(x-t.vx*.02,t.y-t.vy*.02);ctx.stroke();}ctx.lineWidth=1;
  if(r.attack==='shotgun'&&r.windup>0){const a=cx+r.face*r.w*.42;rect(a-3,r.y+r.h*.42-3,6,6,Math.sin(time*40)>0?'#ffe9a6':'#5a6a7a');}
  if(r.attack==='lob'&&r.windup>0){const f=1-r.windup/MKB.lockTelegraph,x=k.lockX-camera,y=k.lockY,rr=34-14*f,col=f>.85?'#ff4d6a':'#ffd36b';ctx.strokeStyle=col;ctx.lineWidth=2;
   for(let q=0;q<4;q++){const a=time*3+q*Math.PI/2;ctx.beginPath();ctx.arc(x,y,rr,a,a+.7);ctx.stroke();}ctx.lineWidth=3;ctx.beginPath();ctx.arc(x,y,rr*.55,-Math.PI/2,-Math.PI/2+f*Math.PI*2);ctx.stroke();ctx.lineWidth=1;
   text(f>.85?'LOCKED':'LOCKING',x,y-rr-6,8,col,'center');}
- for(const m of k.missiles){for(let i=0;i<m.trail.length;i++){const [x,y]=m.trail[i],a=i/m.trail.length;rect(x-camera-2,y-2,4,4,`rgba(200,205,210,${(a*.5).toFixed(2)})`);}
+ for(const m of k.missiles){if(looking()){paintMissile(ctx,m.x-camera,m.y,m.vx,m.vy,m.trail.map(([x,y]:number[])=>[x-camera,y] as [number,number]),time);continue;}for(let i=0;i<m.trail.length;i++){const [x,y]=m.trail[i],a=i/m.trail.length;rect(x-camera-2,y-2,4,4,`rgba(200,205,210,${(a*.5).toFixed(2)})`);}
   const a=Math.atan2(m.vy,m.vx),c=Math.cos(a),n=Math.sin(a),x=m.x-camera,y=m.y,pt=(u:number,v:number)=>[x+u*c-v*n,y+u*n+v*c];
   poly([pt(9,0),pt(-7,-3),pt(-7,3)],'#dfe5ea');poly([pt(-7,-3),pt(-10,-5),pt(-10,5),pt(-7,3)],'#5a6a7a');poly([pt(-10,-2),pt(-16-Math.random()*5,0),pt(-10,2)],'#ffb13b');}
- for(const b of k.booms){const q=b.t/.5;ctx.globalAlpha=1-q;ctx.fillStyle='#ffb13b';ctx.beginPath();ctx.arc(b.x-camera,b.y,MKB.blastRadius*(.4+.6*q),0,Math.PI*2);ctx.fill();ctx.globalAlpha=1;}
+ for(const b of k.booms){const q=b.t/.5;if(looking()){paintBoom(ctx,b.x-camera,b.y,MKB.blastRadius*.7,Math.min(1,q),false);continue;}ctx.globalAlpha=1-q;ctx.fillStyle='#ffb13b';ctx.beginPath();ctx.arc(b.x-camera,b.y,MKB.blastRadius*(.4+.6*q),0,Math.PI*2);ctx.fill();ctx.globalAlpha=1;}
  const charging=r.attack==='beam'&&r.windup>0,ch={x:cx+r.face*r.w*.3,y:r.y+r.h*.38};drawDropRig(r);drawBeamLock();
  if(charging){const g=Math.max(0,Math.min(1,1-r.windup/(cn?.phase==='face'?cn.window:MKB.cannonCharge)));ctx.fillStyle=`rgba(201,223,240,${(.3+.5*g).toFixed(2)})`;ctx.beginPath();ctx.arc(ch.x,ch.y,8+22*g,0,Math.PI*2);ctx.fill();
   if(Math.sin(time*12)>0)text('CHEST CANNON',cx,r.y-28,10,'#c9dff0','center');}
- const c=k.cannon;if(c){const x0=c.ox-camera,x1=x0+c.dir*c.len,lo=Math.min(x0,x1),w=Math.abs(x1-x0),half=MKB.cannonWidth/2,fl=1+Math.sin(time*40)*.06;
+ const c=k.cannon;if(c){const x0=c.ox-camera,x1=x0+c.dir*c.len,lo=Math.min(x0,x1),w=Math.abs(x1-x0),half=MKB.cannonWidth/2,fl=1+Math.sin(time*40)*.06;if(looking()){paintRay(ctx,'steel',x0,c.oy,c.dir,0,w,half,time,false,.62);return;}
   rect(lo,c.oy-half*1.25*fl,w,half*2.5*fl,'#5f7f9c55');rect(lo,c.oy-half*fl,w,half*2*fl,'#7d9bb5');rect(lo,c.oy-half*.55,w,half*1.1,'#c9dff0');rect(lo,c.oy-half*.2,w,half*.4,'#ffffff');
   ctx.fillStyle='#c9dff0';ctx.beginPath();ctx.arc(x0,c.oy,half*1.2,0,Math.PI*2);ctx.fill();}}
 function mkBossDebug(){const r=rival;if(!r?.mk)return null;const k=r.mk;return {attack:r.attack,windup:r.windup,stagger:r.stagger,pay:k.pay,fuel:k.fuel,breaks:k.breaks,vent:k.vent,downed:k.downed,fired:k.fired,landed:k.landed,
  flying:k.fly?.phase??null,punch:!!k.punch,check:!!k.check,burst:!!k.burst,tracers:k.tracers.length,missiles:k.missiles.map(m=>({x:m.x,y:m.y})),cannon:k.cannon?{dir:k.cannon.dir,y:k.cannon.oy,len:k.cannon.len}:null,lock:{x:k.lockX,y:k.lockY}};}
 // MechaKaiban's effects: tracer rounds, missiles and their smoke, the lock reticle, the chest cannon.
-function drawMecha(){
- for(const t of tracers){const x=t.x-camera,k=.022;ctx.strokeStyle='#ffe9a6';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x,t.y);ctx.lineTo(x-t.vx*k,t.y-t.vy*k);ctx.stroke();rect(x-1,t.y-1,3,3,'#fff7dc');}
- for(const m of missiles){for(let i=0;i<m.trail.length;i++){const [x,y]=m.trail[i],a=i/m.trail.length;rect(x-camera-2,y-2,4,4,`rgba(200,205,210,${(a*.5).toFixed(2)})`);}
+function drawMecha(){const L=looking();
+ for(const t of tracers){const x=t.x-camera,k=.022;if(L){paintTracer(ctx,x,t.y,t.vx,t.vy,Math.hypot(t.vx,t.vy)*k*1.4,4);continue;}ctx.strokeStyle='#ffe9a6';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x,t.y);ctx.lineTo(x-t.vx*k,t.y-t.vy*k);ctx.stroke();rect(x-1,t.y-1,3,3,'#fff7dc');}
+ for(const m of missiles){if(L){paintMissile(ctx,m.x-camera,m.y,m.vx,m.vy,m.trail.map(([x,y])=>[x-camera,y] as [number,number]),time);continue;}for(let i=0;i<m.trail.length;i++){const [x,y]=m.trail[i],a=i/m.trail.length;rect(x-camera-2,y-2,4,4,`rgba(200,205,210,${(a*.5).toFixed(2)})`);}
   const a=Math.atan2(m.vy,m.vx),c=Math.cos(a),n=Math.sin(a),x=m.x-camera,y=m.y,pt=(u:number,v:number)=>[x+u*c-v*n,y+u*n+v*c];
   poly([pt(9,0),pt(-7,-3),pt(-7,3)],'#dfe5ea');poly([pt(-7,-3),pt(-10,-5),pt(-10,5),pt(-7,3)],'#5a6a7a');poly([pt(-10,-2),pt(-16-Math.random()*5,0),pt(-10,2)],'#ffb13b');}
  if(mkLock&&mkLock.t>=MK.tapTime&&mkLock.target){const t=mkLock.target,cx=t.x+t.w/2-camera,cy=t.y+t.h/2,r=Math.max(16,Math.max(t.w,t.h)*.6),f=mkLock.fill,col=f>=1?'#ff4d6a':'#ffd36b',spin=time*3;
+  if(L){paintLockOn(ctx,cx,cy,r,f,time,f>=1);skin=true;text(f>=1?'LOCKED':'LOCKING',cx,cy-r*1.35-10,11,col,'center');skin=false;}else{
   ctx.strokeStyle=col;ctx.lineWidth=2;for(let k=0;k<4;k++){const a=spin+k*Math.PI/2;ctx.beginPath();ctx.arc(cx,cy,r,a,a+.7);ctx.stroke();}
-  ctx.lineWidth=3;ctx.beginPath();ctx.arc(cx,cy,r*.55,-Math.PI/2,-Math.PI/2+f*Math.PI*2);ctx.stroke();rect(cx-1,cy-1,3,3,col);text(f>=1?'LOCKED':'LOCKING',cx,cy-r-6,8,col,'center');
+  ctx.lineWidth=3;ctx.beginPath();ctx.arc(cx,cy,r*.55,-Math.PI/2,-Math.PI/2+f*Math.PI*2);ctx.stroke();rect(cx-1,cy-1,3,3,col);text(f>=1?'LOCKED':'LOCKING',cx,cy-r-6,8,col,'center');}
   if(cx<0||cx>viewW())text(cx<0?'◀ TARGET':'TARGET ▶',cx<0?8:viewW()-8,cy,10,col,cx<0?'left':'right');}
  // With the drawn cannon (Mark I art) the strip shows the charge and the core, so no glow ball or end cap over it: the beam leaves his
  // front edge, level with the reactor.
  const c=mkCannon,art=hasAnim(activeKaiju,'cannonFire',combat.stage);if(c){if(!c.fired&&!art){const g=.4+.6*Math.min(1,1-ultimateTimer/MK.cannonCharge);ctx.fillStyle=`rgba(242,145,202,${(.35*g).toFixed(2)})`;ctx.beginPath();ctx.arc(c.ox-camera,c.oy,c.half*g,0,Math.PI*2);ctx.fill();}
   else if(c.fired&&c.len>0){const front=player.x+bodyWidth()/2+c.dir*bodyWidth()*.5,x0=(art?front:c.ox)-camera,x1=c.ox-camera+c.dir*c.len,lo=Math.min(x0,x1),w=Math.abs(x1-x0),flick=1+Math.sin(time*40)*.06;
+   if(L){if(art){const a=c.ox-camera;paintRay(ctx,'gem',Math.min(a,x0),c.oy,1,0,Math.abs(x0-a),c.half*.35,time,false,0);}paintRay(ctx,'gem',x0,c.oy,c.dir,0,w,c.half,time,false,.62);return;}
    rect(lo,c.oy-c.half*1.25*flick,w,c.half*2.5*flick,'#d46fae55');rect(lo,c.oy-c.half*flick,w,c.half*2*flick,'#f291ca');rect(lo,c.oy-c.half*.55,w,c.half*1.1,'#ffbedf');rect(lo,c.oy-c.half*.2,w,c.half*.4,'#ffffff');
    if(art){const r=c.ox-camera,a=Math.min(r,x0),b=Math.abs(x0-r);rect(a,c.oy-c.half*.3*flick,b,c.half*.6*flick,'#ffbedf');rect(a,c.oy-c.half*.12,b,c.half*.24,'#ffffff');}// the core feeding the beam
    if(!art){ctx.fillStyle='#ffbedf';ctx.beginPath();ctx.arc(x0,c.oy,c.half*1.2,0,Math.PI*2);ctx.fill();}}}}
@@ -7762,13 +7774,13 @@ function drawJet(){const j=jet;if(j&&isAtomo()){drawBeam(j);return;}if(!j||j.pha
 // Acid Vomit: a ropey stream of round blobs along the arc, dark rim to a pale core, thicker the higher the pressure, wobbling, with
 // a few stray drops peeling off it.
 function drawSpew(){const j=jet,pts=spewState.pts;if(!j||j.phase!=='on'||!isBelial()||pts.length<2)return;
- const g=Math.sqrt(scale(combat)),full=(2.6+2.6*jetFuel)*g;
+ const g=Math.sqrt(scale(combat)),full=(2.6+2.6*jetFuel)*g;if(looking()){paintStream(ctx,'acid',pts.map(([x,y])=>[x-camera,y]),full*1.15,time);return;}
  for(const [k,col] of [[1,'#3f5a12'],[.72,'#8fbf22'],[.42,'#c8f03a'],[.18,'#efffb0']] as [number,string][])
   for(let i=0;i<pts.length;i++){const [px,py]=pts[i],f=i/(pts.length-1),wob=Math.sin(time*38+i*.9+k*4),r=full*k*(.85+.25*wob)*(i<3?.7+i*.1:1)*(1-.25*f);
    if(r<.8)continue;disc(px-camera,py,r,col,8);}
  for(let i=4;i<pts.length;i+=9){const [px,py]=pts[i],o=(time*90+i*13)%14;disc(px-camera+Math.sin(i)*3*g,py+o*g,1.4*g,'#9ccc2a',6);}}
 // Corroded buildings: green streaks running down from the top and pitting on the facade, more of both with more stacks, fizzing.
-function drawCorrosion(b:typeof buildings[number],x:number,h:number,bw=b.w,y=b.base-h){const c=corr.get(b);if(!c||h<10||bw<20)return;const n=c.stacks*3,fade=Math.min(1,c.t/1.5);
+function drawCorrosion(b:typeof buildings[number],x:number,h:number,bw=b.w,y=b.base-h){const c=corr.get(b);if(!c||h<10||bw<20)return;const n=c.stacks*3,fade=Math.min(1,c.t/1.5);if(looking()){paintEaten(ctx,x+2,y+3,bw-4,h,c.stacks,fade,Math.round(b.x),time);return;}
  for(let i=0;i<n;i++){const sx=x+6+((i*37+Math.round(b.x))%Math.max(8,bw-18)),len=(h*(.18+.12*c.stacks))*(.6+.4*Math.abs(Math.sin(i*2.7)))*fade,wid=2+(i%3);
   rect(sx,y+4,wid,len,'#7fa61e');rect(sx,y+4,Math.max(1,wid-1),len*.7,'#b8e63a');rect(sx-1,y+4+len,wid+2,3,'#c8f03a');}
  for(let i=0;i<c.stacks*4;i++){const px=x+8+((i*53+Math.round(b.x)*3)%Math.max(8,bw-20)),py=y+12+((i*71)%Math.max(8,h-30));rect(px,py,4,3,'#5f7f16');rect(px+1,py,2,1,'#c8f03a');}}
@@ -7785,6 +7797,7 @@ function eruptionShudder(){if(rave&&!rave.fired&&combat.ultimateTime>0){const p=
 function drawGeyser(){const d=deluge;if(!d?.spout||d.spoutT>d.spoutLen+.12)return;
  const g=Math.sqrt(scale(combat)),top=C.ground-C.ground/zoom-cameraY-30,grow=Math.min(1,d.spoutT/.1),fade=d.spoutT>d.spoutLen?1-(d.spoutT-d.spoutLen)/.12:1,full=9*g*grow*fade,x0=d.mx-camera;
  if(full<.8)return;
+ if(looking()){paintRay(ctx,'acid',x0,d.my,0,-1,d.my-top,full*1.2,time*.6,false);for(let i=0;i<12;i++){const ph=(time*1.7+i*.137)%1;blob(ctx,'acid',x0+Math.sin(i*2.3+time*4)*full*(1.6+1.6*ph),d.my-(d.my-top)*ph,(2.2+(i%3))*g,1.5);}return;}
  for(const [k,col] of [[1,'#3f5a12'],[.72,'#8fbf22'],[.42,'#c8f03a'],[.18,'#efffb0']] as [number,string][])
   for(let y=d.my,i=0;y>top;y-=6,i++){const up=(d.my-y)/Math.max(1,d.my-top),wob=Math.sin(time*36+i*.8+k*3),r=full*k*(.85+.2*wob)*(1+up*.6);
    disc(x0+Math.sin(time*9+i*.35)*2*g*up,y,r,col,8);}
@@ -7792,15 +7805,17 @@ function drawGeyser(){const d=deluge;if(!d?.spout||d.spoutT>d.spoutLen+.12)retur
  for(let i=0;i<10;i++){const ph=(time*1.7+i*.137)%1,y=d.my-(d.my-top)*ph,x=x0+Math.sin(i*2.3+time*4)*full*(1.4+ph);disc(x,y,1.8*g,'#9ccc2a',6);}}
 // Deluge rain: elongated drops, a dark trailing streak behind a bright head.
 function drawRain(){for(const r of rain){const x=r.x-camera;if(x<-10||x>viewW()+10)continue;const z=r.size,len=z*Math.min(6,2+r.vy/250);
+ if(looking()){ctx.fillStyle='#4f8a1c';ctx.fillRect(x-z*.4,r.y-len*1.2,z*.8,len);blob(ctx,'acid',x,r.y-z*.7,z*.8,1.5);continue;}
  rect(x-z*.5,r.y-len,z,len,'#7fa61e99');rect(x-z*.6,r.y-z*1.4,z*1.2,z*1.6,'#c8f03a');rect(x-z*.25,r.y-z*1.1,z*.5,z*.6,'#efffb0');}}
 function drawEruptionGlow(){const e=eruption;if(!e||e.blasted)return;const w=bodyWidth(),h=bodyHeight(),{x,y,g}=eruptionCore(w,h),p=Math.min(1,(B.ultimateDuration-combat.ultimateTime)/B.eruptCharge),pulse=.5+.5*Math.sin(time*(8+30*p));
- const r=(36+64*p+10*pulse)*g,sx=x-camera,sy=Math.min(groundAt(x)-r*.2,y+h*.2);
+ const r=(36+64*p+10*pulse)*g,sx=x-camera,sy=Math.min(groundAt(x)-r*.2,y+h*.2);if(looking()){paintGather(ctx,sx,sy,r*.9,p,time);return;}
  disc(sx,sy,r*1.3,`rgba(232,64,26,${(.1+.18*p*pulse).toFixed(3)})`);disc(sx,sy,r,`rgba(255,138,31,${(.12+.22*p*pulse).toFixed(3)})`);disc(sx,sy,r*.55,`rgba(255,226,140,${(.1+.25*p*pulse).toFixed(3)})`);}
 // Over the body: the hide itself glows hotter as the pressure builds.
 function drawEruptionHeat(){const e=eruption;if(!e||e.blasted)return;const w=bodyWidth(),h=bodyHeight(),{x,y,g}=eruptionCore(w,h),p=Math.min(1,(B.ultimateDuration-combat.ultimateTime)/B.eruptCharge),pulse=.5+.5*Math.sin(time*(8+30*p));
+ if(looking()){paintGlow(ctx,x-camera,Math.min(groundAt(x)-8,y+h*.25),(60+40*p)*g,'shot',(.2+.5*p)*pulse);return;}
  disc(x-camera,Math.min(groundAt(x)-8,y+h*.25),(26+14*p)*g,`rgba(255,200,90,${(.04+.14*p*pulse).toFixed(3)})`);}
 function drawEruption(){const e=eruption;if(!e?.blasted)return;const w=bodyWidth(),h=bodyHeight(),{x,y,g}=eruptionCore(w,h),R=B.eruptBlastRange*g,t=e.boom,grow=Math.min(1,t/.18),fade=Math.max(0,1-Math.max(0,t-.25)/.5),sx=x-camera;
- if(fade<=0)return;const r=R*(.3+.7*Math.sqrt(grow)),a=(v:number)=>(v*fade).toFixed(3);
+ if(fade<=0)return;if(looking()){paintBlast(ctx,'fire',sx,y,R,grow,1-fade,time);return;}const r=R*(.3+.7*Math.sqrt(grow)),a=(v:number)=>(v*fade).toFixed(3);
  for(const [k,col] of [[1,`rgba(168,40,26,${a(.55)})`],[.82,`rgba(236,90,23,${a(.7)})`],[.6,`rgba(255,174,46,${a(.8)})`],[.35,`rgba(255,242,192,${a(.9)})`]] as [number,string][]){
   const pts:number[][]=[];for(let i=0;i<28;i++){const an=i/28*Math.PI*2,j=1+.07*Math.sin(time*40+i*2.3+k*5);pts.push([sx+Math.cos(an)*r*k*j,y+Math.sin(an)*r*k*j]);}poly(pts,col);}
  const ring=R*(.4+.75*Math.min(1,t/.3));if(t<.45)for(let i=0;i<36;i++){const an=i/36*Math.PI*2,z=(9-12*t)*g;rect(sx+Math.cos(an)*ring-z/2,y+Math.sin(an)*ring-z/2,z,z,i%2?'#ffd34d':'#fff2c0');}}
@@ -7813,7 +7828,7 @@ function drawEruption(){const e=eruption;if(!e?.blasted)return;const w=bodyWidth
 // him is drawn before him (smaller, darker) and the front half after. It spins up as the abdomen bursts and thins as drones die.
 function drawTornado(front:boolean){const nu=ultWasps();if(!nu)return;const g=Math.sqrt(scale(combat)),f=Math.min(1,nu/B.swarmCount)*Math.min(1,hive?hive.t/.35:1),
  w=bodyWidth(),h=bodyHeight(),cx=player.x-camera+w/2,foot=player.y+h,H=Math.max(440,h*4.5),r0=w*.55,r1=r0+H*.5,n=Math.round(650*f),z=Math.max(2.2,2.6*g);
- if(f<=0)return;
+ if(f<=0)return;if(looking()){paintWhirl(ctx,cx,foot,H,r0,r1,f,g,time,front);return;}
  if(!front){// Funnel haze: stacked dark violet bands, wider going up.
   for(let k=0;k<10;k++){const t=(k+.5)/10,y=foot-t*H,lean=Math.sin(time*1.3+t*2)*H*.08*t,r=r0+(r1-r0)*t**1.4;
    ctx.globalAlpha=.1*f;ctx.fillStyle=k%2?'#3a0f52':'#6a1f8a';ctx.beginPath();ctx.ellipse(cx+lean,y,r*(1+.06*Math.sin(time*7+k)),H/10*.9,0,0,Math.PI*2);ctx.fill();}}
@@ -7837,9 +7852,10 @@ function drawHives(){for(const h of hives){if(h.state==='burst'||h.state==='diss
 function drawSwarm(){drawHives();const g=Math.sqrt(scale(combat)),C2=ctx as any;
  if(swarm&&!swarm.released&&combat.ultimateTime>0){const w=bodyWidth(),h=bodyHeight(),p=Math.min(1,(B.ultimateDuration-combat.ultimateTime)/B.swarmCharge),
   x=player.x-camera+w/2-player.face*w*.25,y=player.y+h*.55,r=(6+16*p)*g*(1+.18*Math.sin(time*(14+16*p)));
-  C2.globalCompositeOperation='lighter';for(const [k,a] of [[2.2,.10],[1.4,.18],[.8,.32],[.4,.55]] as [number,number][]){ctx.globalAlpha=a*(.4+.6*p);ctx.fillStyle=k<.5?'#ffe0ff':'#b23cf0';ctx.beginPath();ctx.arc(x,y,r*k,0,Math.PI*2);ctx.fill();}
-  C2.globalCompositeOperation='source-over';ctx.globalAlpha=1;}
- if(hive){const t=hive.t,sx=hive.x-camera,R=(40+520*Math.sqrt(t))*g,f=Math.max(0,1-t);
+  if(looking())paintDraw(ctx,'venom',x,y,r*1.7,p,time);else{C2.globalCompositeOperation='lighter';for(const [k,a] of [[2.2,.10],[1.4,.18],[.8,.32],[.4,.55]] as [number,number][]){ctx.globalAlpha=a*(.4+.6*p);ctx.fillStyle=k<.5?'#ffe0ff':'#b23cf0';ctx.beginPath();ctx.arc(x,y,r*k,0,Math.PI*2);ctx.fill();}
+  C2.globalCompositeOperation='source-over';ctx.globalAlpha=1;}}
+ if(hive&&looking()){const t=hive.t;if(t<1){paintRing(ctx,'venom',hive.x-camera,hive.y,(40+520*Math.sqrt(t))*g,46*g,t);if(t<.35)paintBlast(ctx,'venom',hive.x-camera,hive.y,110*g,Math.min(1,t/.1),t/.35,time);}}
+ else if(hive){const t=hive.t,sx=hive.x-camera,R=(40+520*Math.sqrt(t))*g,f=Math.max(0,1-t);
   ctx.globalAlpha=.5*f;ctx.strokeStyle='#d77bff';ctx.lineWidth=(10*f+2)*g;ctx.beginPath();ctx.arc(sx,hive.y,R,0,Math.PI*2);ctx.stroke();
   ctx.globalAlpha=.8*f;ctx.strokeStyle='#ffe0ff';ctx.lineWidth=(3*f+1)*g;ctx.beginPath();ctx.arc(sx,hive.y,R*.92,0,Math.PI*2);ctx.stroke();
   if(t<.3){const z=(1-t/.3);C2.globalCompositeOperation='lighter';ctx.globalAlpha=.7*z;ctx.fillStyle='#c04bff';ctx.beginPath();ctx.arc(sx,hive.y,70*g*(.6+t*3),0,Math.PI*2);ctx.fill();
@@ -7847,6 +7863,8 @@ function drawSwarm(){drawHives();const g=Math.sqrt(scale(combat)),C2=ctx as any;
   ctx.globalAlpha=1;}
  drawTornado(true);
  if(!wasps.length&&!stings.length)return;const vw=viewW(),on=(wp:Wasp)=>wp.x-camera>-40&&wp.x-camera<vw+40;
+ if(looking()){for(const wp of wasps){if(!on(wp))continue;const n=wp.tr.length,sx=wp.x-camera,z=(wp.wild?1.1:1.25)*g;ctx.globalAlpha=Math.min(1,wp.life*1.5);if(!wp.wild)for(let k=3;k>0;k--){const i=n-2-k*4;if(i<0)continue;const q=(5.5-k)*g;ctx.fillStyle='#2a1038';ctx.fillRect(wp.tr[i]-camera-q/2-1.5,wp.tr[i+1]-q/2-1.5,q+3,q+3);ctx.fillStyle=k>1?'#8a2fc0':'#e49aff';ctx.fillRect(wp.tr[i]-camera-q/2,wp.tr[i+1]-q/2,q,q);}paintBug(ctx,sx,wp.y,z,wp.vx>=0?1:-1,Math.sin(time*60+wp.seed)>0);}
+  ctx.globalAlpha=1;for(const k of stings)paintStar(ctx,'venom',k.t/.22,k.x-camera,k.y,46*g);return;}
  // Glow pass.
  C2.globalCompositeOperation='lighter';
  for(const wp of wasps){if(!on(wp)||wp.wild)continue;const a=Math.min(1,wp.life*1.5),sx=wp.x-camera;
@@ -7902,14 +7920,15 @@ function render(){
  for(const p of pools){if(!p.acid)continue;if(looking()){paintAcid(ctx,p.x-camera,groundAt(p.x+p.w/2),p.w,Math.min(1,p.life/p.max*2),time,p.x);continue;}const f=Math.min(1,p.life/p.max*2),w=p.w*(.55+.45*f),x=p.x+(p.w-w)/2-camera;if(x>viewW()+40||x+w<-40)continue;
   rect(x-2,groundAt(p.x+p.w/2)-2,w+4,4,'#33410f');rect(x,groundAt(p.x+p.w/2)-3,w,3,f>.5?'#8fbf22':'#6b8c1a');rect(x+w*.2,groundAt(p.x+p.w/2)-3,w*.5,1,'#c8f03a');
   for(let k=0;k<2;k++){const bx=x+w*((k*.47+time*.13+p.x*.01)%1),ph=(time*3+k*1.7+p.x*.05)%1;if(f>.25&&ph<.6)rect(bx,groundAt(p.x+p.w/2)-4-ph*4,2,2,'#e6ff8a');}}
- for(const p of pools){if(!p.venom)continue;const f=Math.min(1,p.life/p.max*2),w=p.w*(.55+.45*f),x=p.x+(p.w-w)/2-camera;if(x>viewW()+40||x+w<-40)continue;
+ for(const p of pools){if(!p.venom)continue;if(looking()){paintPuddle(ctx,'venom',p.x-camera,groundAt(p.x+p.w/2),p.w,Math.min(1,p.life/p.max*2),time,p.x);continue;}const f=Math.min(1,p.life/p.max*2),w=p.w*(.55+.45*f),x=p.x+(p.w-w)/2-camera;if(x>viewW()+40||x+w<-40)continue;
   rect(x-2,groundAt(p.x+p.w/2)-2,w+4,4,'#2c0f3a');rect(x,groundAt(p.x+p.w/2)-3,w,3,f>.5?'#a12ee0':'#7a22a8');rect(x+w*.2,groundAt(p.x+p.w/2)-3,w*.5,1,'#e08cff');
   for(let k=0;k<2;k++){const bx=x+w*((k*.47+time*.13+p.x*.01)%1),ph=(time*3+k*1.7+p.x*.05)%1;if(f>.25&&ph<.6)rect(bx,groundAt(p.x+p.w/2)-4-ph*4,2,2,'#f0b8ff');}}
  for(const p of pools){if(p.fire||p.acid||p.venom)continue;if(looking()){paintLava(ctx,p.x-camera,groundAt(p.x+p.w/2),p.w,Math.min(1,p.life/p.max*2.2),time,p.x);continue;}const f=Math.min(1,p.life/p.max*2.2),w=p.w*(.6+.4*f),x=p.x+(p.w-w)/2-camera,fl=Math.sin(time*18+p.x)>0;
   rect(x-3,groundAt(p.x+p.w/2)-3,w+6,5,'#3a1a14');rect(x,groundAt(p.x+p.w/2)-4,w,4,f>.5?'#e8401a':'#a8341c');rect(x+w*.15,groundAt(p.x+p.w/2)-4,w*.7,2,fl?'#ffb13b':'#ff8a1f');
   if(f>.4)rect(x+w*.35,groundAt(p.x+p.w/2)-5,w*.3,2,'#ffe08a');}
  for(const wave of waves){const x=wave.x-camera;
-  if(looking()&&!swimming&&activeKaiju!=='Sargathoth'){if(x>-260&&x<viewW()+260)paintCrest(ctx,wave.ult?'gem':'rock',wave.x,Math.sign(wave.vx)||1,wave.x-wave.vx*(wave.max-wave.life),wave.ult?wave.size:wave.size*(.55+.45*Math.min(1,wave.life/wave.max*1.6)),camera,groundAt);continue;}
+  if(looking()&&!wave.ult&&(swimming||activeKaiju==='Sargathoth')){if(x>-260&&x<viewW()+260)paintSurge(ctx,x,o=>groundAt(wave.x+o),Math.sign(wave.vx)||1,wave.size*(.55+.45*Math.min(1,wave.life/wave.max*1.6)),time);continue;}
+  if(looking()){if(x>-260&&x<viewW()+260)paintCrest(ctx,wave.ult?'gem':'rock',wave.x,Math.sign(wave.vx)||1,wave.x-wave.vx*(wave.max-wave.life),wave.ult?wave.size:wave.size*(.55+.45*Math.min(1,wave.life/wave.max*1.6)),camera,groundAt);continue;}
   if(wave.ult){poly([[x-26,groundAt(wave.x)],[x-17,groundAt(wave.x)-10],[x-6,groundAt(wave.x)-6],[x+2,groundAt(wave.x)-42],[x+10,groundAt(wave.x)-9],[x+23,groundAt(wave.x)]],'#ed9bc9');rect(x-16,groundAt(wave.x),38,3,'#ffe2f1');continue;}
   // Tremor: a jagged earth crest leaning the way it rolls with rock slabs jutting from it, a glowing fissure under it and a
   // cracked trail behind, shrinking as it dies out.
@@ -7926,15 +7945,15 @@ function render(){
  if(combat.ultimateTime>0)text(ultimateLabel(),player.x-camera+bodyWidth()/2,player.y-24,10,'#fff1d8','center');
  // Launched tail quill: bone-white spike pointing along its flight, dark base, faint motion streak.
  // Debris Shotgun rocks: tumbling slabs of street with a dark rim.
- for(const r of rocks){rect(r.x-camera-Math.sign(r.vx)*r.size*2.2-r.size*.6,r.y-r.size*.3-r.vy*.012,r.size*1.2,r.size*.6,'#c9a77c66');const sx=r.x-camera,z=r.size,c=Math.cos(r.spin),n=Math.sin(r.spin),pts=[[-1,-.6],[.7,-1],[1,.4],[-.3,.85]],at=(k:number)=>pts.map(([px,py])=>[sx+(px*c-py*n)*z*k,r.y+(px*n+py*c)*z*k]);poly(at(1.3),'#3b2f28');poly(at(1),'#9a8670');}
+ for(const r of rocks){if(looking()){paintSlab(ctx,r.x-camera,r.y,r.vx,r.vy,r.size*1.1,r.spin);continue;}rect(r.x-camera-Math.sign(r.vx)*r.size*2.2-r.size*.6,r.y-r.size*.3-r.vy*.012,r.size*1.2,r.size*.6,'#c9a77c66');const sx=r.x-camera,z=r.size,c=Math.cos(r.spin),n=Math.sin(r.spin),pts=[[-1,-.6],[.7,-1],[1,.4],[-.3,.85]],at=(k:number)=>pts.map(([px,py])=>[sx+(px*c-py*n)*z*k,r.y+(px*n+py*c)*z*k]);poly(at(1.3),'#3b2f28');poly(at(1),'#9a8670');}
  // Magma Dive globs: a dark crust round a molten core with a short trailing streak.
  drawSwarm();drawBladders();
  // Poison clouds: soft purple puffs that churn, swell and thin out as they fade.
- for(const c of clouds){const sx=c.x-camera,f=Math.min(1,c.life/c.max*2.5),r=c.r*(1+MV.cloudGrow*(1-c.life/c.max));if(sx+r<-20||sx-r>viewW()+20)continue;
+ for(const c of clouds){const sx=c.x-camera,f=Math.min(1,c.life/c.max*2.5),r=c.r*(1+MV.cloudGrow*(1-c.life/c.max));if(sx+r<-20||sx-r>viewW()+20)continue;if(looking()){paintGas(ctx,'venom',sx,c.y,r,f,time,c.x*.01);continue;}
   for(let k=0;k<7;k++){const a=k*0.9+time*.35+c.x*.01,d=r*(.25+.35*((k*37)%10)/10),pr=r*(.45+.15*Math.sin(time*1.7+k));
    ctx.globalAlpha=.16*f;ctx.fillStyle=k%2?'#9b2fd6':'#c25cf2';ctx.beginPath();ctx.arc(sx+Math.cos(a)*d,c.y+Math.sin(a)*d*.55,pr,0,Math.PI*2);ctx.fill();}
   ctx.globalAlpha=.22*f;ctx.fillStyle='#e7a6ff';ctx.beginPath();ctx.arc(sx,c.y,r*.35,0,Math.PI*2);ctx.fill();ctx.globalAlpha=1;}
- for(const g of globs){const sx=g.x-camera,z=g.size;if(looking()&&!g.venom){paintGlob(ctx,sx,g.y,g.vx,g.vy,z,time);continue;}
+ for(const g of globs){const sx=g.x-camera,z=g.size;if(looking()){if(g.venom)paintSpit(ctx,'venom',sx,g.y,g.vx,g.vy,z,time);else paintGlob(ctx,sx,g.y,g.vx,g.vy,z,time);continue;}
   if(g.venom){rect(sx-g.vx*.03-z*.5,g.y-g.vy*.03-z*.5,z,z,'#b23cf066');rect(sx-z,g.y-z,z*2,z*2,'#3a0f52');rect(sx-z*.7,g.y-z*.7,z*1.4,z*1.4,'#a12ee0');rect(sx-z*.35,g.y-z*.45,z*.7,z*.6,'#f0b8ff');continue;}
   rect(sx-g.vx*.03-z*.5,g.y-g.vy*.03-z*.5,z,z,'#ff8a1f66');rect(sx-z,g.y-z,z*2,z*2,'#5a1d12');rect(sx-z*.7,g.y-z*.7,z*1.4,z*1.4,'#ff6a1a');rect(sx-z*.35,g.y-z*.45,z*.7,z*.6,'#ffd34d');}
  for(const s of shots){const sx=s.x-camera,d=Math.sign(s.vx)||1;if(looking()&&activeKaiju==='Mogurodon'){paintQuill(ctx,sx,s.y,d,time);continue;}rect(Math.min(sx-26*d,sx-14*d),s.y-1,12,2,'#efe2ba55');poly([[sx+16*d,s.y],[sx-4*d,s.y-3],[sx-14*d,s.y-2],[sx-14*d,s.y+2],[sx-4*d,s.y+3]],'#efe2ba');poly([[sx-14*d,s.y-2],[sx-9*d,s.y-2.5],[sx-9*d,s.y+2.5],[sx-14*d,s.y+2]],'#6a2f45');}

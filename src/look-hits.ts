@@ -1,0 +1,25 @@
+// The frame each kaiju's blow lands on and where, read off its strips: [frame, [x forward of the feet, y (up is negative)], ...] at draw size 1.
+// If a strip is redrawn, read it again. Mogurodon's are in look.ts (CONTACT).
+export const HITS:Record<string,Record<string,[number,...[number,number][]]>>={
+ 'Kaiban/1':{light1:[3,[76,-39]],light2:[4,[90,-28]],light3:[3,[120,-17]],heavySlam:[0,[69,-87]],climbPunch:[5,[31,-97]]},
+ 'Kaiban/2':{light1:[3,[67,-11]],light2:[5,[49,-13]],light3:[5,[49,-13],[-5,-13]],heavySlam:[1,[78,-52]],climbPunch:[5,[26,-78]]},
+ 'Kaiban/3':{light1:[3,[56,-62]],light2:[4,[39,-76]],light3:[4,[52,-27]],heavySlam:[2,[12,-13],[43,-15]],climbPunch:[5,[17,-79]]},
+ 'Sargathoth/1':{light1:[6,[143,-14]],light2:[4,[151,-20]],light3:[2,[144,-13]],heavySlam:[3,[146,-3]],climbPunch:[4,[19,-59]]},
+ 'Sargathoth/2':{light1:[3,[107,-13]],light2:[4,[102,-54]],light3:[2,[141,-65]],heavySlam:[3,[77,-15]],climbPunch:[4,[94,-76]]},
+ 'Sargathoth/3':{light1:[2,[85,-12]],light2:[3,[90,-30]],light3:[1,[92,-16]],heavySlam:[3,[86,-15]],climbPunch:[4,[23,-138]]},
+ 'Myrmex/1':{light1:[4,[87,-47]],light2:[3,[82,-34]],light3:[4,[77,-22]],heavySlam:[2,[130,-30]],climbPunch:[4,[24,-112]]},
+ 'Myrmex/2':{light1:[4,[68,-53]],light2:[3,[65,-44]],light3:[4,[129,-58]],heavySlam:[1,[91,-19]],climbPunch:[4,[26,-99]]},
+ 'Myrmex/3':{light1:[3,[111,-40]],light2:[3,[111,-12]],light3:[3,[112,-77]],heavySlam:[1,[95,-11]],climbPunch:[3,[40,-108]]},
+ 'Atomotitan/1':{light1:[3,[81,-10]],light2:[4,[86,-30]],light3:[3,[87,-10]],heavySlam:[3,[87,-10]],climbPunch:[4,[30,-101]]},
+ 'Atomotitan/2':{light1:[4,[100,-18]],light2:[6,[87,-50]],light3:[3,[83,-21]],heavySlam:[2,[97,-9]],climbPunch:[5,[37,-111]]},
+ 'Atomotitan/3':{light1:[4,[102,-13]],light2:[8,[79,-51]],light3:[3,[116,-21]],heavySlam:[3,[116,-21]],climbPunch:[5,[27,-83]]},
+ 'MechaKaiban/1':{light1:[3,[71,-42]],light2:[4,[56,-32]],light3:[3,[62,-7],[27,-6]],heavySlam:[1,[58,-28]],climbPunch:[4,[30,-48]]},
+ 'MechaKaiban/2':{light1:[3,[71,-42]],light2:[4,[56,-33]],light3:[3,[62,-7],[27,-6]],heavySlam:[1,[58,-28]],climbPunch:[4,[30,-48]]},
+ 'MechaKaiban/3':{light1:[3,[71,-42]],light2:[4,[56,-32]],light3:[3,[62,-7],[27,-6]],heavySlam:[1,[58,-28]],climbPunch:[4,[30,-48]]},
+ 'Tlézcatl/1':{light1:[3,[99,-18]],light2:[2,[85,-18]],light3:[4,[98,-11]],heavySlam:[0,[66,-13]],climbPunch:[5,[36,-91]]},
+ 'Tlézcatl/2':{light2:[3,[64,-14]],light3:[3,[101,-43]],heavySlam:[1,[44,-6],[92,-6]],climbPunch:[5,[20,-119]]},
+ 'Tlézcatl/3':{light1:[4,[73,-23]],light2:[3,[76,-40]],light3:[2,[73,-44]],heavySlam:[0,[68,-23]],climbPunch:[5,[36,-115]]},
+ 'Belial/1':{light1:[4,[96,-26]],light2:[3,[83,-24]],light3:[3,[97,-27]],heavySlam:[1,[97,-12]],climbPunch:[5,[44,-93]]},
+ 'Belial/2':{light1:[4,[70,-7]],light2:[4,[78,-22]],light3:[3,[76,-20]],heavySlam:[2,[64,-13]],climbPunch:[4,[29,-97]]},
+ 'Belial/3':{light1:[5,[61,-36]],light2:[3,[76,-37]],light3:[3,[79,-38]],heavySlam:[0,[80,-11]],climbPunch:[4,[31,-91]]},
+};

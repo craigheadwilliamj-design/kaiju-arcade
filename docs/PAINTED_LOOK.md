@@ -5,8 +5,8 @@ Status: **on in the real game for Mexico City** (`mex`: nine levels plus Xochimi
 - **When it shows:** `looking()` in `src/game.ts`. All the shared art (`CORE` in `src/look.ts`) must have loaded first; until then, or if a file
   fails, the old art draws, never half of each. The game fetches it 3 seconds after the title appears, and again on entering a Mexico City level.
 - **To turn it off:** make `on` start as `!!lookScene` in `src/look.ts`; the test scene keeps working.
-- **Other kaiju:** all eight have portraits (`faceKey`, cells in `city.png`). Only Mogurodon's attacks are painted; Tlézcatl's and Belial's are partly
-  covered as rivals. The rest keep their old effects, and their hit stars show at once instead of waiting for a `CONTACT` frame.
+- **Kaiju:** all eight have portraits (`faceKey`, cells in `city.png`), painted attacks and hit stars timed to their own strikes, as the player and as
+  rivals. Still old art: rivals' warning marks on the street (kept plain so they read), and the placeholder body Kaiban and Mogurodon have as Free Play rivals.
 
 The test scene still exists: the arena (`mex-classic`, block 5) and any route level, without touching saves.
 
@@ -94,7 +94,19 @@ Frames are in `attacks.png` and `swings.png`. The hit stars were drawn by script
 - **Shockwaves**: `paintCrest`, rock for Tremor Slam, crystal for Seismic Rupture. Spikes rise as the wave passes and sink behind it.
 - **Lava, super, quill, charging up**: `paintGlob`, `paintLava`, `paintAura`, `paintQuill`, `paintGather`.
 
-Other kaiju's own effects (acid, venom, beams, water) are still the old art.
+### The other seven kaiju
+
+![Eruption, acid, Swarm, Verdant Eruption, Atom Rave, chest cannon](screenshots/painted-look-mex-kits.png)
+
+`src/look-fx.ts` paints their kits from two rows of `attacks.png` (stars and puffs), recoloured in code by hue: `gem` (Atomotitan, MechaKaiban's cannon),
+`acid` (Belial), `venom` (Myrmex), `kelp` and `foam` (Sargathoth), `steel` (rival MechaKaiban's cannon), `fire`. The game calls each painter from the old
+draw function, behind `looking()`, with the same position and size, so what you see is the hit shape: a beam's `r` is the beam's half width, a blast's `R` its radius.
+
+`src/look-hits.ts` holds the contact frame and strike points of each blow, `[frame, [x forward of the feet, y (up is negative)], ...]` at draw size 1. If a kaiju's
+sprite changes, look at the frames again and change its row; a blow with no row shows its star at once. Sargathoth's Undertow and Atomotitan's tail swing hit late,
+on their crash frame, and their stars follow. MechaKaiban's shoulder check marks the spot where it meets the rival.
+
+A new `src/look*.ts` file has to be added to the list in `build.mjs`, or the browser gets a 404 and the game does not start.
 
 ## Keeping it one style
 
