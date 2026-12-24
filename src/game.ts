@@ -31,7 +31,8 @@ import type {HitPart,Part} from './hitbox.ts';
 import {loopLead,artHeight,SPRITES,moveList,hudScore,ROSTER,ENDINGS,INTRO_DURATION,INTRO_SCENES,introScene,selectable,freePlayable,rosterInfo,validFreePlay,canViewEnding,endingFor,loadPresentationArt,loadKaijuArt,loadBossArt,hasSprite,hasAnim,framePoint,holdPoint,holdBite,aimTime,spinFrom,animDuration,animImpact,drawSilhouette,drawMenuBackdrop,drawIntro,drawEnding} from './presentation.ts';
 import type {FreePlayChoice} from './presentation.ts';
 import {createTouch,touchDevice} from './touch.ts';
-import {lookScene,lookOn,toggleLook,loadLook,paintBackdrop,paintStreet,paintFront,contactShadow,litSprite,fireSites,paintScorch,paintFire,paintGroundFire,paintBurn,paintBoom,paintLump,paintLights,paintEmbers,paintPuff,paintFinish,propSize,paintProp,paintFace,paintShade,paintGlow,paintSmoke,paintRotor,paintTracer,skinColor,HUD_INK,HUD_FONT,paintPanel,paintBar,paintHeader} from './look.ts';
+import type {Cloud} from './look.ts';
+import {lookScene,lookOn,toggleLook,loadLook,paintBackdrop,paintStreet,paintFront,contactShadow,litSprite,fireSites,paintScorch,paintFire,paintGroundFire,paintBurn,paintBoom,paintLump,paintDust,paintSparks,paintSmoulder,paintTrail,paintLights,paintEmbers,paintPuff,paintFinish,propSize,paintProp,paintFace,paintShade,paintGlow,paintSmoke,paintRotor,paintTracer,skinColor,HUD_INK,HUD_FONT,paintPanel,paintBar,paintHeader} from './look.ts';
 import type {Light} from './look.ts';
 const canvas=document.querySelector<HTMLCanvasElement>('#game')!;
 let ctx=canvas.getContext('2d')!;ctx.imageSmoothingEnabled=false;
@@ -2932,7 +2933,7 @@ function expose(b:typeof buildings[number],amount:number){if(blazes.has(b)||!sta
 // Xochimilco's ahuejotes are `tiny` props that can still burn (opt-in by prop: no other level has one).
 const burnable=(b:{kind:string,prop?:string})=>b.kind!=='tiny'||b.prop==='ahuejote';
 function setAlight(b:typeof buildings[number]){if(!standing(b)||!burnable(b)||b.role||blazes.has(b)||blazes.size>=(block.fireCap??FI.cap))return false;blazes.set(b,{heat:FI.start,tick:time+.5,spread:time+FI.spreadEvery});return true;}
-function douse(x:number,r:number){for(const b of [...blazes.keys()] as (typeof buildings[number])[])if(Math.abs(b.x+b.w/2-x)<r+b.w/2){blazes.delete(b);for(let n=0;n<6;n++)particles.push({x:b.x+Math.random()*b.w,y:b.base-b.h*Math.random(),vx:0,vy:-60,life:.6,color:'#d9dde0',size:3});}}
+function douse(x:number,r:number){for(const b of [...blazes.keys()] as (typeof buildings[number])[])if(Math.abs(b.x+b.w/2-x)<r+b.w/2){blazes.delete(b);burnt.delete(b);for(let n=0;n<6;n++)particles.push({x:b.x+Math.random()*b.w,y:b.base-b.h*Math.random(),vx:0,vy:-60,life:.6,color:'#d9dde0',size:3});}}
 function tickFire(dt:number){const rain=!!moodNow().rain,wd=windDir();
  for(const [o,f] of [...blazes]){const b=o as typeof buildings[number];if(!standing(b)){blazes.delete(b);continue;}
   f.heat=Math.min(1,f.heat+FI.grow*(rain?.5:1)*(b.bamboo&&!peeled.has(b)?BAMBOO.fireGrow:1)*dt);
@@ -2947,12 +2948,30 @@ function tickFire(dt:number){const rain=!!moodNow().rain,wd=windDir();
  // Fuel and flame pools against a wall can set it alight.
  for(const p of pools){if(!p.fire)continue;for(const b of buildings)if(b.hpNow>0&&b.kind!=='tiny'&&p.x<b.x+b.w+FI.poolReach&&p.x+p.w>b.x-FI.poolReach){expose(b,FI.poolChance*dt);break;}}}
 // A burning building's flames: tongues in its upper floors, more of it alight as the heat climbs; a glow at night.
-function drawBlaze(b:typeof buildings[number],x:number,h:number){const f=blazes.get(b);if(!f)return;if(looking()){paintScorch(ctx,x,b.base-h,b.w-7,h,f.heat,time,b.x);return;}const y=b.base-h,bw=b.w-7,rows=Math.max(1,Math.ceil(f.heat*Math.min(6,h/40)));
+function drawBlaze(b:typeof buildings[number],x:number,h:number){const f=blazes.get(b)??(looking()&&afire(b)?{heat:afire(b)}:null);if(!f)return;if(looking()){paintScorch(ctx,x,b.base-h,b.w-7,h,f.heat,time,b.x);return;}const y=b.base-h,bw=b.w-7,rows=Math.max(1,Math.ceil(f.heat*Math.min(6,h/40)));
  {const gl=thr(moodNow().lights,.7,.6);if(gl>0){ctx.globalAlpha=.18*f.heat*gl;rect(x-10,y-20,bw+20,h*.6,'#ff8a1f');ctx.globalAlpha=1;}}
  for(let r=0;r<rows;r++){const yy=y+14+r*30;for(let xx=8;xx<bw-8;xx+=22){const hh=10+8*Math.abs(Math.sin(time*10+xx*.3+r*1.7));poly([[x+xx-6,yy+12],[x+xx-1,yy+12-hh],[x+xx+3,yy+12-hh*.6],[x+xx+7,yy+12]],r%2?'#ffb13b':'#e8401a');}}
  const lean=windDir()*TW.flameLean;for(let k=0;k<3;k++){const cx=x+bw*(.25+k*.25),hh=(14+10*Math.abs(Math.sin(time*8+k)))*f.heat;poly([[cx-8,y+2],[cx+lean*hh/12,y-hh],[cx+8,y+2]],'#ff8a1f');}}
+// The painted look's collapses (docs/PAINTED_LOOK.md): drawing only. burnt remembers how hard a building was burning, so its falling
+// pieces stay alight and its rubble smoulders; the rules' own fire (blazes) still ends the moment it is down.
+const burnt=new Map<object,{heat:number,t:number}>();let dusts:Cloud[]=[],smoulders:Cloud[]=[];
+function afire(b:typeof buildings[number]):number{const z=blazes.get(b);if(z)return z.heat;const q=burnt.get(b);return q&&time-q.t<5&&time>=q.t?q.heat*Math.min(1,(5-time+q.t)/3.5):0;}
+let dustAt=0;
+function tickCollapses(){const dt=time-dustAt;dustAt=time;if(dt<0){dusts=[];smoulders=[];burnt.clear();return;}for(const [b,z] of blazes)burnt.set(b,{heat:z.heat,t:time});for(const [b,q] of burnt)if(time-q.t>5||time<q.t)burnt.delete(b);
+ for(const q of dusts)q.t+=dt;for(const q of smoulders)q.t+=dt;dusts=dusts.filter(q=>q.t<q.max);smoulders=smoulders.filter(q=>q.t<q.max);}
+function addCloud(x0:number,x1:number,y:number,n:number,hot:number){const seed=(x0*7.3+time*31)%997;dusts.push({x0,x1,y,n,t:0,max:1.5+Math.min(1.7,n/12),hot,seed});if(dusts.length>7)dusts.shift();
+ if(hot>.1){smoulders.push({x0:x0+8,x1:x1-8,y,n,t:0,max:7+5*hot,hot:Math.min(1,.45+hot*.6),seed});if(smoulders.length>6)smoulders.shift();}}
+function drawDust(front:boolean){const seen=(q:Cloud)=>q.x1-camera>-260&&q.x0-camera<viewW()+260;if(!front)for(const q of smoulders)if(seen(q))paintSmoulder(ctx,q,camera,time,groundAt);for(const q of dusts)if(seen(q)){paintDust(ctx,q,camera,front);if(front)paintSparks(ctx,q,camera);}}
+// A burning section in the air: its rooms' flames ride with it (turned about the hinge if it is tipping) but always burn upward.
+function drawFallingFire(v:Vehicle){const c=v.cells!,b=buildings[c.parent],m=c.mask,g=b.grid!,heat=afire(b),x=v.x-camera,t=c.tip;
+ const a=t?t.dir*t.tilt:0,at=(X:number,Y:number):[number,number]=>{if(!t)return [X,Y];const px=t.px-camera,dx=X-px,dy=Y-t.py;return [px+dx*Math.cos(a)-dy*Math.sin(a),t.py+dx*Math.sin(a)+dy*Math.cos(a)];};
+ {const [tx,ty]=at(x+v.w/2,v.y);paintTrail(ctx,tx-v.w/2,ty,v.w,t?t.tiltV*t.reach*.6:Math.abs(v.vy),time,v.id);}
+ if(heat<.05)return;const own=new Map<number,number>();for(let i=0;i<m.hp.length;i++)if(m.hp[i]>0)own.set(m.src?.[i]??(m.r0+Math.floor(i/m.cols))*g.cols+m.c0+i%m.cols,i);
+ const sites:ReturnType<typeof fireSites>=[];for(const s of fireSites(b.h,b.w-7,heat,b.x)){const q=Math.min(g.cols-1,Math.floor(s.x/g.cw)),r=Math.max(0,Math.min(g.rows-1,Math.floor((b.h-s.y+s.h*.5)/g.ch))),i=own.get(r*g.cols+q);if(i===undefined)continue;
+  const [X,Y]=at(x+(i%m.cols)*g.cw+s.x-q*g.cw,v.y+v.h-Math.floor(i/m.cols)*g.ch-(b.h-s.y-r*g.ch));sites.push({...s,x:X,y:Y});}
+ paintFire(ctx,sites,[],heat*.6,time,b.x,t?-t.dir:1);}
 // The painted look's building fires, over the facades: each burning window's flames follow its room, so they drop, lean and go out with the cells.
-function drawFires(){for(const [o,f] of blazes){const b=o as typeof buildings[number];if(!standing(b)||b.kind==='tiny')continue;const x=b.x-camera+(b.jolt>0?b.joltDir*F.joltPixels*b.jolt/F.joltSeconds:0);if(x>viewW()+260||x+b.w<-260)continue;
+function drawFires(){for(const o of burnt.keys()){const b=o as typeof buildings[number],f={heat:afire(b)};if(!standing(b)||b.kind==='tiny'||f.heat<.05)continue;const x=b.x-camera+(b.jolt>0?b.joltDir*F.joltPixels*b.jolt/F.joltSeconds:0);if(x>viewW()+260||x+b.w<-260)continue;
  const g=b.grid,top=b.base-b.h,sites:ReturnType<typeof fireSites>=[],roofs:[number,number][]=[];
  if(g){const at=new Map<number,number>(),peak=new Map<number,number>();for(let i=0;i<g.hp.length;i++)if(g.hp[i]>0){at.set(g.src[i],i);peak.set(i%g.cols,Math.max(peak.get(i%g.cols)??0,Math.floor(i/g.cols)+1));}
   for(const s of fireSites(b.h,b.w-7,f.heat,b.x)){const c=Math.min(g.cols-1,Math.floor(s.x/g.cw)),r=Math.max(0,Math.min(g.rows-1,Math.floor((b.h-s.y+s.h*.5)/g.ch))),i=at.get(r*g.cols+c);if(i===undefined)continue;sites.push({...s,x:x+s.x+(i%g.cols-c)*g.cw,y:top+s.y-(Math.floor(i/g.cols)-r)*g.ch});}
@@ -3376,7 +3395,7 @@ function landFaller(v:Vehicle,on:typeof buildings[number]|null){fallers.splice(f
   const k=crushRows(n*fall*CHUNK.impactK,own.map(o=>o.n),under.map(o=>o.n));let crushed=0;
   for(let q=0;q<k.chunk;q++){const j=own[q].j;for(let x=0;x<m.cols;x++)if(m.hp[j*m.cols+x]>0){m.hp[j*m.cols+x]=0;crushed++;rubbleAt(b,c0+x);}}
   const cells:[number,number,number][]=[];for(let q=0;q<k.target;q++){const r=under[q].r;for(const x of cols)if(g.hp[r*g.cols+x]>0)cells.push([r,x,g.hp[r*g.cols+x]]);}
-  gravityCells(b,cells);const res=mergeMask(b,m,c0);lost(b,crushed+res.lost);regrip(b);dustWall(v.x,v.x+v.w,foot,crushed+cells.length);
+  gravityCells(b,cells);const res=mergeMask(b,m,c0);lost(b,crushed+res.lost);regrip(b);dustWall(v.x,v.x+v.w,foot,crushed+cells.length,b);
   if(crushed+cells.length){for(let x=v.x+6;x<v.x+v.w;x+=10)burst(x,foot,'#cfc6a8',2+Math.round((crushed+cells.length)/m.cols));spawnSlabs(v.x+v.w/2,foot,dir,b.color,Math.min(6,1+crushed),false,1.2);}
   action=res.merged?'DROPPED · STILL STANDING':'STRUCTURE COLLAPSED';actionTime=1.4;return;}
  breakUp(v,true,speed,on);}
@@ -3394,7 +3413,7 @@ function breakUp(v:Vehicle,landed:boolean,speed=0,on:typeof buildings[number]|nu
  for(const o of vehicles)if(grounded(o)&&o.state!=='flat'&&overlaps(zone,vehicleBox(o)))flattenVehicle(o,true,ult);
  if(rival&&!rival.dead&&overlaps(zone,rival))strikeRival(dmg,200,dir);
  {const w=bodyWidth(),h=bodyHeight();if(overlaps(zone,{x:player.x,y:player.y,w,h})&&receiveHit(combat,dmg*CHUNK.crushKaiju,'environment',200,Math.sign(player.x+w/2-cx)||dir)>0){hurtFlash=MF.hurtFlash;hurtRed=true;}}
- heavyLanding(v);dustWall(v.x,v.x+v.w,foot,n);addMound(v.x-4,v.x+v.w+4,Math.max(RB.min,Math.min(RB.max,n*c.ch*RB.heightK/Math.max(1,c.mask.cols))),RB.side);
+ heavyLanding(v);dustWall(v.x,v.x+v.w,foot,n,b);addMound(v.x-4,v.x+v.w+4,Math.max(RB.min,Math.min(RB.max,n*c.ch*RB.heightK/Math.max(1,c.mask.cols))),RB.side);
  action='CHUNK CRASHED DOWN';actionTime=1.4;}
 // ---- Tipping (docs/CHUNKED_BUILDINGS.md card 4) ----
 // After a dirty building's support is solved: weigh it (balance in src/rules.ts). An off-centre load that holds sets the drawn lean; one
@@ -3445,7 +3464,7 @@ function landTip(v:Vehicle){const i=fallers.indexOf(v);if(i>=0)fallers.splice(i,
  const tx=t.px+t.dir*reach*.6;spawnChunks(tx,groundAt(tx)-30,t.dir,b.color,Math.min(14,4+n),2);
  addMound(from,to,Math.max(RB.min,Math.min(RB.max,n*c.ch*c.cw*RB.heightK/Math.max(1,to-from))),RB.side);sinkAround((from+to)/2,false);
  spawnSlabs((from+to)/2,groundAt((from+to)/2)-30,t.dir,b.color,Y.slabCount,false,2);heatUp(Y.toppleHeat*(1+crushed));
- for(let x=from;x<to;x+=40)burst(x,groundAt(x)-10,'#c9c1a3',3);dustWall(from,to,groundAt((from+to)/2),n);shake=Math.max(shake,Math.min(12,4+n/4));freeze(F.hitstopTopple);
+ for(let x=from;x<to;x+=40)burst(x,groundAt(x)-10,'#c9c1a3',3);dustWall(from,to,groundAt((from+to)/2),n,b);shake=Math.max(shake,Math.min(12,4+n/4));freeze(F.hitstopTopple);
  action=crushed?`TOPPLED · CRUSHED ${crushed}`:'TOPPLED';actionTime=1.6;}
 // Falling chunks: the parent's facade shifted with the chunk, cell by cell (drawCells), turning about the hinge if it is tipping.
 function drawFallers(){for(const v of fallers){const c=v.cells!,b=buildings[c.parent],m=c.mask,x=v.x-camera;if(x>viewW()+40||x+v.w<-40)continue;
@@ -3453,7 +3472,7 @@ function drawFallers(){for(const v of fallers){const c=v.cells!,b=buildings[c.pa
  // A tipping chunk turns about its hinge (card 4), the old topple's rotation generalized.
  if(c.tip){const t=c.tip,px=t.px-camera;ctx.translate(px,t.py);ctx.rotate(t.dir*t.tilt);ctx.translate(-px,-t.py);}
  // Card 6: the same facade, damage and torn edges as the building it came from (each cell drawn from the floor it was).
- drawCells(b,m,v.x,v.y+v.h,0,false);ctx.restore();}}
+ drawCells(b,m,v.x,v.y+v.h,0,false);ctx.restore();if(looking())drawFallingFire(v);}}
 function rand(){return Math.random();}
 // Building debris in the city's material: brick, stucco, heavy limestone blocks, glass that glints, steel and glass.
 function spawnDebris(x:number,y:number,dir:number,count:number,spread=1){const mt=CITIES[cityIndex].material;
@@ -5477,7 +5496,7 @@ function drawBuilding(b:typeof buildings[number]){
  const tilted=!!b.lean&&b.kind!=='tiny';
  if(sunk||sw||tilted){ctx.save();if(sunk){ctx.beginPath();ctx.rect(x-LEAN.drawMax*b.h/20-20,-4000,b.w+LEAN.drawMax*b.h/10+40,4000+b.base-b.sink);ctx.clip();}if(tilted){const px=b.lean!>0?x+b.w:x;ctx.translate(px,b.base);ctx.rotate(b.lean!*Math.PI/180);ctx.translate(-px,-b.base);}if(sw){ctx.translate(x+b.w/2,b.base);ctx.rotate(sw);ctx.translate(-(x+b.w/2),-b.base);}}
  drawStructure(b,x,b.h*squash);if(sunk||sw||tilted)ctx.restore();if(b.hpNow>0){if(tiered(b)){for(const t of drawnParts(b,x,b.h))if(!t.spire)drawCorrosion(b,t.x,t.h,t.w,t.y);}else drawCorrosion(b,x,b.h);}
- if(b.collapse>0){rect(x-5,b.base-14,b.w+10,14,'#b1ac91');}
+ if(b.collapse>0){if(looking()){const T=1-b.collapse/C.collapseDuration;paintDust(ctx,{x0:b.x,x1:b.x+b.w,y:b.base,n:4,t:T,max:1,hot:0,seed:b.x},camera,true);}else rect(x-5,b.base-14,b.w+10,14,'#b1ac91');}
 }
 // ---- Look (docs/CHUNKED_BUILDINGS.md card 6) ----
 // A chunked building is drawn cell by cell: the city's facade (drawStructure) clipped to the intact cells, each cell showing the floor it came
@@ -5593,7 +5612,7 @@ function heapCell(b:typeof buildings[number],c:number,n=1){const g=b.grid;if(!g|
  const per=RB.heightK*g.ch*n,m=list[c];if(m&&moundList().includes(m)){m.h=Math.min(RB.max,m.h+per);return;}
  list[c]=addMound(b.x+c*g.cw-4,b.x+(c+1)*g.cw+4,Math.max(RB.min,Math.min(RB.max,per)),RB.side);}
 // A dust wall along a landing line, thicker the more cells were crushed (card 6).
-function dustWall(x0:number,x1:number,y:number,n:number){const k=Math.min(4,1+Math.round(n/5));
+function dustWall(x0:number,x1:number,y:number,n:number,b?:typeof buildings[number]){if(looking()&&n>0){addCloud(x0,x1,y,n,b?afire(b):0);return;}const k=Math.min(4,1+Math.round(n/5));
  for(let x=x0;x<x1;x+=8)for(let q=0;q<k&&particles.length<C.particleCap;q++)particles.push({x:x+rand()*8,y:y-rand()*8,vx:(rand()-.5)*80,vy:-(60+rand()*150),life:.5+rand()*.6,color:rand()<.5?'#d8cfb2':'#b9b09a',size:3+Math.floor(rand()*5)});}
 // Named NYC landmarks (no drawn `shape`) are drawn tier by tier from their hitbox parts.
 const tiered=(b:typeof buildings[number])=>!!(b.landmark&&!b.shape&&b.parts);
@@ -6363,6 +6382,8 @@ function lookLights():Light[]{if(lightsAt===time)return lightList;lightsAt=time;
  for(const g of globs)if(!g.venom)L.push({x:g.x,y:g.y,r:100*fl,a:.55});
  for(const e of fireballs)L.push({x:e.x,y:e.y,r:e.r*4.2,a:.95*Math.max(0,e.life/e.max)});
  for(const [b,z] of blazes)L.push({x:b.x+b.w/2,y:b.base-b.h*.78,r:b.w*1.5*fl,a:.6*z.heat});
+ for(const q of dusts)if(q.hot>0&&q.t<1)L.push({x:(q.x0+q.x1)/2,y:q.y-30,r:(q.x1-q.x0)*.9+160,a:.8*q.hot*(1-q.t)*fl});
+ for(const q of smoulders)L.push({x:(q.x0+q.x1)/2,y:q.y-14,r:(q.x1-q.x0)*.6+70,a:.45*q.hot*Math.max(0,1-q.t/q.max)*fl});
  return L.length>26?L.slice(0,26):L;}
 const SOOTY=new Set(['#5a5552','#3e3a38']);// a burning building's old smoke squares: paintFire draws the smoke
 const DUSTY=new Set(['#d8cfb2','#b9b09a','#e8d8ab','#b1ac91','#c9a77c','#a88866']);// dust and grit colours: drawn as puffs
@@ -7802,7 +7823,7 @@ function render(){
  if(mode==='ending'){drawEnding(ctx,endingName);return;}
  if(['title','setup','selection','freeplay-select','gallery','settings','scores','confirm','progress','conquered'].includes(mode)){drawMenuBackdrop(ctx,time);if(mode==='selection')paintPreviews();return;}
  ctx.clearRect(0,0,960,540);rect(0,0,960,540,CITIES[cityIndex].sky);ctx.save();if(display.shake&&(shake>0||Math.abs(kickX)+Math.abs(kickY)>.3))ctx.translate(Math.round(Math.sin(time*63)*shake+kickX),Math.round(Math.cos(time*77)*shake*.5+kickY));
- rect(0,0,960,540,CITIES[cityIndex].sky);ctx.save();ctx.translate(0,C.ground);ctx.scale(zoom,zoom);ctx.translate(0,-C.ground+cameraY);background();drawKaiban();drawProjectSky();drawSubway();drawPits();drawFloodway();drawPitRuins();drawRock();drawSoft();drawBowl();drawSails();drawSinkholes();drawGalleries();drawCableLines();drawSubwayTrains();drawTren();drawBridge();drawCracks();cellsDrawn.clear();for(const b of buildings)drawBuilding(b);drawFallers();if(looking())drawFires();if(showHitboxes)drawHitboxes();drawMounds();drawTarps();drawBamboo();drawBurns();drawMirrors();drawVerdantWater();drawSnares();drawLine();drawDecals();drawPowerLines();drawLanterns();drawFireworks();drawNeon();drawPortal();drawEscalator();drawStray();drawFeed();drawFloats();drawBuns();drawPicados();for(const c of chunks){const cx=c.x-camera;if(cx<-20||cx>viewW()+20)continue;ctx.globalAlpha=Math.min(1,c.life/.5);if(looking()){paintLump(ctx,cx+c.s/2,c.y+c.s/2,c.s,c.color,c.x*.045,c.s*7+c.color.charCodeAt(2));ctx.globalAlpha=1;continue;}rect(cx,c.y,c.s,c.s,c.color);rect(cx,c.y+c.s-1,c.s,1,'#26343a');ctx.globalAlpha=1;}drawVehicles(0);drawPopulation();drawMilitary(0);drawSprays();drawTangles();if(looking())paintLights(ctx,lookLights(),camera,C.ground,viewW());drawCampaignObjective();
+ rect(0,0,960,540,CITIES[cityIndex].sky);ctx.save();ctx.translate(0,C.ground);ctx.scale(zoom,zoom);ctx.translate(0,-C.ground+cameraY);background();drawKaiban();drawProjectSky();drawSubway();drawPits();drawFloodway();drawPitRuins();drawRock();drawSoft();drawBowl();drawSails();drawSinkholes();drawGalleries();drawCableLines();drawSubwayTrains();drawTren();drawBridge();drawCracks();cellsDrawn.clear();for(const b of buildings)drawBuilding(b);drawFallers();if(looking())drawFires();if(showHitboxes)drawHitboxes();drawMounds();if(looking())drawDust(false);drawTarps();drawBamboo();drawBurns();drawMirrors();drawVerdantWater();drawSnares();drawLine();drawDecals();drawPowerLines();drawLanterns();drawFireworks();drawNeon();drawPortal();drawEscalator();drawStray();drawFeed();drawFloats();drawBuns();drawPicados();for(const c of chunks){const cx=c.x-camera;if(cx<-20||cx>viewW()+20)continue;ctx.globalAlpha=Math.min(1,c.life/.5);if(looking()){paintLump(ctx,cx+c.s/2,c.y+c.s/2,c.s,c.color,c.x*.045,c.s*7+c.color.charCodeAt(2));ctx.globalAlpha=1;continue;}rect(cx,c.y,c.s,c.s,c.color);rect(cx,c.y+c.s-1,c.s,1,'#26343a');ctx.globalAlpha=1;}drawVehicles(0);drawPopulation();drawMilitary(0);drawSprays();drawTangles();if(looking())paintLights(ctx,lookLights(),camera,C.ground,viewW());drawCampaignObjective();
  const exitX=worldWidth-65-camera;
  rect(exitX,groundAt(worldWidth-65)-90,5,90,objectiveOpen()?'#c7ee83':'#6a7d75');
  if(objectiveOpen()){poly([[exitX-20,358],[exitX+6,358],[exitX+6,348],[exitX+27,365],[exitX+6,382],[exitX+6,372],[exitX-20,372]],'#c7ee83');text('EXIT',exitX,342,10,'#213d35','center');}
@@ -7857,7 +7878,7 @@ function render(){
  for(const s of shots){const sx=s.x-camera,d=Math.sign(s.vx)||1;rect(Math.min(sx-26*d,sx-14*d),s.y-1,12,2,'#efe2ba55');poly([[sx+16*d,s.y],[sx-4*d,s.y-3],[sx-14*d,s.y-2],[sx-14*d,s.y+2],[sx-4*d,s.y+3]],'#efe2ba');poly([[sx-14*d,s.y-2],[sx-9*d,s.y-2.5],[sx-9*d,s.y+2.5],[sx-14*d,s.y+2]],'#6a2f45');}
  for(const p of particles)if(looking()&&p.size>=3){if(DUSTY.has(p.color))paintPuff(ctx,p.x-camera,p.y,p.size,p.life,p.color);else if(!SOOTY.has(p.color))paintLump(ctx,p.x-camera,p.y,p.size+1,p.color,p.life*9,p.size);}else rect(p.x-camera,p.y,p.size,p.size,p.color);
  if(looking()){paintLights(ctx,lookLights(),camera,C.ground,viewW(),true);paintEmbers(ctx,viewW(),C.ground,camera,time);}
- drawSeaLions();drawRain();drawFireballs();drawIncoming();
+ drawSeaLions();drawRain();if(looking())drawDust(true);drawFireballs();drawIncoming();
  ctx.restore();ctx.restore();if(eruption?.blasted){rect(0,0,960,540,`rgba(255,80,20,${(.16+.04*Math.sin(time*9)).toFixed(3)})`);if(eruption.flash>0)rect(0,0,960,540,`rgba(255,236,190,${(eruption.flash*1.1).toFixed(3)})`);}
  // The swarm darkens the sky with a violet cast while it's out, and the abdomen bursting flashes the screen.
  {const nu=ultWasps();if(nu){const f=Math.min(1,nu/B.swarmCount);rect(0,0,960,540,`rgba(48,6,70,${(f*(.24+.04*Math.sin(time*11))).toFixed(3)})`);
@@ -7868,7 +7889,7 @@ function render(){
 }
 // The clock starts on the first animation frame (dt 0), not at script load: load time otherwise leaked into the first step,
 // making runs nondeterministic. The clamp still guards against a timestamp going backwards.
-let last=-1;function frame(now:number){if(last<0)last=now;const dt=Math.max(0,Math.min((now-last)/1000,C.maxDelta));last=now;update(dt);capParticles();render();touchFrame();requestAnimationFrame(frame);}
+let last=-1;function frame(now:number){if(last<0)last=now;const dt=Math.max(0,Math.min((now-last)/1000,C.maxDelta));last=now;update(dt);capParticles();if(looking())tickCollapses();render();touchFrame();requestAnimationFrame(frame);}
 // The particle cap, once a frame: most spawners check it, a few don't, and chunked buildings' dust keeps the list at the cap (card 9e); the oldest go first.
 function capParticles(){if(particles.length>C.particleCap)particles.splice(0,particles.length-C.particleCap);}
 // Touch controls show only in play; the Ultimate ring, Super and Grab/Throw follow the kaiju.

@@ -33,7 +33,7 @@ Tlézcatl only; anyone else gets an empty frame. Vehicles special to other citie
 
 ![Buildings on fire](screenshots/painted-look-mex-fire.png)
 
-Frames are in `fx.png` (three flames, a strip of street fire, an explosion that ends in smoke), placed by `src/look.ts`. `WINDOWS` lists where
+Frames are in `fx.png` (three flames, a strip of street fire, an explosion that ends in smoke, three dust puffs), placed by `src/look.ts`. `WINDOWS` lists where
 each front's windows are; **a new front needs its windows listed there or it won't show flames.**
 
 - **Buildings**: `fireSites` picks which windows burn from the game's own heat (0..1). It starts in one room, climbs, works down last, and
@@ -41,6 +41,13 @@ each front's windows are; **a new front needs its windows listed there or it won
   draws flames, smoke and sparks in front, following each room as its cells drop, lean or go.
 - **Street and vehicles**: `paintGroundFire` for fire pools, `paintBurn` for burning vehicles and wrecks.
 - **Explosions, debris, stage change**: `paintBoom`, `paintLump`, `lookMorph`.
+- **Collapses**: every landing goes through `dustWall`, which here starts a `Cloud`: `paintDust` (three banks of dust behind the fighters, a
+  low skirt in front), `paintSparks` and `paintSmoulder` if the building was alight. `burnt` remembers a fire for 5 seconds after the rules
+  put it out, so falling sections keep burning (`drawFallingFire`) and a building that drops but stands burns down gently. Smouldering
+  rubble is only a picture: it doesn't hurt anyone or spread.
+
+![A burning tower coming down](screenshots/painted-look-mex-collapse.png)
+
 - **Touch buttons**: `body.painted` rules at the end of `public/style.css`; the class is only set while the painted look is on.
 
 All of it is drawing: when buildings catch, spread and take damage is unchanged.
