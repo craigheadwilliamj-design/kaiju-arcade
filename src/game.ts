@@ -5466,11 +5466,11 @@ function text(s:string,x:number,y:number,size=12,color='#e7edde',align:CanvasTex
 // place on the screen and drawn there after the world, at one readable size, outlined, clear of the edges and of the other tags.
 const luma=(c:string)=>/^#[0-9a-f]{6}$/i.test(c)?parseInt(c.slice(1,3),16)*.3+parseInt(c.slice(3,5),16)*.6+parseInt(c.slice(5,7),16)*.1:255;
 type Tag={s:string,x:number,y:number,size:number,color:string,alpha:number,look:boolean};
-let tags:Tag[]=[];
-function tag(s:string,x:number,y:number,size:number,color:string,lit=color){const q=ctx.getTransform().transformPoint({x,y}),look=looking();tags.push({s,x:q.x,y:q.y,size,color:look?lit:color,alpha:ctx.globalAlpha,look});}
-function drawTags(){const back=ctx.getTransform().inverse(),put:{x0:number,x1:number,y:number,h:number}[]=[],bar=touchUI()?TOUCH_BAR:0;ctx.save();ctx.textAlign='center';ctx.lineJoin='round';
- for(const t of tags){const q=back.transformPoint(t),px=Math.round(t.look?Math.max(17,t.size*1.7):Math.max(13,t.size*1.3));if(q.x<-10||q.x>970||q.y>540||q.y<TAG_TOP+bar)continue;
-  ctx.font=t.look?`${px}px ${HUD_FONT}`:`bold ${px}px monospace`;const w=ctx.measureText(t.s).width/2+3,x=Math.round(Math.max(w+4,Math.min(956-w,q.x)));// Below the panels under the top bar, and below the action line while it is up.
+let tags:Tag[]=[];// (the tests' stand-in canvas has no transform to read: places are then taken as they are)
+function tag(s:string,x:number,y:number,size:number,color:string,lit=color){const q=ctx.getTransform()?.transformPoint({x,y})??{x,y},look=looking();tags.push({s,x:q.x,y:q.y,size,color:look?lit:color,alpha:ctx.globalAlpha,look});}
+function drawTags(){if(!tags.length)return;const back=ctx.getTransform()?.inverse(),put:{x0:number,x1:number,y:number,h:number}[]=[],bar=touchUI()?TOUCH_BAR:0;ctx.save();ctx.textAlign='center';ctx.lineJoin='round';
+ for(const t of tags){const q=back?.transformPoint(t)??t,px=Math.round(t.look?Math.max(17,t.size*1.7):Math.max(13,t.size*1.3));if(q.x<-10||q.x>970||q.y>540||q.y<TAG_TOP+bar)continue;
+  ctx.font=t.look?`${px}px ${HUD_FONT}`:`bold ${px}px monospace`;const w=(ctx.measureText(t.s)?.width??0)/2+3,x=Math.round(Math.max(w+4,Math.min(956-w,q.x)));// Below the panels under the top bar, and below the action line while it is up.
   let y=Math.round(Math.max(q.y,bar+(x-w<290?alert>0?200:180:actionTime>0&&Math.abs(x-480)<w+160?176:144)));
   for(let n=0;n<4;n++){const o=put.find(o=>x-w<o.x1&&x+w>o.x0&&y-px*.8<o.y+3&&y+3>o.y-o.h);if(!o)break;y=Math.round(o.y-o.h-4);}
   put.push({x0:x-w,x1:x+w,y,h:px*.8});const c=t.look?skinColor(t.color):t.color,dark=luma(c)<120;
