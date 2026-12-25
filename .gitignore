@@ -3,3 +3,6 @@ dist/
 *.zip
 dist-artifact/
 __pycache__/
+look-shots/
+tools/look-art/*/P[12].png
+tools/look-art/*/par-*.json

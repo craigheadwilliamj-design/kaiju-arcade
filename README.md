@@ -2,6 +2,8 @@
 
 Browser arcade destruction game, implemented incrementally from the supplied Master Prompt and Final GDD. Current build has a seven-city campaign (San Francisco, then New York, Mexico City, Paris, Sydney, Hong Kong and Tokyo; 63 route levels), military/civilians, local persistence, roster previews, Free Play, intro and ending/gallery flows. **The user requested M6 after M4; M5 was skipped.** All unlocked identities can now be selected with temporary geometric visuals, but they share the existing player combat, stage dimensions/stats and Seismic-style Ultimate preview. Ratings are provisional display data, not implemented per-kaiju tuning. Rivals still use the basic shared M4 preview moveset. Individual kaiju movesets, boss evolution/Ultimates, full knockback interactions and boss introductions remain M5. No claim that M5 is complete.
 
+**Current work:** the painted look, city by city. Where it stands and what comes next: `docs/HANDOFF.md`.
+
 ## Launch and checks
 Requires Node.js 24+; no package downloads or runtime dependencies.
 

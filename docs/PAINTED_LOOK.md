@@ -1,6 +1,7 @@
 # Painted look: Mexico City and San Francisco
 
-Status: **on in the real game for Mexico City** (`mex`: nine levels plus Xochimilco), campaign and Free Play. Every other city keeps the old art, and so do drills.
+Status: **on in the real game for Mexico City and San Francisco** (ten levels each), campaign and Free Play. Every other city keeps the old art, and so do drills.
+Picking this up? Start with [HANDOFF.md](HANDOFF.md). How the pictures are made: [tools/look-art](../tools/look-art/README.md).
 
 - **When it shows:** `looking()` in `src/game.ts`. All the shared art (`CORE` in `src/look.ts`) must have loaded first; until then, or if a file
   fails, the old art draws, never half of each. The game fetches it 3 seconds after the title appears, and again on entering a Mexico City level.
@@ -72,6 +73,12 @@ Its own mood: blue hour over the bay, lavender sky, teal water, rolling fog. `SF
 About 14 fronts, up to 10 landmarks, 25 small pieces and 5 or 6 backdrops: roughly 700 PixelLab generations, two thirds of it backdrops (75 each).
 The drawing code, fire, collapses, attacks and HUD carry over. The hand work is fitting landmarks to their hit shapes, and any ground or
 hazard the city has that no painted one does yet.
+
+## Floating names (every city, old art too)
+
+Names over objectives, bosses and crystals, and call-outs like WINDED, go through `tag()` in `src/game.ts`, not `text()`. The world is drawn at about half
+size, and `tag()` only notes the place; `drawTags()` writes them all after the world, at one size, outlined, clear of the HUD and each other. `outlined()`
+is the same for the HUD lines that lie over the scene. `label()` is for lettering on a wall, which should shrink with the building.
 
 ## Fire and effects
 
