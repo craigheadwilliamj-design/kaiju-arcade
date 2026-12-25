@@ -20,6 +20,9 @@ if __name__=='__main__':
         if not os.path.exists(f'lay-{n}-near.png'):print('waiting for',n);continue
         rows={'sky':ld('neon' if n=='neon' else 'park','sky'),'far':fill(ld(n,'far')),'middle':ld(n,'middle'),'near':ld(n,'near')}
         if n=='harbor':rows['middle']=harbor(rows['middle'])
+        # Empire State lookalikes lose their spires: the real one is level 9's
+        if n=='midtown':rows['middle'][:113,408:433]=0
+        if n=='park':rows['far'][:82,138:198]=0
         rows['middle']=fill(rows['middle']);o=Image.new('RGBA',(1024,288))
         for s,a in rows.items():
             f=(f'sky-nyc{"-night" if n=="neon" else ""}' if s=='sky' else f'{s}-nyc-{n}')+'.png';i=Image.fromarray(q(a));i.save(D+f,optimize=True);print(f,os.path.getsize(D+f))
