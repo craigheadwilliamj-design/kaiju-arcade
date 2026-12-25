@@ -71,3 +71,10 @@ export function paintSlabRoof(g:C2,x:number,top:number,w:number,t:number,wall:nu
  const on=Math.sin(time*5+x)>-.7;for(const f of [.3,.7]){box(g,INK,x+w*f-10,top+t+6,20,9);if(on){box(g,'#ffe9a8',x+w*f-7,top+t+9,14,4);paintGlow(g,x+w*f,top+t+16,70,'lamp',.5);}}
  for(const [lim,f] of [[.7,.3],[.4,.62]])if(k<lim)for(const [a,b,c,d] of [[0,0,6,.35],[5,.3,6,.3],[-2,.55,8,.25],[4,.75,5,.25]])box(g,INK,x+w*f+a,top+b*t,c,d*t);}
 export function paintBob(g:C2,x:number,y:number,w:number,time:number){for(const [k,c] of [[1,'#bfe6e0'],[.7,'#f2fff8']] as [number,string][]){const q=w*k/2;box(g,c,x-q+Math.sin(time*2+k)*4,y-k*2,q*.7,2);box(g,c,x+q*.25+Math.sin(time*1.7+k)*4,y+1-k,q*.6,2);}}
+
+// A street hydrant (yellow over a gas main), x..x+w wide on `foot`.
+export function paintHydrant(g:C2,x:number,foot:number,w:number,h:number,gas:boolean){const [hi,mid,lo]=gas?['#ffd873','#e0a02c','#9a5e2a']:['#ff8a62','#cf3340','#7e2140'],c=x+w/2;
+ box(g,INK,c-5,foot-h-1,10,h+1);box(g,INK,c-8,foot-h*.68,16,8);box(g,INK,c-7,foot-5,14,5);box(g,mid,c-3,foot-h+1,6,h-3);box(g,hi,c-3,foot-h+1,2,h-5);box(g,lo,c+1,foot-h*.5,2,h*.5-3);box(g,mid,c-6,foot-h*.68+2,12,4);box(g,hi,c-6,foot-h*.68+2,3,2);box(g,lo,c-5,foot-h*.3-2,10,2);box(g,mid,c-5,foot-4,10,2);}
+// A roadblock's concrete barrier, box x, y, w, h: sloped foot, sunlit top, a striped board and a warning lamp.
+export function paintBarrier(g:C2,x:number,y:number,w:number,h:number,time:number,k=0){const f=Math.round(h*.22);box(g,INK,x-3,y-3,w+6,h+4);box(g,INK,x-7,y+h-f-2,w+14,f+4);box(g,'#93697a',x,y,w,h-f);box(g,'#7d586b',x-4,y+h-f,w+8,f);box(g,'#e6b08e',x,y,w,4);box(g,'#c98f86',x-4,y+h-f,w+8,3);box(g,'#6f4d64',x+w-6,y+4,6,h-f-4);
+ const by=y+h*.26,bh=Math.max(6,h*.24);box(g,INK,x+2,by-2,w-4,bh+4);for(let q=x+4,i=0;q<x+w-5;q+=8,i++)box(g,i%2?'#f6e2cc':'#e0523c',q,by,Math.min(8,x+w-4-q),bh);const on=Math.sin(time*7+k)>0;box(g,INK,x+w/2-5,y-10,10,9);box(g,on?'#ffd36a':'#a8602e',x+w/2-3,y-8,6,6);if(on)paintGlow(g,x+w/2,y-5,26,'lamp',.6);}
