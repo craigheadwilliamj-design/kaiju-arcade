@@ -1,4 +1,5 @@
-"""Everything asked of PixelLab for New York. Run in this folder: python3 ask.py paintings
+"""Everything asked of PixelLab for New York. Run in this folder: python3 ask.py paintings | layers [name]
+Chosen: harbor-1, canyon2-2 (glitch in its sky mended), midtown2-2, park-1, neon2-2, copied to bg-<name>.png.
 Mood: day into neon night. Crisp cold autumn daylight that turns gold, then Times Square in full neon."""
 import sys;sys.path.insert(0,'..')
 from gen import *
@@ -20,4 +21,6 @@ Q.update({
 })
 if __name__=='__main__':
     if sys.argv[1:]==['paintings']:paintings({'ny-'+k:v for k,v in Q.items() if k[-1]!='2'},(1,));paintings({'ny-'+k:v for k,v in Q.items() if k[-1]=='2'},(1,2))
+    elif sys.argv[1:2]==['layers']:# one name at a time, or all
+        for n in sys.argv[2:] or ('harbor','canyon','midtown','park','neon'):layers(n)
     else:print(__doc__,len(Q),'paintings')
