@@ -1,4 +1,4 @@
-# Painted look: Mexico City
+# Painted look: Mexico City and San Francisco
 
 Status: **on in the real game for Mexico City** (`mex`: nine levels plus Xochimilco), campaign and Free Play. Every other city keeps the old art, and so do drills.
 
@@ -52,6 +52,20 @@ Everything here is in one sheet, `city.png` (cells and body boxes in `CITY_CELLS
 - **Raised roads**: `paintDeck` (freeway spans, falling spans and ramps), `paintPier`, `paintJam` (stopped cars), `paintRim` (stadium walkway, shut or
   open) and `paintMast` (floodlights) are drawn in code on a 3 px grid, so they fit any length. Walking surfaces are where they were.
 - **Level select** exists only in the test scene. It starts the level directly and never touches a save.
+
+## The San Francisco route
+
+![Six of the ten levels](screenshots/painted-look-sfo.png)
+
+Its own mood: blue hour over the bay, lavender sky, teal water, rolling fog. `SFO_LIGHT` in `src/look.ts` holds the haze, sun, street and water colours
+(`MEX_LIGHT` is Mexico City's); `setLookLevel` picks the set. Shared fire, effects, people and HUD come from the Mexico City files.
+
+- **Sheet**: `city-sfo.png`, cells in `SFO_CELLS`. `cellOf` looks there first, so a San Francisco piece can reuse a Mexico City name.
+- **Backdrops**: `SFO_LEVELS` lists far, middle, near and street for each level. An empty near row is on purpose: the bridges stand in open water.
+- **Drawn in code** (`src/look-sfo.ts`), because they must fit lengths and hit shapes that vary: bridge towers, cables, trusses and piers, the wooden pier,
+  the roof park, the starting tunnel's slab, lanterns, hydrants and fog banks. Kaiban in the fog (`paintGhost`) is his real sprite in one flat violet.
+- **Ships**: the cutter and the carrier sit with their painted decks on the game's own deck height, and sink by its numbers.
+- If the sky or the sheet fails to load, the whole city keeps the old art. If one backdrop layer fails, only that layer is missing.
 
 ### What another city needs
 
