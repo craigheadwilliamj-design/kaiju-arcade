@@ -36,7 +36,8 @@ import {paintSpout,paintGrate,paintFault,paintHole,paintDrain,paintRaft,paintCor
 import {paintMenu} from './look-menu.ts';
 import {INTRO_ART,paintIntro,paintEnding} from './look-story.ts';
 import {puff,paintStar,paintRay,paintBlast,paintDraw,paintRing,paintStream,blob,paintEaten,paintPuddle,paintSpit,paintGas,paintBug,paintWhirl,paintKelp,paintRope,paintSurge,paintMissile,paintLockOn,paintSlab} from './look-fx.ts';
-import {lookScene,lookOn,menuOn,loadStory,storyOn,loadMenuLook,toggleLook,loadLook,markLook,faceKey,paintBackdrop,paintStreet,paintFront,frontFor,paintAcid,paintWater,paintStone,paintSeats,paintDeck,paintPier,paintJam,paintRim,paintMast,paintPiece,setLookLevel,contactShadow,litSprite,fireSites,paintScorch,paintFire,paintGroundFire,paintBurn,paintBoom,paintLump,paintDust,paintSparks,paintMark,paintSwing,contactOf,paintBreath,paintGather,paintCrest,paintGlob,paintLava,paintAura,paintQuill,paintSmoulder,paintTrail,paintLights,paintEmbers,paintPuff,paintFinish,propSize,paintProp,paintFace,paintShade,paintGlow,paintSmoke,paintRotor,paintTracer,skinColor,HUD_INK,HUD_FONT,paintPanel,paintBar,paintHeader} from './look.ts';
+import {RED,STEEL,paintBridgeTower,paintBeacon,paintCable,paintHanger,paintTruss,paintBridgePier,paintPlanks,paintPile,paintLantern,paintFogBank,paintBob} from './look-sfo.ts';
+import {loadCity,lookScene,lookOn,menuOn,loadStory,storyOn,loadMenuLook,toggleLook,loadLook,markLook,faceKey,paintBackdrop,paintStreet,paintFront,frontFor,paintAcid,paintWater,paintStone,paintSeats,paintDeck,paintPier,paintJam,paintRim,paintMast,paintPiece,setLookLevel,contactShadow,litSprite,fireSites,paintScorch,paintFire,paintGroundFire,paintBurn,paintBoom,paintLump,paintDust,paintSparks,paintMark,paintSwing,contactOf,paintBreath,paintGather,paintCrest,paintGlob,paintLava,paintAura,paintQuill,paintSmoulder,paintTrail,paintLights,paintEmbers,paintPuff,paintFinish,propSize,paintProp,paintFace,paintShade,paintGlow,paintSmoke,paintRotor,paintTracer,skinColor,HUD_INK,HUD_FONT,paintPanel,paintBar,paintHeader} from './look.ts';
 import type {Hue} from './look-fx.ts';
 import type {Light} from './look.ts';
 const canvas=document.querySelector<HTMLCanvasElement>('#game')!;
@@ -3221,7 +3222,7 @@ function mex2Debug(){const d=domeOf(),st=vehicles.find(o=>o.kind==='stone');
  return {picado:{list:picados.map(q=>({x0:q.x0,x1:q.x1,h:q.h,state:q.state,t:q.t,from:q.from,ends:q.ends.map(e=>e?buildings.indexOf(e):-1)})),burned:picadoBurned,crossed:picadoCrossed},
   dome:{dropped:domeDropped,sink:d?.sink??0,lean:d?.lean??0,base:d?.base??0},campo:{woke:campoWoke,t:campoT,launched:campoLaunched},
   stone:st?{x:st.x,y:st.y,w:st.w,vx:st.vx,state:st.state,angle:st.angle}:null,stoneStats:{thrown:stoneThrown,rolled:stoneRolled}};}
-function loadBlock(drill=false){loadStory([]);if(!drill&&CITIES[cityIndex].id==='mex')loadLook();
+function loadBlock(drill=false){loadStory([]);if(!drill&&PAINTED.includes(CITIES[cityIndex].id)){loadLook();loadCity(CITIES[cityIndex].id);}
  block=drill?(drillMap==='water'?WATER_DRILL:{...DRILL_BLOCK,...drillPatch}):LEVELS[cityIndex][blockIndex];if(!drill){drillPatch={};styleOverride=null;}grabbedChunks=0;drown=null;swimming=false;wetWings=false;charges=[];bubbles=[];depthWarned=false;deepStats.absorbed=deepStats.dropped=deepStats.hits=deepStats.dragged=0;booms=(block.booms??[]).map(([x,kind])=>({x,kind,hits:0,down:false,t:0}));boomStats.hits=boomStats.broken=boomStats.blocked=0;sinkers=[];combat.mercy=0;spans=makeSpans(block);carrierDeck=makeCarrierDeck();setTerrain(block.ground??null,(block.water??[]).map(v=>[...v] as [number,number,number]),carrierDeck?[...spans,carrierDeck]:spans);setNavyUnderDecks(!drill&&!!block.warships);trains=[];wrecked=0;tunnels=new Set();rails=makeRails(block);railTrains=[];railTimer=EL.trainEvery*.4;blazes=new Map();mounded=new Set();exposure=new Map();alert=0;bombQueue=[];bombTimer=0;reinforced=new Set();geysers=[];trainTimer=R.trainEvery*.5;pitted=new WeakSet();worldWidth=levelWidth(block);time=0;actionTime=0;military=createMilitary(drill?selectedTier:block.tier??blockIndex+1,CITIES[cityIndex].difficulty);resetMilitaryFeel();population=createPopulation(Math.random,block.street,block.cars);buildings=createBuildings(block.buildings);cellTicks=0;chunkLatched=[];for(const b of buildings)if(chunked(b)){refitCells(b);b.grid!.dirty=true;}tips=[];rubbleDue=[];camera=0;cameraY=0;cleared=false;particles=[];chunks=[];hitstop=0;echo=false;lastFreeze=-9;setVehicleLook(CITIES[cityIndex].cars,CITIES[cityIndex].taxi);fallers=[];vehicles=[...createParked(block.cars),...createLamps(worldWidth,500).filter(l=>!(block.poles??[]).some(x=>Math.abs(x-l.x)<70)&&!stationBoxes().some(([p,q])=>l.x+l.w>p-70&&l.x<q+70))];
   if(!drill)setupPocket();else pocketRoof=null;
   stations=[];garageDrops=[];rampage=createRampage();rampFlash=0;wires=[];splashes=[];fired=new Set();ultKill=new Set();
@@ -5475,7 +5476,7 @@ function background(){
  // W covers the zoomed-out view; layers repeat across it and the street fill runs down past the old 540 floor.
  const W=viewW()+100,top=C.ground-(C.ground+cameraY)/zoom-20,th=CITIES[cityIndex],m=moodNow(),night=m.lights>.6,nightA=thr(m.lights,.6,.4);
  // Sky: a gradient from the city's zenith colour down to its horizon light (flat fill where gradients are unavailable).
- if(looking()){const route=CITIES[cityIndex].id==='mex',land=hasTerrain();setLookLevel(route?blockIndex+1:0,route?volcano:0);if(paintBackdrop(ctx,W,top,C.ground,camera,time)&&paintStreet(ctx,W,C.ground,camera,540+C.ground/zoom,land?bedAt:undefined)){if(land){drawRiverBack();drawBooms();}return;}}
+ if(looking()){const route=CITIES[cityIndex].id==='mex',land=hasTerrain();if(sfo())setLookLevel(blockIndex+1,0,'sfo');else setLookLevel(route?blockIndex+1:0,route?volcano:0);if(paintBackdrop(ctx,W,top,C.ground,camera,time)&&paintStreet(ctx,W,C.ground,camera,540+C.ground/zoom,land?bedAt:undefined)){if(land){drawRiverBack();drawBooms();}return;}}
  const g=ctx.createLinearGradient?.(0,top,0,C.ground);if(g&&g.addColorStop){g.addColorStop(0,m.top);g.addColorStop(1,m.bottom);ctx.fillStyle=g;ctx.fillRect(0,top,W,540-top);}else rect(0,top,W,540-top,m.bottom);
  if(nightA>0){ctx.globalAlpha=nightA;for(let k=0;k<60;k++){const sx=(k*137%997)/997*W,sy=top+((k*71%331)/331)*(260-top);if(sy<300)rect(sx,sy,k%7?1:2,k%7?1:2,(Math.sin(time*2+k)>.6)?'#ffffff':'#c9d4e8');}ctx.globalAlpha=1;}
  // Sun (or moon), low in the sky so it reads behind the skyline.
@@ -5709,8 +5710,9 @@ function drawHiveBlob(hx:number,hy:number,R:number,a:number){ctx.globalAlpha=a;
  ctx.globalAlpha=1;for(let k=0;k<10;k++){const t=time*2+k*.7;rect(hx+Math.cos(t*1.3+k)*R*1.2,hy+Math.sin(t+k*2)*R*.8,3,2,'#201810');}}
 function drawStructure(b:typeof buildings[number],x:number,h:number){
  const y=b.base-h;
- if(b.prop){if(looking()&&b.prop==='taco'&&paintPiece(ctx,['stall','stallb','stallc','stalld'][Math.abs(Math.floor(b.x/53))%4],x+b.w/2,b.base+1,b.w*1.1,'',h*1.25)){drawBlaze(b,x,h);return;}if(looking()&&(b.prop==='tree'||b.prop==='ahuejote')&&paintPiece(ctx,b.prop==='tree'?(Math.floor(b.x/37)%3?'tree':'treeb'):'ahuejote',x+b.w/2,b.base+2,b.w*(b.prop==='tree'?1.15:1.7),'',h*1.04)){drawBlaze(b,x,h);return;}drawProp(b,x,h);if(b.prop==='ahuejote')drawBlaze(b,x,h);return;}
+ if(b.prop){if(looking()&&b.prop==='taco'&&paintPiece(ctx,['stall','stallb','stallc','stalld'][Math.abs(Math.floor(b.x/53))%4],x+b.w/2,b.base+1,b.w*1.1,'',h*1.25)){drawBlaze(b,x,h);return;}if(looking()&&(b.prop==='tree'||b.prop==='ahuejote')&&paintPiece(ctx,b.prop==='tree'?(Math.floor(b.x/37)%3?'tree':'treeb'):'ahuejote',x+b.w/2,b.base+2,b.w*(b.prop==='tree'?1.15:1.7),'',h*1.04)){drawBlaze(b,x,h);return;}if(looking()&&sfo()){const n=b.prop==='palm'?'palm':b.prop==='hotdog'?'hotdog':b.prop==='stall'?'tbooth':'';if(n){paintShade(ctx,x+b.w/2,b.base,b.w*1.2);if(paintPiece(ctx,n,x+b.w/2,b.base+2,b.w*(n==='palm'?2.05:1.12),'',h*1.04)){drawBlaze(b,x,h);return;}}}drawProp(b,x,h);if(b.prop==='ahuejote')drawBlaze(b,x,h);return;}
  if(b.landmark&&b.label==='TOUR EIFFEL'&&eiffel){drawEiffel(b,x);return;}
+ if(looking()&&b.role==='powerhouse'&&paintFront(ctx,'power',b.h,x,y,b.w,h)){for(let k=0;k<3&&!powerhouseDown;k++){const cx=x+b.w*(.235+k*.265),cy=y+h*.72,R=h*.15;ctx.strokeStyle='#2b1228';ctx.lineWidth=6;ctx.beginPath();ctx.arc(cx,cy,R,0,7);ctx.stroke();ctx.strokeStyle='#ffc24a';ctx.lineWidth=3;ctx.beginPath();ctx.arc(cx,cy,R,0,7);for(let q=0;q<3;q++){const a=time*2.4+q*1.047;ctx.moveTo(cx+Math.cos(a)*R,cy+Math.sin(a)*R);ctx.lineTo(cx-Math.cos(a)*R,cy-Math.sin(a)*R);}ctx.stroke();ctx.lineWidth=1;}drawBlaze(b,x,h);return;}
  if(b.role){drawUtility(b,x,h);return;}
  const g=gridOfB.get(b)??-1,lit=g>=0&&power[g],dark=!!(block.night||block.moodRamp||block.blackout)&&g>=0&&!power[g],tiers=tiered(b)?drawnParts(b,x,h):null;
  // Damage marks go on the facade: the whole front, or a tiered landmark's biggest solid tier.
@@ -6007,7 +6009,7 @@ function drawKaiban(){if(!kaiban||!block.kaiban)return;const k=block.kaiban,p=Ma
  ctx.save();ctx.globalAlpha=Math.min(.7,.28+fogAt(block,player.x+bodyWidth()/2)*.6+(kaiban.roar>0?.15:0));ctx.translate(0,bob);
  drawSilhouette(ctx,'Kaiban',sx,C.ground+14,4.4*pulse*(kaiban.roar>0?1.08:1),time,true);ctx.restore();ctx.globalAlpha=1;}
 // The fog: a pale wash over the whole view that thickens with the level (src/fog.ts), with a slow drift of banks.
-function drawFog(){const a=fogAt(block,player.x+bodyWidth()/2);if(a<=0.001)return;
+function drawFog(){const a=fogAt(block,player.x+bodyWidth()/2);if(a<=0.001)return;if(looking()){paintFogBank(ctx,a,time,FOGC.drift,true);return;}
  ctx.globalAlpha=a*.7;rect(0,0,960,540,FOGC.tint);for(let k=0;k<4;k++){const y=120+k*95,dx=((time*FOGC.drift*(1+k*.4)+k*260)%1200)-120;ctx.globalAlpha=a*.28;ctx.fillStyle='#f1f4f4';ctx.beginPath();ctx.ellipse(dx,y,380,34,0,0,Math.PI*2);ctx.fill();}
  ctx.globalAlpha=1;}
 function drawZooAnimal(l:Lion,x:number,dir:number){const sp=l.zoo!.sp,hop=l.state==='flee'?Math.sin(l.t*14)*3:0;ctx.save();ctx.translate(x,l.y+hop);ctx.scale(dir,1);
@@ -6027,6 +6029,7 @@ function drawZooAnimal(l:Lion,x:number,dir:number){const sp=l.zoo!.sp,hop=l.stat
 function drawSeaLions(){for(const l of lions){if(l.state==='gone')continue;const x=l.x-camera,dir=l.vx<0?-1:1;if(x<-40||x>viewW()+40)continue;
  if(l.axo)continue;// drawn under the water (drawAxolotls)
  if(l.zoo){drawZooAnimal(l,x,l.state==='flee'?dir:(l.zoo.sp%2?1:-1));continue;}
+ if(looking()&&sfo()){ctx.save();ctx.translate(x,l.y);ctx.scale(-dir,1);const ok=paintPiece(ctx,'lion',0,10,38);ctx.restore();if(ok)continue;}
  ctx.save();ctx.translate(x,l.y);ctx.scale(dir,1);ctx.fillStyle='#6b5a4c';ctx.beginPath();ctx.ellipse(0,0,15,7,-.15,0,Math.PI*2);ctx.fill();ctx.beginPath();ctx.ellipse(13,-6,6,4,-.4,0,Math.PI*2);ctx.fill();
  poly([[-14,2],[-24,6],[-12,6]],'#4f4034');rect(14,-8,2,2,'#111');rect(1,4,8,3,'#5a493c');ctx.restore();}}
 function climbDebug(){const c=finale?.climb;return c?{i:c.i,perches:c.perches.map(p=>({...p,y:perchY(p)})),move:c.move?{kind:c.move.kind,toI:c.move.toI,tele:c.move.tele,t:c.move.t}:null,pending:c.pending?{...c.pending}:null,falling:!!c.fall,emerge:c.emerge,scars:c.scars.length,moves:{...c.moves},press:c.press,skipped:c.skipped,crackX:c.crackX,crackOpen:c.crackOpen,retreat:c.retreat?{phase:c.retreat.phase,t:c.retreat.t,landed:c.retreat.landed}:null,perch:rival?.perch?{...rival.perch}:null,towerParts:c.tower?.parts?.map(p=>({...p}))??[],towerX:c.tower?.x??0,towerBase:c.tower?.base??0}:null;}
@@ -6414,7 +6417,10 @@ function drawBridge(){if(!spans.length)return;if(block.yard){drawYardDeck();retu
 // The route's small things still drawn in code take the evening's colours: pulled toward plum and orange, acid greens left alone.
 let dusk=false;const dusked=new Map<string,string>();
 function duskColor(c:string){let o=dusked.get(c);if(o===undefined){o=c;const m=/^#([0-9a-f]{6})([0-9a-f]{2})?$/i.exec(c);if(m){const v=parseInt(m[1],16),r=v>>16,g=v>>8&255,b=v&255;if(!(g>r*1.12&&g>b*1.7)&&!(r>200&&b<90))o='#'+[r*.9+18,g*.72+10,b*.74+26].map(q=>Math.min(255,Math.round(q)).toString(16).padStart(2,'0')).join('')+(m[2]??'');}if(dusked.size>600)dusked.clear();dusked.set(c,o);}return o;}
-function looking(){const id=session!=='drill'&&CITIES[cityIndex].id;return (id==='mex'||!!lookScene&&id==='mex-classic')&&lookOn();}
+// The cities painted so far; San Francisco only as a preview (?preview=sfo) until all its levels are done.
+const PAINTED=['mex'];try{if(new URLSearchParams(location.search).get('preview')==='sfo')PAINTED.push('sfo');}catch{}
+function looking(){const id=session!=='drill'&&CITIES[cityIndex].id;return (PAINTED.includes(id as string)||!!lookScene&&id==='mex-classic')&&lookOn(id as string);}
+const sfo=()=>CITIES[cityIndex].id==='sfo';
 function drawKaiju(){const x=player.x-camera+eruptionShudder()+hurtJolt,y=player.y+(swimming?Math.sin(time*SWIM.bobSpeed)*SWIM.bob:0),go=()=>monster(x,y,player.face,player.crouched,player.pose);
  if(!looking()){go();return;}
  const w=bodyWidth(),h=bodyHeight(),cx=Math.round(x+w/2),bw=Math.round(w*3+100),bh=Math.round(h*2.2+110),mid=player.x+w/2;contactShadow(ctx,cx,groundAt(mid),w*1.5,groundAt(mid)-y-h);
@@ -6740,6 +6746,8 @@ function lookVehicle(v:Vehicle,x:number,off:number){
   if(ok&&v.variant==='food'&&!burnt)paintSmoke(ctx,x+v.w*.6,v.y+off,7,time,v.id??0);if(ok&&v.burn&&v.burn>0)paintBurn(ctx,x+v.w*.07,v.y+off+v.h*.5,v.w*.86,Math.min(1,v.burn/2)*.6,time,(v.id??0)*3.3);return ok;}
  if(v.kind==='stone'){ctx.save();ctx.translate(Math.round(x+v.w/2),Math.round(v.y+v.h/2+off));ctx.rotate(v.angle);const ok=paintPiece(ctx,'sunstone',0,v.w/2+1,v.w+2,'',v.w+2);ctx.restore();return ok;}
  if(v.kind==='lamp'&&v.label==='tree'&&v.pole===undefined&&upright(v))return paintPiece(ctx,(v.id??0)%3?'tree':'treeb',x+v.w/2,v.y+v.h+off+2,v.h*.8);
+ {const n=sfo()?({tram:'fcar',cablecar:'cable',firetruck:'fire'} as Record<string,string>)[v.kind]??(v.kind==='bus'&&v.label==='TROLLEY'?'trolley':v.kind==='boat'?'cutter':v.kind==='gunboat'||v.kind==='destroyer'?v.kind:''):'';if(n){const g=groundAt(v.x+v.w/2)+off,wreck=v.state==='wreck'||v.state==='flat',tall=v.state==='flat'?.3:wreck?.8:1;if(v.state!=='held')paintShade(ctx,x+v.w/2,g,v.w);ctx.save();ctx.translate(Math.round(x+v.w/2),Math.round(v.y+v.h/2+off));ctx.rotate(v.angle);ctx.scale(v.state==='driving'?v.dir:1,1);const ok=paintPiece(ctx,n,0,v.h/2+1,v.w*1.04,wreck?'burnt':'',v.h*(n==='cable'?1.05:n==='cutter'?1.4:1.2)*tall);ctx.restore();
+  if(ok){if(n==='fire'&&!wreck)FLASHERS(x+v.w*.3,v.y+off);if(v.burn&&v.burn>0&&v.state!=='held')paintBurn(ctx,x+v.w*.07,v.y+off+v.h*.5,v.w*.86,Math.min(1,v.burn/2)*.6,time,(v.id??0)*3.3);return true;}}}
  if(v.kind==='bus'&&CITIES[cityIndex].id==='mex'&&v.state!=='flat'&&v.state!=='wreck'&&(v.id??0)%2===0){const g=groundAt(v.x+v.w/2)+off;if(v.state!=='held')paintShade(ctx,x+v.w/2,g,v.w);ctx.save();ctx.translate(Math.round(x+v.w/2),Math.round(v.y+v.h/2+off));ctx.rotate(v.angle);ctx.scale(v.state==='driving'?v.dir:1,1);const ok=paintPiece(ctx,'metrobus',0,v.h/2+1,v.w*1.1);ctx.restore();if(ok&&!(v.burn&&v.burn>0))return true;}const n=v.id??0,name=v.kind==='car'?(v.label==='TAXI'?'taxi':LOOK_CARS[n%6]):v.kind==='van'?(n%2?'van':'van-teal'):v.kind==='bus'?(n%2?'bus':'bus-red'):v.kind==='patrol'||v.kind==='apc'||v.kind==='tank'||v.kind==='artillery'?v.kind:v.kind==='lamp'&&v.pole===undefined&&v.label!=='tree'&&v.label!=='bull head'?'lamp':'';
  if(!name)return false;const w=v.w,h=v.h,cx=Math.round(x+w/2),g=groundAt(v.x+w/2)+off,state=v.state==='wreck'||v.state==='flat'?'wreck':'',a=ctx.globalAlpha;let ok=true;
  if(v.state==='flat'){paintShade(ctx,cx,g,w);ctx.globalAlpha=a;ctx.save();ctx.translate(cx,g);ctx.scale(1.1,.3);ok=paintProp(ctx,name,0,1,state);ctx.restore();return ok;}
@@ -6754,7 +6762,8 @@ const LOOK_AIR:Record<string,string>={helicopter:'heli',jet:'jet',bomber:'bomber
 const lastX=new WeakMap<object,{x:number,t:number,go:number}>();// who is on the move, for the run cycle
 function moving(u:{x:number}){let m=lastX.get(u);if(!m){m={x:u.x,t:time,go:-1};lastX.set(u,m);}if(m.t!==time){if(Math.abs(u.x-m.x)>.05)m.go=time;m.x=u.x;m.t=time;}return time-m.go<.12;}
 function lookUnit(u:Unit,x:number,y:number){const cx=Math.round(x+u.w/2),st=u.flash>0?'flash':'',foot=u.type==='police'||u.type==='soldier';let ok=true;
- const name=foot?u.type:LOOK_AIR[u.type]??(['patrol','apc','tank','artillery','emplacement'].includes(u.type)?u.type:'');if(!name)return false;
+ const name=foot?u.type:LOOK_AIR[u.type]??(sfo()&&['boat','gunboat','destroyer'].includes(u.type)?u.type:['patrol','apc','tank','artillery','emplacement'].includes(u.type)?u.type:'');if(!name)return false;
+ if(name==='boat'||name==='gunboat'||name==='destroyer'){const bob=Math.sin(time*2.6+u.id)*1.6;ctx.save();ctx.translate(cx,Math.round(y));ctx.scale(u.face*(name==='destroyer'?-1:1),1);const ok=paintPiece(ctx,name==='boat'?(block.coastguard?'cutter':'fboat'):name,0,u.h+2+bob,u.w*1.06,st,u.h*(name==='boat'?1.7:1.75));ctx.restore();paintBob(ctx,cx,y+u.h*.72,u.w,time+u.id);if(name==='boat')FLASHERS(cx,y-u.h*.2+bob);return ok;}
  if(!UNITS[u.type].air)paintShade(ctx,cx,y+u.h,foot?18:u.w*1.05,.6);
  ctx.save();ctx.translate(cx,Math.round(y));ctx.scale(u.face,1);
  if(foot){const run=moving(u);ok=paintProp(ctx,run?name+'-run':name,0,u.h+1,st,u.x*u.face/6+u.id*3);if(u.spotter){rect(-4,-12,1,8,'#1c1026');const on=u.call>MF.spotterSeconds*.5?Math.sin(time*30)>0:Math.sin(time*6)>0;rect(-5,-14,3,3,on?'#ff5a4a':'#5a2a2a');if(on)paintGlow(ctx,-4,-12,12,'red',.9);}}
@@ -6845,6 +6854,8 @@ function drawWarship(type:string,w:number,h:number){const bob=Math.round(Math.si
 function drawUpperDeck(b:typeof buildings[number]){
  const dead=b.hpNow<=0,k=dead?b.collapse/C.collapseDuration:1;if(dead&&k<=0)return;const x0=b.x-camera,w=b.w,deckTop=b.base-b.h,slab=BR.slab;if(x0>viewW()+60||x0+w<-60)return;
  const drop=(1-k)*(b.base-deckTop-slab);ctx.save();ctx.globalAlpha=dead?Math.max(.15,k):1;
+ if(looking()){const y=deckTop+drop;for(const lx of [0,w-(2*BR.leg+BR.gap)])if(k>0)paintBridgeTower(ctx,STEEL,x0+lx,y+slab,b.base,2*BR.leg+BR.gap,BR.leg,[[y+slab+3,Math.round(slab*.8)]],[]);
+  const a=Math.max(x0,-40),z=Math.min(x0+w,viewW()+40);for(let n=Math.max(0,Math.floor((a-x0)/62)-1);n*62+40<w-30&&x0+n*62<z;n++)if(n%4!==3)paintJam(ctx,x0+40+n*62,y-2,n*7+3);paintTruss(ctx,STEEL,a,y,z-a,slab,a+camera,b.hpNow<b.hp*.5);ctx.restore();return;}
  const y=deckTop+drop;rect(x0,y,w,slab,'#8b9296');rect(x0,y,w,4,'#b7bec1');rect(x0,y+slab-4,w,4,'#585f63');
  for(let x=x0+14;x<x0+w-10;x+=26)rect(x,y+slab*.5,12,2,'#e6e0c0');
  for(let x=Math.max(x0,-40);x<Math.min(x0+w,viewW()+40);x+=16)if(x>x0+8){ctx.strokeStyle='#4f575b';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(x,y+slab);ctx.lineTo(x+8,y+slab+Math.min(14,b.base-y-slab));ctx.stroke();}
@@ -6855,7 +6866,10 @@ function drawUpperDeck(b:typeof buildings[number]){
  if(!dead&&b.hpNow<b.hp*.5)for(let x=x0+40;x<x0+w-40;x+=70)poly([[x,y],[x+6,y+slab],[x+2,y+slab],[x-3,y+2]],'#2f3639');
  ctx.restore();}
 // The east span's towers: two legs with a lintel and cross-braces, standing on the deck (and drawn down to the water: they are piers too).
-function drawBridgeTower(b:typeof buildings[number]){const col=b.color&&b.color!=='#8a8f8e'?b.color:'#8a8f8e',hi=col==='#8a8f8e'?'#a9aeac':'#ee6a50';const dead=b.hpNow<=0;if(dead&&b.collapse<=0)return;
+function drawBridgeTower(b:typeof buildings[number]){
+ if(looking()){const x=b.x-camera,top=b.base-b.h,red=b.color==='#c0301f',k=b.hpNow<=0?b.collapse/C.collapseDuration:1;if(k<=0||x>viewW()+60||x+b.w<-60)return;ctx.save();if(k<1)ctx.globalAlpha=Math.max(.1,k);
+  const beams=(b.parts??[]).filter(p=>p.base).map(p=>[b.base-p.top,p.top-p.base!]),thin=red?[.16,.28,.52,.64].map(f=>top+b.h*f):[.32,.5].map(f=>top+b.h*f);paintBridgeTower(ctx,red?RED:STEEL,x,top,Math.max(bedAt(b.x+b.w/2),b.base),b.w,BR.leg,beams,thin.filter(y=>!beams.some(([q,h])=>y>q-20&&y<q+h+20)));
+  if(k===1)for(const lx of [BR.leg/2,b.w-BR.leg/2])paintBeacon(ctx,x+lx,top-26,time);if(b.hpNow<b.hp*.5)for(const lx of [0,b.w-BR.leg])poly([[x+lx+8,top+b.h*.3],[x+lx+22,top+b.h*.36],[x+lx+12,top+b.h*.4],[x+lx+28,top+b.h*.47],[x+lx+6,top+b.h*.41],[x+lx+15,top+b.h*.36]],'#2b1228');ctx.restore();return;}const col=b.color&&b.color!=='#8a8f8e'?b.color:'#8a8f8e',hi=col==='#8a8f8e'?'#a9aeac':'#ee6a50';const dead=b.hpNow<=0;if(dead&&b.collapse<=0)return;
  const x0=b.x-camera,top=b.base-b.h,leg=BR.leg,gap=BR.gap,bed=bedAt(b.x+b.w/2),w=b.w;if(x0>viewW()+60||x0+w<-60)return;ctx.save();if(dead)ctx.globalAlpha=Math.max(.1,b.collapse/C.collapseDuration);
  for(const off of [0,leg+gap]){rect(x0+off,top,leg,Math.max(bed,b.base)-top,col);rect(x0+off,top,4,Math.max(bed,b.base)-top,hi);}
  rect(x0-4,top-6,w+8,10,col);rect(x0,top+Math.round(b.h*.28),w,6,col);rect(x0,top+Math.round(b.h*.5),w,5,col);if(b.h>BR.clear*3)for(let yy=top+Math.round(b.h*.1);yy<b.base-40;yy+=Math.round(b.h*.12))rect(x0,yy,w,4,col);
@@ -6864,17 +6878,21 @@ function drawBridgeTower(b:typeof buildings[number]){const col=b.color&&b.color!
 // The suspension cables of the Golden Gate: the main cable swoops between the tower tops, side cables run down to the ends, hangers drop to the deck.
 function drawGateCables(y:number){const ts=buildings.filter(b=>b.deco==='btower').sort((p,q)=>p.x-q.x);if(ts.length!==2)return;
  const ty=ts[0].base-ts[0].h+16,c0=ts[0].x+ts[0].w/2,c1=ts[1].x+ts[1].w/2,deck=y-16,cy=2*(deck-24)-ty,cableY=(t:number)=>(1-t)*(1-t)*ty+2*(1-t)*t*cy+t*t*ty;
+ if(looking()){const from=Math.max(c0,camera-20),to=Math.min(c1,camera+viewW()+20);for(let x=Math.ceil(from/48)*48;x<to;x+=48){const sp=spans[spanAt(x)];if(sp?.alive)paintHanger(ctx,RED,x-camera,cableY((x-c0)/(c1-c0)),y);}
+  const side=(cx:number,ex:number)=>{for(let x=Math.ceil(Math.min(cx,ex)/48)*48;x<Math.max(cx,ex);x+=48){if(x<camera-20||x>camera+viewW()+20)continue;const sp=spans[spanAt(x)];if(sp?.alive)paintHanger(ctx,RED,x-camera,ty+(deck-ty)*(x-cx)/(ex-cx),y);}paintCable(ctx,RED,cx-camera,ty,(cx+ex)/2-camera,(ty+deck)/2,ex-camera,deck,6);};side(c0,spans[0].x0);side(c1,worldWidth);
+  paintCable(ctx,RED,c0-camera,ty,(c0+c1)/2-camera,cy,c1-camera,ty,7);return;}
  ctx.strokeStyle='#c0301f';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(c0-camera,ty);ctx.quadraticCurveTo((c0+c1)/2-camera,cy,c1-camera,ty);ctx.stroke();
  ctx.beginPath();ctx.moveTo(c0-camera,ty);ctx.lineTo(spans[0].x0-camera,deck);ctx.moveTo(c1-camera,ty);ctx.lineTo(worldWidth-camera,deck);ctx.stroke();
  ctx.strokeStyle='#8d3a26';ctx.lineWidth=1;const from=Math.max(c0,camera-20),to=Math.min(c1,camera+viewW()+20);
  for(let x=Math.ceil(from/48)*48;x<to;x+=48){const sp=spans[spanAt(x)];if(!sp||!sp.alive)continue;const t=(x-c0)/(c1-c0);ctx.beginPath();ctx.moveTo(x-camera,cableY(t));ctx.lineTo(x-camera,y);ctx.stroke();}
  ctx.lineWidth=1;}
 // A bridge standing BRIDGE.deckRise above the water: deck, truss, a pier at each joint down to the seabed; a falling span swings down about its west end.
-function drawHighBridge(){const y=spans[0].y,red=!!block.finale,deckC=red?'#a8322a':'#4d5a5c',topC=red?'#d9503c':'#6b6f66',railC=red?'#8a2620':'#5b6668',pierC=red?'#b53a2e':'#8a8f8e',pierT=red?'#8f2c24':'#7a807f';
- for(const s of spans.slice(1)){const sx=s.x0-camera;if(sx<-40||sx>viewW()+40)continue;const bed=Math.max(bedAt(s.x0),y+R.deckThick+10);rect(sx-9,y+R.deckThick,18,bed-y-R.deckThick,pierC);rect(sx-13,y+R.deckThick,26,7,pierT);}
+function drawHighBridge(){const y=spans[0].y,red=!!block.finale,look=looking(),tone=red?RED:STEEL,deckC=red?'#a8322a':'#4d5a5c',topC=red?'#d9503c':'#6b6f66',railC=red?'#8a2620':'#5b6668',pierC=red?'#b53a2e':'#8a8f8e',pierT=red?'#8f2c24':'#7a807f';
+ for(const s of spans.slice(1)){const sx=s.x0-camera;if(sx<-40||sx>viewW()+40)continue;const bed=Math.max(bedAt(s.x0),y+R.deckThick+10);if(look){paintBridgePier(ctx,tone,sx,y+R.deckThick,bed,21);continue;}rect(sx-9,y+R.deckThick,18,bed-y-R.deckThick,pierC);rect(sx-13,y+R.deckThick,26,7,pierT);}
  if(block.finale)drawGateCables(y);
  ctx.lineWidth=2;ctx.strokeStyle='#2c3537';
  for(const s of spans){const a=s.x0-camera,z=s.x1-camera;if(z<-40||a>viewW()+40)continue;
+  if(look){if(s.alive)paintTruss(ctx,tone,a,y,z-a,R.deckThick,s.x0,s.hp<s.max*.5);else if(s.fall<1){ctx.save();ctx.translate(a,y+s.fall*120);ctx.rotate(Math.min(1,s.fall*1.6)*.9);ctx.globalAlpha=1-Math.max(0,s.fall-.6)*2.5;paintTruss(ctx,tone,0,0,z-a,R.deckThick,s.x0,true);ctx.restore();}continue;}
   if(s.alive){ctx.strokeStyle=red?'#7a1f1a':'#2c3537';rect(a,y,z-a,R.deckThick,deckC);rect(a,y,z-a,3,topC);for(let x=a;x<z;x+=18){ctx.beginPath();ctx.moveTo(x,y+3);ctx.lineTo(x+9,y+R.deckThick);ctx.lineTo(x+18,y+3);ctx.stroke();}
    rect(a,y-10,z-a,2,railC);for(let x=a;x<z;x+=12)rect(x,y-10,2,10,railC);
    if(s.hp<s.max*.5)for(let x=a+20;x<z-20;x+=40)poly([[x,y],[x+6,y+R.deckThick],[x+2,y+R.deckThick],[x-3,y+2]],'#1e2829');}
@@ -6894,13 +6912,18 @@ function drawSlab(b:typeof buildings[number]){
  if(k<.4&&particles.length<C.particleCap&&Math.random()<.2)particles.push({x:b.x+Math.random()*b.w,y:top+t,vx:0,vy:60,life:.5,color:'#8a908c',size:2});}
 // Facade decorations for the SF levels (BuildingSpec.deco): drawn instead of the city's own facade, damage marks go on top.
 // The painted look's picture for a building: a landmark's or a set piece's own, or one of the street's fronts.
-const LOOK_MARKS:Record<string,string>={'CATEDRAL METROPOLITANA':'cathedral','PALACIO DE BELLAS ARTES':'bellas','TORRE LATINOAMERICANA':'latino','TORRE MAYOR':'mayor','TORRE REFORMA':'reforma','EL ÁNGEL':'angel','CASTILLO DE CHAPULTEPEC':'castle','BIBLIOTECA CENTRAL':'biblioteca','ESTADIO OLÍMPICO':'olimpico'};
+const LOOK_MARKS:Record<string,string>={'CATEDRAL METROPOLITANA':'cathedral','PALACIO DE BELLAS ARTES':'bellas','TORRE LATINOAMERICANA':'latino','TORRE MAYOR':'mayor','TORRE REFORMA':'reforma','EL ÁNGEL':'angel','CASTILLO DE CHAPULTEPEC':'castle','BIBLIOTECA CENTRAL':'biblioteca','ESTADIO OLÍMPICO':'olimpico',
+ "CUPID'S SPAN":'cupid','VICTORY COLUMN':'column','DRAGON GATE':'dgate','CHINATOWN PAGODA':'pagoda','SUMMIT CATHEDRAL':'grace','CORPORATE TOWER':'corp','WHARF CLOCK TOWER':'wclock','CITY HALL':'hall','NAVY COMMAND':'navy'};
 const LOOK_DECO:Record<string,string>={ruinwall:'templo',mercado:'mercado',fountain:'fountain',museo:'museo',choza:'choza',estacion:'estacion',zoopen:'zoopen'};
+const SFO_DECO:Record<string,string>={shed:'shed',ferry:'ferry',vault:'mint',factory:'choc',crabshack:'crab',tallship:'tship',sub:'sub',freighter:'cargo',carousel:'carousel',boathouse:'boathouse',guardtower:'gtower',cellhouse:'cell',lighthouse:'light'};
 function lookFront(b:typeof buildings[number]):string|null{if(b.role)return null;if(b.label==='BARRIER')return 'guard';if(b.landmark)return LOOK_MARKS[b.label??'']??null;const n=Math.abs(Math.floor(b.x/61));
+ if(sfo()){if(b.label==='WATER TOWER')return 'wtower';if(b.label==='HANGAR')return 'hangar';if(b.deco==='wall')return b.label==='BATTERY'?'bunker':'cliff';const d=b.deco&&SFO_DECO[b.deco];if(d)return d;return b.prop||b.kind==='tiny'||b.deco==='piling'?null:frontFor(b.h,b.w-7,b.x);}
  if(b.deco)return b.deco==='mstall'?['stall','stallb','stallc','stalld'][n%4]:b.deco==='mfloat'?['float1','float2','float3'][n%3]:LOOK_DECO[b.deco]??null;return b.prop||b.kind==='tiny'?null:frontFor(b.h,b.w-7,b.x);}
 function lookPlace(b:typeof buildings[number],x:number,y:number,h:number){const n=lookFront(b),bw=b.w-7;if(!n)return false;
  if(b.kind==='tiny'||!b.grid&&b.deco)paintShade(ctx,x+b.w/2,b.base,b.w);if(b.deco==='estacion')paintPiece(ctx,'tram',x+bw*.5,b.base-8*h/b.h,bw*.8);
- if(!paintFront(ctx,n,b.h,x,y,bw,h))return false;if(b.deco==='mercado')text('LA MERCED',x+bw/2,y+h*.45,11,'#3a1e42','center');return true;}
+ if(!paintFront(ctx,n,b.h,x,y,bw,h))return false;if(b.deco==='mercado')text('LA MERCED',x+bw/2,y+h*.45,11,'#3a1e42','center');
+ if(b.deco==='fireworks'){const w=Math.min(bw-14,104),sx=x+bw/2,sy=y+h*.52,on=Math.sin(time*5+b.x)>-.4;rect(sx-w/2-3,sy-3,w+6,25,'#2b1228');rect(sx-w/2,sy,w,19,on?'#d8313f':'#9c2440');rect(sx-w/2,sy,w,2,'#ffb35c');label('FIREWORKS',sx,sy+14,9,'#ffe08a');if(on)paintGlow(ctx,sx,sy+10,w*.6,'red',.4);}
+ return true;}
 function drawDeco(b:typeof buildings[number],x:number,y:number,h:number){const bw=b.w-7,base=b.base,mood=moodNow();
  const win=(wx:number,wy:number,ww:number,wh:number)=>{rect(wx,wy,ww,wh,'#2a3a42');rect(wx+1,wy+1,ww-2,wh*.45,block.moodRamp&&hexOk(mood.win)?mixHex('#8fb0bd',mood.win,thr(mood.lights,.5,.4)):mood.lights>.5?mood.win:'#8fb0bd');};
  switch(b.deco){
@@ -7159,7 +7182,7 @@ function drawDeco(b:typeof buildings[number],x:number,y:number,h:number){const b
   // The Harbour Bridge's granite pylons: banded courses, a pair of tall arched openings and a stepped lookout on top.
   case 'pylon':{const leg=BR.leg+8,sl=BR.slab,g='#b9ad94',d='#a19479';for(const lx of [x,x+bw-leg]){rect(lx,y,leg,h,g);for(let yy=y+sl+12;yy<base;yy+=16)rect(lx,yy,leg,2,d);}
    rect(x,y,bw,sl,g);rect(x-4,y,bw+8,6,'#cfc4aa');rect(x+bw*.2,y-12,bw*.6,12,g);rect(x+bw*.32,y-20,bw*.36,8,'#cfc4aa');rect(x+leg+4,y+sl,bw-2*leg-8,4,d);break;}
-  case 'piling':{rect(x,y,bw,h,'#5b4a3a');for(let yy=y+8;yy<base;yy+=18)rect(x-1,yy,bw+2,3,'#3f342a');rect(x-2,y,bw+4,4,'#7a6048');break;}
+  case 'piling':{if(looking()){paintPile(ctx,x,y,bw,base,true);break;}rect(x,y,bw,h,'#5b4a3a');for(let yy=y+8;yy<base;yy+=18)rect(x-1,yy,bw+2,3,'#3f342a');rect(x-2,y,bw+4,4,'#7a6048');break;}
   case 'ferry':{// The Ferry Building's long hall: a ground-floor arcade of big arches, a row of arched windows above, a cornice and a low roof with a skylight.
    const top=y+h*.14,mid=y+h*.5,dark='#2a3a42',trim='#b3a688',arch=(ax:number,ay:number,aw:number,ah:number,col:string)=>{rect(ax,ay+aw/2,aw,ah-aw/2,col);ctx.fillStyle=col;ctx.beginPath();ctx.arc(ax+aw/2,ay+aw/2,aw/2,Math.PI,0);ctx.fill();};
    rect(x,top,bw,base-top,b.color);poly([[x-4,top],[x+10,y+2],[x+bw-10,y+2],[x+bw+4,top]],'#7d6f5c');rect(x+bw*.2,y+h*.04,bw*.6,h*.06,'#9fb3b8');
@@ -7193,6 +7216,8 @@ function drawDeco(b:typeof buildings[number],x:number,y:number,h:number){const b
   default:facade(b,x,y,h,false);}}
 // The pier: a plank deck on pilings in place of the suspension bridge. Falling spans swing down about their west end and go under.
 function drawPier(){if(!spans.length)return;const y=spans[0].y;
+ if(looking()){for(const s of spans){const a=s.x0-camera,z=s.x1-camera;if(z<-40||a>viewW()+40)continue;if(s.alive){for(let px=a+6;px<z-4;px+=48)paintPile(ctx,px,y+R.deckThick,9,bedAt(s.x0+(px-a))+6);paintPlanks(ctx,a,y,z-a,R.deckThick,s.x0,s.hp<s.max*.5);}
+  else if(s.fall<1){ctx.save();ctx.translate(a,y+s.fall*100);ctx.rotate(Math.min(1,s.fall*1.6)*.9);ctx.globalAlpha=1-Math.max(0,s.fall-.6)*2.5;paintPlanks(ctx,0,0,z-a,R.deckThick,s.x0,true);ctx.restore();}}return;}
  for(const s of spans){const a=s.x0-camera,z=s.x1-camera;if(z<-40||a>viewW()+40)continue;
   if(s.alive){ctx.globalAlpha=1;for(let px=a+6;px<z-4;px+=48){rect(px,y+R.deckThick,8,Math.max(0,bedAt(s.x0+(px-a))-y-R.deckThick+6),'#4b3c2e');}
    rect(a,y,z-a,R.deckThick,'#7a6048');rect(a,y,z-a,3,'#9a7e5e');for(let px=a;px<z;px+=14)rect(px,y+3,1,R.deckThick-3,'#4b3c2e');rect(a,y-9,z-a,2,'#6a5440');for(let px=a;px<z;px+=36)rect(px,y-9,3,9,'#6a5440');
@@ -7202,7 +7227,7 @@ function drawPier(){if(!spans.length)return;const y=spans[0].y;
 function drawLanterns(){for(const s of strings){const a=s.x0-camera,z=s.x1-camera;if(z<-40||a>viewW()+40)continue;if(s.fall!==undefined&&s.fall>1.1)continue;const drop=s.fall===undefined?0:s.fall*s.fall*330,y0=groundAt(s.x0)-s.h+drop,y1=groundAt(s.x1)-s.h+drop,sag=16;if(s.fall!==undefined)ctx.globalAlpha=Math.max(0,1-s.fall/1.1);
   ctx.strokeStyle='#2b2118';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(a,y0);ctx.quadraticCurveTo((a+z)/2,(y0+y1)/2+sag*2,z,y1);ctx.stroke();
   for(let i=0;i<s.n;i++){const t=(i+.5)/s.n,x=a+(z-a)*t,y=(1-t)*(1-t)*y0+2*(1-t)*t*((y0+y1)/2+sag*2)+t*t*y1,lit=s.burn[i]>0;
-   if(s.lit[i]&&!lit)continue;
+   if(s.lit[i]&&!lit)continue;if(looking()){paintLantern(ctx,x,y,i,lit,time);if(lit)paintBurn(ctx,x-7,y+14,14,.5,time,i*2.3);continue;}
    if(lit){const f=Math.sin(time*18+i)>0;poly([[x-6,y+8],[x-3,y-6-(f?5:0)],[x,y+2],[x+3,y-9+(f?4:0)],[x+6,y+8]],f?'#ffb13b':'#e8401a');rect(x-3,y+2,6,6,'#ffd84f');}
    else{rect(x-1,y,2,3,'#2b2118');rect(x-4,y+3,8,9,i%2?'#c0392b':'#d94f3f');rect(x-4,y+3,8,2,'#c9a441');rect(x-4,y+10,8,2,'#c9a441');}}
   ctx.lineWidth=1;ctx.globalAlpha=1;}}
@@ -7218,7 +7243,12 @@ function drawPicados(){const cols=['#e0457b','#f2a31c','#2f9aa6','#f7d13a','#7b3
   ctx.lineWidth=1;}}
 function drawSprays(){for(const p of sprays){if(looking()){blob(ctx,'foam',p.x-camera,p.y,2.4*Math.min(1,p.life*2)+.6);continue;}ctx.globalAlpha=Math.min(1,p.life*1.4);rect(p.x-camera,p.y,3,3,'#bfe8ff');}ctx.globalAlpha=1;}
 // The campaign target: the central crystal, the Ferry Building clock tower, or the SFPD command post.
+// Cracks and smoke on a painted objective as it takes damage.
+function lookHurt(x:number,y:number,w:number,h:number,k:number){if(k<.66)poly([[x-w*.12,y+h*.3],[x-w*.02,y+h*.48],[x-w*.14,y+h*.58],[x+w*.03,y+h*.74],[x-w*.05,y+h*.58],[x+w*.04,y+h*.47]],'#2b1228');if(k<.33){poly([[x+w*.14,y+h*.4],[x+w*.05,y+h*.55],[x+w*.2,y+h*.68],[x+w*.12,y+h*.55]],'#2b1228');paintSmoke(ctx,x+w*.1,y+h*.35,13,time,3);}}
 function drawObjectiveArt(o:NonNullable<typeof objective>){const x=o.x-camera,gy=groundAt(o.x);
+ if(looking()&&sfo()&&(o.art==='clock'||o.art==='pyramid')){paintShade(ctx,x,gy,o.w*1.3);if(paintFront(ctx,o.art==='clock'?'clocktgt':'pyramid',o.h,x-o.w/2,gy-o.h,o.w,o.h)){lookHurt(x,gy-o.h,o.w,o.h,o.hp/o.maxHP);label(o.label,x,gy-o.h-16,10,'#ffe9c4');return;}}
+ if(looking()&&sfo()&&o.art==='cutter'&&o.ship){const q=o.ship,wl=waterAt(o.x)??C.ground,big=q.scale>1.5;if(shipSunk(q))return;ctx.save();ctx.beginPath();ctx.rect(x-q.w,wl-1400,q.w*2,1400);ctx.clip();ctx.translate(x,wl+q.sink*(q.h+q.deck));ctx.rotate(q.list);
+  const ok=paintPiece(ctx,big?'carrier':'cutter',0,q.h,q.w*1.02);if(ok)lookHurt(0,-q.deck,q.w*.5,q.deck,o.hp/o.maxHP);ctx.restore();if(ok){paintBob(ctx,x,wl,q.w*1.1,time);if(q.sinking&&q.sink<1)for(let k=0;k<4;k++)paintSmoke(ctx,x-q.w*.35+k*q.w*.22,wl-4,9,time,k);label(o.label,x,wl-q.deck-q.w*(big?.2:.42),10,'#ffe9c4');return;}}
  if(o.art==='pyramid'){const w=o.w,hp=o.hp/o.maxHP,top=gy-o.h;
   // A very tall narrow pyramid with two wings at mid height and a long spire.
   poly([[x-w/2,gy],[x+w/2,gy],[x+w*.1,top+o.h*.06],[x-w*.1,top+o.h*.06]],'#e1e4de');poly([[x,gy],[x+w/2,gy],[x+w*.1,top+o.h*.06],[x,top]],'#c9cdc7');
