@@ -36,7 +36,7 @@ import {paintSpout,paintGrate,paintFault,paintHole,paintDrain,paintRaft,paintCor
 import {paintMenu} from './look-menu.ts';
 import {INTRO_ART,paintIntro,paintEnding} from './look-story.ts';
 import {puff,paintStar,paintRay,paintBlast,paintDraw,paintRing,paintStream,blob,paintEaten,paintPuddle,paintSpit,paintGas,paintBug,paintWhirl,paintKelp,paintRope,paintSurge,paintMissile,paintLockOn,paintSlab} from './look-fx.ts';
-import {RED,STEEL,paintBridgeTower,paintBeacon,paintCable,paintHanger,paintTruss,paintBridgePier,paintPlanks,paintPile,paintLantern,paintFogBank,paintBob} from './look-sfo.ts';
+import {RED,STEEL,paintBridgeTower,paintBeacon,paintCable,paintHanger,paintTruss,paintBridgePier,paintPlanks,paintPile,paintLantern,paintFogBank,paintBob,paintGhost,paintPark,paintSlabRoof} from './look-sfo.ts';
 import {loadCity,lookScene,lookOn,menuOn,loadStory,storyOn,loadMenuLook,toggleLook,loadLook,markLook,faceKey,paintBackdrop,paintStreet,paintFront,frontFor,paintAcid,paintWater,paintStone,paintSeats,paintDeck,paintPier,paintJam,paintRim,paintMast,paintPiece,setLookLevel,contactShadow,litSprite,fireSites,paintScorch,paintFire,paintGroundFire,paintBurn,paintBoom,paintLump,paintDust,paintSparks,paintMark,paintSwing,contactOf,paintBreath,paintGather,paintCrest,paintGlob,paintLava,paintAura,paintQuill,paintSmoulder,paintTrail,paintLights,paintEmbers,paintPuff,paintFinish,propSize,paintProp,paintFace,paintShade,paintGlow,paintSmoke,paintRotor,paintTracer,skinColor,HUD_INK,HUD_FONT,paintPanel,paintBar,paintHeader} from './look.ts';
 import type {Hue} from './look-fx.ts';
 import type {Light} from './look.ts';
@@ -2000,7 +2000,7 @@ function tickRails(dt:number,w:number,h:number){if(!rails.length)return;for(cons
   if(r&&nose>=player.x&&nose<=player.x+w&&player.y<r.y+EL.thick&&player.y+h>r.y-30){if(receiveHit(combat,EL.hitDamage,'environment',EL.knock,t.dir)>0){hurtFlash=MF.hurtFlash;hurtRed=true;}derailRail(t,-t.dir*120,'TRAIN SMASHED INTO THE KAIJU');(t as any).gone=true;}}
  railTrains=railTrains.filter(t=>!(t as any).gone&&t.x+EL.trainLength>a-200&&t.x<z+200);void top;void h;}
 // The transit center's roof: a long park on top of the elevated deck (same spans, same collapse).
-function drawParkSpan(r:Rail,a:number,z:number){rect(a,r.y,z-a,EL.thick,'#8e9490');rect(a,r.y+EL.thick-3,z-a,3,'#6a706c');rect(a,r.y-5,z-a,6,'#5f8f4a');rect(a,r.y-5,z-a,2,'#7db35f');
+function drawParkSpan(r:Rail,a:number,z:number){if(looking()){paintPark(ctx,a,r.y,z-a,r.x0);paintDeck(ctx,a,r.y,z-a,EL.thick,r.x0,false,r.hp<r.max*.5);return;}rect(a,r.y,z-a,EL.thick,'#8e9490');rect(a,r.y+EL.thick-3,z-a,3,'#6a706c');rect(a,r.y-5,z-a,6,'#5f8f4a');rect(a,r.y-5,z-a,2,'#7db35f');
  for(let x=a+24;x<z-10;x+=84){const hh=26+(Math.round(x*7)%5)*3;rect(x,r.y-5-hh,3,hh,'#5a4a3a');ctx.fillStyle=Math.round(x/84)%2?'#4a7a3e':'#5e9448';ctx.beginPath();ctx.arc(x+1,r.y-5-hh,13,0,Math.PI*2);ctx.fill();}
  for(let x=a+62;x<z-10;x+=120){rect(x,r.y-12,16,3,'#7a6a52');rect(x+1,r.y-9,2,4,'#5a4a3a');rect(x+13,r.y-9,2,4,'#5a4a3a');}
  if(r.hp<r.max*.5)for(let x=a+20;x<z-20;x+=46)poly([[x,r.y],[x+6,r.y+EL.thick],[x+2,r.y+EL.thick],[x-3,r.y+2]],'#3e464d');}
@@ -2051,7 +2051,8 @@ function drawSlopes(){for(const s of slopes){const a=s.x0-camera,z=s.x1-camera;i
   // Pillars first (under the deck), shorter toward the foot of the ramp; a broken section drops away.
   if(s.alive){const sx=s.x1-camera,top=s.y1+th;if(looking())paintPier(ctx,sx,top,groundAt(s.x1),12);else rect(sx-5,top,10,groundAt(s.x1)-top,'#8c959e');}
   ctx.save();if(!s.alive){ctx.translate(a,s.y0+s.fall*80);ctx.rotate(Math.min(1,s.fall*1.5)*.7);ctx.translate(-a,-s.y0);ctx.globalAlpha=1-Math.max(0,s.fall-.6)*2.5;}
-  const y0=s.y0,y1=s.y1;if(looking()&&s.look==='freeway'){paintDeck(ctx,a,y0,z-a,th,s.x0,up,s.hp<s.max*.5,(y1-y0)/Math.max(1,z-a));ctx.restore();continue;}poly([[a,y0],[z,y1],[z,y1+th],[a,y0+th]],col);
+  const y0=s.y0,y1=s.y1;if(looking()&&s.look==='freeway'){paintDeck(ctx,a,y0,z-a,th,s.x0,up,s.hp<s.max*.5,(y1-y0)/Math.max(1,z-a));ctx.restore();continue;}
+  if(looking()&&(s.look==='park'||s.look==='bridge')){const k=(y1-y0)/Math.max(1,z-a);if(s.look==='park'){paintPark(ctx,a,y0,z-a,s.x0,k);paintDeck(ctx,a,y0,z-a,th,s.x0,false,s.hp<s.max*.5,k);}else{ctx.transform(1,k,0,1,a,y0);paintTruss(ctx,STEEL,0,0,z-a,th,s.x0,s.hp<s.max*.5);}ctx.restore();continue;}poly([[a,y0],[z,y1],[z,y1+th],[a,y0+th]],col);
   if(s.look==='girder'){const g=groundAt((s.x0+s.x1)/2);for(let xx=a;xx<z;xx+=22){const yy=y0+(y1-y0)*(xx-a)/Math.max(1,z-a);if(g-yy>8){ctx.strokeStyle='#4a3524';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(xx,yy+th);ctx.lineTo(xx+11,g);ctx.moveTo(xx+22,yy+th);ctx.lineTo(xx+11,g);ctx.stroke();}}}
   ctx.strokeStyle=s.look==='girder'?'#9a7550':s.look==='park'?'#5f8f4a':'#c3c7c6';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(a,y0-2);ctx.lineTo(z,y1-2);ctx.stroke();ctx.lineWidth=1;
   if(s.look!=='park'&&s.look!=='girder'){ctx.strokeStyle='#e8e3c9';ctx.lineWidth=2;ctx.setLineDash([12,14]);ctx.beginPath();ctx.moveTo(a,y0+4);ctx.lineTo(z,y1+4);ctx.stroke();ctx.setLineDash([]);ctx.lineWidth=1;}
@@ -6006,10 +6007,11 @@ function drawCableLines(){if(!block.cableLines||powerhouseDown)return;
 // Kaiban's silhouette, far out in the bay behind the fog: it crosses the view as the kaiju works east, and rears and roars at its trigger.
 function drawKaiban(){if(!kaiban||!block.kaiban)return;const k=block.kaiban,p=Math.max(0,Math.min(1,(player.x-k.wade[0])/(k.wade[1]-k.wade[0])));
  if(player.x<k.wade[0]-C.width)return;const sx=(800-p*560)/zoom,bob=Math.sin(time*.8)*3,pulse=1+kaiban.roar*.05*Math.sin(time*18);
+ if(looking()){loadKaijuArt('Kaiban',3);if(hasSprite('Kaiban',3)){const z=5.4*pulse*(kaiban.roar>0?1.08:1);paintGhost(ctx,sx,C.ground+14+bob,1300,1100,Math.min(.8,.4+fogAt(block,player.x+bodyWidth()/2)*.6+(kaiban.roar>0?.15:0)),c=>{c.scale(-1,1);drawSilhouette(c,'Kaiban',0,0,z,time,false,'idle',3);});}return;}
  ctx.save();ctx.globalAlpha=Math.min(.7,.28+fogAt(block,player.x+bodyWidth()/2)*.6+(kaiban.roar>0?.15:0));ctx.translate(0,bob);
  drawSilhouette(ctx,'Kaiban',sx,C.ground+14,4.4*pulse*(kaiban.roar>0?1.08:1),time,true);ctx.restore();ctx.globalAlpha=1;}
 // The fog: a pale wash over the whole view that thickens with the level (src/fog.ts), with a slow drift of banks.
-function drawFog(){const a=fogAt(block,player.x+bodyWidth()/2);if(a<=0.001)return;if(looking()){paintFogBank(ctx,a,time,FOGC.drift,true);return;}
+function drawFog(){const a=fogAt(block,player.x+bodyWidth()/2);if(a<=0.001)return;if(looking()){paintFogBank(ctx,a,time,FOGC.drift);return;}
  ctx.globalAlpha=a*.7;rect(0,0,960,540,FOGC.tint);for(let k=0;k<4;k++){const y=120+k*95,dx=((time*FOGC.drift*(1+k*.4)+k*260)%1200)-120;ctx.globalAlpha=a*.28;ctx.fillStyle='#f1f4f4';ctx.beginPath();ctx.ellipse(dx,y,380,34,0,0,Math.PI*2);ctx.fill();}
  ctx.globalAlpha=1;}
 function drawZooAnimal(l:Lion,x:number,dir:number){const sp=l.zoo!.sp,hop=l.state==='flee'?Math.sin(l.t*14)*3:0;ctx.save();ctx.translate(x,l.y+hop);ctx.scale(dir,1);
@@ -6059,9 +6061,11 @@ function drawRoof(p:RoofProp,x:number,h:number){const r=roofBox(p,h),rx=r.x-p.b.
   text(ad[2],rx+w/2,ry+hh*.5,Math.max(8,Math.floor((w-12)/ad[2].length*1.6)),ph?ad[1]:ad[0],'center');return;}
  if(p.kind==='ball'){// One Times Square's ball on its mast: a faceted, glittering sphere.
   drawBallSphere(rx+w/2,ry+w/2,w/2,time);rect(rx+w/2-2,ry+w,4,hh-w,'#6b6f76');rect(rx+w/2-9,ry+hh-3,18,3,'#6b6f76');return;}
+ if(p.kind==='sign'&&looking()){const word='CHOCOLATE',cw=w/word.length;for(let k=0;k<word.length;k+=2)rect(rx+k*cw+cw*.4,ry+hh*.4,4,hh*.6,'#2b1228');rect(rx-3,ry+hh-7,w+6,8,'#2b1228');for(let k=0;k<word.length;k++){if(p.hp<p.max*(1-(k+1)/word.length*.8)&&k%2)continue;const cx=rx+k*cw+cw/2;for(const [dx,dy] of [[-2,0],[2,0],[0,-2],[0,2]]){skin=true;text(word[k],cx+dx,ry+hh-9+dy,Math.round(cw*1.45),'#2b1228','center');skin=false;}skin=true;text(word[k],cx,ry+hh-9,Math.round(cw*1.45),'#ffd98a','center');skin=false;}paintGlow(ctx,rx+w/2,ry+hh*.6,w*.6,'lamp',.35);return;}
  if(p.kind==='sign'){// Big rooftop letters on a steel frame.
   const word='CHOCOLATE',cw=w/word.length;rect(rx,ry+hh-4,w,4,'#4a3a30');for(let k=0;k<word.length;k+=3)rect(rx+k*cw+cw*.4,ry+hh*.5,3,hh*.5,'#4a3a30');
   for(let k=0;k<word.length;k++){const dead=p.hp<p.max*(1-(k+1)/word.length*.8);if(dead&&k%2)continue;text(word[k],rx+k*cw+cw/2,ry+hh-6,Math.round(cw*1.5),'#f2d49a','center');}return;}
+ if(p.kind==='crab'&&looking()&&paintPiece(ctx,'crabsign',rx+w/2,ry+hh,w*1.05,p.hp<p.max?'burnt':'',hh*1.05))return;
  if(p.kind==='crab'){// A giant red crab sign: body, eye stalks, two raised claws and legs.
   const cx=rx+w/2,by=ry+hh*.62;ctx.fillStyle='#d8483a';ctx.beginPath();ctx.ellipse(cx,by,w*.3,hh*.26,0,0,Math.PI*2);ctx.fill();
   for(const d of [-1,1]){poly([[cx+d*w*.28,by-hh*.05],[cx+d*w*.5,by-hh*.45],[cx+d*w*.42,by-hh*.75],[cx+d*w*.3,by-hh*.5],[cx+d*w*.2,by-hh*.3]],'#e0553f');rect(cx+d*w*.12-1,ry+hh*.18,2,hh*.22,'#8a2a22');rect(cx+d*w*.12-2,ry+hh*.12,4,4,'#fff');
@@ -6900,7 +6904,7 @@ function drawHighBridge(){const y=spans[0].y,red=!!block.finale,look=looking(),t
  ctx.lineWidth=1;}
 function drawSlab(b:typeof buildings[number]){
  if(b.hpNow<=0)return;const x=b.x-camera+(b.jolt>0?b.joltDir*F.joltPixels*b.jolt/F.joltSeconds:0),t=SFC.pocketThick,wall=SFC.pocketWall,top=C.ground-t,w=b.w,drop=b.base-top,k=b.hpNow/b.hp;
- if(x>viewW()+40||x+w<-40)return;
+ if(x>viewW()+40||x+w<-40)return;if(looking()){paintSlabRoof(ctx,x,top,w,t,wall,b.base,k,time);return;}
  rect(x,top,wall,drop,'#4a504e');rect(x+w-wall,top,wall,drop,'#4a504e');rect(x+wall-3,top+t,3,drop-t,'#2d3331');rect(x+w-wall,top+t,3,drop-t,'#2d3331');
  rect(x,top,w,t,'#6a706d');rect(x,top,w,4,'#8a908c');rect(x,top+t-4,w,4,'#3c4240');
  for(let rx=x+16;rx<x+w-10;rx+=34)rect(rx,top+t*.45,18,2,'#40403a');
@@ -7248,7 +7252,7 @@ function lookHurt(x:number,y:number,w:number,h:number,k:number){if(k<.66)poly([[
 function drawObjectiveArt(o:NonNullable<typeof objective>){const x=o.x-camera,gy=groundAt(o.x);
  if(looking()&&sfo()&&(o.art==='clock'||o.art==='pyramid')){paintShade(ctx,x,gy,o.w*1.3);if(paintFront(ctx,o.art==='clock'?'clocktgt':'pyramid',o.h,x-o.w/2,gy-o.h,o.w,o.h)){lookHurt(x,gy-o.h,o.w,o.h,o.hp/o.maxHP);label(o.label,x,gy-o.h-16,10,'#ffe9c4');return;}}
  if(looking()&&sfo()&&o.art==='cutter'&&o.ship){const q=o.ship,wl=waterAt(o.x)??C.ground,big=q.scale>1.5;if(shipSunk(q))return;ctx.save();ctx.beginPath();ctx.rect(x-q.w,wl-1400,q.w*2,1400);ctx.clip();ctx.translate(x,wl+q.sink*(q.h+q.deck));ctx.rotate(q.list);
-  const ok=paintPiece(ctx,big?'carrier':'cutter',0,q.h,q.w*1.02);if(ok)lookHurt(0,-q.deck,q.w*.5,q.deck,o.hp/o.maxHP);ctx.restore();if(ok){paintBob(ctx,x,wl,q.w*1.1,time);if(q.sinking&&q.sink<1)for(let k=0;k<4;k++)paintSmoke(ctx,x-q.w*.35+k*q.w*.22,wl-4,9,time,k);label(o.label,x,wl-q.deck-q.w*(big?.2:.42),10,'#ffe9c4');return;}}
+  const ok=paintPiece(ctx,big?'carrier':'cutter',0,big?8:18,q.w*1.02,'',big?(q.deck+8)*2.5:0);if(ok)lookHurt(0,-q.deck,q.w*.5,q.deck,o.hp/o.maxHP);ctx.restore();if(ok){paintBob(ctx,x,wl,q.w*1.1,time);if(q.sinking&&q.sink<1)for(let k=0;k<4;k++)paintSmoke(ctx,x-q.w*.35+k*q.w*.22,wl-4,9,time,k);label(o.label,x,wl-q.deck-q.w*(big?.2:.42),10,'#ffe9c4');return;}}
  if(o.art==='pyramid'){const w=o.w,hp=o.hp/o.maxHP,top=gy-o.h;
   // A very tall narrow pyramid with two wings at mid height and a long spire.
   poly([[x-w/2,gy],[x+w/2,gy],[x+w*.1,top+o.h*.06],[x-w*.1,top+o.h*.06]],'#e1e4de');poly([[x,gy],[x+w/2,gy],[x+w*.1,top+o.h*.06],[x,top]],'#c9cdc7');

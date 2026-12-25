@@ -1,6 +1,6 @@
 // The painted look's San Francisco pieces drawn in code: bridges, cables, the wooden pier, lanterns and fog (docs/PAINTED_LOOK.md).
 // Drawing only: every shape is handed the game's own size and place. Colours are [rim light, light, middle, shade, deep], outlined in plum.
-import {paintGlow,paintShade} from './look.ts';
+import {paintGlow,paintPiece} from './look.ts';
 import {INK} from './look-fx.ts';
 type C2=CanvasRenderingContext2D;
 type Tone=[string,string,string,string,string];
@@ -44,9 +44,30 @@ export function paintPile(g:C2,x:number,y:number,w:number,foot:number,capped=fal
 // A paper lantern hanging from (x, y): lit, or burning.
 export function paintLantern(g:C2,x:number,y:number,i:number,burn:boolean,time:number){const s=Math.sin(time*1.6+i)*1.2;x+=s;paintGlow(g,x,y+11,burn?34:26,burn?'fire':'red',burn?.7:.34);box(g,INK,x-1,y,2,5);box(g,INK,x-8,y+3,16,17);box(g,INK,x-10,y+6,20,11);
  box(g,i%2?'#c4283a':'#e2413a',x-6,y+5,12,13);box(g,i%2?'#c4283a':'#e2413a',x-8,y+8,16,7);box(g,'#ff9a5a',x-4,y+7,5,9);box(g,'#ffd98a',x-2.5,y+9,3,5);box(g,'#f2b84a',x-5,y+3,10,2);box(g,'#f2b84a',x-5,y+18,10,2);box(g,'#f2b84a',x-1,y+20,2,5);}
-// Fog rolling in off the bay: a lilac veil, and banks with flat bottoms and lumpy tops that drift past (screen space, 960 x 540).
-export function paintFogBank(g:C2,a:number,time:number,drift:number,back:boolean){if(a<=0)return;const o=g.globalAlpha;if(back){g.globalAlpha=a*.5;box(g,'#d9c2dc',0,0,960,540);}
- for(let k=0;k<5;k++){const y=130+k*88,W=1300,dx=((time*drift*(1+k*.35)+k*287)%W+W)%W-170;g.globalAlpha=Math.min(1,a*(back?.42:.3));g.fillStyle=k%2?'#efe0ee':'#e2cfe4';for(let i=0;i<9;i++){const h=Math.round((14+22*Math.abs(Math.sin(i*1.9+k*2.3)))/4)*4,q=dx-190+i*42;g.fillRect(q,y-h,46,h);g.fillRect(q-26+i*2,y,60-i*3,8);}}
- g.globalAlpha=o;}
+// Fog rolling in off the bay: a lilac veil, and long banks with flat feet and lumpy tops that drift past (screen space, 960 x 540).
+// Each bank is one picture, so its lumps never show through each other.
+const banks:HTMLCanvasElement[]=[];
+function bank(k:number){let c=banks[k];if(c)return c;const W=230,H=40;c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d')!;
+ const n=9,top=(x:number,o:number)=>{let y=H;for(let i=0;i<n;i++){const cx=24+i*(W-48)/(n-1),r=(11+9*Math.abs(Math.sin(i*2.1+k*1.7)))*(1-Math.abs(i-(n-1)/2)/n*1.1)+o,d=Math.abs(x-cx)/1.7;if(d<r)y=Math.min(y,30-Math.sqrt(r*r-d*d));}return Math.round(y);};
+ for(let x=0;x<W;x++){const t=top(x,0),u=top(x,-4),foot=30+Math.round(3*Math.sin(x*.11+k)+2*Math.sin(x*.05));if(t<foot){box(g,'#f6e6ee',x,t,1,foot-t);if(u+4<foot)box(g,'#e6d2e6',x,u+4,1,foot-u-4);if(u+11<foot)box(g,'#d6bfdc',x,u+11,1,foot-u-11);}}
+ return banks[k]=c;}
+export function paintFogBank(g:C2,a:number,time:number,drift:number){if(a<=0)return;const o=g.globalAlpha,s=g.imageSmoothingEnabled;g.globalAlpha=a*.5;box(g,'#d6bfdc',0,0,960,540);g.imageSmoothingEnabled=false;
+ for(let k=0;k<6;k++){const z=k%2?4:3,w=230*z,W=960+w,x=((time*drift*(1+k*.35)+k*419)%W+W)%W-w;g.globalAlpha=Math.min(.7,a*.62);g.drawImage(bank(k%3),Math.round(x),120+k*58,w,40*z);}
+ g.globalAlpha=o;g.imageSmoothingEnabled=s;}
+// The far shape of a kaiju out in the fog: whatever `draw` paints, in one flat violet with a pale rim. (x, foot) in the caller's space.
+let ghost:HTMLCanvasElement|null=null;
+export function paintGhost(g:C2,x:number,foot:number,w:number,h:number,a:number,draw:(c:C2)=>void){ghost??=document.createElement('canvas');const Z=.5,W=Math.ceil(w*Z),H=Math.ceil(h*Z);if(ghost.width!==W||ghost.height!==H){ghost.width=W;ghost.height=H;}
+ const c=ghost.getContext('2d')!;c.setTransform(1,0,0,1,0,0);c.globalCompositeOperation='source-over';c.clearRect(0,0,W,H);c.imageSmoothingEnabled=false;c.setTransform(Z,0,0,Z,W/2,H);draw(c);c.setTransform(1,0,0,1,0,0);c.globalCompositeOperation='source-atop';const q=c.createLinearGradient(0,0,0,H);q.addColorStop(0,'rgba(86,58,112,.94)');q.addColorStop(.6,'rgba(112,86,136,.95)');q.addColorStop(1,'rgba(190,160,196,1)');c.fillStyle=q;c.fillRect(0,0,W,H);
+ const o=g.globalAlpha,s=g.imageSmoothingEnabled;g.globalAlpha=a;g.imageSmoothingEnabled=false;g.drawImage(ghost,x-w/2,foot-h,w,h);g.globalAlpha=o;g.imageSmoothingEnabled=s;}
+// The roof park: hedges, trees and benches on a concrete deck (the deck itself is paintDeck).
+export function paintPark(g:C2,x:number,y:number,w:number,from:number,slope=0){const at=(q:number)=>y+slope*(q-x);for(let k=Math.floor((from-60)/90);k*90<from+w+40;k++){const q=x+k*90-from+30,big=((k*7)%5+5)%5;if(q<x+16||q>x+w-16)continue;paintPiece(g,'ptree',q,at(q)-6,34+big*2);}
+ for(let k=Math.floor(from/6);k*6<from+w;k++){const q=x+k*6-from;if(q<x||q>x+w-5)continue;const h=9+((k*13)%7+7)%7*.7,b=at(q)-9;box(g,INK,q-1,b-h-2,8,h+3);box(g,k%3?'#3f7a4c':'#5c9a52',q,b-h,6,h);box(g,'#a8c86a',q,b-h,6,2);box(g,'#28524a',q,b-4,6,4);}
+ for(let k=Math.floor(from/180);k*180<from+w;k++){const q=x+k*180-from+84;if(q<x+10||q>x+w-40)continue;const b=at(q)-10;box(g,INK,q-2,b-15,30,16);box(g,'#c98a5a',q,b-13,26,4);box(g,'#a8683f',q,b-7,26,3);box(g,'#5e3a38',q+2,b-3,3,4);box(g,'#5e3a38',q+21,b-3,3,4);}}
+// The buried street over the starting pocket: a thick concrete slab on two walls, hazard stripes and a work light underneath.
+export function paintSlabRoof(g:C2,x:number,top:number,w:number,t:number,wall:number,foot:number,k:number,time:number){const h=foot-top;box(g,'#2c1a36',x,top+t,w,h-t);for(let r=0;r*18<h-t;r++)for(let q=-(r%2)*20;q<w;q+=40){box(g,'#3d2747',x+Math.max(0,q)+2,top+t+r*18+2,Math.min(36,w-Math.max(0,q)-2),14);}
+ for(const q of [x,x+w-wall]){box(g,INK,q-3,top,wall+6,h);box(g,'#7d586b',q,top,wall,h);box(g,'#d99a80',q,top,3,h);box(g,'#5a3d56',q+wall*.65,top,wall*.35,h);}
+ box(g,INK,x-6,top-3,w+12,t+9);box(g,'#93697a',x-3,top,w+6,t);box(g,'#e6b08e',x-3,top,w+6,3);box(g,'#6f4d64',x-3,top+t-6,w+6,6);for(let q=x+24;q<x+w-20;q+=62){box(g,INK,q,top+6,3,t-12);box(g,'#cf9683',q+3,top+6,3,t-12);}
+ for(let q=x+wall,i=0;q<x+w-wall-14;q+=14,i++)box(g,i%2?INK:'#f0a83c',q,top+t,14,6);
+ const on=Math.sin(time*5+x)>-.7;for(const f of [.3,.7]){box(g,INK,x+w*f-10,top+t+6,20,9);if(on){box(g,'#ffe9a8',x+w*f-7,top+t+9,14,4);paintGlow(g,x+w*f,top+t+16,70,'lamp',.5);}}
+ for(const [lim,f] of [[.7,.3],[.4,.62]])if(k<lim)for(const [a,b,c,d] of [[0,0,6,.35],[5,.3,6,.3],[-2,.55,8,.25],[4,.75,5,.25]])box(g,INK,x+w*f+a,top+b*t,c,d*t);}
 export function paintBob(g:C2,x:number,y:number,w:number,time:number){for(const [k,c] of [[1,'#bfe6e0'],[.7,'#f2fff8']] as [number,string][]){const q=w*k/2;box(g,c,x-q+Math.sin(time*2+k)*4,y-k*2,q*.7,2);box(g,c,x+q*.25+Math.sin(time*1.7+k)*4,y+1-k,q*.6,2);}}
-export {paintShade};
